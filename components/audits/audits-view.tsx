@@ -1,0 +1,466 @@
+"use client";
+
+import { CircleDollarSign, Download, FileText, Handshake, MessageSquareWarning, MoreHorizontal, UserRound } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import {
+  Avatar,
+  Banner,
+  Button,
+  Combobox,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  Field,
+  FieldCompare,
+  FieldRow,
+  FieldRows,
+  FilterPill,
+  Highlight,
+  IconButton,
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  MetricCard,
+  Select,
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  StatusChip,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+  TextButton,
+  toast,
+} from "@/components/ui";
+import { PageHeader, Toolbar } from "@/components/shell/page-header";
+import { NOW } from "@/lib/clock";
+import { auditTotals, getAgent, getCurrentUser, getCustomer, getDecision, getUser, listAuditPeriods, listCommitments, listCustomerChecks, listDataAccess, listReconciliations, listUsers } from "@/lib/data";
+import { formatCount, formatLongDate, formatMoney, formatPeriod } from "@/lib/format";
+import { buildPdf, downloadBlob } from "@/lib/pdf";
+import { openAuditItems } from "@/lib/audit-status";
+import { useAppState } from "@/lib/store";
+import type { Commitment, CustomerCheck, Reconciliation } from "@/lib/types";
+import { ChecksTable, CommitmentsTable, DataAccessTable, MoneyTable, ResultChip, checkLabels, ruleLabels } from "./tables";
+
+type Explaining = { id: string; label: string } | null;
+
+export function AuditsView() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const me = getCurrentUser();
+  const { resolutions, resolve, assignments, assign, signedOff } = useAppState();
+  const [tab, setTab] = useState(params.get("tab") ?? "money");
+  const [rec, setRec] = useState<Reconciliation | null>(null);
+  const [check, setCheck] = useState<CustomerCheck | null>(null);
+  const [explaining, setExplaining] = useState<Explaining>(null);
+  const [note, setNote] = useState("");
+  const [commitFilter, setCommitFilter] = useState<Commitment["status"] | "all">("all");
+  const [unlinkedOnly, setUnlinkedOnly] = useState(false);
+
+  const open = openAuditItems(resolutions);
+  const p = listAuditPeriods()[0]!;
+  const periodLabel = formatPeriod(p.period);
+  const recs = listReconciliations().map((r) => (resolutions[r.id] ? { ...r, status: "explained" as const, explanation: { note: resolutions[r.id]!.note, by: resolutions[r.id]!.by, at: resolutions[r.id]!.at } } : r));
+  const checks = listCustomerChecks().map((c) => (resolutions[c.id] ? { ...c, result: "explained" as const } : c));
+  const commitments = listCommitments().map((c) => (resolutions[c.id] ? { ...c, status: "kept" as const } : c));
+  const totals = auditTotals();
+  const matched = recs.filter((r) => r.status === "matched").length;
+  const signed = signedOff[p.period];
+
+  const startExplain = (id: string, label: string) => {
+    setNote("");
+    setExplaining({ id, label });
+  };
+
+  const firstOpen = () => {
+    if (open.money[0]) {
+      setTab("money");
+      setRec(open.money[0]);
+    } else if (open.flags[0]) {
+      setTab("customer");
+      setCheck(open.flags[0]);
+    } else if (open.overdue[0]) setTab("commitments");
+  };
+
+  const exportReport = () => {
+    downloadBlob(
+      buildPdf(`Warg audit report, ${periodLabel}`, [
+        `Workspace: Fieldstone`,
+        `Generated ${formatLongDate(NOW.toISOString())}`,
+        "",
+        `Money moved by agents: ${formatMoney(p.moneyMoved)} across ${formatCount(totals.moneyActions)} actions`,
+        `Matched ${matched}, exceptions ${open.money.length} open, pending ${recs.filter((r) => r.status === "pending").length}`,
+        `Customer actions checked: ${formatCount(totals.customerActionsChecked)}, flagged ${open.flags.length} open`,
+        `Commitments overdue: ${open.overdue.length}`,
+        "",
+        ...recs.filter((r) => r.status === "exception" || r.status === "explained").map((r) => `${checkLabels[r.check]}: ${getDecision(r.decisionId)?.action.summary} (${r.decisionId}) ${r.explanation ? `Explained: ${r.explanation.note}` : "Open"}`),
+      ]),
+      `warg-audit-${p.period}.pdf`,
+    );
+    toast("Export ready.", { body: `The ${periodLabel} report is in Downloads.` });
+  };
+
+  return (
+    <>
+      <PageHeader
+        title="Audits"
+        count={periodLabel}
+        actions={
+          <>
+            <Select
+              aria-label="Period"
+              size="sm"
+              shape="pill"
+              className="w-40"
+              value="this_month"
+              onValueChange={(v) => {
+                if (v !== "this_month") toast(`Showing ${periodLabel}.`, { tone: "neutral", body: "Past periods are signed off. Open them from Reports." });
+              }}
+              options={[
+                { value: "this_month", label: "This month" },
+                { value: "last_month", label: "Last month" },
+                { value: "this_quarter", label: "This quarter" },
+                { value: "custom", label: "Custom range" },
+              ]}
+            />
+            <Button icon={<Download />} onClick={exportReport}>
+              Export report
+            </Button>
+          </>
+        }
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {signed ? (
+          <Banner tone="approved" bleed>
+            {periodLabel} is signed off by {getUser(signed.by)?.name}. Any later change is recorded as an amendment.
+          </Banner>
+        ) : open.total > 0 ? (
+          <Banner tone="rejected" bleed role="status" actions={<TextButton onClick={firstOpen}>Review</TextButton>}>
+            {open.total} {open.total === 1 ? "item needs" : "items need"} review before {periodLabel} can be signed off: {open.money.length} money {open.money.length === 1 ? "exception" : "exceptions"}, {open.flags.length} customer {open.flags.length === 1 ? "flag" : "flags"}, {open.overdue.length} overdue {open.overdue.length === 1 ? "commitment" : "commitments"}.
+          </Banner>
+        ) : (
+          <Banner tone="approved" bleed role="status" actions={<Button variant="primary" size="sm" onClick={() => router.push(`/audits/reports/${p.period}`)}>Sign off</Button>}>
+            {periodLabel} is ready to sign off. Every exception is explained.
+          </Banner>
+        )}
+        <div className="grid grid-cols-3 gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-1 max-md:px-4">
+          <MetricCard stack label="Money" icon={<CircleDollarSign />} help="Every action that moved money, matched against the system that moved it." value={p.moneyMoved} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail={<>moved by agents in <b>{formatCount(totals.moneyActions)}</b> actions</>}>
+            <MetricCard nested label="Matched" value={totals.moneyActions - open.money.length - 9} />
+            <MetricCard nested dotClassName="bg-rejected-solid" label="Exceptions" value={open.money.length} />
+            <MetricCard nested label="Pending" value={recs.filter((r) => r.status === "pending").length} />
+          </MetricCard>
+          <MetricCard stack label="Customers" icon={<MessageSquareWarning />} help="Every customer-facing action and message, checked against your customer checks." value={totals.customerActionsChecked} detail="actions checked">
+            <MetricCard nested label="Passed" value={totals.customerActionsChecked - checks.filter((c) => c.result !== "passed").length} />
+            <MetricCard nested dotClassName="bg-rejected-solid" label="Flagged" value={open.flags.length} />
+          </MetricCard>
+          <MetricCard stack label="Commitments" icon={<Handshake />} help="Promises agents made to customers." value={commitments.filter((c) => c.status === "open" || c.status === "overdue").length} detail="open">
+            <MetricCard nested label="Kept on time" value={commitments.filter((c) => c.status === "kept").length} />
+            <MetricCard nested dotClassName="bg-waiting-solid" label="Overdue" value={open.overdue.length} />
+            <MetricCard nested label="Broken" value={commitments.filter((c) => c.status === "broken").length} />
+          </MetricCard>
+        </div>
+
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="px-8 max-md:px-4">
+            <TabsTrigger value="money" count={open.money.length || undefined}>
+              Money
+            </TabsTrigger>
+            <TabsTrigger value="customer" count={open.flags.length || undefined}>
+              Customer service
+            </TabsTrigger>
+            <TabsTrigger value="commitments" count={open.overdue.length || undefined}>
+              Commitments
+            </TabsTrigger>
+            <TabsTrigger value="data">Data access</TabsTrigger>
+            <TabsTrigger value="reports">Reports</TabsTrigger>
+          </TabsList>
+          <TabsContent value="money" className="pb-8">
+            <MoneyTable rows={recs} onOpen={setRec} groupByCheck />
+          </TabsContent>
+          <TabsContent value="customer" className="pb-8">
+            <ChecksTable rows={checks} onOpen={setCheck} />
+          </TabsContent>
+          <TabsContent value="commitments" className="pb-8">
+            <Toolbar className="border-b-0">
+              {(["all", "open", "overdue", "kept", "broken"] as const).map((s) => (
+                <FilterPill key={s} pressed={commitFilter === s} onClick={() => setCommitFilter(s)}>
+                  {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
+                </FilterPill>
+              ))}
+              {open.overdue[0] && (
+                <Button className="ml-auto" onClick={() => startExplain(open.overdue[0]!.id, `${open.overdue[0]!.text} for ${getCustomer(open.overdue[0]!.customerId)?.name}`)}>
+                  Mark overdue as explained
+                </Button>
+              )}
+            </Toolbar>
+            <CommitmentsTable rows={commitments.filter((c) => commitFilter === "all" || c.status === commitFilter)} />
+          </TabsContent>
+          <TabsContent value="data" className="pb-8">
+            <Toolbar className="border-b-0">
+              <FilterPill pressed={unlinkedOnly} onClick={() => setUnlinkedOnly(!unlinkedOnly)}>
+                No linked action
+              </FilterPill>
+            </Toolbar>
+            <DataAccessTable rows={listDataAccess().filter((a) => !unlinkedOnly || !a.linkedDecisionId)} />
+          </TabsContent>
+          <TabsContent value="reports" className="pb-8">
+            <ReportsTable />
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      {/* Reconciliation drawer */}
+      <Drawer open={!!rec} onOpenChange={(o) => !o && setRec(null)}>
+        <DrawerContent>
+          {rec && <ReconciliationPanel rec={recs.find((r) => r.id === rec.id) ?? rec} assignedTo={assignments[rec.id]} onAssign={(u) => { assign(rec.id, u); toast("Assigned.", { body: `${getUser(u)?.name} will review ${rec.decisionId}.` }); }} onExplain={() => startExplain(rec.id, `${checkLabels[rec.check]} on ${rec.decisionId}`)} />}
+        </DrawerContent>
+      </Drawer>
+
+      {/* Customer check sheet */}
+      <Sheet open={!!check} onOpenChange={(o) => !o && setCheck(null)}>
+        <SheetContent>
+          {check && (
+            <>
+              <SheetHeader title={ruleLabels[check.rule]} description={check.summary} />
+              <SheetBody className="flex flex-col gap-5">
+                <div className="flex items-center gap-2">
+                  <ResultChip value={checks.find((c) => c.id === check.id)?.result ?? check.result} />
+                  <span className="text-small text-ink-secondary">
+                    {getAgent(check.agentId)?.name} with {getCustomer(check.customerId)?.name}
+                  </span>
+                </div>
+                <p className="text-body text-ink">{check.summary}</p>
+                {check.evidence.text && (
+                  <section>
+                    <h3 className="mb-2 text-label text-ink-secondary">{check.evidence.kind === "message" ? "The exact message" : "The action"}</h3>
+                    <blockquote className="rounded-card border border-border bg-section px-4 py-3 text-body text-ink">
+                      {check.evidence.highlight && check.evidence.text.includes(check.evidence.highlight) ? (
+                        <>
+                          {check.evidence.text.split(check.evidence.highlight)[0]}
+                          <Highlight>{check.evidence.highlight}</Highlight>
+                          {check.evidence.text.split(check.evidence.highlight)[1]}
+                        </>
+                      ) : (
+                        check.evidence.text
+                      )}
+                    </blockquote>
+                    <p className="mt-2 font-mono text-label text-ink-secondary">{check.evidence.ref}</p>
+                  </section>
+                )}
+                <FieldRows bordered>
+                  <FieldRow label="Rule checked">
+                    <Link href={check.rule === "required_disclosure" ? "/policies/pol_return_terms" : "/policies/pol_delivery_dates"} className="underline decoration-1 underline-offset-3 hover:decoration-accent">
+                      {ruleLabels[check.rule]}
+                    </Link>
+                  </FieldRow>
+                  {check.explanation && <FieldRow label="Explanation">{check.explanation.note}</FieldRow>}
+                  {resolutions[check.id] && <FieldRow label="Explanation">{resolutions[check.id]!.note}</FieldRow>}
+                </FieldRows>
+              </SheetBody>
+              <SheetFooter>
+                <Button icon={<UserRound />} onClick={() => router.push(`/customers/${check.customerId}`)}>
+                  Open customer
+                </Button>
+                {check.result === "flagged" && !resolutions[check.id] && (
+                  <Button variant="primary" onClick={() => startExplain(check.id, `${ruleLabels[check.rule]} for ${getCustomer(check.customerId)?.name}`)}>
+                    Mark as explained
+                  </Button>
+                )}
+              </SheetFooter>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      <Dialog open={!!explaining} onOpenChange={(o) => !o && setExplaining(null)}>
+        <DialogContent width={504}>
+          <DialogHeader title="Mark as explained" />
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!explaining || !note.trim()) return;
+              resolve(explaining.id, { note: note.trim(), by: me.id, at: NOW.toISOString() });
+              const remaining = openAuditItems({ ...resolutions, [explaining.id]: { note, by: me.id, at: "" } }).total;
+              toast("Explained.", { body: remaining ? `${remaining} ${remaining === 1 ? "item" : "items"} left before sign-off.` : `${periodLabel} is ready to sign off.` });
+              setExplaining(null);
+            }}
+          >
+            <DialogBody className="flex flex-col gap-3">
+              <p className="text-body text-ink-secondary">{explaining?.label}</p>
+              <Field label="Note" help="Required. It goes in the report next to this item.">
+                {(f) => <Textarea id={f.id} autoFocus aria-describedby={f.describedBy} value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} placeholder="What happened and why it is acceptable" />}
+              </Field>
+            </DialogBody>
+            <DialogFooter>
+              <Button size="footer" onClick={() => setExplaining(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="footer" variant="primary" disabled={!note.trim()}>
+                Mark as explained
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function ReconciliationPanel({ rec, assignedTo, onAssign, onExplain }: { rec: Reconciliation; assignedTo?: string; onAssign: (u: string) => void; onExplain: () => void }) {
+  const dec = getDecision(rec.decisionId);
+  const [tab, setTab] = useState("reconciliation");
+  return (
+    <>
+      <DrawerHeader title="Money check" description={dec?.action.summary} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="px-6 pb-5 pt-6">
+          <h2 className="text-title font-medium text-ink">{dec?.action.summary}</h2>
+          <div className="mt-1.5 flex items-center gap-2.5 text-small text-ink-secondary">
+            <span className="font-mono text-label">{rec.decisionId}</span>
+            <ResultChip value={rec.status} />
+            {dec && <StatusChip status={dec.status} />}
+          </div>
+        </div>
+        <Tabs value={tab} onValueChange={setTab}>
+          <TabsList className="px-6">
+            <TabsTrigger value="reconciliation">Reconciliation</TabsTrigger>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+          </TabsList>
+          <TabsContent value="reconciliation" className="flex flex-col gap-5 px-6 py-6">
+            <p className="text-body text-ink">
+              {rec.check === "matched" ? `${rec.system} matches what Warg approved.` : `${checkLabels[rec.check]}. ${rec.system} does not match what Warg approved.`}
+            </p>
+            <FieldCompare
+              leftTitle="Warg"
+              rightTitle={rec.system}
+              rows={[
+                { label: "Amount", left: formatMoney(rec.wargAmount), right: rec.systemAmount != null ? formatMoney(rec.systemAmount) : "Pending", mismatch: rec.check === "amount_differs" || rec.check === "executed_twice" },
+                { label: "Recipient", left: rec.wargRecipient ?? "", right: rec.systemRecipient ?? "", mismatch: rec.check === "recipient_differs" },
+                { label: "Approval", left: dec?.decidedBy?.kind === "user" ? getUser(dec.decidedBy.userId)?.name : "Policy", right: rec.check === "no_valid_approval" ? "No approval on record" : "Matches", mismatch: rec.check === "no_valid_approval" },
+                { label: "Executed", left: "Once", right: rec.check === "executed_twice" ? "Twice" : "Once", mismatch: rec.check === "executed_twice" },
+                { label: "Reference", left: rec.decisionId, right: rec.systemRef },
+              ]}
+            />
+            {rec.explanation && (
+              <FieldRows bordered>
+                <FieldRow label="Explained by">{getUser(rec.explanation.by)?.name}</FieldRow>
+                <FieldRow label="Note">{rec.explanation.note}</FieldRow>
+              </FieldRows>
+            )}
+            {rec.status === "exception" && (
+              <div className="flex flex-col gap-4">
+                <Field label="Assign">
+                  {(f) => (
+                    <Combobox
+                      id={f.id}
+                      value={assignedTo}
+                      onValueChange={onAssign}
+                      placeholder="Choose a person"
+                      searchPlaceholder="Search people"
+                      options={listUsers().map((u) => ({ value: u.id, label: u.name, description: u.title, leading: <Avatar name={u.name} size={20} /> }))}
+                    />
+                  )}
+                </Field>
+                <div>
+                  <Button variant="primary" onClick={onExplain}>
+                    Mark as explained
+                  </Button>
+                </div>
+              </div>
+            )}
+          </TabsContent>
+          <TabsContent value="overview" className="px-6 py-6">
+            <FieldRows bordered>
+              <FieldRow label="Customer">{getCustomer(rec.customerId ?? "")?.name ?? "None"}</FieldRow>
+              <FieldRow label="Agent">{getAgent(dec?.action.agentId ?? "")?.name}</FieldRow>
+              <FieldRow label="Reason">{dec?.reason}</FieldRow>
+              <FieldRow label="Record">
+                <Link href={`/decisions?record=${rec.decisionId}`} className="underline decoration-1 underline-offset-3">
+                  Open in Decisions
+                </Link>
+              </FieldRow>
+            </FieldRows>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
+  );
+}
+
+function ReportsTable() {
+  const { signedOff } = useAppState();
+  const router = useRouter();
+  return (
+    <table className="w-full border-separate border-spacing-0 text-body">
+      <thead>
+        <tr className="h-8 text-label text-ink-secondary">
+          {["Period", "Money moved", "Customer actions checked", "Exceptions resolved", "Signed off by", ""].map((h, i) => (
+            <th key={i} className="border-b border-border px-4 text-left font-normal first:pl-8 last:pr-8">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {listAuditPeriods().map((p) => {
+          const s = signedOff[p.period] ?? p.signedOff;
+          return (
+            <tr key={p.period} tabIndex={0} onClick={() => router.push(`/audits/reports/${p.period}`)} onKeyDown={(e) => e.key === "Enter" && router.push(`/audits/reports/${p.period}`)} className="h-12 cursor-pointer outline-none hover:bg-hover focus-visible:bg-selected">
+              <td className="border-b border-border pl-8">
+                <span className="flex items-center gap-2.5">
+                  <FileText className="size-4 text-ink-secondary" aria-hidden />
+                  {formatPeriod(p.period)}
+                </span>
+              </td>
+              <td className="tabular border-b border-border px-4">{formatMoney(p.moneyMoved)}</td>
+              <td className="tabular border-b border-border px-4">{formatCount(p.customerActionsChecked)}</td>
+              <td className="tabular border-b border-border px-4">{p.resolvedItems}</td>
+              <td className="border-b border-border px-4">
+                {s ? (
+                  <span className="flex items-center gap-2">
+                    <Avatar name={getUser(s.by)?.name ?? ""} size={20} />
+                    {getUser(s.by)?.name}
+                  </span>
+                ) : (
+                  <span className="text-ink-secondary">Not signed off</span>
+                )}
+              </td>
+              <td className="w-14 border-b border-border pr-8" onClick={(e) => e.stopPropagation()}>
+                <Menu>
+                  <MenuTrigger asChild>
+                    <IconButton label={`More actions for ${formatPeriod(p.period)}`}>
+                      <MoreHorizontal />
+                    </IconButton>
+                  </MenuTrigger>
+                  <MenuContent align="end">
+                    <MenuItem
+                      icon={<Download />}
+                      onSelect={() => {
+                        downloadBlob(buildPdf(`Warg audit report, ${formatPeriod(p.period)}`, [`Money moved: ${formatMoney(p.moneyMoved)}`, `Customer actions checked: ${formatCount(p.customerActionsChecked)}`, s ? `Signed off by ${getUser(s.by)?.name} on ${formatLongDate(s.at)}. Hash ${s.hash}` : "Not signed off"]), `warg-audit-${p.period}.pdf`);
+                        toast("Export ready.", { body: `The ${formatPeriod(p.period)} report is in Downloads.` });
+                      }}
+                    >
+                      Download PDF
+                    </MenuItem>
+                  </MenuContent>
+                </Menu>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}

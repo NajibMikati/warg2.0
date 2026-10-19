@@ -9,7 +9,7 @@ import type { Commitment, CustomerCheck, DataAccess, Reconciliation } from "@/li
 import { CheckCircle2 } from "lucide-react";
 
 const th = "h-8 whitespace-nowrap border-b border-border bg-panel px-4 text-left text-label font-normal text-ink-secondary first:pl-8 last:pr-8";
-const td = "h-11 border-b border-border px-4 first:pl-8 last:pr-8";
+const td = "h-11 whitespace-nowrap border-b border-border px-4 first:pl-8 last:pr-8";
 
 export const checkLabels: Record<Reconciliation["check"], string> = {
   matched: "Matched",

@@ -18,7 +18,15 @@ export type LocalDecision = {
 
 type AgentOverrides = Record<string, { status?: "active" | "paused"; limits?: Record<string, number> }>;
 
+export type Resolution = { note: string; by: string; at: string; assignedTo?: string };
+
 type AppState = {
+  resolutions: Record<string, Resolution>;
+  resolve: (id: string, r: Resolution) => void;
+  assignments: Record<string, string>;
+  assign: (id: string, userId: string) => void;
+  signedOff: Record<string, { by: string; at: string; hash: string }>;
+  signOff: (period: string, s: { by: string; at: string; hash: string }) => void;
   agentOverrides: AgentOverrides;
   setAgentStatus: (id: string, status: "active" | "paused") => void;
   setAgentLimit: (id: string, actionTypeId: string, value: number) => void;
@@ -43,6 +51,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [watching, setWatching] = useState(() => new Set(listAgents().filter((a) => a.watching).map((a) => a.id)));
   const [delegation, setDelegation] = useState<AppState["delegation"]>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [resolutions, setResolutions] = useState<Record<string, Resolution>>({});
+  const resolve = useCallback((id: string, r: Resolution) => setResolutions((p) => ({ ...p, [id]: r })), []);
+  const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const assign = useCallback((id: string, userId: string) => setAssignments((p) => ({ ...p, [id]: userId })), []);
+  const [signedOff, setSignedOff] = useState<Record<string, { by: string; at: string; hash: string }>>({});
+  const signOff = useCallback((period: string, v: { by: string; at: string; hash: string }) => setSignedOff((p) => ({ ...p, [period]: v })), []);
   const [agentOverrides, setAgentOverrides] = useState<AgentOverrides>({});
   const setAgentStatus = useCallback((id: string, status: "active" | "paused") => setAgentOverrides((o) => ({ ...o, [id]: { ...o[id], status } })), []);
   const setAgentLimit = useCallback(
@@ -84,8 +98,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ agentOverrides, setAgentStatus, setAgentLimit, dismissedSuggestions, setSuggestionDismissed, policyVersions, bumpPolicyVersion, decisions, decide, undoDecision, watching, toggleWatching, delegation, setDelegation, shortcutsOpen, setShortcutsOpen }),
-    [agentOverrides, setAgentStatus, setAgentLimit, dismissedSuggestions, setSuggestionDismissed, policyVersions, bumpPolicyVersion, decisions, decide, undoDecision, watching, toggleWatching, delegation, shortcutsOpen],
+    () => ({ resolutions, resolve, assignments, assign, signedOff, signOff, agentOverrides, setAgentStatus, setAgentLimit, dismissedSuggestions, setSuggestionDismissed, policyVersions, bumpPolicyVersion, decisions, decide, undoDecision, watching, toggleWatching, delegation, setDelegation, shortcutsOpen, setShortcutsOpen }),
+    [resolutions, resolve, assignments, assign, signedOff, signOff, agentOverrides, setAgentStatus, setAgentLimit, dismissedSuggestions, setSuggestionDismissed, policyVersions, bumpPolicyVersion, decisions, decide, undoDecision, watching, toggleWatching, delegation, shortcutsOpen],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

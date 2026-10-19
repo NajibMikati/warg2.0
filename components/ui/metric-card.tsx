@@ -28,6 +28,7 @@ export function MetricCard({
   className,
   nested,
   dotClassName,
+  stack,
 }: {
   label: string;
   icon?: React.ReactNode;
@@ -41,6 +42,8 @@ export function MetricCard({
   className?: string;
   nested?: boolean;
   dotClassName?: string;
+  /** Put nested sub-cards in a row under the value, for groups of three or more. */
+  stack?: boolean;
 }) {
   return (
     <div
@@ -48,11 +51,12 @@ export function MetricCard({
         "flex gap-2 rounded-card border bg-panel",
         nested ? "p-3" : "p-4",
         selected ? "border-border-strong" : "border-border",
-        children && "p-2 pl-4",
+        children && !stack && "p-2 pl-4",
+        stack && "flex-col",
         className,
       )}
     >
-      <div className={cn("flex min-w-0 flex-1 flex-col", children && "py-2")}>
+      <div className={cn("flex min-w-0 flex-1 flex-col", children && !stack && "py-2")}>
         <div className="flex items-center gap-2 text-body font-medium text-ink">
           {dotClassName && <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", dotClassName)} />}
           {icon && <span className="flex text-ink-secondary [&_svg]:size-4">{icon}</span>}
@@ -70,7 +74,7 @@ export function MetricCard({
         </div>
         {detail && <div className="mt-1.5 text-small text-ink-secondary [&_b]:font-medium [&_b]:text-ink">{detail}</div>}
       </div>
-      {children && <div className="flex gap-2">{children}</div>}
+      {children && <div className={cn("flex gap-2", stack && "mt-2 [&>*]:flex-1")}>{children}</div>}
     </div>
   );
 }

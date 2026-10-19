@@ -24,7 +24,7 @@ type DialogContentProps = React.ComponentProps<typeof D.Content> & {
 };
 
 export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function DialogContent(
-  { className, width = 504, height, instant, style, children, ...props },
+  { className, width = 504, height, instant, style, children, onOpenAutoFocus, ...props },
   ref,
 ) {
   const container = usePortalContainer();
@@ -41,6 +41,16 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
             className,
           )}
           style={{ width, height, ...style }}
+          onOpenAutoFocus={(e) => {
+            onOpenAutoFocus?.(e);
+            if (e.defaultPrevented) return;
+            // Forms open with the cursor in their first field, not on the close button.
+            const field = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("input:not([type=hidden]):not([readonly]), textarea");
+            if (field) {
+              e.preventDefault();
+              field.focus();
+            }
+          }}
           {...props}
         >
           {children}
