@@ -93,7 +93,7 @@ export const ChoiceCard = forwardRef<
       )}
       {...props}
     >
-      {icon && <span className="flex size-7 shrink-0 items-center justify-center text-ink [&_svg]:size-5">{icon}</span>}
+      {icon && <span className="flex min-h-7 shrink-0 items-center justify-center text-ink [&>svg]:size-5">{icon}</span>}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-body font-medium text-ink">{title}</span>
         {description && <span className="text-small text-ink-secondary">{description}</span>}

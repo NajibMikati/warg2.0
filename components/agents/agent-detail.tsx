@@ -54,7 +54,7 @@ import {
   listUsers,
 } from "@/lib/data";
 import { formatCount, formatLongDate, formatMoney, formatWhen } from "@/lib/format";
-import { useAppState } from "@/lib/store";
+import { useAgents, useAppState } from "@/lib/store";
 import { PauseDialog } from "./agents-list";
 
 const periods = [
@@ -64,7 +64,8 @@ const periods = [
 ];
 
 export function AgentDetail({ id }: { id: string }) {
-  const agent = getAgent(id);
+  const agents = useAgents();
+  const agent = getAgent(id) ?? agents.find((a) => a.id === id);
   const params = useSearchParams();
   const router = useRouter();
   const { watching, toggleWatching, dismissedSuggestions, setSuggestionDismissed, agentOverrides, setAgentLimit, setAgentStatus, bumpPolicyVersion, policyVersions } = useAppState();
@@ -111,7 +112,7 @@ export function AgentDetail({ id }: { id: string }) {
       <DetailHeader
         backHref="/agents"
         backLabel="Back to agents"
-        leading={<AgentAvatar id={agent.id} name={agent.name} size={40} />}
+        leading={<AgentAvatar id={agent.id} name={agent.name} size={40} vendor={vendor?.name} />}
         title={agent.name}
         chips={
           <>

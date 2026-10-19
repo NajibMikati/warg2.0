@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AgentAvatar, Badge, InlineState, type Tone } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { getAgent, getCustomer, getDecision, getVendor } from "@/lib/data";
 import { formatMoney, formatShortDate, formatWeekday, formatWhen } from "@/lib/format";
 import type { Commitment, CustomerCheck, DataAccess, Reconciliation } from "@/lib/types";
@@ -121,7 +122,12 @@ export function MoneyTable({ rows, onOpen, groupByCheck }: { rows: Reconciliatio
                     <td className={cn(td, "font-mono text-label text-ink-secondary")}>{r.decisionId}</td>
                     <td className={cn(td, "tabular text-right")}>{formatMoney(r.wargAmount)}</td>
                     <td className={cn(td, "tabular text-right", differs && "text-rejected")}>{r.systemAmount != null ? formatMoney(r.systemAmount) : <span className="text-ink-secondary">Pending</span>}</td>
-                    <td className={td}>{r.system}</td>
+                    <td className={td}>
+                      <span className="flex items-center gap-2">
+                        <BrandLogo name={r.system} size={16} />
+                        {r.system}
+                      </span>
+                    </td>
                     <td className={cn(td, r.check !== "matched" && "text-rejected")}>{checkLabels[r.check]}</td>
                     <td className={td}>
                       <ResultChip value={r.status} />

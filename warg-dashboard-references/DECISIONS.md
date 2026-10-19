@@ -433,6 +433,24 @@ Final sweep on a production build: 20 routes, both themes. No console errors, no
 
 ---
 
+## 15f. Refinement pass (Oct 19, 2026)
+
+Audit findings that drove this pass: state lived in one tab only (approving in one tab left the other at 9 waiting, a reload lost every change, and Decisions never showed decisions made in Approvals); the connect wizard, new invites, Slack, and notification reads did not stick; there was no sign up; the guided setup ticked items off on click instead of when the work was done; avatars were flat initials; integrations had two-letter tiles instead of logos.
+
+| Decision | Reason |
+|---|---|
+| All demo state lives in one external store (`useSyncExternalStore`), saved to localStorage and synced across tabs with the `storage` event. The server render always uses the seeded state, so hydration never mismatches | A decision made in one tab now shows in every tab, survives a reload, and appears in Decisions as a decided record |
+| "Reset demo" in the account menu clears every change in every open tab | A clean slate before each walkthrough or investor demo |
+| Owner override of BRIEF 5.8 "no gradients", for avatars only: people are Apple Contacts style monograms (one hue per person, light to deep, white initials at 600); agents read like app icons (rounded square, same treatment). The tones are deepened so white initials stay legible | Owner asked for Apple-like avatars. The gradient is confined to two avatar utilities in `globals.css` and never used elsewhere |
+| Agents carry a 16px vendor logo badge at 32px and larger, except in-house agents | Shows cross-vendor oversight at a glance, without noise on small rows |
+| Brand marks come from simple-icons (Stripe, Shopify, Zendesk, Intercom, Google, Okta, Jira, Gusto). Brands it does not carry (Slack, Salesforce, NetSuite, Decagon, Sierra, Ada) get a filled monogram tile in their brand color, never a redrawn logo | Real logos where licensed data exists, honest placeholders elsewhere. Brand colors are data in `lib/brands.ts`, not component styles |
+| Sign up: work email (free email domains are refused with a reason), then name, company, and a password with a live strength meter, then the code, then a three-step onboarding (workspace, first agent with vendor logos, invite approvers), then Approvals with the tour | A complete first-run path. Each step can be skipped except the workspace |
+| The signed-up name and company replace the seeded user in the sidebar, account menu, and greeting. Signing in as the seeded controller switches back | The product greets the person who signed up |
+| Guided setup ticks a step only when the work is done: connecting an agent, publishing a policy, sending invites, or connecting Slack, in any tab. Each step expands to say why it matters with one button. A progress ring and a "Getting started" row in the sidebar show progress | The previous checklist ticked on click, which taught nothing |
+| A five-step tour (queue, review card, decision bar, customers, audits) highlights the real element with a scrim cutout. It moves with arrow keys, closes with Esc, and runs once after onboarding or from the checklist | Teaches the demo path in under a minute, without looping motion |
+
+---
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

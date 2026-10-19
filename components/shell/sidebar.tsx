@@ -2,7 +2,8 @@
 
 import { BookOpen, ChevronsUpDown, Keyboard, LifeBuoy, PanelLeft, Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { ProgressRing, setupItems } from "@/components/approvals/setup-checklist";
 import { forwardRef } from "react";
 import {
   AgentAvatar,
@@ -21,9 +22,9 @@ import {
 } from "@/components/ui";
 import { WargMark } from "@/components/brand/warg-mark";
 import { cn } from "@/lib/cn";
-import { getCurrentUser, getNavCounts, getUser, getWorkspace, listAgents, listWaitingActions } from "@/lib/data";
+import { getNavCounts, getUser, listNotifications, listWaitingActions } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
-import { useAppState } from "@/lib/store";
+import { useAgents, useAppState, useIdentity } from "@/lib/store";
 import { openAuditItems } from "@/lib/audit-status";
 import { AvatarMenu } from "./avatar-menu";
 import { footerIcons, mainNav } from "./nav-config";
@@ -96,13 +97,16 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const baseCounts = getNavCounts();
-  const workspace = getWorkspace();
-  const me = getCurrentUser();
-  const { watching, delegation, setShortcutsOpen, decisions, resolutions } = useAppState();
+  const id = useIdentity();
+  const workspace = { name: id.company };
+  const me = { name: id.name, title: id.title };
+  const { watching, delegation, setShortcutsOpen, decisions, resolutions, readNotifications, setupDone, setSetupOpen } = useAppState();
+  const router = useRouter();
+  const allAgents = useAgents();
   const stillWaiting = listWaitingActions().filter((a) => !decisions[a.id]);
-  const counts = { ...baseCounts, approvals: stillWaiting.length, audits: openAuditItems(resolutions).total };
+  const counts = { ...baseCounts, approvals: stillWaiting.length, audits: openAuditItems(resolutions).total, notifications: listNotifications().filter((n) => !readNotifications.includes(n.id)).length };
   const waitingByAgent = new Set(stillWaiting.map((a) => a.agentId));
-  const watched = listAgents().filter((a) => watching.has(a.id)).slice(0, 5);
+  const watched = allAgents.filter((a) => watching.has(a.id)).slice(0, 5);
   const delegate = delegation ? getUser(delegation.userId) : undefined;
 
   return (
@@ -189,6 +193,7 @@ export function Sidebar({
                 collapsedBadge={chip}
                 onClick={onNavigate}
                 aria-label={chip ? `${item.label}, ${count} ${item.count?.key === "approvals" ? "waiting" : "need review"}` : undefined}
+                data-tour={item.href === "/customers" ? "nav-customers" : item.href === "/audits" ? "nav-audits" : undefined}
               />
             </li>
           );
@@ -227,6 +232,25 @@ export function Sidebar({
 
       {/* Notifications, Help, Settings */}
       <ul className="flex shrink-0 flex-col gap-1">
+        {setupDone.length < setupItems.length && (
+          <li>
+            <SidebarItem
+              label="Getting started"
+              icon={
+                <span className="relative flex size-4 items-center justify-center">
+                  <ProgressRing value={setupDone.length / setupItems.length} size={16} />
+                </span>
+              }
+              collapsed={collapsed}
+              trailing={<span className="tabular text-label text-ink-secondary">{setupDone.length}/{setupItems.length}</span>}
+              onClick={() => {
+                setSetupOpen(true);
+                router.push("/approvals");
+                onNavigate?.();
+              }}
+            />
+          </li>
+        )}
         <li>
           <NotificationsPopover>
             <SidebarItem

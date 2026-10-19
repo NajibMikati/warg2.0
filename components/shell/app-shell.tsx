@@ -10,6 +10,7 @@ import { cn } from "@/lib/cn";
 import { CommandDialog } from "./command-dialog";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { Sidebar } from "./sidebar";
+import { Tour } from "./tour";
 
 const COLLAPSE_KEY = "warg-sidebar-collapsed";
 
@@ -137,6 +138,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} instant={commandInstant} />
           <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
           <Toaster inPanel />
+          <Tour />
         </PortalContainerProvider>
       </div>
     </div>

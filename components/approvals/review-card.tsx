@@ -4,6 +4,7 @@ import { ArrowUpRight, FileText, Image as ImageIcon, MessageSquare, Package, Scr
 import Link from "next/link";
 import { FieldRow, FieldRows } from "@/components/ui";
 import { ActionTypeIcon } from "@/components/icons";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { ActorAvatar } from "@/components/shell/actor";
 import { cn } from "@/lib/cn";
 import { getActionType, getAgent, getCustomerContext, getPolicyHeader, getTrackRecord } from "@/lib/data";
@@ -143,7 +144,10 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
                 >
                   <Icon className="size-4 shrink-0 text-ink-secondary" aria-hidden strokeWidth={1.5} />
                   <span className="min-w-0 flex-1 truncate text-body text-ink">{e.label}</span>
-                  <span className="text-small text-ink-secondary">{e.system}</span>
+                  <span className="flex items-center gap-2 text-small text-ink-secondary">
+                    <BrandLogo name={e.system} size={16} />
+                    {e.system}
+                  </span>
                   <ArrowUpRight className="size-4 text-ink-tertiary opacity-0 group-hover/ev:opacity-100" aria-hidden />
                 </button>
               </li>

@@ -38,7 +38,7 @@ import {
   listWaitingActions,
 } from "@/lib/data";
 import { formatMoney, formatWeekday, greetingWord, plural } from "@/lib/format";
-import { useAppState, type LocalDecision } from "@/lib/store";
+import { useAppState, useIdentity, type LocalDecision } from "@/lib/store";
 import type { Action } from "@/lib/types";
 import { ChangeSheet } from "./change-sheet";
 import { DecisionBar, type ReasonMode } from "./decision-bar";
@@ -77,7 +77,7 @@ function outcomeText(a: Action, d: LocalDecision) {
 }
 
 function Greeting() {
-  const me = getCurrentUser();
+  const me = useIdentity();
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
       <h2 className="font-serif text-greeting font-medium text-ink">
@@ -113,7 +113,15 @@ export function ApprovalsView() {
   const [evidence, setEvidence] = useState<number | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [mobileDetail, setMobileDetail] = useState(false);
-  const [setupOpen, setSetupOpen] = useState(params.get("setup") === "1");
+  const { setupOpen: setupStored, setSetupOpen, setTourOpen, tourSeen } = useAppState();
+  const setupOpen = setupStored || params.get("setup") === "1";
+  const wantsTour = params.get("tour") === "1";
+  useEffect(() => {
+    if (wantsTour && !tourSeen) {
+      setSetupOpen(true);
+      setTourOpen(true);
+    }
+  }, [wantsTour, tourSeen, setSetupOpen, setTourOpen]);
   const rows = useRef(new Map<string, HTMLLIElement>());
   const armed = useArmed(mode != null);
 
@@ -403,7 +411,7 @@ export function ApprovalsView() {
         </div>
 
         {/* Review canvas */}
-        <section aria-label="Review" className={cn("dot-grid relative flex min-w-0 flex-1 flex-col bg-section", !mobileDetail && "max-md:hidden")}>
+        <section data-tour="review" aria-label="Review" className={cn("dot-grid relative flex min-w-0 flex-1 flex-col bg-section", !mobileDetail && "max-md:hidden")}>
           {selected && !loading && demoState !== "error" && (
             <div className="flex h-11 shrink-0 items-center gap-2.5 border-b border-border bg-panel pl-3 pr-3 md:pl-5">
               <IconButton label="Back to queue" className="md:hidden" onClick={() => setMobileDetail(false)}>
@@ -477,7 +485,14 @@ export function ApprovalsView() {
             <DecidedBar decision={decisions[selected.id]!} onUndo={() => undoDecision(selected.id)} />
           )}
         </section>
-        {setupOpen && <SetupChecklist onClose={() => setSetupOpen(false)} />}
+        {setupOpen && (
+          <SetupChecklist
+            onClose={() => {
+              setSetupOpen(false);
+              if (params.get("setup") || params.get("tour")) router.replace("/approvals");
+            }}
+          />
+        )}
       </div>
 
       {selected && (

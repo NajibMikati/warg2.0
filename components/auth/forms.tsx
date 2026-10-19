@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Button, Field, Input, TextButton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { AuthTitle } from "./auth-layout";
+import { demoActions } from "@/lib/store";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const linkCls = "focus-ring rounded-tiny text-ink underline decoration-1 underline-offset-3 hover:decoration-accent";
@@ -58,8 +59,8 @@ export function SignInForm() {
           </Button>
           <p className="mt-5 text-body text-ink-secondary">
             Don&apos;t have an account?{" "}
-            <Link href="/welcome" className={linkCls}>
-              Request access
+            <Link href="/sign-up" className={linkCls}>
+              Sign up
             </Link>
           </p>
         </form>
@@ -72,7 +73,11 @@ export function SignInForm() {
             window.setTimeout(() => {
               setBusy(false);
               if (password !== "fieldstone") setError("That password is incorrect. Try again or reset it.");
-              else router.push("/verify");
+              else {
+                // Signing in as the seeded controller replaces any account made at sign up.
+                demoActions.setAccount(null);
+                router.push(`/verify?email=${encodeURIComponent(email)}`);
+              }
             }, 500);
           }}
         >
@@ -156,7 +161,7 @@ export function ForgotForm({ initialEmail }: { initialEmail: string }) {
 }
 
 /** Mock rule: 123456 passes. */
-export function VerifyForm() {
+export function VerifyForm({ next = "/approvals", email = "priya@fieldstone.com" }: { next?: string; email?: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -169,11 +174,11 @@ export function VerifyForm() {
   const submit = (v = code) => {
     if (v.length < 6) return;
     if (v !== "123456") setError("That code is not right. Check the latest email or send a new code.");
-    else router.push("/approvals");
+    else router.push(next.startsWith("/") ? next : "/approvals");
   };
   return (
     <>
-      <AuthTitle sub={<>We sent a 6-digit code to priya@fieldstone.com</>}>Check your email</AuthTitle>
+      <AuthTitle sub={<>We sent a 6-digit code to {email}</>}>Check your email</AuthTitle>
       <form
         className="flex flex-col"
         onSubmit={(e) => {

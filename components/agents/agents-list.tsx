@@ -31,7 +31,7 @@ import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { cn } from "@/lib/cn";
 import { getAgentStats, getLimitSuggestion, getUser, getVendor, listAgents, listUsers } from "@/lib/data";
 import { formatCount, formatPercent } from "@/lib/format";
-import { useAppState } from "@/lib/store";
+import { useAgents, useAppState } from "@/lib/store";
 import type { Agent } from "@/lib/types";
 import { ConnectWizard } from "./connect-wizard";
 
@@ -52,7 +52,7 @@ function AgentRow({ agent, onPause }: { agent: Agent; onPause: (a: Agent) => voi
   return (
     <li className="group/card relative flex min-h-19 items-center gap-6 rounded-card border border-border bg-panel px-4 py-3 hover:border-border-strong">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <AgentAvatar id={agent.id} name={agent.name} size={32} />
+        <AgentAvatar id={agent.id} name={agent.name} size={32} vendor={getVendor(agent.vendorId)?.name} />
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-2">
             <Link href={`/agents/${agent.id}`} className="focus-ring truncate rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">
@@ -155,7 +155,8 @@ export function AgentsList() {
   const [pausing, setPausing] = useState<Agent | null>(null);
   const [connectOpen, setConnectOpen] = useState(params.get("connect") === "1");
 
-  const all = params.get("state") === "empty" ? [] : listAgents();
+  const agents = useAgents();
+  const all = params.get("state") === "empty" ? [] : agents;
   const rows = all.filter(
     (a) =>
       (!watchOnly || watching.has(a.id)) &&

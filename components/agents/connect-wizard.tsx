@@ -1,7 +1,8 @@
 "use client";
 
 import { Dialog as D } from "radix-ui";
-import { ArrowRight, Check, Code2, Headphones, Link2, MessageSquare, MessagesSquare, X } from "lucide-react";
+import { ArrowRight, Check, Code2, Link2, X } from "lucide-react";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { useState } from "react";
 import {
   Banner,
@@ -19,15 +20,18 @@ import {
 import { cn } from "@/lib/cn";
 import { listActionTypes } from "@/lib/data";
 import { formatMoney } from "@/lib/format";
+import { NOW } from "@/lib/clock";
+import { useAppState } from "@/lib/store";
+import { useRouter } from "next/navigation";
 
 const steps = ["Choose source", "Authorize", "Choose actions", "Set limits", "Review"] as const;
 
 const sources = [
-  { id: "decagon", name: "Decagon", description: "Support agents built on Decagon.", icon: <MessageSquare /> },
-  { id: "sierra", name: "Sierra", description: "Voice and chat agents built on Sierra.", icon: <Headphones /> },
-  { id: "intercom", name: "Intercom", description: "Fin agents in your Intercom workspace.", icon: <MessagesSquare /> },
-  { id: "ada", name: "Ada", description: "Ada agents in your help center.", icon: <MessagesSquare /> },
-  { id: "custom", name: "Custom API", description: "Any in-house agent, through the Warg API.", icon: <Code2 /> },
+  { id: "decagon", name: "Decagon", description: "Support agents built on Decagon.", icon: <BrandLogo name="Decagon" size={32} /> },
+  { id: "sierra", name: "Sierra", description: "Voice and chat agents built on Sierra.", icon: <BrandLogo name="Sierra" size={32} /> },
+  { id: "intercom", name: "Intercom", description: "Fin agents in your Intercom workspace.", icon: <BrandLogo name="Intercom" size={32} /> },
+  { id: "ada", name: "Ada", description: "Ada agents in your help center.", icon: <BrandLogo name="Ada" size={32} /> },
+  { id: "custom", name: "Custom API", description: "Any in-house agent, through the Warg API.", icon: <span className="flex size-8 items-center justify-center rounded-control border border-border text-ink [&_svg]:size-4"><Code2 /></span> },
 ];
 
 const vendorActions = [
@@ -39,6 +43,8 @@ const vendorActions = [
 
 /** Connect agent: 880 by 600 dialog with a step rail on the left (Unify 186, 190). */
 export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { connectAgent, completeSetup, toggleWatching } = useAppState();
+  const router = useRouter();
   const [step, setStep] = useState(0);
   const [source, setSource] = useState("decagon");
   const [authorized, setAuthorized] = useState(false);
@@ -112,7 +118,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
                   Warg asks {src.name} to route every action through it before it runs. Warg never sees the agent&apos;s prompts.
                 </p>
                 <div className="flex items-center gap-3 rounded-card border border-border p-4">
-                  <span className="flex size-9 items-center justify-center rounded-control border border-border text-ink [&_svg]:size-4">{src.icon}</span>
+                  {src.icon}
                   <span className="flex-1">
                     <span className="block text-body font-medium">{src.name}</span>
                     <span className="block text-small text-ink-secondary">{authorized ? "Connected as fieldstone-support" : "Not connected"}</span>
@@ -221,9 +227,27 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
               <Button
                 variant="primary"
                 onClick={() => {
+                  const id = `agt_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${step}${Object.keys(limits).length}`;
+                  connectAgent({
+                    id,
+                    name: name.trim(),
+                    vendorId: source === "custom" ? "in_house" : source,
+                    modelVersion: "2026-10-18",
+                    ownerId: "usr_priya",
+                    status: "active",
+                    connectedAt: NOW.toISOString(),
+                    watching: true,
+                    description: `Connected from ${src.name} on Oct 18.`,
+                    limits: [...new Set(Object.values(mapping))].map((t) => {
+                      const def = types.find((x) => x.id === t);
+                      return { actionTypeId: t, kind: def?.limitKind === "count" ? ("count" as const) : ("amount" as const), value: Number(limits[t] ?? 0), currency: "USD", period: def?.limitKind === "count" ? ("day" as const) : ("action" as const) };
+                    }),
+                  });
+                  toggleWatching(id);
+                  completeSetup("agent");
                   onOpenChange(false);
                   reset();
-                  toast("Agent connected.", { body: `${name} from ${src.name} now routes every action through Warg.` });
+                  toast("Agent connected.", { body: `${name} from ${src.name} now routes every action through Warg.`, action: { label: "Open agent", onClick: () => router.push(`/agents/${id}`) } });
                 }}
               >
                 Connect agent

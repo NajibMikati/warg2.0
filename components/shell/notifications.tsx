@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger, TextButton } from "@/components/ui";
+import { useAppState } from "@/lib/store";
 import { listNotifications } from "@/lib/data";
 import { formatWhen } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { ActorAvatar } from "./actor";
 
 export function NotificationsPopover({ children }: { children: React.ReactElement }) {
-  const [read, setRead] = useState<Set<string>>(() => new Set(listNotifications().filter((n) => n.read).map((n) => n.id)));
+  const { readNotifications, markNotificationsRead } = useAppState();
+  const read = new Set(readNotifications);
   const items = listNotifications();
   return (
     <Popover>
@@ -17,7 +18,7 @@ export function NotificationsPopover({ children }: { children: React.ReactElemen
       <PopoverContent side="right" align="end" sideOffset={8} width={360}>
         <div className="flex h-11 items-center justify-between border-b border-border px-4">
           <p className="text-body font-medium">Notifications</p>
-          <TextButton tone="secondary" className="text-small" onClick={() => setRead(new Set(items.map((n) => n.id)))}>
+          <TextButton tone="secondary" className="text-small" onClick={() => markNotificationsRead(items.map((n) => n.id))}>
             Mark all as read
           </TextButton>
         </div>
@@ -26,7 +27,7 @@ export function NotificationsPopover({ children }: { children: React.ReactElemen
             <li key={n.id}>
               <Link
                 href={n.href}
-                onClick={() => setRead((r) => new Set(r).add(n.id))}
+                onClick={() => markNotificationsRead([n.id])}
                 className="focus-ring flex gap-3 rounded-control px-3 py-2.5 hover:bg-hover"
               >
                 <ActorAvatar actor={n.actor} size={24} />

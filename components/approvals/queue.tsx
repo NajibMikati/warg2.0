@@ -4,7 +4,7 @@ import { Check, X } from "lucide-react";
 import { forwardRef } from "react";
 import { AgentAvatar, Button, CountChip, Tooltip } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { getAgent } from "@/lib/data";
+import { getAgent, getVendor } from "@/lib/data";
 import { minutesUntil, waitedFor } from "@/lib/format";
 import type { LocalDecision } from "@/lib/store";
 import type { Action } from "@/lib/types";
@@ -88,7 +88,7 @@ const QueueRow = forwardRef<
         decided && !selected && "opacity-70",
       )}
     >
-      <AgentAvatar id={action.agentId} name={agent?.name ?? "Agent"} size={32} />
+      <AgentAvatar id={action.agentId} name={agent?.name ?? "Agent"} size={32} vendor={getVendor(agent?.vendorId ?? "")?.name} />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-body text-ink">{action.summary}</span>
         <span className="truncate text-small text-ink-secondary">
@@ -126,7 +126,7 @@ export function QueueColumn({
 }) {
   const waiting = actions.filter((a) => !decisions[a.id]).length;
   return (
-    <section aria-label="Queue" className="flex w-80 shrink-0 flex-col border-r border-border bg-panel">
+    <section data-tour="queue" aria-label="Queue" className="flex w-80 shrink-0 flex-col border-r border-border bg-panel">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-5">
         <h2 className="text-body font-medium text-ink">Queue</h2>
         <CountChip>{waiting}</CountChip>

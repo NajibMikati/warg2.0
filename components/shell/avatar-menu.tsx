@@ -1,23 +1,25 @@
 "use client";
 
 import { DropdownMenu as M } from "radix-ui";
-import { Keyboard, LogOut, Monitor, Moon, Settings, Sun, SunMoon, User, UserRoundCheck } from "lucide-react";
+import { Keyboard, LogOut, RotateCcw, Monitor, Moon, Settings, Sun, SunMoon, User, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Select, usePortalContainer } from "@/components/ui";
 import { floatingSurface, menuItem, menuSeparator } from "@/components/ui/menu-styles";
-import { getCurrentUser, getWorkspace, listUsers } from "@/lib/data";
+import { getWorkspace, listUsers } from "@/lib/data";
 import { applyTheme, readThemeChoice, type ThemeChoice } from "@/lib/theme";
 import { useMounted } from "@/lib/use-mounted";
-import { useAppState } from "@/lib/store";
+import { resetDemo, useAppState, useIdentity } from "@/lib/store";
+import { toast } from "@/components/ui";
 
 /** Unify 236: workspace block, email, an inline theme select, links, sign out. Opens upward from the profile row. */
 export function AvatarMenu({ children }: { children: React.ReactNode }) {
   const container = usePortalContainer();
   const router = useRouter();
-  const me = getCurrentUser();
-  const ws = getWorkspace();
+  const ident = useIdentity();
+  const ws = { ...getWorkspace(), name: ident.company };
+  const me = { email: ident.email };
   const members = listUsers().length;
   const mounted = useMounted();
   const [choice, setChoice] = useState<ThemeChoice>(() => (typeof window === "undefined" ? "system" : readThemeChoice()));
@@ -79,6 +81,16 @@ export function AvatarMenu({ children }: { children: React.ReactNode }) {
               <Settings aria-hidden />
               Settings
             </Link>
+          </M.Item>
+          <M.Item
+            className={menuItem}
+            onSelect={() => {
+              resetDemo();
+              toast("Demo reset.", { tone: "neutral", body: "Every change is cleared, in every open tab." });
+            }}
+          >
+            <RotateCcw aria-hidden />
+            Reset demo
           </M.Item>
           <M.Separator className={menuSeparator} />
           <M.Item className={menuItem} onSelect={() => router.push("/sign-in")}>

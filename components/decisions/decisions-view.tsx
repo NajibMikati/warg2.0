@@ -63,6 +63,7 @@ import { NOW } from "@/lib/clock";
 import { getAgent, getPolicyHeader, getUser, listActionTypes, listAgents, listDecisions, listPolicies, listUsers, listVendors, type DecisionRow } from "@/lib/data";
 import { formatCount } from "@/lib/format";
 import type { DecisionStatus } from "@/lib/types";
+import { useAppState } from "@/lib/store";
 import { ActionCell, Cell, columnLabels, columnWidths, decidedByText, outcomeText, type ColumnId } from "./columns";
 import { RecordDrawer } from "./record-drawer";
 
@@ -221,7 +222,17 @@ function readFilters(params: URLSearchParams): Filters {
 export function DecisionsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const all = useMemo(() => (params.get("state") === "empty" ? [] : listDecisions()), [params]);
+  const { decisions: local } = useAppState();
+  const all = useMemo(() => {
+    if (params.get("state") === "empty") return [];
+    // Decisions made in Approvals in this demo update their record here, in every tab.
+    return listDecisions().map((r) => {
+      const d = local[r.actionId];
+      return d && r.status === "waiting"
+        ? { ...r, status: d.status, reason: d.change ? `${d.reason}. Changed to: ${d.change}` : d.reason, decidedAt: d.at, decidedBy: { kind: "user" as const, userId: d.userId } }
+        : r;
+    });
+  }, [params, local]);
 
   const [tab, setTab] = useState<TabId>((params.get("tab") as TabId) ?? "all");
   const [filters, setFilters] = useState<Filters>(() => readFilters(params));

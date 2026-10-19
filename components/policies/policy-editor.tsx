@@ -102,7 +102,7 @@ const nodeIcon = (n: Node) => {
 export function PolicyEditor({ id }: { id: string }) {
   const router = useRouter();
   const source = useMemo(() => getPolicy(id) ?? (id.startsWith("pol_new") ? blankPolicy(id) : undefined), [id]);
-  const { policyVersions, bumpPolicyVersion } = useAppState();
+  const { policyVersions, bumpPolicyVersion, completeSetup } = useAppState();
   const [name, setName] = useState(source?.name ?? "");
   const [renaming, setRenaming] = useState(false);
   const [nodes, setNodes] = useState<Node[]>(source?.draftNodes ?? source?.nodes ?? []);
@@ -450,6 +450,7 @@ export function PolicyEditor({ id }: { id: string }) {
         confirmLabel="Publish"
         onConfirm={() => {
           bumpPolicyVersion(source.id, published + 1);
+          completeSetup("policy");
           setHasDraft(false);
           setSaving("idle");
           toast("Published.", { body: `${name} is now version ${published + 1}.` });

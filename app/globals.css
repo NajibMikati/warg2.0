@@ -32,6 +32,7 @@
   --ink-tertiary: #9c988f;
   --ink-inverse: #fcfbf9;
   --on-solid: #ffffff;
+  --logo-tile: #ffffff;
 
   --primary: #1c1b19;
   --primary-hover: #2e2c29;
@@ -72,6 +73,37 @@
   --neutral-ink: #1c1b19;
   --neutral-tint: #e8e6e1;
 
+
+  /* Apple Contacts style monograms: one hue per person, light to deep. */
+  --person-1-from: #838c97;
+  --person-1-to: #67707b;
+  --person-2-from: #cf7155;
+  --person-2-to: #b45033;
+  --person-3-from: #b98027;
+  --person-3-to: #94661f;
+  --person-4-from: #5f976a;
+  --person-4-to: #4c7955;
+  --person-5-from: #5990bb;
+  --person-5-to: #40749c;
+  --person-6-from: #9180c6;
+  --person-6-to: #7661b8;
+  --person-7-from: #c27393;
+  --person-7-to: #b14d75;
+  --person-8-from: #5b958e;
+  --person-8-to: #497772;
+  /* Agents read like app icons: same idea, rounded square. */
+  --agent-1-from: #5d7196;
+  --agent-1-to: #435679;
+  --agent-2-from: #3f7f7a;
+  --agent-2-to: #2b605b;
+  --agent-3-from: #80608c;
+  --agent-3-to: #5f466b;
+  --agent-4-from: #717a45;
+  --agent-4-to: #555c30;
+  --agent-5-from: #9d6249;
+  --agent-5-to: #7b4733;
+  --agent-6-from: #4d7389;
+  --agent-6-to: #365669;
   /* Agent avatar hues, muted, all pass AA with a white letter */
   --agent-1: #4d5f7d;
   --agent-2: #2f6a66;
@@ -108,6 +140,7 @@
   --ink-secondary: #a8a49c;
   --ink-tertiary: #75716a;
   --ink-inverse: #1a1917;
+  --logo-tile: #f4f2ee;
 
   --primary: #eeece8;
   --primary-hover: #dcd9d3;
@@ -184,6 +217,7 @@
   --color-ink-tertiary: var(--ink-tertiary);
   --color-ink-inverse: var(--ink-inverse);
   --color-on-solid: var(--on-solid);
+  --color-logo-tile: var(--logo-tile);
 
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -521,3 +555,23 @@
     --y: translateY(0) !important;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Avatars. The one place a gradient is allowed: a same-hue light-to-deep fill   */
+/* that reads like Apple Contacts and app icons (owner direction, Oct 19).      */
+/* -------------------------------------------------------------------------- */
+.avatar-person-1 { background: linear-gradient(180deg, var(--person-1-from), var(--person-1-to)); }
+.avatar-person-2 { background: linear-gradient(180deg, var(--person-2-from), var(--person-2-to)); }
+.avatar-person-3 { background: linear-gradient(180deg, var(--person-3-from), var(--person-3-to)); }
+.avatar-person-4 { background: linear-gradient(180deg, var(--person-4-from), var(--person-4-to)); }
+.avatar-person-5 { background: linear-gradient(180deg, var(--person-5-from), var(--person-5-to)); }
+.avatar-person-6 { background: linear-gradient(180deg, var(--person-6-from), var(--person-6-to)); }
+.avatar-person-7 { background: linear-gradient(180deg, var(--person-7-from), var(--person-7-to)); }
+.avatar-person-8 { background: linear-gradient(180deg, var(--person-8-from), var(--person-8-to)); }
+.avatar-agent-1 { background: linear-gradient(180deg, var(--agent-1-from), var(--agent-1-to)); }
+.avatar-agent-2 { background: linear-gradient(180deg, var(--agent-2-from), var(--agent-2-to)); }
+.avatar-agent-3 { background: linear-gradient(180deg, var(--agent-3-from), var(--agent-3-to)); }
+.avatar-agent-4 { background: linear-gradient(180deg, var(--agent-4-from), var(--agent-4-to)); }
+.avatar-agent-5 { background: linear-gradient(180deg, var(--agent-5-from), var(--agent-5-to)); }
+.avatar-agent-6 { background: linear-gradient(180deg, var(--agent-6-from), var(--agent-6-to)); }
+.avatar-shine { box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.18); }

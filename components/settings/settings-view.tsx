@@ -7,7 +7,6 @@ import {
   Building2,
   Clock,
   Globe,
-  Link2,
   MapPin,
   Plug,
   Search,
@@ -50,6 +49,7 @@ import {
   toast,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { getCurrentUser, getUser, getWorkspace, listUsers } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
 import { useAppState } from "@/lib/store";
@@ -294,16 +294,18 @@ const notificationRows = [
 ] as const;
 
 function Notifications() {
-  const [slack, setSlack] = useState(false);
+  const { slackConnected: slack, setSlackConnected, completeSetup } = useAppState();
+  const setSlack = (v: boolean) => {
+    setSlackConnected(v);
+    if (v) completeSetup("slack");
+  };
   const [m, setM] = useState<Record<string, boolean>>({ "0-1": true, "0-2": true, "1-1": true, "1-2": true, "2-2": true, "3-1": true, "4-1": true, "4-2": true, "5-2": true });
   const cols = ["Slack", "In app", "Email"];
   return (
     <>
       <PageTitle title="Notifications" description="Choose where Warg tells you about things that need you." />
       <div className="mb-6 flex items-center gap-4 rounded-card border border-border p-4">
-        <span className="flex size-8 items-center justify-center rounded-control border border-border text-ink-secondary [&_svg]:size-4">
-          <Link2 aria-hidden />
-        </span>
+        <BrandLogo name="Slack" size={32} />
         <div className="flex-1">
           <p className="text-body font-medium">Slack</p>
           <p className="text-small text-ink-secondary">{slack ? "Notifications go to @priya in the Fieldstone workspace." : "Connect Slack to get notifications and approve from Slack."}</p>
@@ -463,7 +465,7 @@ function Team() {
   const [q, setQ] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [roles, setRoles] = useState<Record<string, Role>>(Object.fromEntries(listUsers().map((u) => [u.id, u.role])));
-  const [pending, setPending] = useState([{ email: "sam.ortiz@fieldstone.com", role: "auditor" as Role }]);
+  const { invites: pending, addInvites, cancelInvite, completeSetup } = useAppState();
   const [inviteOpen, setInviteOpen] = useState(false);
   const members = listUsers().filter((u) => (roleFilter === "all" || roles[u.id] === roleFilter) && `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase()));
 
@@ -535,7 +537,7 @@ function Team() {
                     <td className="border-b border-border px-4 text-ink-secondary">{p.email}</td>
                     <td className="border-b border-border px-4 text-ink-secondary">{roleOptions.find((r) => r.value === p.role)?.label}</td>
                     <td className="border-b border-border pr-2">
-                      <IconButton label={`Cancel invitation for ${p.email}`} onClick={() => { setPending(pending.filter((x) => x.email !== p.email)); toast("Invitation canceled.", { tone: "neutral" }); }}>
+                      <IconButton label={`Cancel invitation for ${p.email}`} onClick={() => { cancelInvite(p.email); toast("Invitation canceled.", { tone: "neutral" }); }}>
                         <Trash2 />
                       </IconButton>
                     </td>
@@ -551,7 +553,8 @@ function Team() {
         open={inviteOpen}
         onOpenChange={setInviteOpen}
         onSend={(emails, role) => {
-          setPending([...pending, ...emails.map((email) => ({ email, role }))]);
+          addInvites(emails.map((email) => ({ email, role })));
+          completeSetup("team");
           setTab("pending");
           toast("Invites sent.", { body: `${emails.length} ${emails.length === 1 ? "person was" : "people were"} invited as ${role}.` });
         }}
@@ -668,7 +671,7 @@ function Integrations() {
             <ul className="flex flex-col gap-2">
               {items.map(([name, desc]) => (
                 <li key={name} className="flex min-h-17 items-center gap-4 rounded-card border border-border px-4 py-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-control border border-border text-label font-medium text-ink">{name.slice(0, 2)}</span>
+                  <BrandLogo name={name} size={40} />
                   <div className="min-w-0 flex-1">
                     <p className="text-body font-medium text-ink">{name}</p>
                     <p className="text-small text-ink-secondary">{desc}</p>

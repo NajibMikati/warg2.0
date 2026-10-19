@@ -43,6 +43,7 @@ export function DecisionBar({
     <div data-decision-bar className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-6">
       <div
         role="toolbar"
+        data-tour="decide"
         aria-label={`Decide on ${label}`}
         className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-panel p-1 shadow-bar"
       >
