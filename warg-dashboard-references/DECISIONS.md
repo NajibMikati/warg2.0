@@ -287,7 +287,7 @@ Each step still ends with the full section 13 review and a pause for your go-ahe
 | `Reconciliation.system` and `CustomerCheck.rule` are typed as the addendum's unions, but read their labels from a small registry | Labels stay in one place, and new systems or rules are data changes |
 | Agent names in any sentence are followed by the vendor in parentheses, "Support agent (Decagon)", on the first mention per day group in the customer timeline and in audit tables. Elsewhere the vendor goes in a secondary column or chip | The addendum's examples, while avoiding repeating "(Decagon)" on every line of one day |
 | "Show message" expands inline with no motion, and the full message is shown in a `bg-section` block with 15/22 text | It is a frequent, reading-focused action. Instant is calmer |
-| Audits count chip in the sidebar = open money exceptions + customer flags + overdue commitments + unlinked data access (7 in the mock) | Matches the banner's count, so the two numbers never disagree |
+| Audits count chip in the sidebar = the items that block sign-off: open money exceptions + customer flags + overdue commitments (7 in the mock). Unlinked data access shows in its tab and in the report, but does not block sign-off | Matches the banner's count, so the two numbers never disagree |
 | The period select defaults to the current month. "Custom range" opens a two-month calendar popover built on our Popover. No date library | Keeps the dependency list unchanged |
 | "Export history", "Export report", and "Download PDF" produce real files. PDFs come from a small text-only PDF writer in `lib/pdf.ts` with no dependency, and JSON exports are real JSON | The toast says the file is in Downloads, so it has to be true |
 | The period report page lives inside the app panel with the standard header row ("Report", divider, "October 2026"), and the 760px statement sits on `bg-section` as one white sheet | It reads as a document, yet stays in the frame |
@@ -333,6 +333,24 @@ How the palette was chosen: A1 Gallery (measured design values from live sites) 
 | `ink-tertiary` stays non-informational only (placeholders, disabled, decorative icons) | It is 2.6:1 on the panel. The rule from step 1 still applies |
 
 Review tooling: screenshots come from headless Chrome at 1440 x 900, deviceScaleFactor 1, with axe-core run on each page in both themes. The scripts live outside the repo, and their output goes to `review/step-N/`.
+
+---
+
+## 15b. Build step 2: app shell (Oct 19, 2026)
+
+| Decision | Reason |
+|---|---|
+| Raven mark: a monoline raven head with a heavy beak and one eye dot, 1.5px stroke on a 20px grid. It was picked from four drafts (perched, head, flying, profile) rendered side by side | The head reads as a raven at 16px and 20px, where a full bird turns into noise. It also pairs with the square agent avatars without competing |
+| Sidebar search is a panel-filled field with a 1px border, not a soft grey button | On the warm `bg-app`, the soft fill is the same value as the background and disappeared |
+| Sidebar icons: Inbox (Approvals), ScrollText (Decisions), Users (Customers), Bot (Agents), Scale (Policies), ShieldCheck (Audits) | One literal, quiet outline icon per noun. Bot is the plainest agent icon that is not a sparkle |
+| Navigation shortcuts: G then A, D, C, G, P, U, or S, within 800ms. "?" opens keyboard shortcuts | Two-key "go to" sequences are a known pattern (Linear, GitHub). They never clash with A, R, E on Approvals because they need the G prefix |
+| Cmd+K first closes any open menu, select, or popover, then opens search after 30ms | A closing Radix menu returns focus to its trigger, which stole focus from the search input |
+| Command search uses word matching (exact word, then word start, then substring) instead of cmdk's fuzzy score | Fuzzy matching ranked "Place purchase order" above "Phone agent" for "phone" |
+| The Notifications popover opens to the right of the sidebar and lists the latest five events in timeline style, with "Mark all as read" | BRIEF names the item but no screen |
+| The collapsed sidebar shows count chips at 90% scale over the icon's top right | BRIEF 6, kept small so the 56px rail stays calm |
+| Below 768px the sidebar is a 280px left sheet opened from a 48px top row with a menu button. The panel drops its frame and fills the screen | BRIEF 13 |
+| A "Skip to content" link is the first focusable element | Keyboard and screen reader users skip the 14 sidebar stops |
+| Routes for later steps render the real header row plus a short note saying which step builds them | Every sidebar and search link resolves, and nothing pretends to be finished |
 
 ---
 

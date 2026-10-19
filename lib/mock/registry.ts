@@ -1,0 +1,105 @@
+import type { ActionTypeDefinition, Vendor } from "../types";
+
+export const vendors: Vendor[] = [
+  { id: "decagon", name: "Decagon", kind: "vendor" },
+  { id: "sierra", name: "Sierra", kind: "vendor" },
+  { id: "intercom", name: "Intercom", kind: "vendor" },
+  { id: "ada", name: "Ada", kind: "vendor" },
+  { id: "in_house", name: "In-house", kind: "in_house" },
+];
+
+const money = (key = "amount", label = "Amount") => ({ key, label, kind: "money" as const });
+
+export const actionTypes: ActionTypeDefinition[] = [
+  {
+    id: "refund",
+    label: "Refund",
+    noun: "refund",
+    domain: "money",
+    icon: "receipt",
+    fields: [money(), { key: "customer", label: "Customer", kind: "person" }, { key: "order", label: "Order", kind: "reference" }],
+    limitKind: "amount",
+    reversibility: { reversible: true, windowDays: 30, via: "Stripe" },
+    defaultReasons: { approve: "Within policy, evidence confirms the claim", reject: "Evidence does not support the claim" },
+  },
+  {
+    id: "store_credit",
+    label: "Store credit",
+    noun: "store credit",
+    domain: "money",
+    icon: "ticket",
+    fields: [money(), { key: "customer", label: "Customer", kind: "person" }],
+    limitKind: "amount",
+    reversibility: { reversible: true, windowDays: 90, via: "Shopify" },
+    defaultReasons: { approve: "Credit is the right remedy here", reject: "Customer is not eligible for credit" },
+  },
+  {
+    id: "goodwill_payment",
+    label: "Goodwill payment",
+    noun: "goodwill payment",
+    domain: "money",
+    icon: "hand-coins",
+    fields: [money(), { key: "customer", label: "Customer", kind: "person" }],
+    limitKind: "amount",
+    reversibility: { reversible: false, via: "Stripe" },
+    defaultReasons: { approve: "Service failure on our side, gesture is proportionate", reject: "No service failure on our side" },
+  },
+  {
+    id: "discount",
+    label: "Discount",
+    noun: "discount",
+    domain: "money",
+    icon: "percent",
+    fields: [{ key: "rate", label: "Discount", kind: "percent" }, money("order_value", "Order value"), { key: "account", label: "Account", kind: "reference" }],
+    limitKind: "amount",
+    reversibility: { reversible: true, windowDays: 7, via: "Salesforce" },
+    defaultReasons: { approve: "Margin holds and the account is strategic", reject: "Discount is above what this deal supports" },
+  },
+  {
+    id: "purchase_order",
+    label: "Purchase order",
+    noun: "purchase order",
+    domain: "money",
+    icon: "package",
+    fields: [money(), { key: "supplier", label: "Supplier", kind: "reference" }],
+    limitKind: "amount",
+    reversibility: { reversible: true, windowDays: 2, via: "NetSuite" },
+    defaultReasons: { approve: "Matches the forecast and an approved supplier", reject: "Not in the forecast for this quarter" },
+  },
+  {
+    id: "access_grant",
+    label: "Access grant",
+    noun: "access grant",
+    domain: "access",
+    icon: "key-round",
+    fields: [{ key: "system", label: "System", kind: "text" }, { key: "employee", label: "Employee", kind: "person" }, { key: "level", label: "Access level", kind: "text" }],
+    limitKind: "count",
+    reversibility: { reversible: true, via: "Okta" },
+    defaultReasons: { approve: "Role requires this access and the manager confirmed", reject: "Access is broader than the role needs" },
+  },
+  {
+    id: "email_send",
+    label: "Email campaign",
+    noun: "email campaign",
+    domain: "communication",
+    icon: "mail",
+    fields: [{ key: "audience", label: "Audience", kind: "count" }, { key: "subject", label: "Subject", kind: "text" }],
+    limitKind: "count",
+    reversibility: { reversible: false },
+    defaultReasons: { approve: "Copy and audience are approved", reject: "Copy or audience needs another review" },
+  },
+  {
+    id: "customer_promise",
+    label: "Promise",
+    noun: "promise",
+    domain: "customer",
+    icon: "handshake",
+    fields: [{ key: "promise", label: "Promise", kind: "text" }, { key: "customer", label: "Customer", kind: "person" }, { key: "due", label: "Due", kind: "date" }],
+    limitKind: "count",
+    reversibility: { reversible: false },
+    defaultReasons: { approve: "Operations confirmed we can keep this promise", reject: "We cannot confirm this date yet" },
+  },
+];
+
+export const actionTypeById = Object.fromEntries(actionTypes.map((t) => [t.id, t])) as Record<string, ActionTypeDefinition>;
+export const vendorById = Object.fromEntries(vendors.map((v) => [v.id, v])) as Record<string, Vendor>;

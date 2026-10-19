@@ -1,0 +1,80 @@
+/**
+ * The only door to data. Components never import from lib/mock directly.
+ * Today these read typed mock data; a real API replaces this file without touching components.
+ */
+import { actionTypeById, actionTypes, vendorById, vendors } from "./mock/registry";
+import { agentById, agents } from "./mock/agents";
+import { CURRENT_USER_ID, userById, users, workspace } from "./mock/people";
+import { waitingActions } from "./mock/actions";
+import { policies, policyById } from "./mock/policies";
+import { notifications } from "./mock/notifications";
+import type { ActionTypeId, Agent, User, VendorId } from "./types";
+
+export function getWorkspace() {
+  return workspace;
+}
+
+export function getCurrentUser(): User {
+  return userById[CURRENT_USER_ID]!;
+}
+
+export function listUsers() {
+  return users;
+}
+
+export function getUser(id: string) {
+  return userById[id];
+}
+
+export function listAgents() {
+  return agents;
+}
+
+export function getAgent(id: string): Agent | undefined {
+  return agentById[id];
+}
+
+export function listVendors() {
+  return vendors;
+}
+
+export function getVendor(id: VendorId) {
+  return vendorById[id];
+}
+
+export function listActionTypes() {
+  return actionTypes;
+}
+
+export function getActionType(id: ActionTypeId) {
+  return actionTypeById[id];
+}
+
+export function listWaitingActions() {
+  return waitingActions;
+}
+
+export function listPolicies() {
+  return policies;
+}
+
+export function getPolicyHeader(id: string) {
+  return policyById[id];
+}
+
+export function listNotifications() {
+  return notifications;
+}
+
+/** Counts shown in the sidebar. Audits: items that block sign-off (money exceptions, customer flags, overdue commitments). */
+export function getNavCounts() {
+  return {
+    approvals: waitingActions.length,
+    audits: 4 + 2 + 1,
+    notifications: notifications.filter((n) => !n.read).length,
+  };
+}
+
+export function agentLabel(agent: Agent) {
+  return `${agent.name}, ${vendorById[agent.vendorId]?.name ?? ""}`;
+}

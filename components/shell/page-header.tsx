@@ -1,0 +1,65 @@
+import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
+import { cn } from "@/lib/cn";
+
+/** BRIEF 6: 52px, title 15/500, a 1px x 18px divider, the count in 15 secondary, actions right. */
+export function PageHeader({ title, count, actions, className }: { title: string; count?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
+  return (
+    <header className={cn("flex h-13 shrink-0 items-center gap-3 border-b border-border px-8", className)}>
+      <h1 className="text-body font-medium text-ink">{title}</h1>
+      {count != null && (
+        <>
+          <span aria-hidden className="h-4.5 w-px bg-border" />
+          <span className="tabular text-body text-ink-secondary">{count}</span>
+        </>
+      )}
+      <div className="flex-1" />
+      {actions && <div className="flex items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+/** BRIEF 5.6: 56px toolbar row with 8px between controls. */
+export function Toolbar({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("flex h-14 shrink-0 items-center gap-2 border-b border-border px-8", className)}>{children}</div>;
+}
+
+/** Detail header from Unify 201: back chevron, title 18/500, chips, meta line, actions right. */
+export function DetailHeader({
+  backHref,
+  backLabel,
+  leading,
+  title,
+  chips,
+  meta,
+  actions,
+}: {
+  backHref: string;
+  backLabel: string;
+  leading?: React.ReactNode;
+  title: string;
+  chips?: React.ReactNode;
+  meta?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <header className="flex shrink-0 items-center gap-3 border-b border-border py-5 pl-5 pr-8">
+      <Link
+        href={backHref}
+        aria-label={backLabel}
+        className="focus-ring flex size-8 shrink-0 items-center justify-center rounded-control text-ink-secondary hover:bg-hover hover:text-ink"
+      >
+        <ChevronLeft className="size-4" aria-hidden />
+      </Link>
+      {leading}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <h1 className="truncate text-title font-medium text-ink">{title}</h1>
+          {chips}
+        </div>
+        {meta && <div className="flex min-w-0 items-center gap-2.5 text-small text-ink-secondary">{meta}</div>}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
