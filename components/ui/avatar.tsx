@@ -1,5 +1,28 @@
+import { Bot, Headphones, KeyRound, Megaphone, Package, Phone, RotateCcw, Tag, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { BrandLogo } from "@/components/brand/brand-logo";
+
+const glyphs: Record<string, LucideIcon> = { phone: Phone, support: Headphones, sales: Tag, procurement: Package, it: KeyRound, marketing: Megaphone, returns: RotateCcw, bot: Bot };
+
+/** Which glyph an agent wears, from what it does. No letters: agents read like app icons. */
+function agentGlyphKey(name: string) {
+  const n = name.toLowerCase();
+  if (n.includes("phone") || n.includes("voice") || n.includes("call")) return "phone";
+  if (n.includes("support") || n.includes("service") || n.includes("help")) return "support";
+  if (n.includes("sales") || n.includes("discount") || n.includes("deal")) return "sales";
+  if (n.includes("procure") || n.includes("purchas") || n.includes("supply")) return "procurement";
+  if (n.startsWith("it ") || n.includes("access") || n.includes("security")) return "it";
+  if (n.includes("market") || n.includes("email") || n.includes("campaign")) return "marketing";
+  if (n.includes("return") || n.includes("refund")) return "returns";
+  return "bot";
+}
+
+function AgentGlyph({ name, size }: { name: string; size: number }) {
+  const Icon = glyphs[agentGlyphKey(name)]!;
+  return <Icon aria-hidden strokeWidth={size >= 32 ? 1.75 : 2} className={glyphSize[size]} />;
+}
+
+const glyphSize: Record<number, string> = { 16: "size-2.5", 20: "size-3", 24: "size-3.5", 28: "size-4", 32: "size-4", 40: "size-5", 56: "size-7" };
 
 const sizes = {
   16: "size-4 text-avatar",
@@ -86,7 +109,7 @@ export function AgentAvatar({
         aria-label={vendor ? `${name}, ${vendor}` : name}
         className={cn("avatar-shine inline-flex select-none items-center justify-center font-semibold text-on-solid", agentHue(id), sizes[size], agentRadius[size])}
       >
-        <span aria-hidden>{name.trim()[0]?.toUpperCase()}</span>
+        <AgentGlyph name={name} size={size} />
       </span>
       {showBadge && <BrandLogo name={vendor} size={16} className="absolute -bottom-1 -right-1 ring-2 ring-panel" />}
     </span>

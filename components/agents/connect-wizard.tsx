@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog as D } from "radix-ui";
-import { ArrowRight, Check, Code2, Link2, X } from "lucide-react";
+import { ArrowRight, Check, Link2, X } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { useState } from "react";
 import {
@@ -31,7 +31,10 @@ const sources = [
   { id: "sierra", name: "Sierra", description: "Voice and chat agents built on Sierra.", icon: <BrandLogo name="Sierra" size={32} /> },
   { id: "intercom", name: "Intercom", description: "Fin agents in your Intercom workspace.", icon: <BrandLogo name="Intercom" size={32} /> },
   { id: "ada", name: "Ada", description: "Ada agents in your help center.", icon: <BrandLogo name="Ada" size={32} /> },
-  { id: "custom", name: "Custom API", description: "Any in-house agent, through the Warg API.", icon: <span className="flex size-8 items-center justify-center rounded-control border border-border text-ink [&_svg]:size-4"><Code2 /></span> },
+  { id: "zendesk", name: "Zendesk", description: "Zendesk AI agents.", icon: <BrandLogo name="Zendesk" size={32} /> },
+  { id: "salesforce", name: "Salesforce", description: "Agentforce agents.", icon: <BrandLogo name="Salesforce" size={32} /> },
+  { id: "kustomer", name: "Kustomer", description: "Kustomer AI agents.", icon: <BrandLogo name="Kustomer" size={32} /> },
+  { id: "custom", name: "Custom API", description: "Any in-house agent, through the Warg API.", icon: <BrandLogo name="Custom API" size={32} /> },
 ];
 
 const vendorActions = [
@@ -107,7 +110,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
                 <p className="mb-4 text-body text-ink-secondary">Warg works the same way for every vendor and for agents you build.</p>
                 <RadioGroup value={source} onValueChange={setSource} className="grid grid-cols-2 gap-4" aria-label="Agent source">
                   {sources.map((s) => (
-                    <ChoiceCard key={s.id} value={s.id} icon={s.icon} title={s.name} description={s.description} className="min-h-28" />
+                    <ChoiceCard key={s.id} value={s.id} icon={s.icon} title={s.name} description={s.description} className="min-h-24" />
                   ))}
                 </RadioGroup>
               </>

@@ -15,6 +15,8 @@ const sources = [
   { id: "Sierra", desc: "Voice and chat support" },
   { id: "Intercom", desc: "Fin agents" },
   { id: "Ada", desc: "Help center agents" },
+  { id: "Zendesk", desc: "Zendesk AI agents" },
+  { id: "Salesforce", desc: "Agentforce agents" },
 ];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

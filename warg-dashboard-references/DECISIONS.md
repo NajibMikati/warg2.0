@@ -451,6 +451,17 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 
 ---
 
+## 15g. Real logos and no monograms (owner direction, Oct 19, 2026)
+
+| Decision | Reason |
+|---|---|
+| Every brand shows its real mark: SVGs from gilbarbara/logos (CC0) or simple-icons, or the brand's own site icon (Decagon, Sierra, Ada, Kustomer, Gorgias, Freshdesk, NetSuite, Klaviyo, Rippling, Plaid, Ramp). Files live in `public/logos` | Owner asked for real logos. No brand is drawn by hand |
+| No monograms anywhere for brands or agents. Agents wear a role glyph (headset for support, phone, tag for sales, package for procurement, key for IT, megaphone for marketing, bot otherwise) on their app-icon tile, with the vendor's logo as a badge. Non-brands (Warg API, in-house) get a plain glyph | Owner does not want square monograms. Glyphs say what an agent does at a glance |
+| Integrations grew to 40 across Agent sources, Notifications, Payments and money, Commerce and ERP, CRM and marketing, People and IT, and Data. The connect wizard and onboarding offer Zendesk, Salesforce Agentforce, and Kustomer as agent sources too | Shows Warg as one control layer across every vendor and system of record |
+| Full app icons (with their own background) fill the tile; single-color marks sit on a light tile in both themes | Every mark stays legible in dark mode |
+
+---
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

@@ -649,9 +649,81 @@ function InviteDialog({ open, onOpenChange, onSend }: { open: boolean; onOpenCha
 /* ------------------------------------------------------------------ Integrations */
 
 const integrations = [
-  { group: "Agent sources", items: [["Decagon", "Route Decagon support agents through Warg.", true], ["Sierra", "Route Sierra voice and chat agents through Warg.", true], ["Intercom", "Route Intercom Fin agents through Warg.", false], ["Ada", "Route Ada agents through Warg.", false], ["Custom API", "Connect any in-house agent with the Warg API.", true]] },
-  { group: "Notifications", items: [["Slack", "Get approvals and alerts in Slack, and decide from there.", false]] },
-  { group: "Systems of record", items: [["Stripe", "Match refunds and payments for money audits.", true], ["Shopify", "Match orders, credits, and discounts.", true], ["Salesforce", "Read accounts and opportunities for sales agents.", false], ["Zendesk", "Read tickets and messages for customer audits.", true], ["NetSuite", "Match purchase orders and payouts.", true], ["Bank", "Match payouts against your bank feed.", false]] },
+  {
+    group: "Agent sources",
+    items: [
+      ["Decagon", "Route Decagon support agents through Warg.", true],
+      ["Sierra", "Route Sierra voice and chat agents through Warg.", true],
+      ["Intercom", "Route Intercom Fin agents through Warg.", false],
+      ["Ada", "Route Ada help center agents through Warg.", false],
+      ["Zendesk", "Route Zendesk AI agents and read tickets for customer audits.", true],
+      ["Salesforce", "Route Agentforce agents and read accounts and opportunities.", false],
+      ["Kustomer", "Route Kustomer AI agents through Warg.", false],
+      ["Gorgias", "Route Gorgias automations for commerce support.", false],
+      ["Freshdesk", "Route Freddy AI agents and read tickets.", false],
+      ["Custom API", "Connect any in-house agent with the Warg API.", true],
+    ],
+  },
+  {
+    group: "Notifications",
+    items: [
+      ["Slack", "Get approvals and alerts in Slack, and decide from there.", false],
+      ["Microsoft Teams", "Get approvals and alerts in Teams channels.", false],
+      ["Gmail", "Email digests and approval links.", true],
+      ["PagerDuty", "Page the on-call approver when something is about to time out.", false],
+    ],
+  },
+  {
+    group: "Payments and money",
+    items: [
+      ["Stripe", "Match refunds and payments for money audits.", true],
+      ["Adyen", "Match refunds and payouts across regions.", false],
+      ["PayPal", "Match PayPal refunds and disputes.", false],
+      ["Square", "Match in-store refunds and credits.", false],
+      ["Klarna", "Match buy-now-pay-later refunds.", false],
+      ["Afterpay", "Match buy-now-pay-later refunds.", false],
+      ["Bank, through Plaid", "Match payouts against your bank feed.", false],
+      ["Brex", "Match card spend for purchase orders.", false],
+      ["Ramp", "Match card spend for purchase orders.", false],
+    ],
+  },
+  {
+    group: "Commerce, finance, and ERP",
+    items: [
+      ["Shopify", "Match orders, credits, and discounts.", true],
+      ["NetSuite", "Match purchase orders and payouts.", true],
+      ["QuickBooks", "Post approved refunds and credits to the ledger.", false],
+      ["Xero", "Post approved refunds and credits to the ledger.", false],
+    ],
+  },
+  {
+    group: "CRM and marketing",
+    items: [
+      ["HubSpot", "Read contacts and deals for sales agents.", false],
+      ["Klaviyo", "Check email campaigns before they send.", false],
+      ["Braze", "Check campaigns and journeys before they send.", false],
+      ["Mailchimp", "Check campaigns before they send.", false],
+      ["Twilio", "Check texts and calls agents send to customers.", false],
+      ["Aircall", "Read call records for customer audits.", false],
+    ],
+  },
+  {
+    group: "People and IT",
+    items: [
+      ["Okta", "Grant and remove access the IT agent proposes.", true],
+      ["Rippling", "Read roles and managers for access requests.", false],
+      ["Gusto", "Check payroll access and changes.", false],
+      ["Jira", "Link access requests and incidents.", true],
+    ],
+  },
+  {
+    group: "Data",
+    items: [
+      ["Snowflake", "Send the full decision record to your warehouse.", false],
+      ["Segment", "Stream decisions as events.", false],
+      ["Datadog", "Send Warg health and latency metrics.", false],
+    ],
+  },
 ] as const;
 
 function Integrations() {

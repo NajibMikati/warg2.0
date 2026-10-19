@@ -5,6 +5,11 @@ export const vendors: Vendor[] = [
   { id: "sierra", name: "Sierra", kind: "vendor" },
   { id: "intercom", name: "Intercom", kind: "vendor" },
   { id: "ada", name: "Ada", kind: "vendor" },
+  { id: "zendesk", name: "Zendesk", kind: "vendor" },
+  { id: "salesforce", name: "Salesforce", kind: "vendor" },
+  { id: "kustomer", name: "Kustomer", kind: "vendor" },
+  { id: "gorgias", name: "Gorgias", kind: "vendor" },
+  { id: "freshdesk", name: "Freshdesk", kind: "vendor" },
   { id: "in_house", name: "In-house", kind: "in_house" },
 ];
 
