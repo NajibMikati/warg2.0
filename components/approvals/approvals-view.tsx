@@ -45,6 +45,7 @@ import { DecisionBar, type ReasonMode } from "./decision-bar";
 import { EvidenceSheet } from "./evidence-sheet";
 import { QueueColumn, isCloseToTimeout } from "./queue";
 import { ReviewCard } from "./review-card";
+import { SetupChecklist } from "./setup-checklist";
 
 function isTyping(e: KeyboardEvent) {
   const t = e.target as HTMLElement | null;
@@ -112,6 +113,7 @@ export function ApprovalsView() {
   const [evidence, setEvidence] = useState<number | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [mobileDetail, setMobileDetail] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(params.get("setup") === "1");
   const rows = useRef(new Map<string, HTMLLIElement>());
   const armed = useArmed(mode != null);
 
@@ -475,6 +477,7 @@ export function ApprovalsView() {
             <DecidedBar decision={decisions[selected.id]!} onUndo={() => undoDecision(selected.id)} />
           )}
         </section>
+        {setupOpen && <SetupChecklist onClose={() => setSetupOpen(false)} />}
       </div>
 
       {selected && (

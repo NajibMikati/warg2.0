@@ -19,6 +19,8 @@
   --bg-selected: #eae8e3;
   --bg-button-soft: #f2f1ee;
   --bg-auth-photo: #141311;
+  --on-photo: rgba(252, 251, 249, 0.92);
+  --on-photo-line: rgba(252, 251, 249, 0.24);
 
   --border: #e6e3dd;
   --border-strong: #d4d0c8;
@@ -170,6 +172,8 @@
   --color-hover: color-mix(in srgb, var(--bg-selected) 60%, var(--bg-panel));
   --color-soft: var(--bg-button-soft);
   --color-auth-photo: var(--bg-auth-photo);
+  --color-on-photo: var(--on-photo);
+  --color-on-photo-line: var(--on-photo-line);
 
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
