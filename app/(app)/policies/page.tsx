@@ -1,7 +1,12 @@
-import { Placeholder } from "@/components/shell/placeholder";
+import { Suspense } from "react";
+import { PoliciesList } from "@/components/policies/policies-list";
 
 export const metadata = { title: "Policies" };
 
 export default function Page() {
-  return <Placeholder title="Policies" count="6 policies" step={6} />;
+  return (
+    <Suspense>
+      <PoliciesList />
+    </Suspense>
+  );
 }

@@ -63,6 +63,11 @@ export function listPolicies() {
   return policies;
 }
 
+export function getPolicy(id: string) {
+  return policyById[id];
+}
+
+/** Kept for call sites that only need the name and version. */
 export function getPolicyHeader(id: string) {
   return policyById[id];
 }
