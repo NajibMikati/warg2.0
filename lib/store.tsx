@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
 import { getCurrentUser, getWorkspace, listAgents } from "./data";
-import type { Agent, Role } from "./types";
+import type { Agent, Policy, Role } from "./types";
 
 /**
  * Client state for the demo product: everything a person changes while using it.
@@ -48,6 +48,8 @@ type Data = {
   setupOpen: boolean;
   tourSeen: boolean;
   account: Account;
+  savedViews: { id: string; name: string; filters: Record<string, string[]> }[];
+  customPolicies: Policy[];
 };
 
 const KEY = "warg-demo-v1";
@@ -75,6 +77,8 @@ function initialData(): Data {
     setupOpen: false,
     tourSeen: false,
     account: null,
+    savedViews: [],
+    customPolicies: [],
   };
 }
 
@@ -149,10 +153,12 @@ const actions = {
   setAgentStatus: (id: string, status: "active" | "paused") => set("agentOverrides", (o) => ({ ...o, [id]: { ...o[id], status } })),
   setAgentLimit: (id: string, t: string, value: number) => set("agentOverrides", (o) => ({ ...o, [id]: { ...o[id], limits: { ...o[id]?.limits, [t]: value } } })),
   setSuggestionDismissed: (id: string, d: boolean) => set("dismissedSuggestions", (p) => (d ? [...new Set([...p, id])] : p.filter((x) => x !== id))),
-  bumpPolicyVersion: (id: string, v: number) => {
-    set("policyVersions", (p) => ({ ...p, [id]: v }));
-    set("publishedPolicies", (p) => [...new Set([...p, id])]);
-  },
+  bumpPolicyVersion: (id: string, v: number) =>
+    update((d) => ({ ...d, policyVersions: { ...d.policyVersions, [id]: v }, publishedPolicies: [...new Set([...d.publishedPolicies, id])] })),
+  saveView: (v: { id: string; name: string; filters: Record<string, string[]> }) => set("savedViews", (p) => [...p.filter((x) => x.id !== v.id), v]),
+  savePolicy: (p: Policy) => set("customPolicies", (list) => [...list.filter((x) => x.id !== p.id), p]),
+  updateAccount: (patch: Partial<NonNullable<Account>>) =>
+    update((d) => ({ ...d, account: { name: "Priya Raman", email: "priya@fieldstone.com", company: "Fieldstone", role: "Controller", agentCount: "", ...d.account, ...patch } })),
   resolve: (id: string, r: Resolution) => set("resolutions", (p) => ({ ...p, [id]: r })),
   assign: (id: string, userId: string) => set("assignments", (p) => ({ ...p, [id]: userId })),
   signOff: (period: string, v: { by: string; at: string; hash: string }) => set("signedOff", (p) => ({ ...p, [period]: v })),

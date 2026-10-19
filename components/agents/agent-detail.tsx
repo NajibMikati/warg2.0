@@ -39,6 +39,7 @@ import {
 import { DetailHeader, Toolbar } from "@/components/shell/page-header";
 import { ActionTypeIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import { useMounted } from "@/lib/use-mounted";
 import {
   formatLimit,
   getActionType,
@@ -65,6 +66,7 @@ const periods = [
 
 export function AgentDetail({ id }: { id: string }) {
   const agents = useAgents();
+  const mounted = useMounted();
   const agent = getAgent(id) ?? agents.find((a) => a.id === id);
   const params = useSearchParams();
   const router = useRouter();
@@ -78,7 +80,8 @@ export function AgentDetail({ id }: { id: string }) {
   const [draft, setDraft] = useState("");
   const [confirmLimit, setConfirmLimit] = useState<{ type: string; value: number } | null>(null);
 
-  if (!agent) return <InlineState title="This agent does not exist." description="It may have been removed." action={<Button onClick={() => router.push("/agents")}>Back to agents</Button>} className="h-full" />;
+  // Agents connected in this demo exist only in the browser, so wait for it before saying "not found".
+  if (!agent) return !mounted ? null : <InlineState title="This agent does not exist." description="It may have been removed." action={<Button onClick={() => router.push("/agents")}>Back to agents</Button>} className="h-full" />;
 
   const status = agentOverrides[agent.id]?.status ?? agent.status;
   const vendor = getVendor(agent.vendorId);

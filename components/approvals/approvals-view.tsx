@@ -25,6 +25,7 @@ import { useArmed } from "@/components/ui/dialog";
 import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { ActionTypeIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import { isTyping, overlayOpen } from "@/lib/keyboard";
 import { NOW } from "@/lib/clock";
 import {
   getActionType,
@@ -46,15 +47,6 @@ import { EvidenceSheet } from "./evidence-sheet";
 import { QueueColumn, isCloseToTimeout } from "./queue";
 import { ReviewCard } from "./review-card";
 import { SetupChecklist } from "./setup-checklist";
-
-function isTyping(e: KeyboardEvent) {
-  const t = e.target as HTMLElement | null;
-  return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
-}
-
-function overlayOpen() {
-  return !!document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]:not([aria-label="Actions waiting for a decision"])');
-}
 
 /** What happened, in the words of the action. Generic across action types. */
 function outcomeText(a: Action, d: LocalDecision) {

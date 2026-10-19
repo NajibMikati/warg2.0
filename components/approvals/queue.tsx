@@ -133,6 +133,7 @@ export function QueueColumn({
       </div>
       <ul
         role="listbox"
+        data-queue
         aria-label="Actions waiting for a decision"
         aria-activedescendant={selectedId ? `queue-${selectedId}` : undefined}
         tabIndex={0}

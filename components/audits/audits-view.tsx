@@ -50,7 +50,7 @@ import { auditTotals, getAgent, getCurrentUser, getCustomer, getDecision, getUse
 import { formatCount, formatLongDate, formatMoney, formatPeriod } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
 import { openAuditItems } from "@/lib/audit-status";
-import { useAppState } from "@/lib/store";
+import { useAppState, useIdentity } from "@/lib/store";
 import type { Commitment, CustomerCheck, Reconciliation } from "@/lib/types";
 import { ChecksTable, CommitmentsTable, DataAccessTable, MoneyTable, ResultChip, checkLabels, ruleLabels } from "./tables";
 
@@ -61,6 +61,7 @@ export function AuditsView() {
   const router = useRouter();
   const me = getCurrentUser();
   const { resolutions, resolve, assignments, assign, signedOff } = useAppState();
+  const ident = useIdentity();
   const [tab, setTab] = useState(params.get("tab") ?? "money");
   const [rec, setRec] = useState<Reconciliation | null>(null);
   const [check, setCheck] = useState<CustomerCheck | null>(null);
@@ -97,7 +98,7 @@ export function AuditsView() {
   const exportReport = () => {
     downloadBlob(
       buildPdf(`Warg audit report, ${periodLabel}`, [
-        `Workspace: Fieldstone`,
+        `Workspace: ${ident.company}`,
         `Generated ${formatLongDate(NOW.toISOString())}`,
         "",
         `Money moved by agents: ${formatMoney(p.moneyMoved)} across ${formatCount(totals.moneyActions)} actions`,
@@ -142,6 +143,7 @@ export function AuditsView() {
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
+        <div data-tour="audit-status">
         {signed ? (
           <Banner tone="approved" bleed>
             {periodLabel} is signed off by {getUser(signed.by)?.name}. Any later change is recorded as an amendment.
@@ -155,9 +157,10 @@ export function AuditsView() {
             {periodLabel} is ready to sign off. Every exception is explained.
           </Banner>
         )}
+        </div>
         <div className="grid grid-cols-3 gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-1 max-md:px-4">
           <MetricCard stack label="Money" icon={<CircleDollarSign />} help="Every action that moved money, matched against the system that moved it." value={p.moneyMoved} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail={<>moved by agents in <b>{formatCount(totals.moneyActions)}</b> actions</>}>
-            <MetricCard nested label="Matched" value={totals.moneyActions - open.money.length - 9} />
+            <MetricCard nested label="Matched" value={totals.moneyActions - open.money.length - recs.filter((r) => r.status === "pending").length} />
             <MetricCard nested dotClassName="bg-rejected-solid" label="Exceptions" value={open.money.length} />
             <MetricCard nested label="Pending" value={recs.filter((r) => r.status === "pending").length} />
           </MetricCard>
@@ -173,7 +176,7 @@ export function AuditsView() {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="px-8 max-md:px-4">
+          <TabsList data-tour="audit-tabs" className="px-8 max-md:px-4">
             <TabsTrigger value="money" count={open.money.length || undefined}>
               Money
             </TabsTrigger>

@@ -31,11 +31,7 @@ import { getActionType, getAgent, getDecisionTimeline, getPolicyHeader, getVendo
 import { dayKey, formatLongDate, formatMoney, formatShortDate, formatTime } from "@/lib/format";
 import type { TimelineEvent } from "@/lib/types";
 import { decidedByText, outcomeText } from "./columns";
-
-function isTyping(e: KeyboardEvent) {
-  const t = e.target as HTMLElement | null;
-  return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
-}
+import { isTyping } from "@/lib/keyboard";
 
 /** One sentence per event, built from the event kind and the action type's noun. */
 function sentence(e: TimelineEvent, row: DecisionRow) {

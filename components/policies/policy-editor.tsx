@@ -45,6 +45,7 @@ import {
   toast,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { useMounted } from "@/lib/use-mounted";
 import { getActionType, getPolicy, getUser, listActionTypes, listAgents } from "@/lib/data";
 import { formatLongDate, formatPercent } from "@/lib/format";
 import { conditionFields, conditionText, diffWords, operatorLabels, outcomeLabels, outcomeText, policySentence } from "@/lib/policy-language";
@@ -101,8 +102,9 @@ const nodeIcon = (n: Node) => {
 
 export function PolicyEditor({ id }: { id: string }) {
   const router = useRouter();
-  const source = useMemo(() => getPolicy(id) ?? (id.startsWith("pol_new") ? blankPolicy(id) : undefined), [id]);
-  const { policyVersions, bumpPolicyVersion, completeSetup } = useAppState();
+  const { policyVersions, bumpPolicyVersion, completeSetup, customPolicies, savePolicy } = useAppState();
+  const custom = customPolicies.find((p) => p.id === id);
+  const source = useMemo(() => getPolicy(id) ?? custom ?? (id.startsWith("pol_new") ? blankPolicy(id) : undefined), [id, custom]);
   const [name, setName] = useState(source?.name ?? "");
   const [renaming, setRenaming] = useState(false);
   const [nodes, setNodes] = useState<Node[]>(source?.draftNodes ?? source?.nodes ?? []);
@@ -118,11 +120,13 @@ export function PolicyEditor({ id }: { id: string }) {
   const saveTimer = useRef<number | undefined>(undefined);
   const nextId = useRef(1);
 
+  const mounted = useMounted();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
   useEffect(() => () => window.clearTimeout(saveTimer.current), []);
 
-  if (!source) return <InlineState title="This policy does not exist." action={<Button onClick={() => router.push("/policies")}>Back to policies</Button>} className="h-full" />;
+  // Policies made in this demo exist only in the browser, so wait for it before saying "not found".
+  if (!source) return !mounted ? null : <InlineState title="This policy does not exist." action={<Button onClick={() => router.push("/policies")}>Back to policies</Button>} className="h-full" />;
 
   const published = policyVersions[source.id] ?? source.publishedVersion;
   const noun = getActionType(source.actionTypeIds[0] ?? "")?.noun ?? "action";
@@ -449,8 +453,19 @@ export function PolicyEditor({ id }: { id: string }) {
         body={`New actions will use it immediately.${source.waitingAffected ? ` ${source.waitingAffected} waiting actions will be checked again.` : ""}`}
         confirmLabel="Publish"
         onConfirm={() => {
-          bumpPolicyVersion(source.id, published + 1);
           completeSetup("policy");
+          // A new or custom policy is saved with its steps, so it shows in the list and opens again.
+          if (source.id.startsWith("pol_new") || custom) {
+            const newId = custom ? source.id : `pol_custom_${Date.now().toString(36)}`;
+            savePolicy({ ...source, id: newId, name, nodes, draftNodes: undefined, appliesTo, hasDraft: false, publishedVersion: published + 1, sentence, versions: [{ version: published + 1, publishedBy: "usr_priya", publishedAt: new Date().toISOString(), summary: published ? "Updated" : "First version", sentence }, ...source.versions] });
+            bumpPolicyVersion(newId, published + 1);
+            setHasDraft(false);
+            setSaving("idle");
+            toast("Published.", { body: `${name} is now version ${published + 1}.` });
+            if (!custom) router.replace(`/policies/${newId}`);
+            return;
+          }
+          bumpPolicyVersion(source.id, published + 1);
           setHasDraft(false);
           setSaving("idle");
           toast("Published.", { body: `${name} is now version ${published + 1}.` });

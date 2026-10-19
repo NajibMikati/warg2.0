@@ -172,7 +172,7 @@ export function CustomerPage({ id }: { id: string }) {
             1 promise to this customer is overdue: {overdue.text.toLowerCase()} was due {formatWeekday(overdue.dueAt)}.
           </Banner>
         )}
-        <div className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-3 max-md:grid-cols-1 max-md:px-4">
+        <div data-tour="customer-metrics" className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-3 max-md:grid-cols-1 max-md:px-4">
           <MetricCard label="Money to customer" icon={<CircleDollarSign />} help="Refunds, credits, and goodwill payments agents gave this customer, confirmed by the payment system." value={c.moneyToCustomer.lifetime} format={{ style: "currency", currency: "USD" }} detail="lifetime">
             <MetricCard nested label="Refunds" value={c.moneyToCustomer.refunds} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail="lifetime" />
             <MetricCard nested label="Credits" value={c.moneyToCustomer.credits} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail="lifetime" />
@@ -193,7 +193,7 @@ export function CustomerPage({ id }: { id: string }) {
             <TabsTrigger value="data">Data access</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="timeline" className="px-8 py-6 max-md:px-4">
+          <TabsContent value="timeline" data-tour="customer-timeline" className="px-8 py-6 max-md:px-4">
             <div className="mb-6 flex flex-wrap items-center gap-2" role="group" aria-label="Filter the timeline">
               {(["all", "actions", "messages", "money", "commitments", "flags"] as Kind[]).map((k) => (
                 <FilterPill key={k} pressed={kind === k} onClick={() => setKind(k)}>

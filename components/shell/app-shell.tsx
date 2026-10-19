@@ -7,17 +7,13 @@ import { IconButton, PortalContainerProvider, Sheet, SheetContent, Toaster } fro
 import { Dialog as D } from "radix-ui";
 import { AppStateProvider, useAppState } from "@/lib/store";
 import { cn } from "@/lib/cn";
+import { isTyping, overlayOpen } from "@/lib/keyboard";
 import { CommandDialog } from "./command-dialog";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { Sidebar } from "./sidebar";
 import { Tour } from "./tour";
 
 const COLLAPSE_KEY = "warg-sidebar-collapsed";
-
-function isTyping(e: KeyboardEvent) {
-  const t = e.target as HTMLElement | null;
-  return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
-}
 
 /** Close any open menu, select, or popover so the command dialog always gets focus. */
 function closeOpenLayers() {
@@ -70,29 +66,35 @@ function Shell({ children }: { children: React.ReactNode }) {
         return;
       }
       if (isTyping(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (overlayOpen()) return;
       if (e.key === "?") {
         e.preventDefault();
         setShortcutsOpen(true);
         return;
       }
       const now = Date.now();
-      if (e.key.toLowerCase() === "g") {
-        gPressed.current = now;
-        return;
-      }
+      const key = e.key.toLowerCase();
+      // Check the chord first, so G then G reaches Agents instead of restarting the chord.
       if (now - gPressed.current < 800) {
         const map: Record<string, string> = { a: "/approvals", d: "/decisions", c: "/customers", g: "/agents", p: "/policies", u: "/audits", s: "/settings/profile" };
-        const href = map[e.key.toLowerCase()];
+        const href = map[key];
         gPressed.current = 0;
         if (href) {
           e.preventDefault();
+          // G then A must not also start an approval on the Approvals page.
+          e.stopImmediatePropagation();
           router.push(href);
+          return;
         }
       }
+      if (key === "g") {
+        gPressed.current = now;
+        e.stopImmediatePropagation();
+      }
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // Capture phase: the shell sees keys before any page, so its chords win.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [router, setShortcutsOpen]);
 
   // Close the mobile drawer on navigation.

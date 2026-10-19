@@ -5,7 +5,8 @@ import { Dialog as D } from "radix-ui";
 import { CornerDownLeft, Scale, Search, Settings, UserRoundCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { AgentAvatar, Avatar, Dialog, DialogContent, Kbd } from "@/components/ui";
-import { getAgent, getVendor, listAgents, listCustomers, listPolicies, listWaitingActions } from "@/lib/data";
+import { getAgent, getVendor, listCustomers, listPolicies, listWaitingActions } from "@/lib/data";
+import { useAgents } from "@/lib/store";
 import { mainNav } from "./nav-config";
 
 const itemCls =
@@ -33,6 +34,7 @@ function rank(value: string, search: string, keywords?: string[]) {
 /** BRIEF 6: 560px, 48px input with only a bottom divider, grouped 40px results, keyboard navigable. */
 export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; onOpenChange: (o: boolean) => void; instant: boolean }) {
   const router = useRouter();
+  const agents = useAgents();
   const go = (href: string) => {
     onOpenChange(false);
     router.push(href);
@@ -72,7 +74,7 @@ export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; 
               ))}
             </Command.Group>
             <Command.Group heading="Agents" className={groupCls}>
-              {listAgents().map((a) => (
+              {agents.map((a) => (
                 <Command.Item key={a.id} value={`${a.name} ${getVendor(a.vendorId)?.name}`} onSelect={() => go(`/agents/${a.id}`)} className={itemCls}>
                   <AgentAvatar id={a.id} name={a.name} size={20} />
                   <span className="flex-1">{a.name}</span>

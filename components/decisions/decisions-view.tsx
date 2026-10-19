@@ -222,7 +222,7 @@ function readFilters(params: URLSearchParams): Filters {
 export function DecisionsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const { decisions: local } = useAppState();
+  const { decisions: local, savedViews, saveView } = useAppState();
   const all = useMemo(() => {
     if (params.get("state") === "empty") return [];
     // Decisions made in Approvals in this demo update their record here, in every tab.
@@ -236,7 +236,7 @@ export function DecisionsView() {
 
   const [tab, setTab] = useState<TabId>((params.get("tab") as TabId) ?? "all");
   const [filters, setFilters] = useState<Filters>(() => readFilters(params));
-  const [views, setViews] = useState<SavedView[]>(builtInViews);
+  const views: SavedView[] = useMemo(() => [...builtInViews, ...savedViews.map((v) => ({ ...v, filters: v.filters as Filters }))], [savedViews]);
   const [viewId, setViewId] = useState("all");
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [searchOpen, setSearchOpen] = useState(!!params.get("q"));
@@ -598,8 +598,8 @@ export function DecisionsView() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!viewName.trim()) return;
-              const id = `view_${views.length}`;
-              setViews((v) => [...v, { id, name: viewName.trim(), filters }]);
+              const id = `view_${viewName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+              saveView({ id, name: viewName.trim(), filters: filters as Record<string, string[]> });
               setViewId(id);
               setSaveOpen(false);
               toast("View saved.", { body: `${viewName.trim()} is in your views.` });

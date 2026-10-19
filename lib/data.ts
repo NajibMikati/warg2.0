@@ -86,9 +86,6 @@ export function getNavCounts() {
   };
 }
 
-export function agentLabel(agent: Agent) {
-  return `${agent.name}, ${vendorById[agent.vendorId]?.name ?? ""}`;
-}
 
 export function getCustomerContext(customerId?: string) {
   return customerId ? customerContexts[customerId] : undefined;
@@ -125,9 +122,6 @@ export function getDecisionTimeline(row: DecisionRow) {
   return timelineFor(row);
 }
 
-export function listDecisionsForCustomer(customerId: string) {
-  return decisionRows.filter((d) => d.customerId === customerId);
-}
 
 export function getAgentStats(agentId: string) {
   return agentStats[agentId] ?? { actions: 0, byPolicy: 0, byPeople: 0, approvedUnchanged: 0, decided: 0, bad: 0, reversed: 0 };
@@ -137,9 +131,6 @@ export function getLimitRows(agentId: string) {
   return limitRows[agentId] ?? {};
 }
 
-export function listLimitSuggestions() {
-  return limitSuggestions;
-}
 
 export function getLimitSuggestion(agentId: string) {
   return limitSuggestions.find((s) => s.agentId === agentId);

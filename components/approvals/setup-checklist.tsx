@@ -86,7 +86,7 @@ export function SetupChecklist({ onClose }: { onClose: () => void }) {
           {done === setupItems.length ? "Every agent action now checks with Warg first." : "Four steps until Warg is checking every agent action. Each one ticks itself off when you do it."}
         </p>
         <Button variant="soft" size="sm" className="mt-4" icon={<PlayCircle />} onClick={() => setTourOpen(true)}>
-          Take the 1-minute tour
+          Take the tour
         </Button>
       </div>
       <ul className="flex flex-col gap-2">

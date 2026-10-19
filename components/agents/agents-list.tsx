@@ -35,14 +35,11 @@ import { useAgents, useAppState } from "@/lib/store";
 import type { Agent } from "@/lib/types";
 import { ConnectWizard } from "./connect-wizard";
 
-export function useAgentStatus(agent: Agent) {
-  const { agentOverrides } = useAppState();
-  return agentOverrides[agent.id]?.status ?? agent.status;
-}
 
 function AgentRow({ agent, onPause }: { agent: Agent; onPause: (a: Agent) => void }) {
   const { watching, toggleWatching, dismissedSuggestions, setAgentStatus } = useAppState();
-  const status = useAgentStatus(agent);
+  const { agentOverrides } = useAppState();
+  const status = agentOverrides[agent.id]?.status ?? agent.status;
   const s = getAgentStats(agent.id);
   const owner = getUser(agent.ownerId);
   const suggestion = getLimitSuggestion(agent.id);

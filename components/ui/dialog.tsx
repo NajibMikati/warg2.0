@@ -45,7 +45,8 @@ export const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(func
             onOpenAutoFocus?.(e);
             if (e.defaultPrevented) return;
             // Forms open with the cursor in their first field, not on the close button.
-            const field = (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("input:not([type=hidden]):not([readonly]), textarea");
+            const root = e.currentTarget as HTMLElement | null;
+            const field = root?.querySelector<HTMLElement>("[data-autofocus], input:not([type=hidden]):not([readonly]), textarea");
             if (field) {
               e.preventDefault();
               field.focus();

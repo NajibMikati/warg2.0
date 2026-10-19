@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, ChevronsUpDown, Keyboard, LifeBuoy, PanelLeft, Plus, Search } from "lucide-react";
+import { BookOpen, ChevronsUpDown, Compass, Keyboard, LifeBuoy, PanelLeft, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ProgressRing, setupItems } from "@/components/approvals/setup-checklist";
@@ -100,7 +100,7 @@ export function Sidebar({
   const id = useIdentity();
   const workspace = { name: id.company };
   const me = { name: id.name, title: id.title };
-  const { watching, delegation, setShortcutsOpen, decisions, resolutions, readNotifications, setupDone, setSetupOpen } = useAppState();
+  const { watching, delegation, setShortcutsOpen, decisions, resolutions, readNotifications, setupDone, setSetupOpen, setTourOpen } = useAppState();
   const router = useRouter();
   const allAgents = useAgents();
   const stillWaiting = listWaitingActions().filter((a) => !decisions[a.id]);
@@ -268,6 +268,9 @@ export function Sidebar({
               <SidebarItem label="Help" icon={<footerIcons.help aria-hidden strokeWidth={1.5} />} collapsed={collapsed} />
             </MenuTrigger>
             <MenuContent side="right" align="end" sideOffset={8} width={240}>
+              <MenuItem icon={<Compass />} onSelect={() => setTourOpen(true)}>
+                Product tour
+              </MenuItem>
               <MenuItem icon={<Keyboard />} shortcut="?" onSelect={() => setShortcutsOpen(true)}>
                 Keyboard shortcuts
               </MenuItem>

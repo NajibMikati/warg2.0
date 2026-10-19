@@ -462,6 +462,15 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 
 ---
 
+## 15h. Audit pass and tour (Oct 19, 2026)
+
+- The product tour now opens with a welcome dialog, then seven steps in three chapters (Approvals, Customers, Audits) across real pages. The decide step waits for a real decision. A scrim cutout keeps the target clickable. It ends with a "You're ready." dialog that leads into guided setup.
+- Keyboard chords run in the capture phase and are checked before a new G chord starts. This fixes G then A starting an approval and G then G not reaching Agents. Shared helpers live in lib/keyboard.ts.
+- Saved views, profile edits, the workspace name, and new policies now persist in the store and survive reloads and other tabs.
+- The audits "Matched" count is now derived from the data instead of a hard-coded 9.
+- Workspace and Slack copy now use the signed-in identity instead of a seeded company name.
+- Removed dead code: the placeholder page and four unused data helpers.
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

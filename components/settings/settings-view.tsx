@@ -52,7 +52,7 @@ import { cn } from "@/lib/cn";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { getCurrentUser, getUser, getWorkspace, listUsers } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
-import { useAppState } from "@/lib/store";
+import { useAppState, useIdentity } from "@/lib/store";
 import type { Role } from "@/lib/types";
 
 const nav = [
@@ -135,7 +135,9 @@ function Section({ title, description, action, children }: { title: string; desc
 /* ------------------------------------------------------------------ Profile */
 
 function Profile() {
-  const me = getCurrentUser();
+  const ident = useIdentity();
+  const { updateAccount } = useAppState();
+  const me = { ...getCurrentUser(), name: ident.name, email: ident.email, title: ident.title };
   const [editing, setEditing] = useState(false);
   const [photo, setPhoto] = useState<string | undefined>();
   const [cropSrc, setCropSrc] = useState<string | null>(null);
@@ -151,7 +153,14 @@ function Profile() {
         action={
           editing ? (
             <div className="flex gap-2">
-              <Button variant="primary" onClick={() => { setEditing(false); toast("Saved.", { body: "Your profile is updated." }); }}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  updateAccount({ name: `${form.first} ${form.last}`.trim(), role: form.title });
+                  setEditing(false);
+                  toast("Saved.", { body: "Your profile is updated everywhere." });
+                }}
+              >
                 Save
               </Button>
               <Button variant="ghost" onClick={() => setEditing(false)}>
@@ -295,6 +304,8 @@ const notificationRows = [
 
 function Notifications() {
   const { slackConnected: slack, setSlackConnected, completeSetup } = useAppState();
+  const ident = useIdentity();
+  const handle = ident.email.split("@")[0];
   const setSlack = (v: boolean) => {
     setSlackConnected(v);
     if (v) completeSetup("slack");
@@ -308,7 +319,7 @@ function Notifications() {
         <BrandLogo name="Slack" size={32} />
         <div className="flex-1">
           <p className="text-body font-medium">Slack</p>
-          <p className="text-small text-ink-secondary">{slack ? "Notifications go to @priya in the Fieldstone workspace." : "Connect Slack to get notifications and approve from Slack."}</p>
+          <p className="text-small text-ink-secondary">{slack ? `Notifications go to @${handle} in the ${ident.company} workspace.` : "Connect Slack to get notifications and approve from Slack."}</p>
         </div>
         {slack ? (
           <span className="flex items-center gap-1.5 text-body text-approved">
@@ -420,18 +431,22 @@ function Delegation() {
 /* ------------------------------------------------------------------ General */
 
 function General() {
-  const ws = getWorkspace();
+  const ident = useIdentity();
+  const { updateAccount } = useAppState();
+  const ws = { ...getWorkspace(), name: ident.company };
+  const [name, setName] = useState(ws.name);
   return (
     <>
-      <PageTitle title="General" description="Settings for everyone in the Fieldstone workspace." />
+      <PageTitle title="General" description={`Settings for everyone in the ${ident.company} workspace.`} />
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
+          updateAccount({ company: name.trim() || ws.name });
           toast("Saved.", { body: "Workspace settings are updated." });
         }}
       >
-        <Field label="Workspace name">{(f) => <Input id={f.id} defaultValue={ws.name} />}</Field>
+        <Field label="Workspace name">{(f) => <Input id={f.id} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
         <Field label="Company website" help="Shown on audit reports.">
           {(f) => <Input id={f.id} defaultValue={ws.website} icon={<Globe />} aria-describedby={f.describedBy} />}
         </Field>
