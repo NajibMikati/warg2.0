@@ -93,11 +93,13 @@ export function Sidebar({
   mobile?: boolean;
 }) {
   const pathname = usePathname();
-  const counts = getNavCounts();
+  const baseCounts = getNavCounts();
   const workspace = getWorkspace();
   const me = getCurrentUser();
-  const { watching, delegation, setShortcutsOpen } = useAppState();
-  const waitingByAgent = new Set(listWaitingActions().map((a) => a.agentId));
+  const { watching, delegation, setShortcutsOpen, decisions } = useAppState();
+  const stillWaiting = listWaitingActions().filter((a) => !decisions[a.id]);
+  const counts = { ...baseCounts, approvals: stillWaiting.length };
+  const waitingByAgent = new Set(stillWaiting.map((a) => a.agentId));
   const watched = listAgents().filter((a) => watching.has(a.id)).slice(0, 5);
   const delegate = delegation ? getUser(delegation.userId) : undefined;
 

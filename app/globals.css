@@ -22,6 +22,8 @@
 
   --border: #e6e3dd;
   --border-strong: #d4d0c8;
+  /* Boundaries of small controls (checkbox, radio, selection circle) need 3:1 (WCAG 1.4.11). */
+  --border-control: #8e8a82;
 
   --ink: #1c1b19;
   --ink-secondary: #67645e;
@@ -98,6 +100,7 @@
 
   --border: #2c2a27;
   --border-strong: #3c3935;
+  --border-control: #75716a;
 
   --ink: #eeece8;
   --ink-secondary: #a8a49c;
@@ -170,6 +173,7 @@
 
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-border-control: var(--border-control);
 
   --color-ink: var(--ink);
   --color-ink-secondary: var(--ink-secondary);
@@ -486,6 +490,11 @@
 
 [data-sonner-toaster] {
   --width: 360px;
+}
+
+/* On Approvals the toast sits above the floating decision bar instead of over it. */
+#main:has([data-decision-bar]) [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: 88px !important;
 }
 
 [data-sonner-toaster] [data-sonner-toast] {

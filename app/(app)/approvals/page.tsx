@@ -1,7 +1,12 @@
-import { Placeholder } from "@/components/shell/placeholder";
+import { Suspense } from "react";
+import { ApprovalsView } from "@/components/approvals/approvals-view";
 
 export const metadata = { title: "Approvals" };
 
 export default function Page() {
-  return <Placeholder title="Approvals" count="9 waiting" step={3} />;
+  return (
+    <Suspense>
+      <ApprovalsView />
+    </Suspense>
+  );
 }

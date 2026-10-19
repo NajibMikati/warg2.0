@@ -8,6 +8,7 @@ import { CURRENT_USER_ID, userById, users, workspace } from "./mock/people";
 import { waitingActions } from "./mock/actions";
 import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
+import { customerContexts, trackRecords } from "./mock/queue-context";
 import type { ActionTypeId, Agent, User, VendorId } from "./types";
 
 export function getWorkspace() {
@@ -77,4 +78,26 @@ export function getNavCounts() {
 
 export function agentLabel(agent: Agent) {
   return `${agent.name}, ${vendorById[agent.vendorId]?.name ?? ""}`;
+}
+
+export function getCustomerContext(customerId?: string) {
+  return customerId ? customerContexts[customerId] : undefined;
+}
+
+export function getTrackRecord(agentId: string, actionTypeId: string) {
+  return trackRecords[`${agentId}:${actionTypeId}`] ?? { proposed: 0, unchanged: 0, changed: 0, rejected: 0, bad: 0 };
+}
+
+export function getLimit(agentId: string, actionTypeId: string) {
+  return getAgent(agentId)?.limits.find((l) => l.actionTypeId === actionTypeId);
+}
+
+/**
+ * "Within policy" for bulk approval: a money action up to twice the agent's automatic limit,
+ * from an agent with no bad outcomes for that type in 30 days.
+ */
+export function isBulkApprovable(action: { agentId: string; type: string; amount?: number }) {
+  const limit = getLimit(action.agentId, action.type);
+  const record = getTrackRecord(action.agentId, action.type);
+  return limit?.kind === "amount" && action.amount != null && action.amount <= limit.value * 2 && record.bad === 0;
 }

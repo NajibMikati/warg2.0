@@ -38,7 +38,7 @@ export const buttonVariants = cva(
         rect: "rounded-control",
         pill: "rounded-full",
       },
-      block: { true: "w-full flex-1", false: "" },
+      block: { true: "w-full", false: "" },
     },
     defaultVariants: { variant: "outline", size: "md", shape: "rect", block: false },
   },

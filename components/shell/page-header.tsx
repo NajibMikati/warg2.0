@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 /** BRIEF 6: 52px, title 15/500, a 1px x 18px divider, the count in 15 secondary, actions right. */
 export function PageHeader({ title, count, actions, className }: { title: string; count?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
   return (
-    <header className={cn("flex h-13 shrink-0 items-center gap-3 border-b border-border px-8", className)}>
+    <header className={cn("flex h-13 shrink-0 items-center gap-3 whitespace-nowrap border-b border-border px-8 max-md:px-4", className)}>
       <h1 className="text-body font-medium text-ink">{title}</h1>
       {count != null && (
         <>
@@ -21,7 +21,7 @@ export function PageHeader({ title, count, actions, className }: { title: string
 
 /** BRIEF 5.6: 56px toolbar row with 8px between controls. */
 export function Toolbar({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex h-14 shrink-0 items-center gap-2 border-b border-border px-8", className)}>{children}</div>;
+  return <div className={cn("flex h-14 shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-8 max-md:px-4", className)}>{children}</div>;
 }
 
 /** Detail header from Unify 201: back chevron, title 18/500, chips, meta line, actions right. */

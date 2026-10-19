@@ -1,0 +1,534 @@
+"use client";
+
+import { ArrowUpRight, Bot, ChevronDown, ChevronLeft, ChevronUp, CircleAlert, Layers, ListFilter, RotateCcw, Users } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  AgentAvatar,
+  Banner,
+  Button,
+  ConfirmDialog,
+  FilterPill,
+  IconButton,
+  InlineState,
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuTrigger,
+  SegmentedControl,
+  TextButton,
+  Tooltip,
+  toast,
+} from "@/components/ui";
+import { useArmed } from "@/components/ui/dialog";
+import { PageHeader, Toolbar } from "@/components/shell/page-header";
+import { ActionTypeIcon } from "@/components/icons";
+import { cn } from "@/lib/cn";
+import { NOW } from "@/lib/clock";
+import {
+  getActionType,
+  getAgent,
+  getCurrentUser,
+  getUser,
+  getVendor,
+  isBulkApprovable,
+  listActionTypes,
+  listAgents,
+  listWaitingActions,
+} from "@/lib/data";
+import { formatMoney, formatWeekday, greetingWord, plural } from "@/lib/format";
+import { useAppState, type LocalDecision } from "@/lib/store";
+import type { Action } from "@/lib/types";
+import { ChangeSheet } from "./change-sheet";
+import { DecisionBar, type ReasonMode } from "./decision-bar";
+import { EvidenceSheet } from "./evidence-sheet";
+import { QueueColumn, isCloseToTimeout } from "./queue";
+import { ReviewCard } from "./review-card";
+
+function isTyping(e: KeyboardEvent) {
+  const t = e.target as HTMLElement | null;
+  return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
+}
+
+function overlayOpen() {
+  return !!document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]:not([aria-label="Actions waiting for a decision"])');
+}
+
+/** What happened, in the words of the action. Generic across action types. */
+function outcomeText(a: Action, d: LocalDecision) {
+  const agent = getAgent(a.agentId)?.name ?? "The agent";
+  if (d.status === "rejected") return `${agent} will not go ahead and was told why.`;
+  if (d.status === "approved_with_changes") return `${agent} will go ahead with: ${d.change}.`;
+  const type = getActionType(a.type);
+  switch (type?.domain) {
+    case "money":
+      return a.amount != null ? `${type.label} of ${formatMoney(a.amount, a.currency)} sent to ${a.subject.name}.` : `${type.label} sent to ${a.subject.name}.`;
+    case "access":
+      return `Access granted to ${a.subject.name}.`;
+    case "communication":
+      return `${type.label} scheduled for ${a.subject.name.toLowerCase()}.`;
+    case "customer":
+      return `${type.label} made to ${a.subject.name}.`;
+    default:
+      return `${agent} will go ahead.`;
+  }
+}
+
+function Greeting() {
+  const me = getCurrentUser();
+  return (
+    <div className="flex h-full flex-col items-center justify-center px-6 text-center">
+      <h2 className="font-serif text-greeting font-medium text-ink">
+        {greetingWord()}, {me.name.split(" ")[0]}.
+        <br />
+        Nothing is waiting for you.
+      </h2>
+      <p className="mt-3 text-body text-ink-secondary">Your agents are working inside their limits.</p>
+      <Button asChild variant="soft" className="mt-6">
+        <Link href="/decisions?view=today">View today&apos;s decisions</Link>
+      </Button>
+    </div>
+  );
+}
+
+export function ApprovalsView() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const demoState = params.get("state"); // loading | error | empty, for reviewing every state
+  const { decisions, decide, undoDecision, delegation, setDelegation } = useAppState();
+  const me = getCurrentUser();
+
+  const [segment, setSegment] = useState<"mine" | "everyone">("everyone");
+  const [agentFilter, setAgentFilter] = useState<Set<string>>(new Set());
+  const [typeFilter, setTypeFilter] = useState<Set<string>>(new Set());
+  const [teamFilter, setTeamFilter] = useState<Set<string>>(new Set());
+  const [urgentOnly, setUrgentOnly] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | undefined>(params.get("item") ?? undefined);
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [justDecided, setJustDecided] = useState<string | null>(null);
+  const [mode, setMode] = useState<ReasonMode>(null);
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [evidence, setEvidence] = useState<number | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [mobileDetail, setMobileDetail] = useState(false);
+  const rows = useRef(new Map<string, HTMLLIElement>());
+  const armed = useArmed(mode != null);
+
+  const all = useMemo(() => (demoState === "empty" ? [] : listWaitingActions()), [demoState]);
+  const teams = useMemo(() => [...new Set(all.map((a) => a.team))].sort(), [all]);
+
+  const filtered = all.filter(
+    (a) =>
+      (segment === "everyone" || a.assignedTo === me.id) &&
+      (agentFilter.size === 0 || agentFilter.has(a.agentId)) &&
+      (typeFilter.size === 0 || typeFilter.has(a.type)) &&
+      (teamFilter.size === 0 || teamFilter.has(a.team)) &&
+      (!urgentOnly || isCloseToTimeout(a)),
+  );
+  // Decided items leave the queue when the person moves on. The one just decided stays, ticked, until then.
+  const visible = filtered.filter((a) => !decisions[a.id] || a.id === justDecided);
+  const waiting = visible.filter((a) => !decisions[a.id]);
+  const selected = visible.find((a) => a.id === selectedId) ?? waiting[0];
+  const filtersActive = agentFilter.size + typeFilter.size + teamFilter.size > 0 || urgentOnly;
+  const withinPolicy = waiting.filter(isBulkApprovable);
+
+  const scrollTo = (id: string) => rows.current.get(id)?.scrollIntoView({ block: "nearest" });
+
+  const select = useCallback(
+    (id: string | undefined, opts: { moveOn?: boolean } = { moveOn: true }) => {
+      if (opts.moveOn) setJustDecided(null);
+      setMode(null);
+      setSelectedId(id);
+      if (id) requestAnimationFrame(() => scrollTo(id));
+    },
+    [],
+  );
+
+  const move = useCallback(
+    (dir: 1 | -1) => {
+      if (!visible.length) return;
+      const i = Math.max(0, visible.findIndex((a) => a.id === selected?.id));
+      const next = visible[Math.min(visible.length - 1, Math.max(0, i + dir))];
+      select(next?.id);
+      setMobileDetail(true);
+    },
+    [visible, selected, select],
+  );
+
+  const startReason = useCallback(
+    (kind: "approve" | "reject") => {
+      if (!selected || decisions[selected.id]) return;
+      const t = getActionType(selected.type);
+      setMode({ kind, text: kind === "approve" ? t?.defaultReasons.approve ?? "" : t?.defaultReasons.reject ?? "" });
+    },
+    [selected, decisions],
+  );
+
+  const commit = useCallback(
+    (a: Action, d: Omit<LocalDecision, "actionId" | "at" | "userId">) => {
+      const decision: LocalDecision = { ...d, actionId: a.id, at: NOW.toISOString(), userId: me.id };
+      decide(decision);
+      setMode(null);
+      setTicked((t) => {
+        const n = new Set(t);
+        n.delete(a.id);
+        return n;
+      });
+      setJustDecided(a.id);
+      const rest = visible.filter((x) => !decisions[x.id] && x.id !== a.id);
+      const i = visible.findIndex((x) => x.id === a.id);
+      const next = rest.find((x) => visible.indexOf(x) > i) ?? rest[0];
+      setSelectedId(next?.id ?? a.id);
+      if (next) requestAnimationFrame(() => scrollTo(next.id));
+      const title = d.status === "rejected" ? "Rejected." : d.status === "approved" ? "Approved." : "Approved with changes.";
+      toast(title, {
+        tone: d.status === "rejected" ? "neutral" : "approved",
+        body: outcomeText(a, decision),
+        action: {
+          label: "Undo",
+          onClick: () => {
+            undoDecision(a.id);
+            setJustDecided(null);
+            setSelectedId(a.id);
+            requestAnimationFrame(() => scrollTo(a.id));
+          },
+        },
+      });
+    },
+    [decide, undoDecision, visible, decisions, me.id],
+  );
+
+  const confirmReason = useCallback(() => {
+    if (!selected || !mode) return;
+    commit(selected, { status: mode.kind === "approve" ? "approved" : "rejected", reason: mode.text.trim() });
+  }, [selected, mode, commit]);
+
+  const toggleTick = useCallback((id: string) => {
+    setTicked((t) => {
+      const n = new Set(t);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  }, []);
+
+  // Keyboard: J and K or arrows move, A approves, R rejects, E changes, X ticks, S skips, Esc cancels.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || overlayOpen()) return;
+      const k = e.key.toLowerCase();
+      if (k === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        move(1);
+      } else if (k === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        move(-1);
+      } else if (k === "a") {
+        e.preventDefault();
+        startReason("approve");
+      } else if (k === "r") {
+        e.preventDefault();
+        startReason("reject");
+      } else if (k === "e" && selected && !decisions[selected.id]) {
+        e.preventDefault();
+        setChangeOpen(true);
+      } else if (k === "x" && selected && !decisions[selected.id]) {
+        e.preventDefault();
+        toggleTick(selected.id);
+      } else if (k === "s") {
+        e.preventDefault();
+        move(1);
+      } else if (e.key === "Escape" && mode) {
+        setMode(null);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [move, startReason, toggleTick, selected, decisions, mode]);
+
+  const agentOptions = listAgents().filter((a) => all.some((x) => x.agentId === a.id));
+  const typeOptions = listActionTypes().filter((t) => all.some((x) => x.type === t.id));
+  const delegate = delegation ? getUser(delegation.userId) : undefined;
+  const bulkTotal = [...ticked].reduce((s, id) => s + (all.find((a) => a.id === id)?.amount ?? 0), 0);
+
+  const clearFilters = () => {
+    setAgentFilter(new Set());
+    setTypeFilter(new Set());
+    setTeamFilter(new Set());
+    setUrgentOnly(false);
+  };
+
+  const toggleIn = (set: Set<string>, setter: (s: Set<string>) => void, v: string) => {
+    const n = new Set(set);
+    if (n.has(v)) n.delete(v);
+    else n.add(v);
+    setter(n);
+    setJustDecided(null);
+  };
+
+  const agent = selected ? getAgent(selected.agentId) : undefined;
+  const loading = demoState === "loading";
+
+  return (
+    <>
+      <PageHeader
+        title="Approvals"
+        count={loading ? "Loading" : `${waiting.length} waiting`}
+        actions={
+          <SegmentedControl
+            className="max-md:hidden"
+            label="Whose approvals"
+            value={segment}
+            onValueChange={(v) => {
+              setSegment(v);
+              setJustDecided(null);
+            }}
+            options={[
+              { value: "mine", label: "Assigned to me" },
+              { value: "everyone", label: "Everyone" },
+            ]}
+          />
+        }
+      />
+
+      {delegation && delegate && (
+        <Banner tone="neutral" bleed actions={<TextButton onClick={() => setDelegation(null)}>End now</TextButton>}>
+          Your approvals go to {delegate.name} until {formatWeekday(delegation.until)}.
+        </Banner>
+      )}
+
+      <Toolbar>
+        <Menu>
+          <MenuTrigger asChild>
+            <FilterPill dropdown icon={<Bot />} pressed={agentFilter.size > 0} count={agentFilter.size}>
+              Agent
+            </FilterPill>
+          </MenuTrigger>
+          <MenuContent align="start" width={260}>
+            {agentOptions.map((a) => (
+              <MenuCheckboxItem
+                key={a.id}
+                checked={agentFilter.has(a.id)}
+                onCheckedChange={() => toggleIn(agentFilter, setAgentFilter, a.id)}
+                icon={<AgentAvatar id={a.id} name={a.name} size={20} />}
+              >
+                {a.name} <span className="text-ink-secondary">{getVendor(a.vendorId)?.name}</span>
+              </MenuCheckboxItem>
+            ))}
+          </MenuContent>
+        </Menu>
+        <Menu>
+          <MenuTrigger asChild>
+            <FilterPill dropdown icon={<Layers />} pressed={typeFilter.size > 0} count={typeFilter.size}>
+              Action type
+            </FilterPill>
+          </MenuTrigger>
+          <MenuContent align="start" width={240}>
+            {typeOptions.map((t) => (
+              <MenuCheckboxItem key={t.id} checked={typeFilter.has(t.id)} onCheckedChange={() => toggleIn(typeFilter, setTypeFilter, t.id)} icon={<ActionTypeIcon type={t.id} />}>
+                {t.label}
+              </MenuCheckboxItem>
+            ))}
+          </MenuContent>
+        </Menu>
+        <Menu>
+          <MenuTrigger asChild>
+            <FilterPill dropdown icon={<Users />} pressed={teamFilter.size > 0} count={teamFilter.size}>
+              Team
+            </FilterPill>
+          </MenuTrigger>
+          <MenuContent align="start" width={200}>
+            {teams.map((t) => (
+              <MenuCheckboxItem key={t} checked={teamFilter.has(t)} onCheckedChange={() => toggleIn(teamFilter, setTeamFilter, t)}>
+                {t}
+              </MenuCheckboxItem>
+            ))}
+          </MenuContent>
+        </Menu>
+        <FilterPill
+          pressed={urgentOnly}
+          onClick={() => {
+            setUrgentOnly(!urgentOnly);
+            setJustDecided(null);
+          }}
+          icon={<span className="size-1.5 rounded-full bg-waiting-solid" />}
+        >
+          Close to timing out
+        </FilterPill>
+        {filtersActive && (
+          <TextButton tone="secondary" className="ml-2 text-small" onClick={clearFilters}>
+            Clear filters
+          </TextButton>
+        )}
+      </Toolbar>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Queue */}
+        <div className={cn("flex min-h-0 max-md:w-full", mobileDetail && "max-md:hidden")}>
+          {loading ? (
+            <section aria-label="Queue" aria-busy className="flex w-80 shrink-0 flex-col gap-2 border-r border-border bg-panel p-4 max-md:w-full">
+              {Array.from({ length: 7 }).map((_, i) => (
+                <div key={i} className="flex h-14 items-center gap-3 px-1">
+                  <span className="size-8 rounded-control bg-sunken" />
+                  <span className="flex flex-1 flex-col gap-2">
+                    <span className="h-3 w-4/5 rounded-tiny bg-sunken" />
+                    <span className="h-3 w-2/5 rounded-tiny bg-sunken" />
+                  </span>
+                </div>
+              ))}
+            </section>
+          ) : (
+            <QueueColumn
+              actions={visible}
+              selectedId={selected?.id}
+              ticked={ticked}
+              decisions={decisions}
+              onSelect={(id) => {
+                select(id);
+                setMobileDetail(true);
+              }}
+              onToggle={toggleTick}
+              withinPolicyCount={withinPolicy.length}
+              onSelectWithinPolicy={() => setTicked(new Set(withinPolicy.map((a) => a.id)))}
+              onApproveSelected={() => setBulkOpen(true)}
+              rowRef={(id, el) => {
+                if (el) rows.current.set(id, el);
+                else rows.current.delete(id);
+              }}
+            />
+          )}
+        </div>
+
+        {/* Review canvas */}
+        <section aria-label="Review" className={cn("dot-grid relative flex min-w-0 flex-1 flex-col bg-section", !mobileDetail && "max-md:hidden")}>
+          {selected && !loading && demoState !== "error" && (
+            <div className="flex h-11 shrink-0 items-center gap-2.5 border-b border-border bg-panel pl-3 pr-3 md:pl-5">
+              <IconButton label="Back to queue" className="md:hidden" onClick={() => setMobileDetail(false)}>
+                <ChevronLeft />
+              </IconButton>
+              <AgentAvatar id={selected.agentId} name={agent?.name ?? "Agent"} size={20} />
+              <Link href={`/agents/${selected.agentId}`} className="focus-ring rounded-tiny text-body font-medium text-ink underline decoration-1 underline-offset-3 hover:decoration-accent">
+                {agent?.name}
+              </Link>
+              <span className="truncate text-body text-ink-secondary">
+                {selected.team}, {getVendor(agent?.vendorId ?? "")?.name}
+              </span>
+              <div className="ml-auto flex items-center gap-1">
+                <Tooltip content="Open agent">
+                  <IconButton label={`Open ${agent?.name}`} onClick={() => router.push(`/agents/${selected.agentId}`)}>
+                    <ArrowUpRight />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip content="Previous" shortcut="K">
+                  <IconButton label="Previous action" onClick={() => move(-1)} disabled={visible[0]?.id === selected.id}>
+                    <ChevronUp />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip content="Next" shortcut="J">
+                  <IconButton label="Next action" onClick={() => move(1)} disabled={visible[visible.length - 1]?.id === selected.id}>
+                    <ChevronDown />
+                  </IconButton>
+                </Tooltip>
+              </div>
+            </div>
+          )}
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {demoState === "error" ? (
+              <div className="mx-auto max-w-160 px-6 pt-6">
+                <Banner tone="rejected" role="alert" icon={<CircleAlert aria-hidden />} actions={<Button size="sm" icon={<RotateCcw />} onClick={() => router.replace("/approvals")}>Try again</Button>}>
+                  Could not load this action. Check your connection and try again.
+                </Banner>
+              </div>
+            ) : loading ? (
+              <div className="mx-auto flex max-w-160 flex-col gap-4 px-6 pt-6" aria-busy aria-label="Loading action">
+                <div className="h-12 rounded-card border border-border bg-panel" />
+                <div className="h-72 rounded-card border border-border bg-panel" />
+              </div>
+            ) : waiting.length === 0 && !justDecided ? (
+              filtersActive ? (
+                <InlineState icon={<ListFilter />} title="No actions match these filters." action={<Button onClick={clearFilters}>Clear filters</Button>} className="h-full" />
+              ) : (
+                <Greeting />
+              )
+            ) : selected ? (
+              <div className="flex justify-center px-6 pb-32 pt-6">
+                <ReviewCard key={selected.id} action={selected} onOpenEvidence={setEvidence} />
+              </div>
+            ) : null}
+          </div>
+
+          {selected && !loading && demoState !== "error" && !decisions[selected.id] && (
+            <DecisionBar
+              label={selected.summary}
+              mode={mode}
+              armed={armed}
+              onModeChange={setMode}
+              onStart={startReason}
+              onSkip={() => move(1)}
+              onChange={() => setChangeOpen(true)}
+              onConfirm={confirmReason}
+            />
+          )}
+          {selected && decisions[selected.id] && (
+            <DecidedBar decision={decisions[selected.id]!} onUndo={() => undoDecision(selected.id)} />
+          )}
+        </section>
+      </div>
+
+      {selected && (
+        <>
+          <ChangeSheet
+            action={selected}
+            open={changeOpen}
+            onOpenChange={setChangeOpen}
+            onConfirm={(change, reason) => {
+              setChangeOpen(false);
+              commit(selected, { status: "approved_with_changes", reason, change });
+            }}
+          />
+          <EvidenceSheet action={selected} index={evidence} onOpenChange={(o) => !o && setEvidence(null)} />
+        </>
+      )}
+
+      <ConfirmDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        title="Approve selected"
+        question={`Approve ${plural(ticked.size, "action")}?`}
+        body={`${bulkTotal ? `${formatMoney(bulkTotal)} in total. ` : ""}Each is recorded with the reason "Within policy, approved in bulk".`}
+        confirmLabel={`Approve ${ticked.size}`}
+        onConfirm={() => {
+          const items = all.filter((a) => ticked.has(a.id));
+          items.forEach((a) => decide({ actionId: a.id, status: "approved", reason: "Within policy, approved in bulk", at: NOW.toISOString(), userId: me.id }));
+          setTicked(new Set());
+          setJustDecided(null);
+          toast(`Approved ${plural(items.length, "action")}.`, {
+            body: `${formatMoney(bulkTotal)} sent.`,
+            action: { label: "Undo", onClick: () => items.forEach((a) => undoDecision(a.id)) },
+          });
+        }}
+      />
+    </>
+  );
+}
+
+/** After a decision the bar states the outcome in place, with Undo (Unify 60). */
+function DecidedBar({ decision, onUndo }: { decision: LocalDecision; onUndo: () => void }) {
+  const rejected = decision.status === "rejected";
+  return (
+    <div data-decision-bar className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-6">
+      <div role="status" className="pointer-events-auto flex h-11 items-center gap-3 rounded-full border border-border bg-panel pl-4 pr-2 shadow-bar">
+        <span className={cn("size-2 rounded-full", rejected ? "bg-rejected-solid" : decision.status === "approved" ? "bg-approved-solid" : "bg-changed-solid")} />
+        <span className="text-body text-ink">
+          {rejected ? "Rejected" : decision.status === "approved" ? "Approved" : "Approved with changes"}
+          <span className="text-ink-secondary">: {decision.reason}</span>
+        </span>
+        <Button size="sm" shape="pill" variant="ghost" onClick={onUndo}>
+          Undo
+        </Button>
+      </div>
+    </div>
+  );
+}

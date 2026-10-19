@@ -39,8 +39,8 @@ export const Checkbox = forwardRef<HTMLButtonElement, React.ComponentProps<typeo
     <C.Root
       ref={ref}
       className={cn(
-        "focus-ring peer inline-flex size-4 shrink-0 items-center justify-center rounded-tiny border border-border-strong bg-panel",
-        "hover:border-ink-tertiary data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-ink",
+        "focus-ring peer inline-flex size-4 shrink-0 items-center justify-center rounded-tiny border border-border-control bg-panel",
+        "hover:border-ink-secondary data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-ink",
         "data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-ink",
         "disabled:cursor-default disabled:border-border disabled:bg-sunken disabled:hover:border-border",
         className,
@@ -61,7 +61,7 @@ export const Radio = forwardRef<HTMLButtonElement, React.ComponentProps<typeof R
     <R.Item
       ref={ref}
       className={cn(
-        "focus-ring inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong bg-panel",
+        "focus-ring inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-border-control bg-panel",
         "hover:border-ink-tertiary data-[state=checked]:border-primary",
         className,
       )}
@@ -99,7 +99,7 @@ export const ChoiceCard = forwardRef<
         {description && <span className="text-small text-ink-secondary">{description}</span>}
       </span>
       {indicator === "radio" ? (
-        <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-strong group-data-[state=checked]:border-primary">
+        <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-border-control group-data-[state=checked]:border-primary">
           <span className="hidden size-2 rounded-full bg-primary group-data-[state=checked]:block" />
         </span>
       ) : (

@@ -6,11 +6,12 @@ import { cn } from "@/lib/cn";
 
 type ToastTone = "approved" | "rejected" | "info" | "neutral";
 
+/** The tint is painted on a ::before layer over an opaque panel, so dark-mode alpha tints never show the page through. */
 const toneClass: Record<ToastTone, string> = {
-  approved: "bg-approved-tint border-approved-border",
-  rejected: "bg-rejected-tint border-rejected-border",
-  info: "bg-accent-soft border-accent-border",
-  neutral: "bg-panel border-border",
+  approved: "border-approved-border before:bg-approved-tint",
+  rejected: "border-rejected-border before:bg-rejected-tint",
+  info: "border-accent-border before:bg-accent-soft",
+  neutral: "border-border",
 };
 
 const toneIcon: Record<ToastTone, React.ReactNode> = {
@@ -30,7 +31,7 @@ export type ToastOptions = {
 /** BRIEF 8: 360px, status tint with its border, filled 16px icon, 15/500 title, 14 body, close top right. */
 function ToastView({ id, title, tone = "approved", body, action }: ToastOptions & { id: string | number; title: React.ReactNode }) {
   return (
-    <div className={cn("relative flex w-[var(--width)] gap-3 rounded-card border py-3.5 pl-4 pr-10 text-ink", toneClass[tone])}>
+    <div className={cn("relative isolate flex w-[var(--width)] gap-3 overflow-hidden rounded-card border bg-panel py-3.5 before:absolute before:inset-0 before:-z-10 before:content-[''] pl-4 pr-10 text-ink", toneClass[tone])}>
       <span className="mt-0.5 flex shrink-0 [&_svg]:size-4">{toneIcon[tone]}</span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="text-body font-medium">{title}</p>

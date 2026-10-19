@@ -71,7 +71,7 @@ export function DialogBody({ className, ...props }: React.HTMLAttributes<HTMLDiv
 }
 
 export function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("flex shrink-0 items-center gap-4 border-t border-border px-6 py-4", className)} {...props} />;
+  return <div className={cn("flex shrink-0 items-center gap-4 border-t border-border px-6 py-4 [&>*]:min-w-0 [&>*]:flex-1", className)} {...props} />;
 }
 
 /** Ignores presses for a short window after opening, so a double press never confirms by accident. */

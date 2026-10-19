@@ -354,6 +354,32 @@ Review tooling: screenshots come from headless Chrome at 1440 x 900, deviceScale
 
 ---
 
+## 15c. Build step 3: Approvals (Oct 19, 2026)
+
+Bar check: a keyboard-only decision (A, then Enter, from page load) measured 0.7 to 1.1 seconds to the toast in a scripted run, against the 10-second bar. Axe found no violations in either theme, and there were no console errors.
+
+| Decision | Reason |
+|---|---|
+| The queue is sorted oldest first | Whatever has waited longest is on top, which is the order an approver should clear in |
+| Dana Whitfield's waiting item is now a $250.00 goodwill payment from the Phone agent (Sierra) for the missed promise. Her $2,000.00 refund is already decided by Maya Chen, as ADDENDUM-01 G says. The $2,000.00 refund example in the queue is a new customer, Grace Liu | Keeps the queue and the customer story consistent. Opening Dana's customer page from the queue then shows the whole cross-vendor story, which is the demo moment |
+| "This customer" sits between "Why this needs you" and "Evidence": money in 90 days, open commitments (overdue in Waiting color), audit flags (Rejected color), and the last three events | ADDENDUM-01 C. Color is used only where something needs attention |
+| The selection circle is decorative (aria-hidden) and the whole row is the listbox option. X toggles it, and the row's accessible name says "selected for bulk approval" | A button inside an option is nested-interactive (axe). The row already has one tab stop with arrow keys |
+| A new `border-control` token (`#8E8A82` light, `#75716A` dark) is used for checkbox, radio, and selection-circle borders | Small control boundaries need 3:1 against the panel (WCAG 1.4.11). `border-strong` is 1.6:1 |
+| Reason row: prefilled with the type's most common reason and selected, so A then Enter decides, and typing replaces it. Confirm is ignored for 280ms after the row opens. Esc cancels | Every decision has a reason, without slowing the common case |
+| After a decision: the circle fills in its status color, the bar states the outcome with Undo, the next waiting item is selected with no extra key, and the decided row stays (dimmed) until the person moves on. The toast repeats the outcome with Undo for 5 seconds | BRIEF 7.3 and Unify 60. Success is confirmed in place, not only by a toast |
+| Toast copy is generated from the action type's domain ("Purchase order of $62,400.00 sent to Arden Textiles.", "Access granted to Sam Ortiz.") | Generic foundations: no refund-only wording |
+| On Approvals, toasts sit 88px from the bottom, above the floating bar | At 1440 the centered bar and a bottom-right toast overlapped |
+| Toast tints paint on a layer over an opaque panel | The dark-mode tints are translucent, and the page showed through |
+| S skips (same as J), matching the Skip tooltip | One key per visible action |
+| "Select all within policy" ticks money actions up to twice the agent's automatic limit, from agents with no bad outcomes for that type in 30 days. A tooltip states the rule. Approving selected asks for confirmation with the count and the total | The name promises a rule, so the rule is shown. Bulk money needs a confirm |
+| The Change sheet uses a fresh form per open (keyed by action), numbered choice cards with 1 to 3 keys, an "Other amount" field (or "Something else" for non-money types), and a required reason | Unify 29, generic for every type |
+| Evidence opens a 480px sheet with a labelled preview (fields, photo placeholders, or the agent's conversation summary) and says the full record opens in the source system once connected | No invented transcripts, and it is honest that sources are mocked |
+| Loading shows static blocks in `bg-sunken`, error shows a Rejected banner with Try again, and empty shows the serif greeting. Each can be forced with `?state=loading`, `?state=error`, or `?state=empty` | Every state is reviewable |
+| Below 768px the queue fills the screen, and tapping an item opens the review full screen with a back chevron. The segmented control hides and the toolbar scrolls sideways | BRIEF 13 |
+| The sidebar Approvals count updates live as decisions are made | It must never disagree with the queue |
+
+---
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

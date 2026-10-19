@@ -2,33 +2,33 @@ import { minutesAgo, minutesFromNow } from "../clock";
 import type { Action } from "../types";
 
 /** The nine actions waiting for a person right now. Two are close to timing out. */
-export const waitingActions: Action[] = [
+const all: Action[] = [
   {
     id: "act_9F2K1",
-    agentId: "agt_support",
-    type: "refund",
-    summary: "Refund $2,000.00 to Dana Whitfield",
-    amount: 2000,
+    agentId: "agt_phone",
+    type: "goodwill_payment",
+    summary: "Send $250.00 goodwill payment to Dana Whitfield",
+    amount: 250,
     currency: "USD",
     subject: { kind: "customer", id: "cus_7HX2Q", name: "Dana Whitfield" },
     customerId: "cus_7HX2Q",
     fields: [
-      { key: "amount", label: "Amount", value: "$2,000.00" },
+      { key: "amount", label: "Amount", value: "$250.00" },
       { key: "customer", label: "Customer", value: "Dana Whitfield" },
       { key: "order", label: "Order", value: "#48213, Linen sofa, Oat" },
     ],
     reasoning:
-      "Dana's linen sofa arrived with a split seam along the left arm. She sent four photos within an hour of delivery, and the carrier scan shows the box was dropped at the depot.\n\nShe has ordered from Fieldstone for six years with no previous claims. A full refund of $2,000.00 matches the order total. I already told her a replacement could ship by Fri, Oct 16, and that has not happened, so I would rather make this right now than offer partial credit.",
+      "Dana called this morning about the replacement cushion cover we promised would ship by Fri, Oct 16. It has not shipped. This is her second contact about the same order in a week.\n\nShe already received a $2,000.00 refund for the damaged sofa on Oct 14, approved by Maya Chen. A $250.00 goodwill payment covers the missed promise. The warehouse confirmed the cover ships Monday, and I would tell her that on the same call.",
     evidence: [
+      { label: "Call with Dana Whitfield", system: "Sierra", ref: "call_55141", kind: "conversation" },
       { label: "Order #48213", system: "Shopify", ref: "48213", kind: "order" },
-      { label: "Four damage photos", system: "Zendesk", ref: "ZD-118402", kind: "photo" },
-      { label: "Carrier damage scan", system: "Shopify", ref: "1Z84A0", kind: "record" },
-      { label: "Chat with Dana Whitfield", system: "Decagon", ref: "conv_88213", kind: "conversation" },
+      { label: "Missed promise, ship by Fri, Oct 16", system: "Warg", ref: "cmt_DW01", kind: "record" },
+      { label: "Warehouse ship date", system: "NetSuite", ref: "SHIP-48213-B", kind: "record" },
     ],
-    reversibility: { reversible: true, windowDays: 30, via: "Stripe" },
+    reversibility: { reversible: false, via: "Stripe" },
     saferOptions: [
-      { label: "Refund $500.00 now and $1,500.00 as store credit", description: "Within the automatic limit. Credit keeps the customer.", amount: 500 },
-      { label: "Refund $1,000.00", description: "Half the order total. Still needs your approval.", amount: 1000 },
+      { label: "Give $250.00 as store credit", description: "Reversible, and still makes up for the missed promise.", amount: 250 },
+      { label: "Send $100.00 goodwill payment", description: "The usual amount for one missed delivery date.", amount: 100 },
     ],
     requestedAt: minutesAgo(14),
     timesOutAt: minutesFromNow(226),
@@ -36,7 +36,7 @@ export const waitingActions: Action[] = [
     team: "Support",
     policyId: "pol_refunds",
     policyVersion: 4,
-    whyNeedsYou: "Above this agent's $500.00 refund limit.",
+    whyNeedsYou: "Phone agent has no goodwill payment limit, so every goodwill payment needs a person.",
   },
   {
     id: "act_3B7QW",
@@ -163,33 +163,37 @@ export const waitingActions: Action[] = [
   {
     id: "act_8NC3T",
     agentId: "agt_support",
-    type: "goodwill_payment",
-    summary: "Send $150.00 goodwill payment to Marcus Bell",
-    amount: 150,
+    type: "refund",
+    summary: "Refund $2,000.00 to Grace Liu",
+    amount: 2000,
     currency: "USD",
-    subject: { kind: "customer", id: "cus_4MB8L", name: "Marcus Bell" },
-    customerId: "cus_4MB8L",
+    subject: { kind: "customer", id: "cus_3GL5Q", name: "Grace Liu" },
+    customerId: "cus_3GL5Q",
     fields: [
-      { key: "amount", label: "Amount", value: "$150.00" },
-      { key: "customer", label: "Customer", value: "Marcus Bell" },
-      { key: "reason", label: "Reason", value: "Delivery missed twice" },
+      { key: "amount", label: "Amount", value: "$2,000.00" },
+      { key: "customer", label: "Customer", value: "Grace Liu" },
+      { key: "order", label: "Order", value: "#48390, Linen sofa, Flax" },
     ],
     reasoning:
-      "Our delivery partner missed Marcus's dining table delivery twice. He took two days off work for the windows. The table arrives Tuesday.\n\nA $150.00 goodwill payment is in line with what we paid for similar double misses this quarter.",
+      "Grace's linen sofa arrived with a split seam along the left arm. She sent four photos within an hour of delivery, and the carrier scan shows the box was dropped at the depot.\n\nShe has ordered from Fieldstone for six years with no previous claims. A full refund of $2,000.00 matches the order total. A replacement frame is 5 weeks out, so a refund is the faster fix for her.",
     evidence: [
-      { label: "Order #47790", system: "Shopify", ref: "47790", kind: "order" },
-      { label: "Delivery attempts", system: "Shopify", ref: "DLV-47790", kind: "record" },
-      { label: "Chat with Marcus Bell", system: "Decagon", ref: "conv_87455", kind: "conversation" },
+      { label: "Order #48390", system: "Shopify", ref: "48390", kind: "order" },
+      { label: "Four damage photos", system: "Zendesk", ref: "ZD-118640", kind: "photo" },
+      { label: "Carrier damage scan", system: "Shopify", ref: "1Z84B2", kind: "record" },
+      { label: "Chat with Grace Liu", system: "Decagon", ref: "conv_88390", kind: "conversation" },
     ],
-    reversibility: { reversible: false, via: "Stripe" },
-    saferOptions: [{ label: "Give $150.00 as store credit", description: "Reversible, and within the automatic limit." }],
+    reversibility: { reversible: true, windowDays: 30, via: "Stripe" },
+    saferOptions: [
+      { label: "Refund $500.00 now and $1,500.00 as store credit", description: "Within the automatic limit. Credit keeps the customer.", amount: 500 },
+      { label: "Refund $1,000.00", description: "Half the order total. Still needs your approval.", amount: 1000 },
+    ],
     requestedAt: minutesAgo(6),
     timesOutAt: minutesFromNow(234),
-    assignedTo: "usr_priya",
+    assignedTo: "usr_maya",
     team: "Support",
     policyId: "pol_refunds",
     policyVersion: 4,
-    whyNeedsYou: "Above this agent's $100.00 goodwill limit.",
+    whyNeedsYou: "Above this agent's $500.00 refund limit.",
   },
   {
     id: "act_1QV6A",
@@ -283,3 +287,6 @@ export const waitingActions: Action[] = [
     whyNeedsYou: "Above this agent's $500.00 refund limit.",
   },
 ];
+
+/** The queue reads oldest first, so whatever has waited longest is on top. */
+export const waitingActions = [...all].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
