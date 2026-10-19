@@ -28,7 +28,6 @@ export function SignUpForm() {
   const [step, setStep] = useState<"email" | "details">("email");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [company, setCompany] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +35,9 @@ export function SignUpForm() {
 
   return (
     <>
-      <AuthTitle sub={step === "details" ? <>Creating an account for {email}</> : "Control every action your agents take."}>Create your account</AuthTitle>
+      <AuthTitle sub={step === "details" ? "Your name is what approvers see on every decision you make." : "Set up takes about five minutes."}>
+        {step === "details" ? "Tell us about you" : "Create your account"}
+      </AuthTitle>
       {step === "email" ? (
         <form
           className="flex flex-col"
@@ -45,7 +46,6 @@ export function SignUpForm() {
             if (!EMAIL.test(email)) return setError("Enter a work email, like priya@fieldstone.com.");
             if (FREE.test(email)) return setError("Use your work email so your team can find your workspace.");
             setError(null);
-            setCompany(email.split("@")[1]!.split(".")[0]!.replace(/^./, (c) => c.toUpperCase()));
             setStep("details");
           }}
         >
@@ -59,13 +59,13 @@ export function SignUpForm() {
             or
             <span className="h-px flex-1 bg-border" />
           </div>
-          <Field label="Work email" hideLabel error={error}>
-            {(f) => <Input id={f.id} size="lg" type="email" autoComplete="email" placeholder="Work email" value={email} invalid={f.invalid} aria-describedby={f.describedBy} onChange={(e) => { setEmail(e.target.value); setError(null); }} />}
+          <Field label="Work email" error={error}>
+            {(f) => <Input id={f.id} size="lg" type="email" autoComplete="email" placeholder="you@company.com" value={email} invalid={f.invalid} aria-describedby={f.describedBy} onChange={(e) => { setEmail(e.target.value); setError(null); }} />}
           </Field>
           <Button type="submit" variant="primary" size="lg" block className="mt-4">
-            Continue
+            Continue with email
           </Button>
-          <p className="mt-5 text-body text-ink-secondary">
+          <p className="mt-6 text-center text-body text-ink-secondary">
             Already have an account?{" "}
             <Link href="/sign-in" className={linkCls}>
               Sign in
@@ -74,29 +74,32 @@ export function SignUpForm() {
         </form>
       ) : (
         <form
-          className="flex flex-col gap-3"
+          className="flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim() || s < 2) return;
-            demoActions.setAccount({ name: name.trim(), email, company: company.trim(), role: "", agentCount: "" });
+            const domain = email.split("@")[1]!.split(".")[0]!;
+            demoActions.setAccount({ name: name.trim(), email, company: domain.replace(/^./, (c) => c.toUpperCase()), role: "", agentCount: "" });
             router.push(`/verify?next=/welcome&email=${encodeURIComponent(email)}`);
           }}
         >
-          <Input size="lg" readOnly aria-label="Work email" value={email} end={<TextButton className="px-2" onClick={() => setStep("email")}>Edit</TextButton>} />
-          <Field label="Full name" hideLabel>
-            {(f) => <Input id={f.id} size="lg" autoFocus autoComplete="name" placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />}
+          <div className="flex items-center gap-3 rounded-card border border-border bg-section px-4 py-3">
+            <span className="min-w-0 flex-1 truncate text-body text-ink">{email}</span>
+            <TextButton tone="secondary" onClick={() => setStep("email")}>
+              Change
+            </TextButton>
+          </div>
+          <Field label="Full name">
+            {(f) => <Input id={f.id} size="lg" autoFocus autoComplete="name" placeholder="Maya Chen" value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
-          <Field label="Company" hideLabel>
-            {(f) => <Input id={f.id} size="lg" autoComplete="organization" placeholder="Company" value={company} onChange={(e) => setCompany(e.target.value)} />}
-          </Field>
-          <Field label="Password" hideLabel>
+          <Field label="Password">
             {(f) => (
               <Input
                 id={f.id}
                 size="lg"
                 type={show ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="Password, at least 10 characters"
+                placeholder="At least 10 characters"
                 value={password}
                 aria-describedby="pw-strength"
                 onChange={(e) => setPassword(e.target.value)}
@@ -108,7 +111,7 @@ export function SignUpForm() {
               />
             )}
           </Field>
-          <div id="pw-strength" aria-live="polite">
+          <div id="pw-strength" aria-live="polite" className="-mt-2">
             <div className="flex gap-1" aria-hidden>
               {[0, 1, 2, 3].map((i) => (
                 <span key={i} className={cn("h-1 flex-1 rounded-full", i < s ? (s >= 3 ? "bg-approved-solid" : "bg-waiting-solid") : "bg-border")} />
@@ -121,7 +124,7 @@ export function SignUpForm() {
           <Button type="submit" variant="primary" size="lg" block className="mt-2" disabled={!name.trim() || s < 2}>
             Create account
           </Button>
-          <p className="text-center text-micro text-ink-secondary">By creating an account you agree to the Warg terms and privacy policy.</p>
+          <p className="-mt-1 text-center text-micro text-ink-secondary">By creating an account you agree to the Warg terms and privacy policy.</p>
         </form>
       )}
     </>

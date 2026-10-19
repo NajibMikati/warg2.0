@@ -471,6 +471,14 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 - Workspace and Slack copy now use the signed-in identity instead of a seeded company name.
 - Removed dead code: the placeholder page and four unused data helpers.
 
+## 15i. Sign up and profile redesign (owner direction, Oct 19, 2026)
+
+- The auth side panel is no longer a black slab. It is a framed, dot-grid surface holding one honest product moment: an agent asks, policy checks run, a person approves, and it lands on record. A row of real vendor logos sits at the bottom.
+- The form column has the Warg wordmark top left and legal links at the bottom. Every field has a visible label. The watermark behind the title is gone.
+- Sign up asks for only email, name, and password. Company is inferred from the email domain and confirmed on the profile step.
+- Onboarding is now "Create your profile": a labeled three-part stepper, a live avatar, the workspace address, agent count as one-tap choices, and Back on every step. A live preview of the new workspace on the right redraws with the name, role, company, connected agent, and invited approvers.
+- New accounts no longer see the seeded Priya name, and finishing setup keeps the email from sign up.
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.
