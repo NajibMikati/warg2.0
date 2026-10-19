@@ -1,7 +1,12 @@
-import { Placeholder } from "@/components/shell/placeholder";
+import { Suspense } from "react";
+import { AgentsList } from "@/components/agents/agents-list";
 
 export const metadata = { title: "Agents" };
 
 export default function Page() {
-  return <Placeholder title="Agents" count="6 agents" step={5} />;
+  return (
+    <Suspense>
+      <AgentsList />
+    </Suspense>
+  );
 }

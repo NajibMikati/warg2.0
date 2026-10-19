@@ -9,6 +9,7 @@ import { waitingActions } from "./mock/actions";
 import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
 import { customerContexts, trackRecords } from "./mock/queue-context";
+import { agentStats, limitRows, limitSuggestions } from "./mock/agent-stats";
 import { decisionRows, timelineFor, type DecisionRow } from "./mock/decisions";
 
 export type { DecisionRow };
@@ -120,4 +121,25 @@ export function getDecisionTimeline(row: DecisionRow) {
 
 export function listDecisionsForCustomer(customerId: string) {
   return decisionRows.filter((d) => d.customerId === customerId);
+}
+
+export function getAgentStats(agentId: string) {
+  return agentStats[agentId] ?? { actions: 0, byPolicy: 0, byPeople: 0, approvedUnchanged: 0, decided: 0, bad: 0, reversed: 0 };
+}
+
+export function getLimitRows(agentId: string) {
+  return limitRows[agentId] ?? {};
+}
+
+export function listLimitSuggestions() {
+  return limitSuggestions;
+}
+
+export function getLimitSuggestion(agentId: string) {
+  return limitSuggestions.find((s) => s.agentId === agentId);
+}
+
+export function formatLimit(l: { kind: "amount" | "count"; value: number; currency?: string; period?: string }, noun = "action") {
+  if (l.kind === "amount") return `${new Intl.NumberFormat("en-US", { style: "currency", currency: l.currency ?? "USD" }).format(l.value)} per ${noun}`;
+  return `${new Intl.NumberFormat("en-US").format(l.value)} ${l.period === "day" ? "per day" : `per ${noun}`}`;
 }
