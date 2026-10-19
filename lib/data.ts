@@ -10,6 +10,7 @@ import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
 import { customerContexts, trackRecords } from "./mock/queue-context";
 import { agentStats, limitRows, limitSuggestions } from "./mock/agent-stats";
+import { auditPeriods, commitments, customerById, customerChecks, customers, CUSTOMER_ACTIONS_CHECKED, CUSTOMER_TOTAL, dataAccess, MONEY_ACTIONS_THIS_PERIOD, reconciliations, timelineForCustomer } from "./mock/customers";
 import { decisionRows, timelineFor, type DecisionRow } from "./mock/decisions";
 
 export type { DecisionRow };
@@ -147,4 +148,35 @@ export function getLimitSuggestion(agentId: string) {
 export function formatLimit(l: { kind: "amount" | "count"; value: number; currency?: string; period?: string }, noun = "action") {
   if (l.kind === "amount") return `${new Intl.NumberFormat("en-US", { style: "currency", currency: l.currency ?? "USD" }).format(l.value)} per ${noun}`;
   return `${new Intl.NumberFormat("en-US").format(l.value)} ${l.period === "day" ? "per day" : `per ${noun}`}`;
+}
+
+export function listCustomers() {
+  return customers;
+}
+export function customerTotal() {
+  return CUSTOMER_TOTAL;
+}
+export function getCustomer(id: string) {
+  return customerById[id];
+}
+export function getCustomerTimeline(id: string) {
+  return timelineForCustomer(id);
+}
+export function listCommitments(customerId?: string) {
+  return customerId ? commitments.filter((c) => c.customerId === customerId) : commitments;
+}
+export function listReconciliations(customerId?: string) {
+  return customerId ? reconciliations.filter((r) => r.customerId === customerId) : reconciliations;
+}
+export function listCustomerChecks(customerId?: string) {
+  return customerId ? customerChecks.filter((c) => c.customerId === customerId) : customerChecks;
+}
+export function listDataAccess(customerId?: string) {
+  return customerId ? dataAccess.filter((c) => c.customerId === customerId) : dataAccess;
+}
+export function listAuditPeriods() {
+  return auditPeriods;
+}
+export function auditTotals() {
+  return { moneyActions: MONEY_ACTIONS_THIS_PERIOD, customerActionsChecked: CUSTOMER_ACTIONS_CHECKED };
 }

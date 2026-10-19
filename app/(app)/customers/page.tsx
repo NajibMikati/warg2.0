@@ -1,7 +1,12 @@
-import { Placeholder } from "@/components/shell/placeholder";
+import { Suspense } from "react";
+import { CustomersList } from "@/components/customers/customers-list";
 
 export const metadata = { title: "Customers" };
 
 export default function Page() {
-  return <Placeholder title="Customers" count="4,812 customers" step={7} />;
+  return (
+    <Suspense>
+      <CustomersList />
+    </Suspense>
+  );
 }

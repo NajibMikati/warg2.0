@@ -29,10 +29,11 @@ type Template = {
 };
 
 const customers = [
-  "Dana Whitfield", "Marcus Bell", "Ana Ruiz", "Lena Ford", "Omar Haddad", "Grace Liu", "Priscilla Odum", "Theo Laurent",
+  "Marcus Bell", "Ana Ruiz", "Lena Ford", "Omar Haddad", "Grace Liu", "Priscilla Odum", "Theo Laurent",
   "Mina Sato", "Jorge Alvarez", "Hannah Weiss", "Kwame Mensah", "Isla Brennan", "Ravi Iyer", "Sofia Marino", "Caleb Hart",
   "Yara Nasser", "Felix Brandt", "Noor Siddiqui", "Owen Gallagher", "Alexandria Konstantinidou-Whitfield", "Beatriz Costa",
   "Elliot Park", "Fatima Zahra", "Gus Lindqvist", "Ines Duarte", "Jules Moreau", "Kira Novak", "Luca Romano", "Maeve Doyle",
+  "Nadia Petrova", "Oscar Lindgren", "Paloma Reyes", "Quinn Albright", "Rosa Delgado",
 ];
 
 const templates: Template[] = [
