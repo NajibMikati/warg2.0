@@ -1,0 +1,510 @@
+@import "tailwindcss";
+
+/* Every theme value lives here once. Components use the Tailwind classes these generate. */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* -------------------------------------------------------------------------- */
+/* Raw tokens, light                                                           */
+/* -------------------------------------------------------------------------- */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-app: #f2f1ee;
+  --bg-panel: #fcfbf9;
+  --bg-section: #f7f6f3;
+  --bg-sunken: #f2f1ee;
+  --bg-selected: #eae8e3;
+  --bg-button-soft: #f2f1ee;
+  --bg-auth-photo: #141311;
+
+  --border: #e6e3dd;
+  --border-strong: #d4d0c8;
+
+  --ink: #1c1b19;
+  --ink-secondary: #67645e;
+  --ink-tertiary: #9c988f;
+  --ink-inverse: #fcfbf9;
+  --on-solid: #ffffff;
+
+  --primary: #1c1b19;
+  --primary-hover: #2e2c29;
+  --primary-ink: #fcfbf9;
+  --primary-kbd: #3b3935;
+
+  --accent: #1d5c6b;
+  --accent-soft: #e7f0f1;
+  --accent-border: #bcd6da;
+
+  --dot-grid: #d6d2ca;
+
+  --approved-ink: #22663f;
+  --approved-tint: #e6f4ea;
+  --approved-border: #b6dcc2;
+  --approved-solid: #2e8a55;
+
+  --changed-ink: #1d5c6b;
+  --changed-tint: #e7f0f1;
+  --changed-border: #bcd6da;
+  --changed-solid: #2a7383;
+
+  --waiting-ink: #86570a;
+  --waiting-tint: #faf0dc;
+  --waiting-border: #ecd3a2;
+  --waiting-solid: #b57710;
+
+  --rejected-ink: #9e3326;
+  --rejected-tint: #fae9e5;
+  --rejected-border: #edc2ba;
+  --rejected-solid: #b8402f;
+  --rejected-hover: #a63a2a;
+
+  --reversed-ink: #4e4b46;
+  --reversed-tint: #eeedea;
+  --reversed-border: #d4d0c8;
+
+  --neutral-ink: #1c1b19;
+  --neutral-tint: #e8e6e1;
+
+  /* Agent avatar hues, muted, all pass AA with a white letter */
+  --agent-1: #4d5f7d;
+  --agent-2: #2f6a66;
+  --agent-3: #6b4e74;
+  --agent-4: #5d6537;
+  --agent-5: #85503b;
+  --agent-6: #3f6174;
+
+  --scrim: rgba(24, 22, 19, 0.32);
+  --shadow-menu: 0 4px 16px rgba(24, 22, 19, 0.08);
+  --shadow-dialog: 0 16px 48px rgba(24, 22, 19, 0.16);
+  --shadow-bar: 0 6px 20px rgba(24, 22, 19, 0.1);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Raw tokens, dark                                                            */
+/* -------------------------------------------------------------------------- */
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-app: #121110;
+  --bg-panel: #1a1917;
+  --bg-section: #161513;
+  --bg-sunken: #22201e;
+  --bg-selected: #2a2825;
+  --bg-button-soft: #22201e;
+
+  --border: #2c2a27;
+  --border-strong: #3c3935;
+
+  --ink: #eeece8;
+  --ink-secondary: #a8a49c;
+  --ink-tertiary: #75716a;
+  --ink-inverse: #1a1917;
+
+  --primary: #eeece8;
+  --primary-hover: #dcd9d3;
+  --primary-ink: #1a1917;
+  --primary-kbd: #cbc7c0;
+
+  --accent: #7fc1cc;
+  --accent-soft: #16292d;
+  --accent-border: #27464c;
+
+  --dot-grid: #2e2c29;
+
+  --approved-ink: #7fd3a0;
+  --approved-tint: rgba(46, 138, 85, 0.14);
+  --approved-border: rgba(46, 138, 85, 0.36);
+  --approved-solid: #3fa56a;
+
+  --changed-ink: #8fcbd5;
+  --changed-tint: rgba(42, 115, 131, 0.22);
+  --changed-border: rgba(90, 160, 175, 0.4);
+  --changed-solid: #4a9aab;
+
+  --waiting-ink: #e9b864;
+  --waiting-tint: rgba(181, 119, 16, 0.14);
+  --waiting-border: rgba(181, 119, 16, 0.38);
+  --waiting-solid: #d39a3a;
+
+  --rejected-ink: #f09a8c;
+  --rejected-tint: rgba(184, 64, 47, 0.14);
+  --rejected-border: rgba(184, 64, 47, 0.4);
+  --rejected-solid: #c04a37;
+  --rejected-hover: #b84532;
+
+  --reversed-ink: #b8b4ac;
+  --reversed-tint: rgba(184, 180, 172, 0.1);
+  --reversed-border: #3c3935;
+
+  --neutral-ink: #eeece8;
+  --neutral-tint: #2c2a27;
+
+  --scrim: rgba(6, 5, 4, 0.56);
+  --shadow-menu: 0 4px 16px rgba(0, 0, 0, 0.32);
+  --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.48);
+  --shadow-bar: 0 6px 20px rgba(0, 0, 0, 0.36);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Tailwind theme                                                              */
+/* -------------------------------------------------------------------------- */
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-app: var(--bg-app);
+  --color-panel: var(--bg-panel);
+  --color-section: var(--bg-section);
+  --color-sunken: var(--bg-sunken);
+  --color-selected: var(--bg-selected);
+  /* Hover is bg-selected at 60% (BRIEF 6, 7.4). */
+  --color-hover: color-mix(in srgb, var(--bg-selected) 60%, var(--bg-panel));
+  --color-soft: var(--bg-button-soft);
+  --color-auth-photo: var(--bg-auth-photo);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-tertiary: var(--ink-tertiary);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-on-solid: var(--on-solid);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-kbd: var(--primary-kbd);
+
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-border: var(--accent-border);
+  --color-dot-grid: var(--dot-grid);
+
+  --color-approved: var(--approved-ink);
+  --color-approved-tint: var(--approved-tint);
+  --color-approved-border: var(--approved-border);
+  --color-approved-solid: var(--approved-solid);
+  --color-changed: var(--changed-ink);
+  --color-changed-tint: var(--changed-tint);
+  --color-changed-border: var(--changed-border);
+  --color-changed-solid: var(--changed-solid);
+  --color-waiting: var(--waiting-ink);
+  --color-waiting-tint: var(--waiting-tint);
+  --color-waiting-border: var(--waiting-border);
+  --color-waiting-solid: var(--waiting-solid);
+  --color-rejected: var(--rejected-ink);
+  --color-rejected-tint: var(--rejected-tint);
+  --color-rejected-border: var(--rejected-border);
+  --color-rejected-solid: var(--rejected-solid);
+  --color-rejected-hover: var(--rejected-hover);
+  --color-reversed: var(--reversed-ink);
+  --color-reversed-tint: var(--reversed-tint);
+  --color-reversed-border: var(--reversed-border);
+  --color-neutral: var(--neutral-ink);
+  --color-neutral-tint: var(--neutral-tint);
+
+  --color-agent-1: var(--agent-1);
+  --color-agent-2: var(--agent-2);
+  --color-agent-3: var(--agent-3);
+  --color-agent-4: var(--agent-4);
+  --color-agent-5: var(--agent-5);
+  --color-agent-6: var(--agent-6);
+
+  --color-scrim: var(--scrim);
+
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Type scale from BRIEF 5.5. No other sizes exist. */
+  --text-*: initial;
+  --text-auth: 34px;
+  --text-auth--line-height: 40px;
+  --text-auth--letter-spacing: -0.02em;
+  --text-greeting: 28px;
+  --text-greeting--line-height: 34px;
+  --text-greeting--letter-spacing: -0.02em;
+  --text-metric: 22px;
+  --text-metric--line-height: 28px;
+  --text-title: 18px;
+  --text-title--line-height: 26px;
+  --text-heading: 16px;
+  --text-heading--line-height: 24px;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-micro: 12px;
+  --text-micro--line-height: 16px;
+  /* Only for the letter inside a 16px agent avatar. */
+  --text-avatar: 10px;
+  --text-avatar--line-height: 12px;
+
+  --radius-*: initial;
+  --radius-tiny: 5px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
+  --radius-panel: 16px;
+  --radius-full: 9999px;
+
+  --shadow-*: initial;
+  --shadow-menu: var(--shadow-menu);
+  --shadow-dialog: var(--shadow-dialog);
+  --shadow-bar: var(--shadow-bar);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Base                                                                        */
+/* -------------------------------------------------------------------------- */
+
+@layer base {
+  html {
+    background: var(--bg-app);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ink);
+    background: var(--bg-app);
+    font-feature-settings: "ss01" 0;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  :focus {
+    outline: none;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: default;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Utilities                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/* Keyboard focus only. Pointer focus never shows a ring. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 1px dots every 20px. Drawn with a mask so the color stays a token and no gradient is used. */
+@utility dot-grid {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--dot-grid);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect x='10' y='10' width='1' height='1'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect x='10' y='10' width='1' height='1'/%3E%3C/svg%3E");
+    -webkit-mask-size: 20px 20px;
+    mask-size: 20px 20px;
+  }
+}
+
+/* Button press feedback, the only motion on hover-free controls. */
+@utility pressable {
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: 100ms;
+  transition-timing-function: var(--ease-out);
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Motion. 140ms ease-out in, 100ms out, opacity plus at most 4px.              */
+/* Radix waits for keyframe animations before unmounting, so overlays use       */
+/* keyframes. Nothing here loops.                                               */
+/* -------------------------------------------------------------------------- */
+
+@keyframes warg-fade-in {
+  from { opacity: 0; }
+}
+@keyframes warg-fade-out {
+  to { opacity: 0; }
+}
+@keyframes warg-pop-in {
+  from { opacity: 0; transform: translateY(var(--warg-pop-y, -4px)) scale(0.98); }
+}
+@keyframes warg-pop-out {
+  to { opacity: 0; transform: translateY(var(--warg-pop-y, -4px)) scale(0.98); }
+}
+@keyframes warg-rise-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes warg-rise-out {
+  to { opacity: 0; transform: translateY(4px); }
+}
+@keyframes warg-slide-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+}
+@keyframes warg-slide-out-right {
+  to { opacity: 0; transform: translateX(16px); }
+}
+@keyframes warg-slide-in-left {
+  from { opacity: 0; transform: translateX(-16px); }
+}
+@keyframes warg-slide-out-left {
+  to { opacity: 0; transform: translateX(-16px); }
+}
+@keyframes warg-reason-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes warg-spin {
+  to { transform: rotate(360deg); }
+}
+
+@utility motion-fade {
+  &[data-state="open"] { animation: warg-fade-in 140ms var(--ease-out); }
+  &[data-state="closed"] { animation: warg-fade-out 100ms var(--ease-out); }
+}
+
+/* Popovers and menus come from their trigger side. */
+@utility motion-pop {
+  transform-origin: var(--radix-popper-transform-origin);
+  &[data-side="top"] { --warg-pop-y: 4px; }
+  &[data-side="bottom"] { --warg-pop-y: -4px; }
+  &[data-side="left"], &[data-side="right"] { --warg-pop-y: 0px; }
+  &[data-state="open"], &[data-state="delayed-open"] { animation: warg-pop-in 140ms var(--ease-out); }
+  &[data-state="closed"] { animation: warg-pop-out 100ms var(--ease-out); }
+}
+
+/* Tooltips that open instantly after another one skip the animation. */
+@utility motion-tooltip {
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  &[data-state="delayed-open"] { animation: warg-pop-in 140ms var(--ease-out); }
+}
+
+@utility motion-dialog {
+  &[data-state="open"] { animation: warg-rise-in 140ms var(--ease-out); }
+  &[data-state="closed"] { animation: warg-rise-out 100ms var(--ease-out); }
+}
+
+@utility motion-sheet-right {
+  &[data-state="open"] { animation: warg-slide-in-right 140ms var(--ease-out); }
+  &[data-state="closed"] { animation: warg-slide-out-right 100ms var(--ease-out); }
+}
+
+@utility motion-sheet-left {
+  &[data-state="open"] { animation: warg-slide-in-left 140ms var(--ease-out); }
+  &[data-state="closed"] { animation: warg-slide-out-left 100ms var(--ease-out); }
+}
+
+@utility motion-reason {
+  animation: warg-reason-in 140ms var(--ease-out);
+}
+
+/* The one allowed spinner: a static ring that turns only while a save is in flight. */
+@utility spin-while-busy {
+  animation: warg-spin 700ms linear infinite;
+}
+
+/* Opened from the keyboard: no animation at all. */
+@utility motion-none {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    --warg-pop-y: 0px !important;
+    transition-duration: 1ms !important;
+  }
+
+  .motion-pop[data-state],
+  .motion-tooltip[data-state],
+  .motion-dialog[data-state],
+  .motion-sheet-right[data-state],
+  .motion-sheet-left[data-state],
+  .motion-reason {
+    animation-name: warg-fade-in !important;
+    animation-duration: 100ms !important;
+  }
+
+  .motion-pop[data-state="closed"],
+  .motion-dialog[data-state="closed"],
+  .motion-sheet-right[data-state="closed"],
+  .motion-sheet-left[data-state="closed"] {
+    animation-name: warg-fade-out !important;
+  }
+
+  .pressable:active {
+    transform: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sonner. Toasts move 4px, not their own height, and never stack-scale.        */
+/* -------------------------------------------------------------------------- */
+
+[data-sonner-toaster] {
+  --width: 360px;
+}
+
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-property: opacity, transform, height !important;
+  transition-duration: 140ms !important;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-mounted="false"][data-y-position="bottom"] {
+  --y: translateY(4px) !important;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-removed="true"][data-swipe-out="false"] {
+  --y: translateY(4px) !important;
+  transition-duration: 100ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster] [data-sonner-toast] {
+    --y: translateY(0) !important;
+  }
+}

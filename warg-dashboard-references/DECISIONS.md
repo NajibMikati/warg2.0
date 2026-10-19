@@ -1,0 +1,343 @@
+# Warg dashboard: decisions
+
+These are the decisions BRIEF.md does not fully specify, each with a one-line reason. When a source disagreed, BRIEF.md won first, then the Unify references, then my judgment. This file grows after every build step.
+
+---
+
+## 1. Stack and libraries
+
+| Decision | Reason |
+|---|---|
+| Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4.3 | These are the current stable releases. BRIEF names the stack, not the versions |
+| `npm` with a committed lockfile | One package manager, and Vercel detects it without configuration |
+| Radix UI primitives (`radix-ui` package) underneath Dialog, Sheet, Drawer, Menu, Select, Popover, Tooltip, Tabs, Toggle, Checkbox, Slider | They handle focus trapping, return focus, Escape, typeahead, and collision handling correctly. BRIEF allows behavior libraries as long as the visuals are ours. They are unstyled, so no kit look leaks in |
+| No shadcn package as a dependency. Primitives are written fresh in `components/ui/` over Radix | BRIEF bans prebuilt kits as dependencies. Writing the source ourselves keeps every class on our tokens |
+| `class-variance-authority` and `tailwind-merge` for variants | They give small typed variant maps and safe class overrides without a runtime design system |
+| No Framer Motion | Every allowed motion is a 140ms opacity and 4px transform, which CSS transitions and `@starting-style` cover with zero JavaScript. They also stay smooth under load, as Emil's skill points out |
+
+### The eight optional libraries
+
+| Library | Use | Where | How it is styled |
+|---|---|---|---|
+| cmdk | Yes | Command dialog (Cmd+K) | Headless. Rendered inside our own Dialog so the scrim, radius, and motion match. Items are 40px, group labels are 13 secondary, and the active item uses `bg-selected` |
+| Sonner | Yes | Every toast | Use `toast.custom()` with our own `Toast` component. Override Sonner's enter offset so it moves 4px instead of its default 100%, with a 140ms ease-out transition. Keep its queue, pause on hover, pause on a hidden tab, swipe to dismiss, and its live region. Position bottom right, 24px from the panel edges, `expand` on so toasts never fan out with scaling, 5 seconds by default. Fallback if the override fights its internals: a 60-line toast store of our own with the same API |
+| react-virtuoso | Yes | Decisions table (`TableVirtuoso`) and any list that can pass 100 rows (Decisions tab on Agent detail, Versions) | It keeps a real `<table>` for semantics, supports a fixed header and a sticky first column via CSS `position: sticky`, and `groupCounts` for grouped rows. 150+ rows is small, but virtualizing keeps the table ready for real data |
+| input-otp | Yes | Verify code | It renders one real input under the slots, so paste, SMS autofill (`autocomplete="one-time-code"`), and password managers all work. Styled as one 48px field with six unboxed digit slots inside, to match Unify's single field in 287 |
+| NumberFlow | Yes, narrowly | Metric values on Agent detail and the Decisions count in the header row, only when the user changes a filter, the period, or a tab | That is motion in direct answer to a user action, and it respects reduced motion by default. Tabular nums. It does not animate on first paint (`animated` is false until mount), and the continuous plugin is off |
+| dnd kit | Yes | Reordering condition nodes in the policy editor | Sortable with keyboard sensors (Space to lift, arrows to move), so reordering works without a mouse. No drop animation beyond the 140ms settle |
+| Leva | Yes, development only | `/dev/ui` only, to tune spacing and radius tokens live | It is imported dynamically behind `process.env.NODE_ENV === "development"`, so it never enters a production bundle. Changes write to CSS variables on `:root` so nothing is hard-coded |
+| Liveline | No | None | Nothing in scope is real-time (Exposure is out of scope). It also animates continuously with pulses and breathing loading lines, which section 5.7 bans |
+
+Not used: Framer Motion, React Hook Form (forms are small, so native state and inline validation are enough), date-fns (one `lib/format.ts` with `Intl.DateTimeFormat` covers every format), and any chart library (no chart is in scope).
+
+---
+
+## 2. Tokens and type
+
+| Decision | Reason |
+|---|---|
+| Tokens live as CSS variables on `:root` and `[data-theme="dark"]`, mapped into Tailwind with `@theme inline` | One definition, both themes, and Tailwind classes like `bg-panel` and `text-ink-secondary` |
+| Theme is applied with a `data-theme` attribute set before paint by a tiny inline script that reads the saved choice, defaulting to System | Avoids a light flash on load in dark mode, and avoids reading `localStorage` during React's first render |
+| Dark status tints: the light text hue at 14% alpha over `bg-panel`, text lifted to a lighter step of the same hue (`#7FD3A0` approved, `#A8B3F0` changed, `#E9B864` waiting, `#F09A8C` rejected, `#B6BBC2` reversed) | BRIEF says text "at full strength". The light-mode text colors fail AA on a dark panel, so "full strength" has to mean the bright step of the same hue |
+| Dark mode `border-strong`, `bg-button-soft`, and `accent-border` are added to BRIEF's dark table as `#353A40`, `#1C1F23`, `#323A6E` | BRIEF lists these only for light. The values sit one step above their neighbors, as the light ones do |
+| A form field height of 36px (settings, onboarding, dialogs), between the 32px toolbar and the 48px auth sizes | Unify's settings and onboarding fields measure 34 to 36px. BRIEF only names the toolbar and auth sizes |
+| Dialog and sheet footer buttons are 40px | BRIEF says 40 for confirm footers. Using it for every footer keeps them consistent |
+| Line height token per size, from BRIEF 5.5. No other font sizes exist | The type scale stays closed, so nothing drifts |
+| `font-feature-settings: "tnum"` is a utility applied to money, counts, times, and IDs only | Body text keeps proportional figures, which read better in sentences |
+| Money format: `$2,000.00`, always cents, via `Intl.NumberFormat("en-US", { style: "currency" })`. Large audiences use grouped integers, "1,940,000 customers" | BRIEF 5.5 |
+| Relative wait times: "2 min", "14 min", "1 hr 5 min", "3 hr" | Short and scannable in a 14px line. Never "ago" in the queue, because the meaning is "waiting for" |
+| Dates: "Thu, Aug 6, 2026" for separators, "Oct 12" in lists, "10:42 AM" for times | Matches BRIEF's examples |
+| Mock "now" is fixed at Sun, Oct 18, 2026 2:30 PM, and the greeting is computed from it | Stable screenshots and no hydration mismatch. The greeting reads "Afternoon, Priya." |
+| The focus ring is 2px `accent` with a 2px offset in the panel color, `:focus-visible` only | WCAG-visible, and matches Arc's rule that pointer clicks do not show rings |
+| Hover styles are gated behind `@media (hover: hover) and (pointer: fine)` | No sticky hover states on touch |
+
+---
+
+## 3. Motion
+
+| Decision | Reason |
+|---|---|
+| One easing token, `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)`. Enter 140ms, exit 100ms | BRIEF sets 140ms ease-out. A strong custom curve feels quicker than CSS `ease-out`, and faster exits feel responsive (Emil) |
+| Menus and popovers: opacity plus 4px translate toward the trigger, plus `scale(0.98)` from the Radix transform origin | Origin-aware and within BRIEF's 4px limit |
+| Dialogs: opacity plus 4px rise, centered origin. Scrim fades in 140ms | Modals stay centered (Emil) |
+| Sheets and drawers: 16px slide plus opacity, 140ms | BRIEF 5.7 |
+| Reason row in the decision bar: rises 8px from inside the bar, 140ms | BRIEF 7.3 names 8px for this one element |
+| Button press `scale(0.97)` at 100ms | Direct feedback to a press. It does not loop and is not a hover lift |
+| Instant, never animated: queue selection, J and K, the review card swap, tab changes, opening the command dialog with the keyboard, theme change | Keyboard and very frequent actions must not animate (Emil, BRIEF "swaps instantly") |
+| Command dialog opened with a click still uses the dialog fade. Opened with Cmd+K it appears without animation | It is used many times a day from the keyboard. The click path is rarer and benefits from orientation |
+| Reduced motion: every translate and scale is removed, and fades stay at 100ms | Emil: reduced means gentler, not nothing. Fades still help comprehension |
+| The only spinner is the "Saving" ring in the policy editor, plus the same static ring inside a loading button | BRIEF 5.7 allows exactly this one. Loading buttons reuse it so there is one spinner in the whole product |
+| No skeleton shimmer. Loading states show static placeholder blocks in `bg-sunken`, or the previous content dimmed to `ink-tertiary` as in Unify 62 | BRIEF bans shimmer. Unify itself dims in place |
+
+---
+
+## 4. Shell
+
+| Decision | Reason |
+|---|---|
+| Overlays (scrim, dialogs, sheets, drawers) are portaled into the panel, not the body. The scrim covers the panel only and the sidebar stays undimmed | Unify dims only the panel in 111, 153, 206, 212, and 275. It keeps the frame calm. Focus is still trapped, and the sidebar is `inert` while a modal is open |
+| Toasts portal into the panel too, so "24px from the panel edges" holds | BRIEF 8 |
+| The avatar menu opens upward from the sidebar profile row, aligned to its left edge, 280px wide | BRIEF puts the profile at the bottom of the sidebar. Unify's version hangs from a top-right avatar |
+| The sidebar collapse state is saved per viewer in `localStorage` and read after mount | It is a per-viewer convenience. The first render is always expanded so the server render matches |
+| The collapsed sidebar is 56px, with Watching hidden and agents reachable from Cmd+K | Five 16px avatars without names are not recognizable. Hiding them is clearer than a column of letters |
+| Notifications opens a 360px popover from the bell, listing the latest five events in timeline sentence style, with "Mark all as read" | BRIEF names a Notifications item with a count but no screen. A popover avoids inventing a page outside scope |
+| Help opens a menu: Keyboard shortcuts, Documentation, Contact support | Same reasoning. Keyboard shortcuts opens a dialog listing every shortcut |
+| Workspace switcher: a menu listing "Fieldstone" (checked) and a disabled "Add workspace", with the reason "Ask your admin" | Gives the chevron a real job without inventing multi-workspace logic |
+| The Watching group shows agents only (Support agent and IT agent are starred by default). Saved views are listed in the Decisions view select, not in Watching | Mixing two object types in one short list makes it harder to scan. BRIEF allows either |
+| The Approvals count chip in the sidebar uses Waiting colors, 20px tall, 600 weight | BRIEF 6 |
+| Below 768px the sidebar becomes a Sheet from the left, opened by a menu button at the top of the panel | BRIEF 13 |
+
+---
+
+## 5. Approvals
+
+| Decision | Reason |
+|---|---|
+| The selected queue card keeps `bg-panel` with `border-strong`, without Unify's faint blue tint | A tint would read as "Approved with changes", which has the same hue in Warg's status set |
+| Queue rows are a `listbox` with roving focus. Arrow keys and J and K move, X toggles the circle, Enter opens the selected item in the card, and A, R, E act on it | One tab stop with arrows inside (Arc), and the keyboard layout from BRIEF |
+| Shortcuts are ignored while typing in any input, and they are announced through `aria-keyshortcuts` | Prevents an "a" typed in the reason field from approving, and makes the keys discoverable |
+| The reason row is prefilled and its text selected, so typing replaces it and Enter confirms the default | A decision is two keystrokes (A, Enter) yet still records a reason, as BRIEF requires |
+| Confirm ignores presses for 280ms after the reason row opens | Prevents a double-tapped A plus Enter from confirming by accident (Arc confirm morph) |
+| After a decision: the circle fills in its status color, the bar shows "Approved" with an underlined "Undo" for 5 seconds, then the next item is selected. The decided item is removed when the user moves on | BRIEF 7.3 and Unify 60. Success is confirmed in place, not only by a toast (Arc) |
+| Undo is offered in the toast and in the bar, and Cmd+Z works for 5 seconds | Recovery has to be obvious and fast |
+| Bulk approve: "Select all within policy" ticks only items whose amount is within the agent's limit for that type plus 10%, with a tooltip that explains the rule. "Approve selected (n)" opens a confirm dialog listing the count and total amount | The name promises a rule, so the rule is stated. Bulk money actions deserve a confirm |
+| "Close to timing out" means less than 30 minutes left | Concrete and testable. Two mock items fall inside it, as BRIEF asks |
+| Evidence rows open a 480px side sheet showing a static, clearly labeled preview of the source record (order lines, photos as placeholders, chat transcript) | BRIEF says each opens in a side sheet |
+| "Assigned to me" and "Everyone" is a segmented control (radio group), not tabs | Two views of the same data (Arc's rule) |
+| Approvals error state: a Banner in the Rejected tint at the top of the canvas, "Could not load this action. Check your connection and try again." with a "Try again" button | Errors say what happened and how to fix it (BRIEF 11) |
+
+---
+
+## 6. Decisions
+
+| Decision | Reason |
+|---|---|
+| Display menu column chips: active is `bg-selected` with `ink` text and a 1px `border-strong`. Inactive is outline with `ink-secondary` text | Unify fills active chips black. Six black chips in one popover would be the heaviest thing on the screen, which breaks "one black button per area" |
+| Filters and the active tab live in the URL query (`?status=approved&agent=support`) | "Review evidence" on Agent detail can deep-link a pre-filtered view, and the browser back button works |
+| The view select lists "All decisions" plus two saved views ("Refunds over $1,000", "Escalated to Maya"). Saving adds to it in local state | Shows the saved-view loop end to end without a backend |
+| A dirty view shows "Reset" and a black "Save" at the right of the toolbar, as in Unify 159 | Makes it visible that filters have changed |
+| Search expands from an icon button to the 240px field on click or "/", and stays expanded while it holds a query | Unify 166. It keeps the toolbar calm when not searching |
+| Row click opens the drawer. Shift+click and checkboxes are not included | No bulk actions on the record exist in scope, so a checkbox column would be noise |
+| Drawer J and K (and the chevrons) move through the current filtered and sorted list, and wrap off at the ends (the chevron disables) | Prev and next must follow what the user sees |
+| Export writes a real CSV of the current filtered rows with a Blob download, then shows the toast | The toast says the file is in Downloads, so it has to be true |
+| Mock record hashes are SHA-256 style hex strings, shown truncated to 12 characters with copy | Real-looking, and the full value is reachable via copy (Arc long-content rule) |
+| Waiting decisions show "None yet" in Decided by and Outcome, in tertiary | Never an empty dash |
+
+---
+
+## 7. Agents
+
+| Decision | Reason |
+|---|---|
+| A starred agent's star fills `ink`, not amber | Amber is the Waiting color in Warg. A filled ink star is clear without adding a decorative color |
+| Agent avatar hue: six muted hues (slate blue, teal, plum, olive, rust, steel) picked by a stable hash of the agent id, white letter | BRIEF says "muted hue derived from the agent id". A fixed small set keeps contrast at AA for the white letter |
+| Autonomy means the share of actions decided by policy without a person, over the period | It is the number that should rise over time, which is Warg's story |
+| Raise limit confirm: "Raise the refund limit to $1,000.00? Support agent will approve refunds up to $1,000.00 without asking. Refunds over limit becomes version 5." Buttons: Cancel, Raise limit | Names the action and its consequence in plain words |
+| Dismissing the suggestion asks for nothing, hides it, and shows a toast with Undo | Dismissing is low risk and reversible, so a dialog would be friction |
+| Inline limit edit: the pencil turns the value into a 32px money input with Save and Cancel. Enter saves and Esc cancels. Saving shows the same confirm as Raise limit when the value goes up | Raising a limit is the risky direction. Lowering applies directly with a toast |
+| The connect wizard's Authorize step shows a mock "Connect Decagon" button that flips to "Connected as fieldstone-support" | Shows the step without real OAuth |
+
+---
+
+## 8. Policies
+
+| Decision | Reason |
+|---|---|
+| The plain-English sentence is generated from the nodes and is read-only. Editing nodes updates it live | BRIEF says it "stays in sync". Free text that parses back into conditions would be fragile and could mislead |
+| "Saving" shows for 600ms after each change, then "Saved" with a check | Makes the autosave visible, using the one allowed spinner |
+| The trigger node cannot be deleted or moved. Condition nodes can be reordered with dnd kit (handle plus keyboard). Outcome nodes stay last | Keeps every graph valid, so the sentence is always readable |
+| "See published version" opens the Versions diff for draft against published | Reuses one diff view instead of a second read-only editor |
+| Versions diff: removed words are struck through in the Rejected text color on its tint, added words are in the Approved text color on its tint, word-level | BRIEF 7.6. Word-level diffs are easier to read than line-level ones for sentences |
+
+---
+
+## 9. Settings, sign in, onboarding
+
+| Decision | Reason |
+|---|---|
+| The settings content column is 640px on every settings page, Team and Notifications included | BRIEF fixes 640. Unify widens some pages, but three table columns fit at 640 |
+| Settings nav "Agents" under Connections links to the Agents list page | Avoids duplicating the agent list inside settings |
+| Workspace General: workspace name, website, default currency (USD), default approval timeout (4 hours), with Save | BRIEF lists "General" without fields. These are the settings an admin of an approvals product would expect |
+| Photo crop: drag to pan and a Radix Slider to zoom (1x to 3x). Apply renders the crop to a canvas and uses it as the avatar in local state | A real crop, without a dependency |
+| Invite emails field: tokens on Enter, comma, or paste, validated inline | Matches Unify 275 |
+| Forgot password uses a label above the field, not Unify's notched floating label | No other field in Warg uses a notch. One field style throughout |
+| Auth photo: generated with no people or screens, dark textured raven feathers, saved as `public/auth-background.jpg`. Until then the `#15171A` token fill shows | BRIEF photo direction. The fill is a named token, `bg-auth-photo`, not a raw hex in a component |
+| The floating product card on auth is a static render of the real QueueItem component at 0.9 scale, not a screenshot | It stays crisp in both themes and is always on-brand |
+| Mock sign-in accepts any email. The password "fieldstone" passes and anything else shows the error. Code "123456" passes | Lets every state be exercised and screenshotted |
+
+---
+
+## 10. Where Warg departs from a Unify pattern
+
+| Unify pattern | Warg choice | Why it is better for Warg's users |
+|---|---|---|
+| Top navigation tabs | Left sidebar (BRIEF) | Room for a live Waiting count and pinned agents, which an approver checks all day |
+| Black filled active chips in the Display menu (168) | Soft selected chips | Keeps one dark element per area, so Approve and Publish stay the obvious primary |
+| Amber filled star (214) | Ink filled star | Amber means "waiting" in Warg's status set. Reusing it would mislead |
+| Faint blue tint on the selected queue row (48) | Neutral card with a stronger border | Blue means "approved with changes" in Warg |
+| Outline red destructive button (103) | Filled Rejected button (BRIEF) | A destructive confirm should be unmistakable for controllers moving money |
+| Floating notched label (286) | Label above | One field style everywhere |
+| Wizard step list at the bottom of the rail (186) | Step list at the top, under the rail title | Five steps in a shorter 600px dialog. The eye reads steps before content |
+| Gradient fade on empty-state previews (105, 180) | Stepped opacity, 40% then 20% | Gradients are banned. The stepped fade gives the same "this is a preview" signal |
+| Dotted gradient textures (13, 16) | Plain surfaces | Gradients are banned, and the texture carries no information |
+| Exclamation marks in toasts ("Export complete!") | Plain statements ("Export ready.") | BRIEF copy rules. Calm, factual confirmations suit an audit product |
+| Middle dots in meta lines | Vertical 1px dividers or commas | BRIEF 5.3 |
+| Hyphen for empty cells (178) | "None" or "None yet" in tertiary | A lone hyphen reads like a dash and says nothing |
+
+---
+
+## 11. Generic foundations (from the context update of Oct 18, 2026)
+
+Warg is one platform for every action agents take with money and with customers. Support refunds are only the first market. The record, the policy engine, the timeline, and the data layer must therefore work for any action type, agent, vendor, and customer. These are the changes I made to BRIEF section 9 to get there, plus the rules that keep them generic.
+
+| Change | Reason |
+|---|---|
+| `ActionType` is an open string id (`type ActionTypeId = string`) backed by a registry, `lib/action-types.ts`. Each `ActionTypeDefinition` holds `id`, `label` ("Refund"), `noun` ("refund"), `domain` (`"money" \| "customer" \| "access" \| "communication"`), `icon`, `fields` (a typed schema: key, label, kind `money \| count \| text \| date \| person \| reference`), `limitKind` (`"amount" \| "count" \| "none"`), and a default `reversibility` | Adding an action type becomes a data change. No component switches on `"refund"`. BRIEF's seven types become seed entries |
+| A new seed type, `customer_promise` (domain `customer`, limit `none`, for example "Promise a replacement to Ana Ruiz by Fri, Oct 23"), joins the mock data. One of the nine waiting actions uses it | The first market includes promises to customers. Shipping one non-money type from day one proves the record, card, and policy editor do not assume an amount |
+| `Vendor` is a string id with a registry (`Decagon`, `Sierra`, `Intercom`, `In-house` seeded). Agents reference a vendor id | New vendors must not need a type change |
+| `Action.subject` becomes `{ kind: "customer" \| "supplier" \| "employee" \| "audience"; id: string; name: string }` instead of a bare string | The same record works for a customer refund, a supplier order, an employee access grant, and an email audience. It also lets Decisions filter by customer later |
+| `Action.amount` and `currency` stay optional. Every money display goes through `formatValue(field)` from the type schema | Non-money actions render without empty amount rows |
+| Agent limits become `{ actionTypeId; kind: "amount" \| "count"; value; currency?; period? }` | A limit can be "$500.00 per refund" or "20 promises per day" with the same model |
+| `LimitSuggestion` uses the same limit shape for `from` and `to` | Suggestions work for count limits too |
+| Policy conditions reference field keys from the action type schema (`{ field: "amount", operator: "gt", value }`). The condition form builds its Field and Operator options from the schema, and operators depend on the field kind | The policy engine never hard-codes refund fields. The plain sentence is generated from field labels and the type's noun |
+| Timeline events are typed: `{ at; kind: "proposed" \| "routed" \| "assigned" \| "decided" \| "changed" \| "executed" \| "outcome_checked" \| "reversed"; actor: ActorRef; objects: ObjectRef[] }`. Sentences are rendered from one template per kind, using the type's noun | One renderer for every action type, and the text stays consistent ("Support agent proposed a refund of $2,000.00 to Dana Whitfield", "Support agent proposed a promise to Ana Ruiz") |
+| `ActorRef` is `{ kind: "agent" \| "user" \| "policy" \| "system"; id }` everywhere a "who" appears (decided by, timeline, notifications) | Avatars and shapes (circle for people, square for agents) come from one place |
+| `Decision.outcome` gains an optional `checks: { source: string; result: "matched" \| "mismatch" \| "pending"; note: string }[]` | Reserves space for the future money and customer-treatment audits (Stripe, Shopify, NetSuite, banks, promise kept). The data model holds it, and the Overview shows it as plain rows when present. No audit screens are built, since they are outside BRIEF section 3 |
+| `lib/data.ts` exposes generic functions only: `listActions(filter)`, `getAction(id)`, `listDecisions(query)`, `getDecision(id)`, `listAgents()`, `listPolicies()`, `getActionType(id)`, `listActionTypes()`. Filters take `actionTypeIds`, `agentIds`, `vendorIds`, `subjectKinds`, and `domains` | A real API can replace the mock layer without touching components, and nothing is refund-shaped |
+| The Approvals review card is built from sections driven by the type schema: field rows from `fields`, "If approved" from `reversibility`, track record counted per agent and type | A promise, a purchase order, and an access grant all render correctly in the same card |
+| Decisions filter "Action type" lists the registry grouped by domain (Money, Customers, Access, Communication) | Reads as one platform covering money and customers |
+
+Copy rules that follow from this:
+
+- Generic surfaces say "actions" and "decisions", never "refunds". Refund wording appears only when the record is a refund.
+- Empty states speak to the whole platform. Approvals: "Your agents are working inside their limits." Decisions empty: "Decisions will appear here." with "Every action your agents take, approved, changed, or blocked, is recorded here with its reason and outcome." Agents empty: "Connect your first agent." with "Bring in support, sales, finance, or IT agents from any vendor."
+- Policy names and sentences use the type's noun, so a promise policy reads as naturally as a refund policy.
+
+ADDENDUM-01 is now saved in this folder. Section 14 records how it is folded in.
+
+---
+
+## 12. The bar every build step is checked against
+
+"It feels good" is not a standard, so these numbers are. Every build step's review (Part 5) checks the screens it touched against them and reports pass or fail with the measured value.
+
+| Area | Bar | How I check it |
+|---|---|---|
+| Approvals | A manager makes a decision in under 10 seconds using only the keyboard | Scripted run in the browser: from page load, J to an item, A, Enter. Timed from the first key to the toast. Also checked with a mouse never touching the page: every control reachable by Tab, every shortcut shown in a key cap |
+| Speed | Every page loads in under 1 second. Every interaction responds in under 100ms | Production build (`next build && next start`), measured with the Performance API in the browser: LCP per route under 1s on a cold load. Interaction to Next Paint under 100ms for queue moves, menu opens, filter changes, and drawer prev and next. The 150+ row table must stay inside this, which is why it is virtualized |
+| Customer page | Someone understands a customer's full story in under 5 seconds | Built in the Customers step (ADDENDUM-01 C2). Checked by timing a first-time read of Dana Whitfield's page: the attention banner, the metric strip, and the first day of the timeline must answer "what happened, what is still open, which agents" without scrolling at 1440 x 900 |
+| Audits | A controller can tell whether a month can be signed off in under 5 seconds | Built in the Audits step (ADDENDUM-01 D). The answer lives in one place above the fold: the Rejected banner with the count of blocking items, or, when nothing blocks, a plain line "October 2026 is ready to sign off." with the Sign off button |
+| Craft | No console errors. AA accessibility. Light and dark both polished. Every empty, loading, and error state designed | Console read after exercising each screen. Automated axe check on each route in both themes, plus a manual keyboard pass. Each screen gets light and dark screenshots, plus its empty, loading, and error states, before it counts as done |
+
+### How every screen is reviewed
+
+1. **Next to Unify.** The side-by-side check from BRIEF section 13: same regions and proportions, within 2px, same hierarchy, nothing heavier or cheaper.
+2. **On data built to break layouts.** Real partner logs are not available yet, so the mock data includes a hostile set until they are: names of 40+ characters ("Alexandria Konstantinidou-Whitfield"), odd amounts ($0.49, $1,000,000.00, $12,345.67), a decision whose timeline has 40 events across 9 days, an agent with 14 action types, a reason of 300 characters, a policy with 8 conditions, and a vendor name that wraps. Every screen is screenshotted with this set switched on (a `?data=stress` flag on `/dev/ui` and on each route in development). When a design partner shares logs, the same screens get rerun on their real refunds and conversations.
+3. **With real people.** This one is the founder's to run: five support leads clear a queue with no help, timed, with every hesitation logged. I will add a hesitation log template to the repo (`research/queue-sessions.md`) so each hesitation becomes a tracked fix.
+
+Before investor demos, a two-hour teardown from a senior product designer outside the team is planned. That is the founder's call, and it is recorded here so it is not forgotten.
+
+### The demo moment
+
+Clearing ten approvals in thirty seconds with the keyboard is the path I polish first and hardest, because it is fully inside this build's scope. To support it:
+
+- The queue keeps BRIEF's nine waiting actions (the ten-item proposal was not approved). They span Decagon, Sierra, and in-house agents, so the cross-vendor story shows up while clearing.
+- After a decision, the next item opens with focus already in place, with no extra key needed.
+- Every decision is A then Enter, or R then Enter. The reason is prefilled and selected.
+- No step on this path animates, waits, or shifts layout. Each key press is timed at under 100ms to paint.
+
+The second half of the moment, opening the customer page and seeing every agent from every vendor in one story, is now in scope through ADDENDUM-01. "Open customer" in the review card links straight to it.
+
+### Who the product is for, as it affects the mock data
+
+- Fieldstone (online home goods, a direct-to-consumer brand) matches the ideal first customer, so it stays the mock company.
+- ADDENDUM-01 G adds the Phone agent (Sierra), so Fieldstone runs two support vendors (Decagon and Sierra). That replaces my Intercom agent proposal, which is dropped. Agents count is 6.
+- The vendor registry also seeds Ada as a connectable source on the Integrations page and in the connect wizard. This adds no agent and no screen.
+- The roles in the mock team match the buyer map. Priya Raman (controller) is the co-signer, Maya Chen (support lead) is the daily approver and champion, and Leah Novak (compliance) is the auditor.
+
+Customer targets, sales motion, and the vendor channel are business context. They shape copy and mock data only, and they do not add screens.
+
+---
+
+## 14. ADDENDUM-01: how it is folded in
+
+### Build order
+
+| Step | Content | Addendum work in it |
+|---|---|---|
+| 1 Foundation (now) | Tokens, fonts, primitives, `/dev/ui` | Also primitives the addendum needs: `AvatarStack` (max 3 then "+2"), `DateSeparator`, `TimelineEvent`, `Highlight` (Rejected tint span), `FieldCompare` (two-column field rows). The full generic data model and types for every addendum entity, so later steps never reshape it |
+| 2 App shell | Sidebar, panel, menus, command, toasts | Navigation in the addendum order: Approvals, Decisions, Customers, Agents, Policies, Audits. Audits chip in Rejected colors. Customers and Audits routes as placeholders so links work. Command dialog groups gain Customers |
+| 3 Approvals | Queue, card, bar, deciding | The "This customer" section in the review card |
+| 4 Decisions | Table, drawer, export | Customer column after Action, the customer link in the drawer, and the drawer built with a tab slot for Reconciliation later |
+| 5 Agents | List, detail, wizard | Phone agent (Sierra) in the data |
+| 6 Policies | List, editor, versions | "Customer check" as a second policy type with its own trigger and outcomes (Flag for review, Block the message, Send to a person) |
+| 7 Customers | List and full page | Addendum C |
+| 8 Audits | Five tabs and period report with sign-off | Addendum D |
+| 9 Settings | | Unchanged |
+| 10 Sign in and first-run setup | | The new pitch line on the floating card |
+
+Each step still ends with the full section 13 review and a pause for your go-ahead.
+
+### Decisions made for the addendum
+
+| Decision | Reason |
+|---|---|
+| The addendum's `TimelineEvent.type` and my typed timeline from section 11 are merged into one type: `type` from the addendum (`action`, `decision`, `message`, `money`, `commitment`, `data_access`, `flag`) plus an optional `subtype` (`proposed`, `routed`, `kept`, `broken`, `confirmed`). One stream feeds both the record drawer and the customer page | One timeline system, not two. The addendum's field names win where they overlap |
+| `actor` uses the addendum's union (`agent`, `user`, `system`), and adds `policy` as a fourth kind for "Refunds over limit, version 4 sent it to Maya Chen" | Policies act in the record, and they need their own shape and name |
+| `Reconciliation.system` and `CustomerCheck.rule` are typed as the addendum's unions, but read their labels from a small registry | Labels stay in one place, and new systems or rules are data changes |
+| Agent names in any sentence are followed by the vendor in parentheses, "Support agent (Decagon)", on the first mention per day group in the customer timeline and in audit tables. Elsewhere the vendor goes in a secondary column or chip | The addendum's examples, while avoiding repeating "(Decagon)" on every line of one day |
+| "Show message" expands inline with no motion, and the full message is shown in a `bg-section` block with 15/22 text | It is a frequent, reading-focused action. Instant is calmer |
+| Audits count chip in the sidebar = open money exceptions + customer flags + overdue commitments + unlinked data access (7 in the mock) | Matches the banner's count, so the two numbers never disagree |
+| The period select defaults to the current month. "Custom range" opens a two-month calendar popover built on our Popover. No date library | Keeps the dependency list unchanged |
+| "Export history", "Export report", and "Download PDF" produce real files. PDFs come from a small text-only PDF writer in `lib/pdf.ts` with no dependency, and JSON exports are real JSON | The toast says the file is in Downloads, so it has to be true |
+| The period report page lives inside the app panel with the standard header row ("Report", divider, "October 2026"), and the 760px statement sits on `bg-section` as one white sheet | It reads as a document, yet stays in the frame |
+| Sign-off is locked state in the mock store. After sign-off, every "Mark as explained" on that period becomes "Add amendment", recorded as a timeline event | Follows the addendum's lock rule all the way through |
+| The pitch line also appears as the description under "Warg" in the avatar menu and the onboarding subtitle | "Anywhere the product describes itself" |
+| The 4,812 customer count is a mock total from `lib/data.ts`. The table pages through the 40 real customers and states "Showing 40 of 4,812" at the bottom | Honest about the mock without breaking the header's number |
+
+---
+
+## 15. Build step 1: foundation (Oct 19, 2026)
+
+| Decision | Reason |
+|---|---|
+| (Superseded by the palette revision below) `ink-secondary` was `#656A71` in light mode, not BRIEF's `#6A6F76` | At `#6A6F76`, secondary text measured 4.35:1 on `bg-selected` and 4.34:1 on the Rejected tint, which fails AA. `#656A71` is the smallest change that passes on every surface it sits on (4.56 to 5.32:1). The difference is not visible at a glance |
+| `ink-tertiary` keeps BRIEF's value, but it is only used for placeholders, disabled text, and decorative icons. Information such as timestamps, "None yet", and helper labels uses `ink-secondary`. Timestamps use the 13px size, so they stay quieter than the sentence | `#9AA0A7` is 2.57:1 on the panel. No grey that passes AA is still visibly lighter than secondary, so the hierarchy comes from size instead. This overrides BRIEF's "time in ink-tertiary" in favor of BRIEF's AA rule |
+| Select and combobox placeholders use `ink-secondary` | They are real text in the trigger, not input placeholders, so axe holds them to AA |
+| Dark `rejected-solid` is `#C04A37` | White text on the danger button needs 4.5:1. `#C9503D` measured 4.46:1 |
+| The 16px type token is named `text-heading`, not `text-section` | `section` is also a color token (`bg-section`), and Tailwind resolved `text-section` as a color, which made section titles invisible |
+| Two extra tokens: `rounded-tiny` (4px, for checkboxes and 16 to 20px agent avatars) and `text-avatar` (10px, only for the letter inside a 16px agent avatar) | BRIEF's scale has no value small enough for these two cases, and arbitrary pixel values are banned in components |
+| Hover color is a token, `bg-hover` = `bg-selected` at 60% over the panel, mixed with `color-mix` | BRIEF specifies "bg-selected at 60%". A token keeps it out of component classes |
+| Overlay motion uses keyframes keyed to Radix `data-state`, not CSS transitions | Radix keeps an element mounted until its exit animation ends, and it only listens for animations. Overlays open at most a few times a minute, so keyframes being non-interruptible does not matter there. Everything rapid (press feedback, toggle thumb, toasts) uses transitions |
+| The `dot-grid` utility draws dots with a CSS mask over a token-colored layer, not `radial-gradient` | Gradients are banned, and this keeps the dot color a token in both themes |
+| Inside the app, overlays portal into the panel through `PortalContainerProvider`. On `/dev/ui` each theme column provides a fixed, pointer-transparent container so overlays inherit that column's theme | One portal rule everywhere. It also lets `/dev/ui` show every overlay in both themes side by side |
+| Footer buttons marked `block` are `flex-1`, so two of them always split the footer evenly | The first version used `w-full` and pushed the primary out of the confirm dialog |
+| `/` redirects to `/dev/ui` until Approvals exists in step 3. Then it redirects to `/approvals`, as BRIEF says | No dead route in the meantime |
+| `app/icon.svg` holds a first-pass raven mark | Removes the favicon 404. The final monoline mark is drawn in step 2 for the sidebar and replaces it |
+| The Next.js dev indicator is off | It overlapped the screens under review |
+
+### Step 1 revision: new palette and rounder corners (owner direction, Oct 19, 2026)
+
+The owner asked for new colors and rounder corners. This overrides BRIEF 5.4 (color tokens) and BRIEF 5.6 (radius). Every token name, relationship, and rule stays the same. Only the values change.
+
+How the palette was chosen: A1 Gallery (measured design values from live sites) was searched for calm, minimal AI and software products. The closest peers are Parloa (AI customer service agents) and Clarion (AI agents for healthcare). Both pair warm stone surfaces (`#F5F4F0`, `#F9F9F4`) with near-black ink and one deep, quiet accent: petrol teal (`#1A5663`) or dark brown. Across 324 landing feature sections, the median card radius is 12px, with the 75th percentile at 22px.
+
+| Decision | Reason |
+|---|---|
+| Surfaces move from cool grey to warm stone: app `#F2F1EE`, panel `#FCFBF9`, section `#F7F6F3`, selected `#EAE8E3`, border `#E6E3DD`, border-strong `#D4D0C8` | Reads calmer and more considered than cool SaaS grey, closer to the editorial calm of Unify and of the strongest agent products on A1. Each value keeps BRIEF's lightness step, so hierarchy is unchanged |
+| Accent moves from indigo `#2F3E9E` to petrol `#1D5C6B` (dark mode `#7FC1CC`) | Indigo is the default SaaS accent. Petrol reads as deep, steady, and trustworthy, fits a raven brand at night, and stays far from Approved green (hue 190 against 145). "Approved with changes" follows the accent, as it did before |
+| Ink is `#1C1B19`, secondary `#67645E`, tertiary `#9C988F` (dark: `#EEECE8`, `#A8A49C`, `#75716A`) | Warm neutrals to match the surfaces. Secondary passes AA on every surface it sits on (5.28:1 on selected, 5.49:1 on the Rejected tint), so the earlier `#656A71` adjustment is no longer needed |
+| Status hues stay the same, re-tinted warm: Approved `#22663F` on `#E6F4EA`, Waiting `#86570A` on `#FAF0DC`, Rejected `#9E3326` on `#FAE9E5`, Reversed `#4E4B46` on `#EEEDEA` | Status meaning must not change. Every pair is above 5.4:1 |
+| Dark mode is a warm charcoal: app `#121110`, panel `#1A1917`, selected `#2A2825` | Same family as light, and it avoids the blue cast of cool dark greys |
+| Radius one step rounder everywhere: controls 8px (was 6), cards, menus, toasts, and banners 12px (was 8), dialogs, drawers, and the panel 16px (was 12). Small things get a 5px `tiny` step (checkboxes, key caps, 16 to 24px agent avatars) | Owner direction "rounder". 12px is A1's median card radius, so it is common, not trendy. Pills stay full. Agent avatars stay clearly square next to round human avatars (8px at 28 to 40px, 12px at 56px), so the person and agent rule still holds |
+| `ink-tertiary` stays non-informational only (placeholders, disabled, decorative icons) | It is 2.6:1 on the panel. The rule from step 1 still applies |
+
+Review tooling: screenshots come from headless Chrome at 1440 x 900, deviceScaleFactor 1, with axe-core run on each page in both themes. The scripts live outside the repo, and their output goes to `review/step-N/`.
+
+---
+
+## 16. Open risks I will watch during the build
+
+- Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.
+- A sticky first column inside `TableVirtuoso` needs `border-collapse: separate` and a solid cell background, or the rows show through. I will verify this in both themes.
+- Portaling overlays into the panel means Radix needs a `container` prop on every Portal. I will centralize this in one `PanelPortal` helper.
