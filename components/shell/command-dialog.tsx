@@ -4,8 +4,8 @@ import { Command } from "cmdk";
 import { Dialog as D } from "radix-ui";
 import { CornerDownLeft, Scale, Search, Settings, UserRoundCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { AgentAvatar, Dialog, DialogContent, Kbd } from "@/components/ui";
-import { getAgent, getVendor, listAgents, listPolicies, listWaitingActions } from "@/lib/data";
+import { AgentAvatar, Avatar, Dialog, DialogContent, Kbd } from "@/components/ui";
+import { getAgent, getVendor, listAgents, listCustomers, listPolicies, listWaitingActions } from "@/lib/data";
 import { mainNav } from "./nav-config";
 
 const itemCls =
@@ -46,7 +46,7 @@ export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; 
             <Search className="size-4 shrink-0 text-ink-secondary" aria-hidden />
             <Command.Input
               autoFocus
-              placeholder="Search agents, policies, actions, and pages"
+              placeholder="Search actions, customers, agents, and policies"
               className="h-full w-full bg-transparent text-body text-ink outline-none placeholder:text-ink-tertiary"
             />
             <Kbd>Esc</Kbd>
@@ -77,6 +77,15 @@ export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; 
                   <AgentAvatar id={a.id} name={a.name} size={20} />
                   <span className="flex-1">{a.name}</span>
                   <span className="text-small text-ink-secondary">{getVendor(a.vendorId)?.name}</span>
+                </Command.Item>
+              ))}
+            </Command.Group>
+            <Command.Group heading="Customers" className={groupCls}>
+              {listCustomers().map((c) => (
+                <Command.Item key={c.id} value={`${c.name} ${c.email} ${c.id} customer`} onSelect={() => go(`/customers/${c.id}`)} className={itemCls}>
+                  <Avatar name={c.name} size={20} />
+                  <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                  <span className="font-mono text-label text-ink-secondary">{c.id}</span>
                 </Command.Item>
               ))}
             </Command.Group>

@@ -400,6 +400,39 @@ Bar check: the page painted in 73 to 87ms locally on a cold navigation. Axe foun
 
 ---
 
+## 15e. Build steps 5 to 10 (Oct 19, 2026)
+
+Final sweep on a production build: 20 routes, both themes. No console errors, no axe violations (WCAG 2 A and AA), largest paint 32 to 208ms locally, keyboard queue moves 12 to 34ms to the next paint, and no horizontal scroll at 375px.
+
+| Area | Decision | Reason |
+|---|---|---|
+| Agents | Limits show per action type with inline edit. Raising a limit always confirms; lowering applies at once with a toast | Raising is the risky direction |
+| Agents | Metric values scale with the Period select and animate with NumberFlow only on that change | Motion answers a user action |
+| Agents | The connect wizard covers Decagon, Sierra, Intercom, Ada, and Custom API. Authorize is a mock connect button, and Choose actions maps vendor action names to Warg action types from the registry | Generic across vendors, and shows the mapping step from Unify 190 |
+| Policies | The editor works on rules (conditions followed by one outcome). Rules reorder with dnd kit by a handle, with keyboard support. The trigger is fixed at the top | Every graph stays valid, so the sentence always reads correctly. Order matters because the first matching rule decides |
+| Policies | The plain sentence is generated from the steps and is read-only | It can never drift from what the policy actually does |
+| Policies | "Customer check" policies use message fields and the outcomes Flag for review, Block the message, and Send to a person | ADDENDUM-01 E |
+| Policies | Versions show a word-level diff, struck through in the Rejected color, added in the Approved color | BRIEF 7.6 |
+| Customers | Customers are derived from the decision record, so totals always match it. Dana Whitfield's story is hand-written and her numbers are fixed to it | The showcase has to read as one honest story |
+| Customers | "Agent actions" counts everything an agent did about the customer: actions, messages, and data access, across vendors | It is the number that shows cross-vendor oversight |
+| Customers | Messages expand inline with no motion | Reading is the task |
+| Customers | Export history and Prepare data request produce real PDF or JSON files with a small text-only PDF writer (`lib/pdf.ts`) | No dependency, and the toast tells the truth |
+| Audits | One function, `openAuditItems`, decides what blocks sign-off: unexplained money exceptions, unexplained customer flags, and unexplained overdue commitments. The sidebar chip, the banner, the tab counts, and the report all read it | They can never disagree |
+| Audits | When nothing blocks, the banner turns green and offers Sign off. The controller sees the answer in the first line of the page | The 5-second bar |
+| Audits | Grouped metric cards with three or more parts stack their sub-cards under the value | Three sub-cards beside the value crushed it |
+| Audits | Mark as explained always needs a note, and Enter submits it. Signing off locks the period and shows the signer and a hash | ADDENDUM-01 D |
+| Dialogs | Dialogs with a form focus their first field when they open | Radix focused the close button, so typing went nowhere |
+| Settings | Settings live in the panel with their own 200px nav. Agents in that nav links to the Agents page | No duplicate agent list |
+| Settings | The photo crop is a real crop (drag to pan, slider to zoom, canvas export at 400 by 400). The circle mask is an SVG filled with the scrim token | No raw colors and no dependency |
+| Settings | Delegation sets a shared state that shows the banner on Approvals and "Away until" in the sidebar | BRIEF 7.7 |
+| Sign in | Mock rules: any email; the password is fieldstone; the code is 123456. The forms say so in small print | Every state is reachable in a demo |
+| Sign in | The right half uses the dark token fill, the pitch line, and a static queue card that bleeds off the edge. No photo is generated yet | BRIEF allows the fill until a photo exists |
+| Sign in | The Google mark lives in `public/google.svg` | It keeps Google's brand colors without raw hex in components |
+| Onboarding | Continue goes to Approvals with the guided setup column open. Completed items sink to the bottom | BRIEF 7.2 |
+| Mobile | Detail header actions wrap under the title below 768px | The name was truncated to one letter |
+
+---
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

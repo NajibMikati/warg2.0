@@ -43,7 +43,7 @@ export function DetailHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-border py-5 pl-5 pr-8">
+    <header className="flex shrink-0 items-center gap-3 border-b border-border py-5 pl-5 pr-8 max-md:flex-wrap max-md:pr-4">
       <Link
         href={backHref}
         aria-label={backLabel}
@@ -59,7 +59,7 @@ export function DetailHeader({
         </div>
         {meta && <div className="flex min-w-0 items-center gap-2.5 text-small text-ink-secondary">{meta}</div>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-2 max-md:w-full max-md:pl-11">{actions}</div>}
     </header>
   );
 }

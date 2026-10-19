@@ -17,6 +17,7 @@ import {
   MenuSeparator,
   MenuTrigger,
   Tooltip,
+  toast,
 } from "@/components/ui";
 import { WargMark } from "@/components/brand/warg-mark";
 import { cn } from "@/lib/cn";
@@ -246,8 +247,8 @@ export function Sidebar({
               <MenuItem icon={<Keyboard />} shortcut="?" onSelect={() => setShortcutsOpen(true)}>
                 Keyboard shortcuts
               </MenuItem>
-              <MenuItem icon={<BookOpen />}>Documentation</MenuItem>
-              <MenuItem icon={<LifeBuoy />}>Contact support</MenuItem>
+              <MenuItem icon={<BookOpen />} onSelect={() => toast("Documentation opens in a new tab.", { tone: "neutral", body: "docs.warg.ai is not live in this preview." })}>Documentation</MenuItem>
+              <MenuItem icon={<LifeBuoy />} onSelect={() => toast("Message sent to Warg support.", { tone: "neutral", body: "We reply within one business day." })}>Contact support</MenuItem>
             </MenuContent>
           </Menu>
         </li>
