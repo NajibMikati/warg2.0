@@ -380,6 +380,26 @@ Bar check: a keyboard-only decision (A, then Enter, from page load) measured 0.7
 
 ---
 
+## 15d. Build step 4: Decisions (Oct 19, 2026)
+
+Bar check: the page painted in 73 to 87ms locally on a cold navigation. Axe found no violations in either theme, and there were no console errors. The CSV export downloaded a real file.
+
+| Decision | Reason |
+|---|---|
+| 413 mock decisions over 60 days come from a seeded generator (the same records on every load and on server and client): 289 approved, 52 approved with changes, 36 rejected, 7 blocked, 20 reversed, 9 waiting. Small amounts under the agent's limit are decided by policy, larger ones by a person | Enough volume and spread to test tabs, filters, grouping, and empty results honestly |
+| Dana Whitfield's $2,000.00 refund is a fixed record, `dec_4Q8M2`, approved by Maya Chen on Wed, Oct 14 at 2:31 PM, so its timeline reads exactly as in BRIEF 7.4 | The showcase story has to be stable |
+| The header count reflects the current filters and tab ("212 decisions") | The number always describes what is on screen |
+| Grouping renders group headers and rows as one flat virtualized list | `GroupedTableVirtuoso` did not render group headers with custom table components. One list keeps virtualization and sticky columns working the same way, grouped or not |
+| Group header label stays sticky to the left while scrolling sideways | The label is never scrolled out of view on wide tables |
+| Filters: Status, Agent, Vendor, Action type, Decided by, Policy, Amount (Over $100.00 to Over $5,000.00), Date (Today to Last 60 days), plus Customer from deep links. Each is a submenu with checks, and submenus with more than five options get a search field | BRIEF 7.4 and Unify 159, with presets for Amount and Date instead of a range editor, since that covers audit questions without a new control |
+| Filters can arrive in the URL (`?agent=agt_support&type=refund`, `?record=dec_4Q8M2`, `?view=today`) | "Review evidence" on Agents, "View today's decisions" on Approvals, and customer links can deep link to an exact view |
+| Tabs share a single tab panel (the table) | Each tab's `aria-controls` must point at a real element. Axe flagged it |
+| Rows are focusable, and Enter or Space opens the drawer. In the drawer, J and K move through the filtered and sorted list | Fully keyboard usable |
+| Export downloads a real CSV of the current rows (including the record hash), and "Export record" downloads the record as JSON | The toast says the file is in Downloads, so it is |
+| "Reverse" in the drawer menu is shown disabled | Reversal is out of scope (BRIEF 3), but the menu shows where it will live |
+
+---
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

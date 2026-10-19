@@ -9,6 +9,9 @@ import { waitingActions } from "./mock/actions";
 import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
 import { customerContexts, trackRecords } from "./mock/queue-context";
+import { decisionRows, timelineFor, type DecisionRow } from "./mock/decisions";
+
+export type { DecisionRow };
 import type { ActionTypeId, Agent, User, VendorId } from "./types";
 
 export function getWorkspace() {
@@ -100,4 +103,21 @@ export function isBulkApprovable(action: { agentId: string; type: string; amount
   const limit = getLimit(action.agentId, action.type);
   const record = getTrackRecord(action.agentId, action.type);
   return limit?.kind === "amount" && action.amount != null && action.amount <= limit.value * 2 && record.bad === 0;
+}
+
+/** The full decision record, newest first. */
+export function listDecisions(): DecisionRow[] {
+  return decisionRows;
+}
+
+export function getDecision(id: string) {
+  return decisionRows.find((d) => d.id === id);
+}
+
+export function getDecisionTimeline(row: DecisionRow) {
+  return timelineFor(row);
+}
+
+export function listDecisionsForCustomer(customerId: string) {
+  return decisionRows.filter((d) => d.customerId === customerId);
 }

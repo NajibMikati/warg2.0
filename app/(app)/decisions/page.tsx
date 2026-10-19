@@ -1,7 +1,12 @@
-import { Placeholder } from "@/components/shell/placeholder";
+import { Suspense } from "react";
+import { DecisionsView } from "@/components/decisions/decisions-view";
 
 export const metadata = { title: "Decisions" };
 
 export default function Page() {
-  return <Placeholder title="Decisions" count="412 decisions" step={4} />;
+  return (
+    <Suspense>
+      <DecisionsView />
+    </Suspense>
+  );
 }
