@@ -132,7 +132,7 @@ export function FeatureCarousel({ photos }: { photos: boolean[] }) {
                 <p className="mt-3 max-w-105 text-heading leading-6 opacity-80">{x.line}</p>
               </div>
               <div aria-hidden className="relative min-h-0 flex-1">
-                <div data-theme="light" key={x.id} className="slide-enter absolute inset-0 flex items-center justify-center pb-8 max-xl:scale-85">
+                <div data-theme="light" key={x.id} className="slide-enter absolute inset-x-12 top-0 bottom-0 origin-top max-xl:inset-x-10">
                   <Mock />
                 </div>
               </div>
