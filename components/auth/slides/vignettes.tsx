@@ -53,19 +53,12 @@ import { useSlideTime } from "./clock";
 
 /**
  * The onboarding carousel's visuals. Each slide is one whole product window, built from the product's own data and
- * parts, and plays one short demo on the carousel's clock. The demos differ on purpose: keys on Approvals, a live
- * event and a hover card on Customers, checks settling on Audits, a number that changes on Learning, a sentence that
- * becomes steps and moves the forecast on Policies, and a thread on Slack. Mockups render in light mode in both themes.
+ * parts, and plays one short demo on the carousel's clock. Every change on screen follows an input the viewer can see: a
+ * key press, a click, or typing. Nothing moves on its own. The inputs differ on purpose: keys on Approvals, Show on
+ * Customers, a note on Audits, one click on Learning, a sentence on Policies, and a reply on Slack. Mockups render in light mode in both themes.
  */
 
-export const slideDurations = {
-  approvals: 7000,
-  customers: 6600,
-  audits: 6600,
-  learning: 6400,
-  policies: 7200,
-  slack: 7200,
-} as const;
+export const slideDurations = { approvals: 7000, customers: 4600, audits: 6800, learning: 4600, policies: 6200, slack: 6000 } as const;
 
 // ---------------------------------------------------------------- Engine
 
@@ -479,50 +472,26 @@ export function ApprovalsVignette() {
   );
 }
 
-// ---------------------------------------------------------------- 2. Customers: a live event, then a hover card
+// ---------------------------------------------------------------- 2. Customers: Show, and the promise opens
 
-const CUSTOMERS = { arrive: 900, move: 2300, hover: 3050 };
+const CUSTOMERS = { move: 500, hover: 1250, press: 1500, open: 1630 };
 
 export function CustomersVignette() {
   const { at } = useScript(CUSTOMERS);
   const c = getCustomer("cus_7HX2Q")!;
-  const events = useMemo(
-    () =>
-      [...getCustomerTimeline(c.id)]
-        .sort((a, b) => b.at.localeCompare(a.at))
-        .slice(0, 10),
-    [c.id],
-  );
-  const promise = useMemo(
-    () =>
-      listCommitments().find(
-        (m) => m.customerId === c.id && m.status === "overdue",
-      ),
-    [c.id],
-  );
+  const events = useMemo(() => [...getCustomerTimeline(c.id)].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10), [c.id]);
+  const promise = useMemo(() => listCommitments().find((m) => m.customerId === c.id && m.status === "overdue"), [c.id]);
   const overdue = events.findIndex((e) => /commitment overdue/i.test(e.text));
   const view = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLOListElement>(null);
+  const show = useRef<HTMLSpanElement>(null);
   const row = useRef<HTMLLIElement>(null);
   const card = useRef<HTMLDivElement>(null);
-  const arrived = at("arrive");
-  const hovering = at("hover");
-  const linked = promise?.linkedDecisionId
-    ? getDecision(promise.linkedDecisionId)
-    : undefined;
+  const open = at("open");
+  const pressed = at("press") && !at("open");
+  const linked = promise?.linkedDecisionId ? getDecision(promise.linkedDecisionId) : undefined;
+  useFit(view, 0);
 
-  // The newest event arrives live: the timeline makes room for it from the top.
-  useLayoutEffect(() => {
-    const ol = list.current;
-    const first = ol?.firstElementChild as HTMLElement | null;
-    if (ol && first)
-      ol.style.transform = arrived
-        ? ""
-        : `translateY(${-(first.offsetHeight + 4)}px)`;
-  }, [arrived]);
-  useFit(view, arrived);
-
-  // The hover card opens under the row it describes.
+  // Show opens the promise next to the row it belongs to: below it, or above when there is no room.
   useLayoutEffect(() => {
     const r = row.current;
     const k = card.current;
@@ -535,17 +504,16 @@ export function CustomersVignette() {
     const fits = below + k.offsetHeight <= parent.clientHeight - 12;
     k.style.top = `${Math.round(fits ? below : (box.top - base.top) * scale - k.offsetHeight - 6)}px`;
     k.style.setProperty("--o", fits ? "top left" : "bottom left");
-  }, [hovering]);
+  }, [open]);
 
   return (
-    <Stage
-      icon={<Avatar name={c.name} size={20} />}
-      title={c.name}
-      meta={`Customer since ${new Date(c.since).getFullYear()}`}
-    >
+    <Stage icon={<Avatar name={c.name} size={20} />} title={c.name} meta={`Customer since ${new Date(c.since).getFullYear()}`}>
       <div className="flex h-full flex-col">
-        <div className="border-b border-waiting-border bg-waiting-tint px-5 py-3 text-body">
-          1 promise is overdue: ship replacement was due Fri, Oct 16.
+        <div className="flex items-center gap-3 border-b border-waiting-border bg-waiting-tint px-5 py-2.5 text-body">
+          <span className="min-w-0 flex-1">1 promise is overdue: ship replacement was due Fri, Oct 16.</span>
+          <span ref={show} data-pressed={pressed || undefined} className={cn("v-btn flex h-7 items-center rounded-control border border-waiting-border px-2.5 text-small", at("hover") ? "bg-section" : "bg-panel")}>
+            Show
+          </span>
         </div>
         <div className="grid grid-cols-3 divide-x divide-border border-b border-border">
           {[
@@ -559,41 +527,20 @@ export function CustomersVignette() {
             </div>
           ))}
         </div>
-        <div
-          ref={view}
-          className="relative min-h-0 flex-1 overflow-hidden px-3 py-3"
-        >
-          <ol
-            ref={list}
-            className="flex flex-col gap-1 transition-transform duration-500 ease-[cubic-bezier(0.55,0,0.15,1)] motion-reduce:transition-none"
-          >
+        <div ref={view} className="relative min-h-0 flex-1 overflow-hidden px-3 py-3">
+          <ol className="flex flex-col gap-1">
             {events.map((e, i) => (
               <li
                 key={e.id}
                 ref={i === overdue ? row : undefined}
-                className={cn(
-                  "relative flex gap-3 rounded-card py-2 pl-5 pr-3 transition-[opacity,background-color] duration-300",
-                  i === 0 && !arrived && "opacity-0",
-                  i === 0 && arrived && "bg-accent-soft/50",
-                  hovering && i === overdue && "bg-section",
-                )}
+                className={cn("relative flex gap-3 rounded-card border py-2 pl-5 pr-3 transition-colors duration-200", open && i === overdue ? "border-waiting-border bg-waiting-tint" : "border-transparent")}
               >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "absolute inset-y-2.5 left-2 w-0.5 rounded-full",
-                    e.actor.kind === "agent"
-                      ? vendorRule[getAgent(e.actor.agentId)?.vendorId ?? ""]
-                      : "bg-border",
-                  )}
-                />
+                <span aria-hidden className={cn("absolute inset-y-2.5 left-2 w-0.5 rounded-full", e.actor.kind === "agent" ? vendorRule[getAgent(e.actor.agentId)?.vendorId ?? ""] : "bg-border")} />
                 <ActorAvatar actor={e.actor} size={24} />
                 <p className="min-w-0 flex-1 text-body text-ink">
                   {e.text}{" "}
                   <time className="text-small text-ink-secondary">
-                    {i === 0
-                      ? "Just now"
-                      : `${formatShortDate(e.at)}, ${formatTime(e.at)}`}
+                    {formatShortDate(e.at)}, {formatTime(e.at)}
                   </time>
                 </p>
               </li>
@@ -601,28 +548,17 @@ export function CustomersVignette() {
           </ol>
         </div>
       </div>
-      {hovering && promise && (
-        <div
-          ref={card}
-          style={css({ "--o": "top left" })}
-          className="v-pop absolute left-14 z-10 w-80 rounded-card border border-border bg-panel p-4 shadow-menu"
-        >
+      {open && promise && (
+        <div ref={card} style={css({ "--o": "top left" })} className="v-pop absolute left-14 z-10 w-80 rounded-card border border-border bg-panel p-4 shadow-menu">
           <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 text-body font-medium">
-              {promise.text}
-            </span>
+            <span className="min-w-0 flex-1 text-body font-medium">{promise.text}</span>
             <Badge tone="waiting">Overdue</Badge>
           </div>
           <dl className="mt-3 grid grid-cols-[88px_1fr] gap-y-2 text-small">
             <dt className="text-ink-secondary">Promised by</dt>
             <dd className="flex items-center gap-1.5">
-              <AgentAvatar
-                id={promise.agentId}
-                name={getAgent(promise.agentId)?.name ?? ""}
-                size={16}
-              />
-              {getAgent(promise.agentId)?.name},{" "}
-              {formatShortDate(promise.madeAt)}
+              <AgentAvatar id={promise.agentId} name={getAgent(promise.agentId)?.name ?? ""} size={16} />
+              {getAgent(promise.agentId)?.name}, {formatShortDate(promise.madeAt)}
             </dd>
             <dt className="text-ink-secondary">Due</dt>
             <dd>Fri, Oct 16</dd>
@@ -635,81 +571,60 @@ export function CustomersVignette() {
           </dl>
         </div>
       )}
-      <Cursor target={at("move") ? row : undefined} />
+      <Cursor target={at("move") ? show : undefined} pressed={pressed} />
     </Stage>
   );
 }
 
-// ---------------------------------------------------------------- 3. Audits: checks settle, then one exception
+// ---------------------------------------------------------------- 3. Audits: Resolve, a note, Save
 
-const AUDITS = {
-  m1: 900,
-  m2: 1500,
-  move: 2400,
-  hover: 3100,
-  toButton: 3300,
-  press: 3900,
-  done: 4030,
-};
+const AUDITS = { move: 500, hover: 1250, toButton: 1450, press: 2050, open: 2180, type: 2300, toSave: 3500, hover2: 4150, press2: 4350, done: 4480 };
+const NOTE = "Carrier kept part of the shipping fee.";
 
 export function AuditsVignette() {
-  const { at } = useScript(AUDITS);
+  const { at, since } = useScript(AUDITS);
   const period = currentPeriod();
   const s = useMemo(() => auditSummary(period), [period]);
   const recs = useMemo(() => listReconciliations({ period }), [period]);
   const view = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLLIElement>(null);
   const resolve = useRef<HTMLSpanElement>(null);
-  const pressed = at("press") && !at("done");
-  const settled = (at("m2") ? 1 : 0) + (at("m1") ? 1 : 0);
-  useFit(view, settled);
+  const pop = useRef<HTMLDivElement>(null);
+  const save = useRef<HTMLSpanElement>(null);
+  const open = at("open") && !at("done");
+  const typed = typedOf(NOTE, since("type"));
+  const resolvePressed = at("press") && !at("open");
+  const savePressed = at("press2") && !at("done");
+  useFit(view, 0);
+
+  // The note opens under the Resolve button, right edges aligned.
+  useLayoutEffect(() => {
+    const b = resolve.current;
+    const k = pop.current;
+    if (!b || !k) return;
+    const parent = k.offsetParent as HTMLElement;
+    const base = parent.getBoundingClientRect();
+    const box = b.getBoundingClientRect();
+    const scale = parent.offsetWidth / (base.width || 1);
+    k.style.top = `${Math.round((box.bottom - base.top) * scale + 6)}px`;
+    k.style.right = `${Math.round((base.right - box.right) * scale)}px`;
+  }, [open]);
 
   const groups = [
-    {
-      key: "exception",
-      label: "Exceptions",
-      tone: "bg-rejected-tint text-rejected",
-      rows: recs.filter((r) => r.status === "exception").slice(0, 3),
-      count: s.money.exceptions - (at("done") ? 1 : 0),
-    },
-    {
-      key: "pending",
-      label: "Pending",
-      tone: "bg-section text-ink-secondary",
-      rows: recs.filter((r) => r.status === "pending").slice(0, 2),
-      count: Math.max(0, s.money.pending - settled),
-    },
-    {
-      key: "matched",
-      label: "Matched",
-      tone: "bg-approved-tint text-approved",
-      rows: recs.filter((r) => r.status === "matched").slice(0, 3),
-      count: s.money.matched + settled,
-    },
+    { key: "exception", label: "Exceptions", tone: "bg-rejected-tint text-rejected", rows: recs.filter((r) => r.status === "exception").slice(0, 4), count: s.money.exceptions - (at("done") ? 1 : 0) },
+    { key: "pending", label: "Pending", tone: "bg-section text-ink-secondary", rows: recs.filter((r) => r.status === "pending").slice(0, 2), count: s.money.pending },
+    { key: "matched", label: "Matched", tone: "bg-approved-tint text-approved", rows: recs.filter((r) => r.status === "matched").slice(0, 4), count: s.money.matched },
   ];
   return (
     <Stage icon={<ShieldCheck />} title="Audits" meta="October 2026">
       <div className="flex h-full flex-col">
         <div className="grid grid-cols-3 gap-3 bg-sunken p-5">
           {[
-            [
-              "Money",
-              formatMoneyShort(s.money.moved),
-              <>
-                <NumberFlow
-                  value={s.money.matched + settled}
-                  className="tabular"
-                />{" "}
-                matched
-              </>,
-            ],
+            ["Money", formatMoneyShort(s.money.moved), `${formatCount(s.money.matched)} matched`],
             ["Customers", formatCount(s.customers.checked), "actions checked"],
             ["Commitments", formatCount(s.commitments.kept), "kept on time"],
           ].map(([k, v, sub]) => (
-            <div
-              key={String(k)}
-              className="rounded-card border border-border bg-panel p-4"
-            >
+            <div key={k} className="rounded-card border border-border bg-panel p-4">
               <p className="text-body font-medium">{k}</p>
               <p className="mt-1.5 text-metric">{v}</p>
               <p className="mt-0.5 text-small text-ink-secondary">{sub}</p>
@@ -719,50 +634,18 @@ export function AuditsVignette() {
         <div ref={view} className="relative min-h-0 flex-1 overflow-hidden">
           <ul>
             {groups.flatMap((g, gi) => [
-              <li
-                key={g.key}
-                className={cn(
-                  "flex h-9 items-center border-y border-border px-5 text-small transition-opacity",
-                  g.tone,
-                )}
-              >
-                {g.label}{" "}
-                <NumberFlow
-                  value={g.count}
-                  className="tabular ml-1.5 text-ink"
-                />
+              <li key={g.key} className={cn("flex h-9 items-center border-y border-border px-5 text-small", g.tone)}>
+                {g.label} <NumberFlow value={g.count} className="tabular ml-1.5 text-ink" />
               </li>,
               ...g.rows.map((r, ri) => {
                 const dec = getDecision(r.decisionId);
                 const first = gi === 0 && ri === 0;
                 const resolved = first && at("done");
-                const nowMatched = g.key === "pending" && ri < settled;
                 return (
-                  <li
-                    key={r.id}
-                    ref={first ? row : undefined}
-                    className={cn(
-                      "flex h-11 items-center gap-3 border-b border-border px-5 text-body transition-[opacity,background-color] duration-200",
-                      first && at("hover") && !resolved && "bg-section",
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "min-w-0 flex-1 truncate",
-                        (resolved || nowMatched) && "text-ink-secondary",
-                      )}
-                    >
-                      {dec?.action.summary}
-                    </span>
+                  <li key={r.id} ref={first ? row : undefined} className={cn("flex h-11 items-center gap-3 border-b border-border px-5 text-body transition-colors duration-200", first && at("hover") && !resolved && "bg-section")}>
+                    <span className={cn("min-w-0 flex-1 truncate", resolved && "text-ink-secondary")}>{dec?.action.summary}</span>
                     {first && !resolved && (
-                      <span
-                        ref={resolve}
-                        data-pressed={pressed || undefined}
-                        className={cn(
-                          "v-btn flex h-7 items-center rounded-control border border-border-strong bg-panel px-2.5 text-small",
-                          at("hover") ? "opacity-100" : "opacity-0",
-                        )}
-                      >
+                      <span ref={resolve} data-pressed={resolvePressed || undefined} className={cn("v-btn flex h-7 items-center rounded-control border border-border-strong px-2.5 text-small", at("hover") ? "opacity-100" : "opacity-0", open ? "bg-section" : "bg-panel")}>
                         Resolve
                       </span>
                     )}
@@ -774,26 +657,8 @@ export function AuditsVignette() {
                       <Badge key="resolved" tone="approved" className="v-fill">
                         Resolved
                       </Badge>
-                    ) : nowMatched ? (
-                      <Badge key="matched" tone="approved" className="v-fill">
-                        Matched
-                      </Badge>
                     ) : (
-                      <Badge
-                        tone={
-                          r.status === "exception"
-                            ? "rejected"
-                            : r.status === "pending"
-                              ? "neutral"
-                              : "approved"
-                        }
-                      >
-                        {r.status === "exception"
-                          ? "Exception"
-                          : r.status === "pending"
-                            ? "Pending"
-                            : "Matched"}
-                      </Badge>
+                      <Badge tone={r.status === "exception" ? "rejected" : r.status === "pending" ? "neutral" : "approved"}>{r.status === "exception" ? "Exception" : r.status === "pending" ? "Pending" : "Matched"}</Badge>
                     )}
                   </li>
                 );
@@ -802,23 +667,28 @@ export function AuditsVignette() {
           </ul>
         </div>
       </div>
-      <Cursor
-        target={at("toButton") ? resolve : at("move") ? row : undefined}
-        pressed={pressed}
-      />
+      {open && (
+        <div ref={pop} style={css({ "--o": "top right" })} className="v-pop absolute z-10 w-88 rounded-card border border-border bg-panel p-3 shadow-menu">
+          <p className="text-label text-ink-secondary">What happened</p>
+          <div className="mt-1.5 flex h-9 items-center rounded-control border border-accent px-2.5 text-body">
+            {typed ? <span className="truncate">{typed}</span> : <span className="text-ink-tertiary">Explain the difference</span>}
+            {!at("toSave") && <span aria-hidden className="ml-px h-4 w-px shrink-0 bg-ink" />}
+          </div>
+          <div className="mt-2.5 flex justify-end">
+            <span ref={save} data-pressed={savePressed || undefined} className={cn("v-btn flex h-8 items-center rounded-control px-3 text-small font-medium", typed.length === NOTE.length ? (at("hover2") ? "bg-primary-hover text-primary-ink" : "bg-primary text-primary-ink") : "bg-section text-ink-tertiary")}>
+              Resolve exception
+            </span>
+          </div>
+        </div>
+      )}
+      <Cursor target={at("toSave") ? save : at("toButton") ? resolve : at("move") ? row : undefined} pressed={resolvePressed || savePressed} />
     </Stage>
   );
 }
 
-// ---------------------------------------------------------------- 4. Learning: the line draws, then the limit changes
+// ---------------------------------------------------------------- 4. Learning: accept the suggestion, the limit changes
 
-const LEARNING = {
-  suggest: 1900,
-  move: 2400,
-  hover: 3150,
-  press: 3450,
-  done: 3580,
-};
+const LEARNING = { suggest: -1, move: 700, hover: 1450, press: 1750, done: 1880 };
 
 export function LearningVignette() {
   const { at } = useScript(LEARNING);
@@ -861,7 +731,6 @@ export function LearningVignette() {
         <p className="mb-3 text-body font-medium">Autonomy, weekly</p>
         <LineChart
           preview
-          animate
           label="Weekly autonomy"
           values={weekly.map((w) => w.value)}
           labels={weekly.map((w) => w.label)}
@@ -949,16 +818,7 @@ export function LearningVignette() {
 
 // ---------------------------------------------------------------- 5. Policies: a sentence becomes steps, the forecast moves
 
-const POLICIES = {
-  move: 400,
-  press: 1100,
-  type: 1200,
-  toAdd: 2800,
-  hover: 3450,
-  press2: 3650,
-  add: 3780,
-  impact: 4500,
-};
+const POLICIES = { move: 400, press: 1100, type: 1200, toAdd: 2800, hover: 3450, press2: 3650, add: 3780, impact: 3780 };
 const RULE = `Refunds over ${formatMoney(250)} to new customers go to Support leads.`;
 
 /** Plain words for one parsed condition. */
@@ -1154,19 +1014,9 @@ export function PoliciesVignette() {
   );
 }
 
-// ---------------------------------------------------------------- 6. Slack: the request arrives, a reason, a reply
+// ---------------------------------------------------------------- 6. Slack: a reason, Approve, and Warg replies
 
-const SLACK = {
-  arrive: 500,
-  move: 1300,
-  press: 2000,
-  type: 2100,
-  toApprove: 3100,
-  hover: 3750,
-  press2: 3950,
-  done: 4080,
-  reply: 4700,
-};
+const SLACK = { arrive: -1, move: 600, press: 1300, type: 1400, toApprove: 2400, hover: 3050, press2: 3250, done: 3380, reply: 3780 };
 const REASON = "Photos confirm the split seam.";
 
 export function SlackVignette() {
@@ -1187,7 +1037,7 @@ export function SlackVignette() {
       meta="Fieldstone"
     >
       <div className="flex h-full flex-col">
-        <div className="flex min-h-0 flex-1 flex-col justify-end gap-5 overflow-hidden px-5 pb-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-hidden px-5 pb-4 pt-5">
           <div className="pb-2">
             <p className="text-heading font-semibold">#approvals</p>
             <p className="mt-1 text-small text-ink-secondary">
