@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { siIntercom, siShopify, siStripe, siZendesk } from "simple-icons";
-import { WargMark } from "@/components/brand/warg-mark";
+import { WargLogo } from "@/components/brand/warg-mark";
 import { buy, changelogCopy, cta, footer, footerLine, hero, integrations, pause, team, type Feature } from "@/content/landing";
 import { posts } from "@/content/posts";
 import { testimonials } from "@/content/testimonials";
@@ -230,18 +230,15 @@ export function FinalCta() {
   );
 }
 
-/**
- * Footer. Where Cursor ends on plain columns, Warg ends on its own line and a large wordmark, cut by the page's
- * bottom edge, like the last line of a record.
- */
+/** Footer, classic: the logo and Warg's line beside the link columns, then a quiet bottom row. */
 export function Footer() {
   return (
     <footer className="landing-footer">
       <div className="landing-container">
         <div className="landing-footer__top">
           <div className="landing-footer__brand">
-            <WargMark size={26} />
-            <p className="mt-4 max-w-56 text-[16px] leading-6 text-ink">{footerLine}</p>
+            <WargLogo size="sm" />
+            <p className="mt-4 max-w-56 text-[14px] leading-6 text-ink-secondary">{footerLine}</p>
           </div>
           <div className="landing-footer__cols">
             {footer.columns.map((col) => (
@@ -262,9 +259,6 @@ export function Footer() {
           <span className="text-ink-secondary">{footer.copyright}</span>
           <ThemeSwitcher />
         </div>
-      </div>
-      <div className="landing-footer__wordmark" aria-hidden>
-        Warg
       </div>
     </footer>
   );

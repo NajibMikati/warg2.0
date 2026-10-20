@@ -1200,7 +1200,7 @@
 .landing-footer {
   position: relative;
   overflow: hidden;
-  padding: 64px 0 0;
+  padding: 64px 0 32px;
   background: var(--landing-card);
   font-size: 14px;
 }
@@ -1208,18 +1208,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 48px;
-}
-.landing-footer__wordmark {
-  margin-top: 8px;
-  margin-bottom: -0.26em;
-  text-align: center;
-  font-family: var(--font-wordmark);
-  font-weight: 600;
-  font-size: clamp(96px, 20vw, 300px);
-  line-height: 1;
-  letter-spacing: -0.06em;
-  color: color-mix(in oklab, var(--ink) 7%, transparent);
-  user-select: none;
 }
 .landing-footer__cols {
   display: grid;
@@ -1247,7 +1235,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 48px;
+  margin-top: 56px;
+  padding-top: 24px;
+  border-top: 1px solid var(--landing-hairline);
 }
 
 @media (max-width: 899px) {

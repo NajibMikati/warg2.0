@@ -743,7 +743,7 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | New "Set it up once" section with four still cards in the shape of Cursor's "Powerful, yet flexible": approval authority, every system, a readable policy file, and Slack commands | Fills the page with what Warg does, in Cursor's rhythm |
 | New `/pricing` in Cursor's layout: Shadow free, then Team, Business and Enterprise, each showing "Contact us" with a Contact us button, until the owner sets prices (add them in `content/landing.ts`). The Monthly and Yearly toggle is hidden until some plan has a yearly price | The owner shared Cursor's pricing page as the model, and chose to hide prices for now |
 | `/download` rebuilt in Cursor's layout: the app icon, version 1.0 marked coming soon, a card per platform with every build marked Soon, and "Use Warg today" (web, Slack) | The owner shared Cursor's download page; Warg is a web app for now |
-| The footer is where Warg differs from Cursor: the ribbon and Warg's line beside the columns, and a large Geist wordmark cut by the page's bottom edge | The owner asked to differ from Cursor in the build while keeping its feel |
+| The footer is classic: the Warg logo and its line beside four link columns, then a bottom row under a hairline with the copyright and the theme switcher. The large wordmark was tried and removed | The owner preferred a classic footer |
 
 ## 16. Open risks I will watch during the build
 
