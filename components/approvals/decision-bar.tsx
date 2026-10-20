@@ -40,12 +40,12 @@ export function DecisionBar({
   }, [mode?.kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div data-decision-bar className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-6">
+    <div data-decision-bar className="pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-6 max-md:fixed max-md:bottom-0 max-md:px-0">
       <div
         role="toolbar"
         data-tour="decide"
         aria-label={`Decide on ${label}`}
-        className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-panel p-1 shadow-bar"
+        className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-panel p-1 shadow-bar max-md:w-full max-md:justify-between max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:px-3 max-md:py-2.5 max-md:shadow-none"
       >
         {mode ? (
           <form

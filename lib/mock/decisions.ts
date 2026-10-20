@@ -33,12 +33,17 @@ type Template = {
 /** The customer pool. About one in ten customers is "regular" and gets a much richer history (ADDENDUM-02 A1.5). */
 const FIRST = ["Marcus", "Ana", "Lena", "Omar", "Grace", "Priscilla", "Theo", "Mina", "Jorge", "Hannah", "Kwame", "Isla", "Ravi", "Sofia", "Caleb", "Yara", "Felix", "Noor", "Owen", "Beatriz", "Elliot", "Fatima", "Gus", "Ines", "Jules", "Kira", "Luca", "Maeve", "Nadia", "Oscar", "Paloma", "Quinn", "Rosa", "Samir", "Tessa", "Uma", "Victor", "Wren", "Ximena", "Yusuf", "Zoe", "Amara", "Bruno", "Clara", "Dmitri", "Esme", "Farah", "Gideon", "Hugo", "Ivy", "Jonah", "Keiko", "Leon", "Mila", "Nico", "Olivia", "Pedro", "Rhea", "Silas", "Tariq"];
 const LAST = ["Bell", "Ruiz", "Ford", "Haddad", "Liu", "Odum", "Laurent", "Sato", "Alvarez", "Weiss", "Mensah", "Brennan", "Iyer", "Marino", "Hart", "Nasser", "Brandt", "Siddiqui", "Gallagher", "Costa", "Park", "Zahra", "Lindqvist", "Duarte", "Moreau", "Novak", "Romano", "Doyle", "Petrova", "Lindgren", "Reyes", "Albright", "Delgado", "Okoro", "Varga", "Kowalski", "Ferreira", "Nakamura", "Abbott", "Quinlan", "Ashworth", "Bianchi", "Castillo", "Dubois", "Eriksen", "Fontaine", "Grieve", "Halvorsen", "Ibarra", "Jansen", "Kaur", "Lombardi", "Moss", "Nyberg", "Orr", "Pham", "Rahman", "Sorensen", "Tan", "Underwood"];
-const SHOWCASE = ["Marcus Bell", "Ana Ruiz", "Lena Ford", "Omar Haddad", "Grace Liu", "Alexandria Konstantinidou-Whitfield"];
+const SHOWCASE = ["Marcus Bell", "Ana Ruiz", "Omar Haddad", "Grace Liu", "Alexandria Konstantinidou-Whitfield"];
+/** Lena Ford is new: her store credit in Approvals is the first thing any agent has done for her. */
+const NEW_CUSTOMERS = new Set(["Lena Ford", "Dana Whitfield"]);
 
 function buildPool() {
   const r = rng(4812);
   const names = new Set<string>(SHOWCASE);
-  while (names.size < 2600) names.add(`${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`);
+  while (names.size < 2600) {
+    const n = `${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`;
+    if (!NEW_CUSTOMERS.has(n)) names.add(n);
+  }
   const list = [...names];
   // Regulars: the showcase names plus every tenth name. They are picked eight times as often.
   return list.map((name, i) => ({ name, weight: i < SHOWCASE.length || i % 10 === 0 ? 8 : 1 }));

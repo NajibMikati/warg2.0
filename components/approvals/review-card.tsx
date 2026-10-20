@@ -7,7 +7,7 @@ import { ActionTypeIcon } from "@/components/icons";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { ActorAvatar } from "@/components/shell/actor";
 import { cn } from "@/lib/cn";
-import { getActionType, getAgent, getCustomerContext, getPolicyHeader, getTrackRecord } from "@/lib/data";
+import { getActionType, getAgent, getCustomerContext, getPolicyHeader, getTrackRecord, queueMarkers } from "@/lib/data";
 import { formatMoney, formatTime, formatWhen, minutesUntil, plural, timeLeft, waitedFor } from "@/lib/format";
 import type { Action } from "@/lib/types";
 import { isCloseToTimeout } from "./queue";
@@ -38,6 +38,7 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
   const record = getTrackRecord(action.agentId, action.type);
   const customer = getCustomerContext(action.customerId);
   const urgent = isCloseToTimeout(action);
+  const markers = queueMarkers(action);
 
   return (
     <article
@@ -54,33 +55,21 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
         <span className="ml-auto font-mono text-label text-ink-secondary max-sm:hidden">{action.id}</span>
       </header>
 
-      {/* 2. Field rows */}
-      <FieldRows className="border-t border-border">
-        {action.fields.map((f) => (
-          <FieldRow key={f.key} label={f.label} labelWidth="w-28 max-sm:w-24" className="px-5">
-            <span className={cn(type?.fields.find((d) => d.key === f.key)?.kind === "money" && "tabular")}>{f.value}</span>
-          </FieldRow>
-        ))}
-        <FieldRow label="Requested" labelWidth="w-28 max-sm:w-24" className="px-5">
-          {formatTime(action.requestedAt)} by {agent?.name}
-        </FieldRow>
-        {action.timesOutAt && (
-          <FieldRow label="Times out" labelWidth="w-28 max-sm:w-24" className="px-5">
-            <span className={cn(minutesUntil(action.timesOutAt) < 30 && "text-waiting")}>
-              {timeLeft(action.timesOutAt)}, at {formatTime(action.timesOutAt)}
-            </span>
-          </FieldRow>
+      {/* 2. The action itself, with its amount and the context that matters */}
+      <div className="px-5 pb-4 pt-4">
+        <h2 className="text-title font-medium text-ink">{action.summary}</h2>
+        {markers.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {markers.map((m) => (
+              <span key={m.kind} className={cn("rounded-tiny px-1.5 py-0.5 text-label", m.kind === "new_customer" ? "bg-accent-soft text-accent" : "bg-waiting-tint text-waiting")}>
+                {m.label}
+              </span>
+            ))}
+          </div>
         )}
-      </FieldRows>
-
-      {/* 3. The agent's own reasoning */}
-      <div className="flex flex-col gap-4 border-t border-border px-5 py-5 text-body text-ink">
-        {action.reasoning.split("\n\n").map((p, i) => (
-          <p key={i}>{p}</p>
-        ))}
       </div>
 
-      {/* 4. Why this needs you */}
+      {/* 3. Why it is here */}
       <Section title="Why this needs you">
         <p className="text-body text-ink">
           {action.whyNeedsYou} Policy:{" "}
@@ -91,7 +80,44 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
         </p>
       </Section>
 
-      {/* 5. This customer (ADDENDUM-01 C) */}
+      {/* 4. What happens if approved */}
+      <Section title="If approved">
+        <p className={cn("text-body", action.reversibility.reversible ? "text-ink" : "text-rejected")}>
+          {action.reversibility.reversible
+            ? `Reversible for ${action.reversibility.windowDays ? `${action.reversibility.windowDays} days` : "as long as needed"}${action.reversibility.via ? ` through ${action.reversibility.via}` : ""}.`
+            : "Cannot be reversed once sent."}
+          {action.timesOutAt && (
+            <span className={cn("ml-1", minutesUntil(action.timesOutAt) < 30 ? "text-waiting" : "text-ink-secondary")}>
+              Times out {timeLeft(action.timesOutAt).toLowerCase()}, at {formatTime(action.timesOutAt)}.
+            </span>
+          )}
+        </p>
+      </Section>
+
+      {/* 5. Details */}
+      <Section title="Details" className="pb-1">
+        <FieldRows className="-mx-5">
+          {action.fields.map((f) => (
+            <FieldRow key={f.key} label={f.label} labelWidth="w-28 max-sm:w-24" className="px-5">
+              <span className={cn(type?.fields.find((d) => d.key === f.key)?.kind === "money" && "tabular")}>{f.value}</span>
+            </FieldRow>
+          ))}
+          <FieldRow label="Requested" labelWidth="w-28 max-sm:w-24" className="px-5">
+            {formatTime(action.requestedAt)} by {agent?.name}
+          </FieldRow>
+        </FieldRows>
+      </Section>
+
+      {/* 6. The agent's own reasoning */}
+      <Section title="The agent's reasoning">
+        <div className="flex flex-col gap-3 text-body text-ink">
+          {action.reasoning.split("\n\n").map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+      </Section>
+
+      {/* 7. This customer (ADDENDUM-01 C) */}
       {customer && action.customerId && (
         <Section title="This customer">
           <dl className="grid grid-cols-3 gap-4">
@@ -130,7 +156,7 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
         </Section>
       )}
 
-      {/* 6. Evidence */}
+      {/* 8. Evidence */}
       <Section title="Evidence" className="pb-2">
         <ul className="-mx-3 -mt-1">
           {action.evidence.map((e, i) => {
@@ -156,8 +182,8 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
         </ul>
       </Section>
 
-      {/* 7. Track record */}
-      <Section title="Track record">
+      {/* 9. Track record */}
+      <Section title="Track record" className="pb-5">
         <p className="flex items-start gap-2.5 text-body text-ink">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-ink-secondary" aria-hidden strokeWidth={1.5} />
           <span>
@@ -168,14 +194,6 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
         </p>
       </Section>
 
-      {/* 8. If approved */}
-      <Section title="If approved" className="pb-5">
-        <p className={cn("text-body", action.reversibility.reversible ? "text-ink" : "text-rejected")}>
-          {action.reversibility.reversible
-            ? `Reversible for ${action.reversibility.windowDays ? `${action.reversibility.windowDays} days` : "as long as needed"}${action.reversibility.via ? ` through ${action.reversibility.via}` : ""}.`
-            : "Cannot be reversed once sent."}
-        </p>
-      </Section>
     </article>
   );
 }

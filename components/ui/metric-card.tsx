@@ -56,7 +56,7 @@ export function MetricCard({
         "flex gap-2 rounded-card border bg-panel",
         nested ? "p-3" : "p-4",
         selected ? "border-border-strong" : "border-border",
-        children && !stack && "p-2 pl-4",
+        children && !stack && "p-2 pl-4 max-md:flex-col max-md:p-4",
         stack && "flex-col",
         className,
       )}
@@ -65,7 +65,7 @@ export function MetricCard({
         <div className="flex items-center gap-2 text-body font-medium text-ink">
           {dotClassName && <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", dotClassName)} />}
           {icon && <span className="flex text-ink-secondary [&_svg]:size-4">{icon}</span>}
-          <span className="truncate">{label}</span>
+          <span className="truncate max-md:whitespace-normal">{label}</span>
           {help && (
             <Tooltip content={help}>
               <button type="button" aria-label={`About ${label}`} className="focus-ring flex rounded-full text-ink-secondary hover:text-ink">
@@ -87,7 +87,7 @@ export function MetricCard({
         </div>
         {detail && <div className="mt-1.5 text-small text-ink-secondary [&_b]:font-medium [&_b]:text-ink">{detail}</div>}
       </div>
-      {children && <div className={cn("flex gap-2", stack && "mt-2 [&>*]:flex-1", stack && Children.count(children) > 3 && "grid grid-cols-2")}>{children}</div>}
+      {children && <div className={cn("flex gap-2 max-md:mt-2 max-md:[&>*]:flex-1", stack && "mt-2 [&>*]:flex-1", stack && Children.count(children) > 3 && "grid grid-cols-2")}>{children}</div>}
     </div>
   );
 }

@@ -105,12 +105,13 @@ export function ApprovalsView() {
   const [evidence, setEvidence] = useState<number | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [mobileDetail, setMobileDetail] = useState(false);
-  const { setupOpen: setupStored, setSetupOpen, setTourOpen, tourSeen } = useAppState();
-  const setupOpen = setupStored || params.get("setup") === "1";
+  const { setupOpen: setupStored, setSetupOpen, setTourOpen, tourSeen, tourOpen } = useAppState();
+  // Never both at once: guided setup waits while the tour is open.
+  const setupOpen = (setupStored || params.get("setup") === "1") && !tourOpen && !(params.get("tour") === "1" && !tourSeen);
   const wantsTour = params.get("tour") === "1";
   useEffect(() => {
     if (wantsTour && !tourSeen) {
-      setSetupOpen(true);
+      setSetupOpen(false);
       setTourOpen(true);
     }
   }, [wantsTour, tourSeen, setSetupOpen, setTourOpen]);

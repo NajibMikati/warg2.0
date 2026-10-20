@@ -522,6 +522,18 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | The Audits period select works: This month, Last month (September, signed off), Last 3 months, Custom range. Custom range opens the calendar with month presets. Every count on the page is scoped to the selection; sign-off is offered only for the open month | The old select only showed a toast. Scoping uses the same record filters as everything else |
 | Decisions shows empty cells as one dash in `ink-tertiary`, announced as "None". The drawer title stays on one line and truncates with a title attribute; Export record moved into the more menu | A2.9 |
 
+## 20. ADDENDUM-02 A3 to A5: approvals layout, first launch, phone (Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Queue rows put the amount right-aligned on the first line in medium weight, and the title drops the same amount ("Refund to Grace Liu  $2,000.00"). Rows grow to three lines when markers apply | A3.10. The amount was the first thing to truncate, and it is what a reviewer scans for |
+| Markers are computed: "Over limit by $1,500.00" from the agent's limit for that type, "New customer" when no earlier decision exists for that customer, and "Times out soon" under 30 minutes, which replaces the wait time on the second line | A3.12. Lena Ford is now genuinely new on the record, so the marker has a real case |
+| Review card order: strip, the action as a title with its markers, Why this needs you, If approved (with the time-out), then Details, the agent's reasoning, the customer, evidence, and track record | A3.11. At 1440 x 900 the decision-making half sits above the floating bar |
+| The tour opens alone. Guided setup opens after the tour closes, finished or skipped, and only while setup is incomplete. Sign-up no longer opens setup directly | A4.13. Verified by script: no setup panel during the tour, setup present after "Explore on my own" |
+| Below 768px: the queue takes the full width, the review is full screen with a back control, and the decision bar is fixed to the bottom edge at full width | A5.14 |
+| `HeaderActions` collapses header actions into one menu button below 768px. Tabs scroll sideways without a scrollbar, with a 40px fade on the clipped edge (a CSS mask) | A5.15. The fade is a mask, not a painted gradient, and the addendum asks for it |
+| Metric cards stack their sub-cards in one column on phones and wrap labels instead of truncating. Banners wrap their actions onto a second line | A5.16. The limit suggestion was squeezed to one word per line |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

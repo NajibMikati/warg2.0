@@ -2,6 +2,7 @@
  * The only door to data. Components never import from lib/mock directly.
  * Today these read typed mock data; a real API replaces this file without touching components.
  */
+import { NOW } from "./clock";
 import { actionTypeById, actionTypes, vendorById, vendors } from "./mock/registry";
 import { agentById, agents } from "./mock/agents";
 import { CURRENT_USER_ID, userById, users, workspace } from "./mock/people";
@@ -100,6 +101,28 @@ export function getNavCounts() {
   };
 }
 
+
+/** A queue title without the amount, because the amount sits on its own, right-aligned, and never truncates (ADDENDUM-02 A3.10). */
+export function queueTitle(a: { summary: string; amount?: number; currency?: string }) {
+  if (a.amount == null) return a.summary;
+  const m = new Intl.NumberFormat("en-US", { style: "currency", currency: a.currency ?? "USD" }).format(a.amount);
+  return a.summary.replace(`for ${m} `, "").replace(`${m} `, "").replace(` ${m}`, "");
+}
+
+export type QueueMarker = { kind: "over_limit" | "new_customer" | "times_out"; label: string };
+/** Context a reviewer should see before opening an item (ADDENDUM-02 A3.12). */
+export function queueMarkers(a: { agentId: string; type: string; amount?: number; currency?: string; customerId?: string; requestedAt: string; timesOutAt?: string }): QueueMarker[] {
+  const out: QueueMarker[] = [];
+  const limit = getLimit(a.agentId, a.type);
+  if (limit?.kind === "amount" && a.amount != null && a.amount > limit.value) {
+    out.push({ kind: "over_limit", label: `Over limit by ${new Intl.NumberFormat("en-US", { style: "currency", currency: a.currency ?? "USD" }).format(a.amount - limit.value)}` });
+  }
+  if (a.customerId && !decisionRows.some((x) => x.customerId === a.customerId && x.status !== "waiting" && (x.decidedAt ?? "") < a.requestedAt)) {
+    out.push({ kind: "new_customer", label: "New customer" });
+  }
+  if (a.timesOutAt && new Date(a.timesOutAt).getTime() - NOW.getTime() < 30 * 60_000) out.push({ kind: "times_out", label: "Times out soon" });
+  return out;
+}
 
 /** What a reviewer needs about the customer: the numbers are counted from the record, the recent lines are authored events. */
 export function getCustomerContext(customerId?: string) {

@@ -229,7 +229,7 @@ export function AgentDetail({ id }: { id: string }) {
               {suggestion.evidence.badOutcomes === 0 ? "none had a bad outcome." : `${suggestion.evidence.badOutcomes} had a bad outcome.`}
             </Banner>
           )}
-          <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 max-xl:grid-cols-2">
+          <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 max-xl:grid-cols-2 max-md:grid-cols-1">
             <MetricCard label="Autonomy" icon={<Gauge />} help="Share of actions decided by policy, without a person." value={autonomy} format={{ style: "percent", maximumFractionDigits: 0 }} detail={<><b>{formatCount(s.byPolicy)}</b> of {formatCount(s.actions)} decided by policy</>}>
               <MetricCard nested dotClassName="bg-approved-solid" label="By policy" value={s.byPolicy} detail="automatic" />
               <MetricCard nested dotClassName="bg-changed-solid" label="By people" value={s.byPeople} detail="in Approvals" />

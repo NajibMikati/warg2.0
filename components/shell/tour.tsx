@@ -94,7 +94,7 @@ const W = 340;
  * and a closing screen. It highlights the real interface and never loops any motion.
  */
 export function Tour() {
-  const { tourOpen, setTourOpen, setTourSeen, decisions, setSetupOpen } = useAppState();
+  const { tourOpen, setTourOpen, setTourSeen, decisions, setSetupOpen, setupDone } = useAppState();
   const me = useIdentity();
   const router = useRouter();
   const pathname = usePathname();
@@ -113,9 +113,11 @@ export function Tour() {
       setTourSeen(true);
       setPhase("welcome");
       setI(0);
-      if (finished) setSetupOpen(true);
+      // Guided setup follows the tour, whether it was finished or skipped, and never shows alongside it (ADDENDUM-02 A4).
+      void finished;
+      if (setupDone.length < 4) setSetupOpen(true);
     },
-    [setTourOpen, setTourSeen, setSetupOpen],
+    [setTourOpen, setTourSeen, setSetupOpen, setupDone.length],
   );
 
   const goTo = useCallback(

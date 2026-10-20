@@ -126,7 +126,7 @@ export function Onboarding() {
       demoActions.addInvites(valid.map((email) => ({ email, role: "approver" })));
       demoActions.completeSetup("team");
     }
-    demoActions.setSetupOpen(true);
+    demoActions.setSetupOpen(false);
     demoActions.setTourSeen(false);
     router.push("/approvals?tour=1");
   };

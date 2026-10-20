@@ -4,8 +4,13 @@ import { Check, X } from "lucide-react";
 import { forwardRef } from "react";
 import { AgentAvatar, Button, CountChip, Tooltip } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { getAgent, getVendor } from "@/lib/data";
-import { minutesUntil, waitedFor } from "@/lib/format";
+import { getAgent, getVendor, queueMarkers, queueTitle } from "@/lib/data";
+import { formatMoney, minutesUntil, waitedFor } from "@/lib/format";
+
+const timeLeftShort = (iso: string) => {
+  const m = Math.max(1, Math.round(minutesUntil(iso)));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr ${m % 60} min`;
+};
 import type { LocalDecision } from "@/lib/store";
 import type { Action } from "@/lib/types";
 
@@ -74,27 +79,40 @@ const QueueRow = forwardRef<
 >(function QueueRow({ action, selected, ticked, decided, onSelect, onToggle }, ref) {
   const agent = getAgent(action.agentId);
   const urgent = isCloseToTimeout(action);
+  const markers = queueMarkers(action).filter((m) => m.kind !== "times_out");
   return (
     <li
       ref={ref}
       id={`queue-${action.id}`}
       role="option"
       aria-selected={selected}
-      aria-label={`${action.summary}, ${agent?.name}, waiting ${waitedFor(action.requestedAt)}${ticked ? ", selected for bulk approval" : ""}${decided ? `, ${decided.status === "rejected" ? "rejected" : "approved"}` : ""}`}
+      aria-label={`${action.summary}, ${agent?.name}, waiting ${waitedFor(action.requestedAt)}${urgent ? ", times out soon" : ""}${markers.length ? `, ${markers.map((m) => m.label).join(", ")}` : ""}${ticked ? ", selected for bulk approval" : ""}${decided ? `, ${decided.status === "rejected" ? "rejected" : "approved"}` : ""}`}
       onClick={onSelect}
       className={cn(
-        "group/q flex h-14 cursor-default select-none items-center gap-3 rounded-card border px-3",
+        "group/q flex min-h-14 cursor-default select-none items-center gap-3 rounded-card border px-3 py-2.5",
         selected ? "border-border-strong bg-panel" : "border-transparent hover:bg-hover",
         decided && !selected && "opacity-70",
       )}
     >
       <AgentAvatar id={action.agentId} name={agent?.name ?? "Agent"} size={32} vendor={getVendor(agent?.vendorId ?? "")?.name} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-body text-ink">{action.summary}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="min-w-0 flex-1 truncate text-body text-ink">{queueTitle(action)}</span>
+          {action.amount != null && <span className="tabular shrink-0 text-body font-medium text-ink">{formatMoney(action.amount, action.currency)}</span>}
+        </span>
         <span className="truncate text-small text-ink-secondary">
           {agent?.name},{" "}
-          <span className={cn(urgent && !decided && "text-waiting")}>{waitedFor(action.requestedAt)}</span>
+          <span className={cn(urgent && !decided && "text-waiting")}>{urgent && !decided ? `times out in ${timeLeftShort(action.timesOutAt!)}` : waitedFor(action.requestedAt)}</span>
         </span>
+        {markers.length > 0 && !decided && (
+          <span className="mt-1 flex flex-wrap gap-1">
+            {markers.map((m) => (
+              <span key={m.kind} className={cn("rounded-tiny px-1.5 py-px text-label", m.kind === "over_limit" ? "bg-waiting-tint text-waiting" : "bg-accent-soft text-accent")}>
+                {m.label}
+              </span>
+            ))}
+          </span>
+        )}
       </div>
       <StateCircle decided={decided} ticked={ticked} onToggle={onToggle} label={`Select ${action.summary} for bulk approval`} />
     </li>
@@ -126,7 +144,7 @@ export function QueueColumn({
 }) {
   const waiting = actions.filter((a) => !decisions[a.id]).length;
   return (
-    <section data-tour="queue" aria-label="Queue" className="flex w-80 shrink-0 flex-col border-r border-border bg-panel">
+    <section data-tour="queue" aria-label="Queue" className="flex w-80 shrink-0 flex-col border-r border-border bg-panel max-md:w-full max-md:border-r-0">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-5">
         <h2 className="text-body font-medium text-ink">Queue</h2>
         <CountChip>{waiting}</CountChip>

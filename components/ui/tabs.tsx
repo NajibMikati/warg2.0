@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs as T, ToggleGroup } from "radix-ui";
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { CountChip } from "./badge";
 
@@ -9,13 +9,35 @@ export const Tabs = T.Root;
 export const TabsContent = T.Content;
 
 /** Underline tabs, 44px, 2px ink marker on the active tab (Unify 107, 134). Switching never animates. */
+/** Tabs scroll sideways when they do not fit, with a short fade on whichever edge is clipped (ADDENDUM-02 A5.15). */
 export const TabsList = forwardRef<HTMLDivElement, React.ComponentProps<typeof T.List> & { bordered?: boolean; height?: "md" | "sm" }>(
   function TabsList({ className, bordered = true, height = "md", ...props }, ref) {
+    const inner = useRef<HTMLDivElement | null>(null);
+    const [edges, setEdges] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
+    useEffect(() => {
+      const el = inner.current;
+      if (!el) return;
+      const update = () => setEdges({ start: el.scrollLeft > 1, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+      update();
+      el.addEventListener("scroll", update, { passive: true });
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => {
+        el.removeEventListener("scroll", update);
+        ro.disconnect();
+      };
+    }, []);
     return (
       <T.List
-        ref={ref}
+        ref={(el) => {
+          inner.current = el;
+          if (typeof ref === "function") ref(el);
+          else if (ref) ref.current = el;
+        }}
+        data-fade-start={edges.start || undefined}
+        data-fade-end={edges.end || undefined}
         className={cn(
-          "flex shrink-0 items-stretch gap-6",
+          "tabs-scroll flex shrink-0 items-stretch gap-6 overflow-x-auto overflow-y-hidden",
           height === "md" ? "h-11" : "h-10",
           bordered && "border-b border-border",
           className,

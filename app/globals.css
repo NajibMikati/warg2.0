@@ -575,3 +575,23 @@
 .avatar-agent-5 { background: linear-gradient(180deg, var(--agent-5-from), var(--agent-5-to)); }
 .avatar-agent-6 { background: linear-gradient(180deg, var(--agent-6-from), var(--agent-6-to)); }
 .avatar-shine { box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+
+/* Tabs that scroll sideways: no scrollbar, and a short fade on the clipped edge (ADDENDUM-02 A5.15). */
+.tabs-scroll {
+  scrollbar-width: none;
+  & > * {
+    flex-shrink: 0;
+  }
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  &[data-fade-end] {
+    mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
+  }
+  &[data-fade-start] {
+    mask-image: linear-gradient(to right, transparent, black 40px);
+  }
+  &[data-fade-start][data-fade-end] {
+    mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent);
+  }
+}

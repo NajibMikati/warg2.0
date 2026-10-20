@@ -1,6 +1,28 @@
-import { ChevronLeft } from "lucide-react";
+"use client";
+
+import { ChevronLeft, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
+import { IconButton, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { useIsPhone } from "@/lib/use-media";
+
+/** Below 768px, header actions collapse into one menu button (ADDENDUM-02 A5.15). */
+export function HeaderActions({ children, label = "Page actions" }: { children: React.ReactNode; label?: string }) {
+  const phone = useIsPhone();
+  if (!phone) return <div className="flex items-center gap-2">{children}</div>;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <IconButton label={label} variant="outline">
+          <MoreHorizontal />
+        </IconButton>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="flex w-64 flex-col items-stretch gap-2 p-3 [&>*]:w-full [&_button]:justify-start">
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 /** BRIEF 6: 52px, title 15/500, a 1px x 18px divider, the count in 15 secondary, actions right. */
 export function PageHeader({ title, count, actions, className }: { title: string; count?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
@@ -14,7 +36,7 @@ export function PageHeader({ title, count, actions, className }: { title: string
         </>
       )}
       <div className="flex-1" />
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <HeaderActions>{actions}</HeaderActions>}
     </header>
   );
 }

@@ -50,7 +50,7 @@ export function Banner({
     <div
       role={role}
       className={cn(
-        "flex min-h-12 items-center gap-3 border px-4 py-3 text-body text-ink",
+        "flex min-h-12 items-center gap-3 border px-4 py-3 text-body text-ink max-md:flex-wrap",
         bleed ? "rounded-none border-x-0 border-t-0" : "rounded-card",
         tones[tone],
         className,
@@ -58,7 +58,7 @@ export function Banner({
     >
       <span className={cn("flex shrink-0 [&_svg]:size-4", iconTone[tone])}>{icon ?? defaultIcons[tone]}</span>
       <div className="min-w-0 flex-1">{children}</div>
-      {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-3 max-md:basis-full max-md:flex-wrap max-md:pl-7">{actions}</div>}
     </div>
   );
 }
