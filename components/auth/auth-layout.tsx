@@ -1,6 +1,6 @@
 import { Check, Clock, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { WargMark } from "@/components/brand/warg-mark";
+import { WargLogo } from "@/components/brand/warg-mark";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { AgentAvatar, Avatar } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -88,8 +88,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-dvh bg-panel text-ink">
       <main className="flex w-1/2 flex-col max-lg:w-full">
         <header className="flex h-18 items-center gap-2 px-10 max-sm:px-5">
-          <WargMark size={22} className="text-ink" />
-          <span className="text-title font-semibold tracking-tight">Warg</span>
+          <WargLogo />
         </header>
         <div className="flex flex-1 flex-col items-center justify-center px-5 pb-10">
           <div className="w-90 max-w-full">{children}</div>

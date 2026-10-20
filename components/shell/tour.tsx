@@ -194,9 +194,13 @@ export function Tour() {
       <Dialog open onOpenChange={(o) => !o && close(done)}>
         <DialogContent width={520} aria-describedby="tour-intro">
           <div className="flex flex-col px-10 pb-8 pt-10 max-sm:px-6">
-            <span className="flex size-11 items-center justify-center rounded-card bg-primary text-primary-ink">
-              {done ? <Check className="size-5" strokeWidth={2} aria-hidden /> : <WargMark size={22} />}
-            </span>
+            {done ? (
+              <span className="flex size-11 items-center justify-center rounded-card bg-approved-solid text-on-solid">
+                <Check className="size-5" strokeWidth={2} aria-hidden />
+              </span>
+            ) : (
+              <WargMark size={36} />
+            )}
             <D.Title className="mt-6 font-serif text-greeting font-medium text-ink">{done ? "You're ready." : `Welcome to Warg, ${me.name.split(" ")[0]}.`}</D.Title>
             <p id="tour-intro" className="mt-2 text-body text-ink-secondary">
               {done

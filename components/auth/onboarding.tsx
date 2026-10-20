@@ -3,7 +3,7 @@
 import { Check, Clock, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
-import { WargMark } from "@/components/brand/warg-mark";
+import { WargLogo, WargMark } from "@/components/brand/warg-mark";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Avatar, Button, Field, Input, Select, TextButton, TokenChip } from "@/components/ui";
 import { cn } from "@/lib/cn";
@@ -46,9 +46,7 @@ function WorkspacePreview({ name, role, company, source, connected, invites }: {
     <div aria-hidden className="flex w-full max-w-125 min-h-80 overflow-hidden rounded-dialog border border-border bg-panel">
       <div className="flex w-44 shrink-0 flex-col gap-1 border-r border-border bg-section p-3">
         <div className="mb-3 flex items-center gap-2 px-1">
-          <span className="flex size-6 items-center justify-center rounded-control bg-primary text-primary-ink">
-            <WargMark size={14} />
-          </span>
+          <WargMark size={14} />
           <span className="truncate text-small font-medium text-ink">{company || "Your company"}</span>
         </div>
         {["Approvals", "Decisions", "Customers", "Agents", "Policies", "Audits"].map((n, i) => (
@@ -149,8 +147,7 @@ export function Onboarding() {
     <div className="flex min-h-dvh bg-panel text-ink">
       <div className="flex w-1/2 flex-col max-lg:w-full">
         <header className="flex h-18 items-center gap-2 px-10 max-sm:px-5">
-          <WargMark size={22} className="text-ink" />
-          <span className="text-title font-semibold tracking-tight">Warg</span>
+          <WargLogo />
           <TextButton tone="secondary" className="ml-auto" onClick={() => router.push("/sign-in")}>
             Log out
           </TextButton>

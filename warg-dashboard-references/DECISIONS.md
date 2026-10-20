@@ -500,6 +500,17 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | The 50 most recent customers are prerendered and the rest render on first visit. The command menu shows five recent customers until you type, then the best 20 matches | Prerendering 2,331 pages would slow every deploy, and cmdk slows with thousands of items |
 | Cost: the record builds on load in about 150ms. Production loads stay under 1 second (Approvals 476ms, Decisions 404ms, Audits 564ms, a cold customer page 980ms then 76ms) | Within the BRIEF bar. If it grows, the generator moves to build time as static JSON |
 
+## 18. New logo (owner direction, Oct 19, 2026)
+
+| Decision | Reason |
+|---|---|
+| The monoline raven is replaced by the owner's folded ribbon mark, with "Warg" set to its right in Hanken Grotesk semibold, tight tracking (`WargLogo`, sizes sm 16, md 22, lg 32 for the mark height) | Owner direction. The wordmark keeps the product typeface so the lockup matches the interface |
+| Touch up: cropped tight with a 2% margin, edges smoothed at 2x (light blur on the alpha, then a tightened ramp), stray half-transparent specks removed, solid areas fully opaque. Saved as `public/brand/warg-mark.png` at 384 x 270 | The supplied file had stair-stepped edges and speckle around the shape |
+| Dark mode uses `warg-mark-dark.png`: the near-black body lifted toward slate, with the blue and green light untouched. The component swaps the two by theme | The original body disappears on the dark panel |
+| The mark is the one place with its own lighting and color, an exception to the no-gradient rule, like person avatars | It is a brand asset, not interface styling. Everything around it stays on tokens |
+| Tiles behind the mark are removed (tour welcome, onboarding preview). The mark sits on the surface at 36px in the welcome dialog, 17px in the workspace switcher | A dark tile hid the dark body and boxed in a shape that is meant to float |
+| App icon and Apple touch icon: the dark variant on a rounded ink tile | Reads in both light and dark browser chrome |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.
