@@ -128,7 +128,14 @@ let state: Data = SERVER;
 let loaded = false;
 const listeners = new Set<() => void>();
 
+/**
+ * True when the app runs inside the landing page's hero window. There every visitor gets a fresh, private demo:
+ * nothing is read from or written to this browser's saved demo, so playing in the hero never changes the app.
+ */
+const embedded = () => typeof window !== "undefined" && window.self !== window.top;
+
 function read(): Data {
+  if (embedded()) return initialData();
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return initialData();
@@ -143,6 +150,7 @@ function ensureLoaded() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   state = read();
+  if (embedded()) return;
   // Another tab changed the demo: take its state.
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY) return;
@@ -155,7 +163,7 @@ function update(fn: (d: Data) => Data) {
   ensureLoaded();
   state = fn(state);
   try {
-    localStorage.setItem(KEY, JSON.stringify(state));
+    if (!embedded()) localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     // Storage can be full or blocked. The change still applies to this tab.
   }

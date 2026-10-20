@@ -1125,6 +1125,16 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Only the hero takes input. Feature windows and cards play their demos and take none. */
+.mockup-live {
+  pointer-events: none;
+}
+/* On a phone the hero also takes no touches, so the page scrolls normally. */
+@media (max-width: 899px) {
+  .live-frame {
+    pointer-events: none;
+  }
+}
 @media (max-width: 767px) {
   .landing-hero {
     padding-top: 64px;

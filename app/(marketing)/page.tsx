@@ -1,43 +1,45 @@
-import { ApprovalsMockup } from "@/components/landing/mockups/approvals-mockup";
-import { AgentsMockup } from "@/components/landing/mockups/agents-mockup";
-import { AuditsMockup } from "@/components/landing/mockups/audits-mockup";
 import { CodeVisual, ReadOnlyVisual, VendorsVisual } from "@/components/landing/mockups/buy-visuals";
-import { CustomersMockup } from "@/components/landing/mockups/customers-mockup";
-import { HeroMockup } from "@/components/landing/mockups/hero-mockup";
-import { MoneyMockup } from "@/components/landing/mockups/money-mockup";
-import { PoliciesMockup } from "@/components/landing/mockups/policies-mockup";
-import { ShadowMockup } from "@/components/landing/mockups/shadow-mockup";
 import { SlackMockup } from "@/components/landing/mockups/slack-mockup";
+import { LiveWindow } from "@/components/landing/live-window";
 import type { PanelTone } from "@/components/landing/motion/panel";
 import { Buy, Changelog, FeatureBlock, FinalCta, Footer, Hero, Highlights, InstallLine, Integrations, Pause, Team, Testimonials } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
-import { features } from "@/content/landing";
-import { landingAuditFigures, landingPolicyForecast, landingShadowFigures } from "@/lib/landing-figures";
+import { features, labels } from "@/content/landing";
 
 /**
- * The landing page (docs/landing/05-PAGE-SPEC.md, with the owner's later direction). Text, nav and cards stay still;
- * only the product windows move. Every window renders its final state on the server, then plays once in view.
+ * The landing page. Every window is the real Warg app, running live: the hero walks the app with no camera and
+ * loops; each feature tours one real page with a camera, once per visit. Visitors can take over any of them.
+ * Only the Slack thread is a drawing, because it is Slack's screen, not Warg's.
  */
 export default function LandingPage() {
-  const audit = landingAuditFigures();
-  const forecast = landingPolicyForecast();
-  const shadow = landingShadowFigures();
-  const blocks: Record<string, { tone: PanelTone; mockup: React.ReactNode; extra?: React.ReactNode }> = {
-    approvals: { tone: "stone", mockup: <ApprovalsMockup side="right" /> },
-    agents: { tone: "mist", mockup: <AgentsMockup side="right" /> },
-    money: { tone: "sage", mockup: <MoneyMockup side="right" moneyActions={audit.moneyActions} /> },
-    customers: { tone: "clay", mockup: <CustomersMockup side="right" /> },
-    policies: { tone: "stone", mockup: <PoliciesMockup side="right" before={forecast.before} after={forecast.after} /> },
-    shadow: { tone: "petrol", mockup: <ShadowMockup side="right" figures={shadow} /> },
-    slack: { tone: "ink", mockup: <SlackMockup side="right" />, extra: <InstallLine /> },
-    audits: { tone: "mist", mockup: <AuditsMockup side="right" figures={audit} /> },
+  const blocks: Record<string, { tone: PanelTone; window: React.ReactNode; extra?: React.ReactNode }> = {
+    approvals: { tone: "stone", window: <LiveWindow src="/agents/agt_support" tour="approvals" person="marcus" label={labels.approvals} focus={{ x: 300, y: 120 }} /> },
+    agents: { tone: "mist", window: <LiveWindow src="/agents" tour="agents" person="maya" label={labels.agents} focus={{ x: 90, y: 40 }} /> },
+    money: { tone: "sage", window: <LiveWindow src="/audits" tour="money" person="daniel" label={labels.money} focus={{ x: 90, y: 40 }} dark /> },
+    customers: { tone: "clay", window: <LiveWindow src="/customers/cus_7HX2Q" tour="customers" person="marcus" label={labels.customers} focus={{ x: 90, y: 40 }} dark /> },
+    policies: { tone: "stone", window: <LiveWindow src="/policies/pol_refunds" tour="policies" person="priya" label={labels.policies} focus={{ x: 90, y: 40 }} /> },
+    shadow: { tone: "petrol", window: <LiveWindow src="/shadow" tour="shadow" person="maya" label={labels.shadow} focus={{ x: 90, y: 40 }} dark /> },
+    slack: { tone: "ink", window: <SlackMockup side="right" />, extra: <InstallLine /> },
+    audits: { tone: "mist", window: <LiveWindow src="/audits/reports/2026-10" tour="report" person="leah" label={labels.audits} focus={{ x: 90, y: 40 }} /> },
   };
   return (
     <>
       <SiteHeader />
       <main>
         <Hero>
-          <HeroMockup />
+          <LiveWindow
+            src="/approvals"
+            tour="hero"
+            person="priya"
+            label={labels.hero}
+            frame={{ width: 1300, height: 720 }}
+            place={{ left: 50, top: 56, width: 1200, height: 680 }}
+            focus={{ x: 560, y: 40 }}
+            compact={false}
+            camera={false}
+            loop
+            dark
+          />
         </Hero>
         <Integrations />
         <div className="landing-section">
@@ -45,7 +47,7 @@ export default function LandingPage() {
             const b = blocks[f.id]!;
             return (
               <FeatureBlock key={f.id} feature={f} tone={b.tone} flip={i % 2 === 0} extra={b.extra}>
-                {b.mockup}
+                {b.window}
               </FeatureBlock>
             );
           })}

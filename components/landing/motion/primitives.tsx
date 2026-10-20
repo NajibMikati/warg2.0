@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { TYPE_LEAD_MS, TYPE_MS_PER_CHAR } from "./timing";
+import { useFit } from "./use-fit";
 
 /* ---------------------------------------------------------------------------------------------- */
 /* 4.1 Step line: running (present tense, shimmer, spinner) to done (past tense, check, duration). */
@@ -158,8 +159,10 @@ export function MockupFrame({
   children: ReactNode;
 }) {
   const shift = focus ? ({ "--mx": `${-focus.x}px`, "--my": `${-focus.y}px` } as CSSProperties) : undefined;
+  const frame = useRef<HTMLDivElement>(null);
+  useFit(frame, width, height);
   return (
-    <div role="img" aria-label={label} className="mockup-anchor" style={{ width, height, ...shift }}>
+    <div ref={frame} role="img" aria-label={label} className="mockup-anchor" style={{ width, height, ...shift }}>
       <div ref={rootRef} className="mockup-live relative size-full select-none" aria-hidden>
         {children}
       </div>

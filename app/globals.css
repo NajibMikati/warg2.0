@@ -660,6 +660,11 @@
   }
 }
 
+/* The landing page's feature windows show a screen without the app sidebar (components/shell/embed-guard.tsx). */
+html[data-bare] .shell-sidebar {
+  display: none;
+}
+
 /* Every table column lines its figures up. */
 @layer base {
   table {

@@ -112,7 +112,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <a href="#main" className="focus-ring sr-only z-50 rounded-control bg-panel px-3 py-2 focus:not-sr-only focus:absolute focus:left-2 focus:top-2">
         Skip to content
       </a>
-      <div className="hidden md:flex">
+      <div className="shell-sidebar hidden md:flex">
         <Sidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} onOpenCommand={openCommandByClick} />
       </div>
 

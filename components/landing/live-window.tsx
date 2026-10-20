@@ -1,0 +1,304 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { people, type PersonKey } from "@/lib/mock/landing";
+import { useFit } from "./motion/use-fit";
+import { useReducedMotion } from "./motion/use-reduced-motion";
+import { tours, type TourName } from "./tours";
+
+type Point = { x: number; y: number };
+
+const EASE_MOVE = "cubic-bezier(.65, 0, .35, 1)";
+const EASE_CAMERA = "cubic-bezier(0.77, 0, 0.175, 1)";
+
+function arc(a: Point, b: Point, samples = 16): Point[] {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const c = { x: (a.x + b.x) / 2 + (-dy / len) * len * 0.12, y: (a.y + b.y) / 2 + (dx / len) * len * 0.12 };
+  return Array.from({ length: samples + 1 }, (_, i) => {
+    const t = i / samples;
+    const u = 1 - t;
+    return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y };
+  });
+}
+
+export type LiveWindowProps = {
+  src: string;
+  /** Which tour from tours.ts walks this window. */
+  tour: TourName;
+  person: PersonKey;
+  label: string;
+  /** The window's size and place inside its frame, and the frame's size. */
+  frame?: { width: number; height: number };
+  place?: { left: number; top: number; width: number; height: number };
+  /** Under 900px the frame keeps its size and slides to show this point. */
+  focus?: { x: number; y: number };
+  /** "compact" starts the app's sidebar as a rail, for feature windows. */
+  compact?: boolean;
+  /** Loop the tour (the hero); otherwise it plays once per visit to the section. */
+  loop?: boolean;
+  /** Use the camera (features). The hero never zooms. */
+  camera?: boolean;
+  dark?: boolean;
+};
+
+/**
+ * A window running the real Warg app. A person's pointer walks a tour through it, and in feature windows a camera
+ * zooms to the part that matters. The moment the visitor clicks, scrolls or types inside, the tour stops and the
+ * product is theirs. Each load is a fresh private demo (lib/store.tsx). Leaving the section and coming back
+ * reloads the page and plays the tour again.
+ */
+export function LiveWindow({
+  src,
+  tour: tourName,
+  person,
+  label,
+  frame = { width: 860, height: 680 },
+  place = { left: 48, top: 48, width: 800, height: 660 },
+  focus,
+  compact = true,
+  loop = false,
+  camera = true,
+  dark = false,
+}: LiveWindowProps) {
+  const who = people[person];
+  const tour = tours[tourName];
+  const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const mover = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [visit, setVisit] = useState(0);
+  const [visitor, setVisitor] = useState(false);
+  useFit(root, frame.width, frame.height);
+
+  // Each new visit to the section remounts the app (a fresh demo) and plays the tour from the start.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const watched = el.closest<HTMLElement>("[data-cue-trigger]") ?? el;
+    let left = false;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const ratio = e?.intersectionRatio ?? 0;
+        if (ratio === 0) left = true;
+        else if (ratio >= 0.4 && left) {
+          left = false;
+          setVisitor(false);
+          setVisit((v) => v + 1);
+        }
+      },
+      { threshold: [0, 0.4] },
+    );
+    io.observe(watched);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    const st = stage.current;
+    const m = mover.current;
+    const r0 = root.current;
+    if (!iframe || !st || !m || !r0 || reduced || visitor) return;
+    const watched = r0.closest<HTMLElement>("[data-cue-trigger]") ?? r0;
+    let stopped = false;
+    let visible = false;
+    let started = false;
+    let pos: Point | null = null;
+    let timer: number | undefined;
+    let shot = "translate(0px, 0px) scale(1)";
+
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve) => {
+        timer = window.setTimeout(resolve, ms);
+      });
+    const narrow = () => window.matchMedia("(max-width: 899px)").matches;
+
+    const moveCamera = async (to: string, ms: number) => {
+      if (to === shot) return;
+      const a = st.animate([{ transform: shot }, { transform: to }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
+      shot = to;
+      await a.finished.catch(() => undefined);
+    };
+    const zoomTo = (r: DOMRect, s: number) => {
+      const W = frame.width;
+      const H = frame.height;
+      const cx = place.left + r.left + r.width / 2;
+      const cy = place.top + 32 + r.top + r.height / 2;
+      const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+      const tx = clamp(W / 2 - cx * s, W - W * s, 0);
+      const ty = clamp(H / 2 - cy * s, H - H * s, 0);
+      return moveCamera(`translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s})`, 800);
+    };
+
+    const takeOver = () => {
+      if (stopped) return;
+      stopped = true;
+      window.clearTimeout(timer);
+      m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+      void moveCamera("translate(0px, 0px) scale(1)", 600);
+      setVisitor(true);
+    };
+    const attach = () => {
+      const w = iframe.contentWindow;
+      // Only the hero can be taken over; feature windows play their tour and take no input.
+      if (!w || !loop) return;
+      for (const type of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.addEventListener(type, takeOver, { once: true, passive: true });
+    };
+
+    const type = async (el: Element, text: string) => {
+      const w = iframe.contentWindow as (Window & typeof globalThis) | null;
+      if (!w) return;
+      const proto = el instanceof w.HTMLTextAreaElement ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+      (el as HTMLElement).focus();
+      await sleep(350);
+      for (let i = 1; i <= text.length && !stopped; i++) {
+        setter?.call(el, text.slice(0, i));
+        el.dispatchEvent(new w.Event("input", { bubbles: true }));
+        await sleep(44);
+      }
+      await sleep(250);
+    };
+
+    const run = async () => {
+      // Wait until the section is in view and the app has loaded.
+      while (!stopped && (!visible || iframe.contentDocument?.readyState !== "complete")) await sleep(200);
+      await sleep(700);
+      let i = 0;
+      while (!stopped) {
+        while (!stopped && (!visible || document.hidden)) await sleep(250);
+        if (i >= tour.length) {
+          if (!loop) break;
+          i = 0;
+        }
+        const s = tour[i++]!;
+        const doc = iframe.contentDocument;
+        let el = doc ? s.find(doc) : null;
+        // Wait for the app's layout to settle (fonts, the sidebar rail, data) before aiming at anything.
+        for (let k = 0, last = ""; el && k < 12 && !stopped; k++) {
+          const r = el.getBoundingClientRect();
+          const now = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`;
+          if (now === last) break;
+          last = now;
+          await sleep(120);
+          el = (doc ? s.find(doc) : null) ?? el;
+        }
+        if (!el) {
+          await sleep(300);
+          continue;
+        }
+        if (s.act === "scroll") {
+          el.scrollIntoView({ block: "center" });
+          await sleep(s.wait ?? 500);
+          continue;
+        }
+        if (s.scroll) {
+          el.scrollIntoView({ block: "center" });
+          await sleep(350);
+        }
+        if (camera && s.zoom && !narrow()) await zoomTo(el.getBoundingClientRect(), s.zoom);
+        if (stopped) return;
+        // The element may have moved while the camera moved; measure again in the app's own coordinates.
+        el = (doc ? s.find(doc) : null) ?? el;
+        const r = el.getBoundingClientRect();
+        const to = { x: place.left + r.left + Math.min(r.width * 0.45, 120), y: place.top + 32 + r.top + r.height * 0.6 };
+        const from = pos ?? { x: frame.width * 0.86, y: frame.height + 24 };
+        const duration = Math.min(800, Math.max(450, Math.hypot(to.x - from.x, to.y - from.y) * 1.1));
+        await m
+          .animate(
+            arc(from, to).map((p, k, all) => ({ transform: `translate3d(${p.x}px, ${p.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (k / all.length) * 4) })),
+            { duration, easing: EASE_MOVE, fill: "forwards" },
+          )
+          .finished.catch(() => undefined);
+        pos = to;
+        if (stopped) return;
+        await sleep(200);
+        if (s.act === "click" || (typeof s.act === "object" && s.act)) {
+          body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
+          await sleep(90);
+          if (stopped) return;
+          (el as HTMLElement).click();
+        }
+        if (typeof s.act === "object" && s.act) await type(el, s.act.type);
+        await sleep(s.wait ?? 900);
+        if (camera && s.out) await moveCamera("translate(0px, 0px) scale(1)", 600);
+      }
+      // The tour is done: the pointer steps aside and the window rests on the wide shot.
+      if (!stopped && pos) {
+        await moveCamera("translate(0px, 0px) scale(1)", 600);
+        m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
+      }
+    };
+
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = !!e && e.intersectionRatio >= 0.4;
+        if (visible && !started) {
+          started = true;
+          void run();
+        }
+      },
+      { threshold: [0, 0.4] },
+    );
+    io.observe(watched);
+    const onLoad = () => attach();
+    iframe.addEventListener("load", onLoad);
+    if (iframe.contentDocument?.readyState === "complete") attach();
+
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      io.disconnect();
+      iframe.removeEventListener("load", onLoad);
+      st.getAnimations().forEach((a) => a.cancel());
+      m.getAnimations().forEach((a) => a.cancel());
+      m.style.opacity = "0";
+    };
+    // `tour`, `frame` and `place` are fixed per window.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced, visitor, visit, loop, camera]);
+
+  const shift = focus ? { ["--mx" as string]: `${-focus.x}px`, ["--my" as string]: `${-focus.y}px` } : undefined;
+  return (
+    <div ref={root} className="mockup-anchor" style={{ width: frame.width, height: frame.height, ...shift }}>
+      <div className="relative size-full overflow-hidden">
+        <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
+          <div className="absolute overflow-hidden rounded-[12px] border border-border bg-panel" style={{ ...place, boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
+            <div className="relative flex h-8 items-center border-b border-border bg-section px-3">
+              <span className="flex gap-1.5" aria-hidden>
+                <i className="size-2.5 rounded-full bg-border-strong" />
+                <i className="size-2.5 rounded-full bg-border-strong" />
+                <i className="size-2.5 rounded-full bg-border-strong" />
+              </span>
+              <span className="absolute inset-x-0 text-center text-[12px] text-ink-secondary">Warg</span>
+            </div>
+            <iframe
+              key={visit}
+              ref={iframeRef}
+              src={src}
+              name={compact ? "warg-compact" : undefined}
+              title={label}
+              loading="lazy"
+              className="live-frame block w-full border-0"
+              tabIndex={loop ? undefined : -1}
+              style={{ height: place.height - 32, pointerEvents: loop ? undefined : "none" }}
+            />
+          </div>
+          <div ref={mover} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10" style={{ opacity: 0 }}>
+            <div ref={body} style={{ transformOrigin: "2px 2px" }}>
+              <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.18))" }}>
+                <path d="M2.2 1.6 15.4 8.4c.6.3.5 1.2-.1 1.4l-5.3 1.5-2.4 5c-.3.6-1.2.6-1.4-.1L1.2 2.6c-.2-.7.4-1.3 1-1Z" fill={who.tone} stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
+              </svg>
+              <span className="absolute left-3.5 top-[18px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-white" style={{ background: who.tone }}>
+                {who.first}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

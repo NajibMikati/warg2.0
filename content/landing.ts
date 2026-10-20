@@ -193,7 +193,7 @@ export const footer = {
 
 /** Accessible descriptions of each mockup (role="img"). */
 export const labels = {
-  hero: "Warg reviewing three AI agent actions: a $240 refund approved by a reviewer, a $60 store credit approved automatically, and a duplicate $1,200 refund blocked.",
+  hero: "The Warg app, live: the approvals queue, decisions, customers and agents. You can use it.",
   approvals: "Warg reading 38 past approvals, suggesting a higher auto-approve limit, and Marcus Chen accepting it as the monthly forecast drops.",
   agents: "Four AI agents from different vendors reporting to Warg, with their actions arriving in one live feed.",
   money: "Warg matching October refunds against Stripe, catching an $84 refund paid twice, and Daniel Okafor reversing it.",

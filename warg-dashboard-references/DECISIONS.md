@@ -703,6 +703,14 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | Leaving the screen still rewinds the demo, and it goes back to playing on its own | A visitor who comes back sees the full demo again |
 | Controls get a real hover and press (`[data-live]`), with mouse and touch only; the mockup stays described to assistive tech by its label and its controls stay out of the tab order | Keyboard and screen reader users get the description; pointer users get the product |
 
+## 34. Landing windows are the real product (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Every landing window except Slack runs the real Warg app in a frame, so it is exactly the product. The hero shows the full app with its sidebar, walks a looping tour with no camera, and is the only window a visitor can use: any click, scroll or key inside it stops the tour. Feature windows show one real screen each without the sidebar (`html[data-bare]`, set only inside a landing frame), play their tour with the camera once per visit, and take no input. The drawn feature mockups were removed | The owner asked for the windows to be the actual product, the hero alone interactive, and the rest animated with zoom |
+| Inside a landing frame the app keeps a fresh private demo (nothing read from or saved to this browser's demo), and focusing or scrolling only moves the app's own panels, never the page. The real app at its own routes is unchanged | Playing on the landing page must never change the visitor's own demo or jump the page |
+| Under 900px every window keeps its desktop layout and is scaled down as a whole to fit its panel; nothing takes touches, so the page scrolls normally | The owner asked for the same components, smaller, animated, not interactive on phones |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.
