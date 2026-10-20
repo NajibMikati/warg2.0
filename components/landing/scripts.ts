@@ -36,21 +36,16 @@ export const slackApiCues = [
 
 
 /* Built for how you buy. */
-/* Start in shadow (Priya): connect three sources on the Integrations screen, then a 90 day shadow replay. */
+/* Start in shadow: three sources connect, Warg replays 90 days without acting, the results land one by one. */
 export const readOnlyCardCues = [
-  { id: "move1", at: 400 },
-  { id: "click1", at: 1100, input: true },
-  { id: "c1", at: 1280 },
-  { id: "move2", at: 1500 },
-  { id: "click2", at: 2100, input: true },
-  { id: "c2", at: 2280 },
-  { id: "move3", at: 2500 },
-  { id: "click3", at: 3100, input: true },
-  { id: "c3", at: 3280 },
-  { id: "pointer.leave", at: 3500 },
-  { id: "run", at: 3600 },
-  { id: "run.done", at: 5000 },
-  { id: "results", at: 5150 },
+  { id: "c1", at: 300 },
+  { id: "c2", at: 650 },
+  { id: "c3", at: 1000 },
+  { id: "run", at: 1400 },
+  { id: "run.done", at: 3200 },
+  { id: "r1", at: 3300 },
+  { id: "r2", at: 3500 },
+  { id: "r3", at: 3700 },
 ] as const satisfies readonly Cue[];
 
 export const codeCardCues = [

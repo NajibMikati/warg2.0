@@ -712,6 +712,16 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | The Slack feature window is a drawing of Slack itself (it is Slack's screen, not Warg's): the aubergine sidebar with Fieldstone's channels and direct messages, #support-approvals with its header and composer, and Warg's message as an app post. The request arrives highlighted for @Maya, the camera moves in, Maya presses Approve, the buttons become "Approved by Maya Chen" with a thread reply, then the camera moves to a terminal where an in-house agent calls Warg before acting. Slack's colors live as `--slack-*` tokens in landing.css and are used only here | The owner asked for a recreated Slack screen with zoom |
 | Under 900px every window keeps its desktop layout and is scaled down as a whole to fit its panel; nothing takes touches, so the page scrolls normally | The owner asked for the same components, smaller, animated, not interactive on phones |
 
+## 35. Landing windows shown as a web app, at desktop size, with no blank or flash (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Every product window is a browser window (address bar `app.warg.ai/...`), not a desktop app | Warg is a web app; the landing page should show it that way for now |
+| Each screen is laid out at a real desktop width (1280px for features, the app's own desktop breakpoint; 1360px for the hero) and scaled down to fit its window, instead of being squeezed into 800px | At 800px the pages switched to cramped and narrow layouts. Scaled down, every screen looks exactly as it does on a laptop; the camera zooms (now about 1.4) do the reading |
+| Each window shows a screenshot of its own screen at once (`public/landing/screens/<tour>-light.webp` and `-dark.webp`, captured from the app at the same size), and the live app fades in over it only once it has loaded, its fonts are in and its layout has settled. Feature apps load lazily | The windows started blank and then popped. Now nothing is ever empty and nothing jumps. If a screen changes in the app, recapture its two screenshots |
+| Built for how you buy was redesigned: equal text heights so the pictures line up, a 420px painted panel per card, and one real-size product piece centered on it (Shadow mode connecting three sources and replaying 90 days, the agent source picker, the agent code calling Warg) instead of cramped full windows that were cut off | The cards looked cramped, misaligned and clipped |
+| More room between sections (88px) and between feature cards (96px) | The page felt cramped |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

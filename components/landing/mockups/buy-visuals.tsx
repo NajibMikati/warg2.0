@@ -1,84 +1,24 @@
 "use client";
 
-import { ChevronRight, CircleCheck, Eye } from "lucide-react";
+import { Check, ChevronDown, Eye } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { WargMark } from "@/components/brand/warg-mark";
 import { labels } from "@/content/landing";
 import { cn } from "@/lib/cn";
-import {
-  agentSources,
-  CODE_CARD_BADGE,
-  CODE_CARD_RESULT,
-  CODE_CARD_TEXT,
-  people,
-  shadowSetup as ss,
-  wizardSteps,
-} from "@/lib/mock/landing";
-import { Panel } from "../motion/panel";
-import {
-  live,
-  Reveal,
-  StepLine,
-  stepState,
-  Typewriter,
-} from "../motion/primitives";
-import { ScriptedPointer } from "../motion/scripted-pointer";
+import { agentSources, CODE_CARD_BADGE, CODE_CARD_RESULT, CODE_CARD_TEXT, shadowSetup as ss } from "@/lib/mock/landing";
+import { Panel, type PanelTone } from "../motion/panel";
+import { Reveal, StepLine, stepState, Typewriter } from "../motion/primitives";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { useReducedMotion } from "../motion/use-reduced-motion";
 import { codeCardCues, readOnlyCardCues, VENDOR_CYCLE_MS } from "../scripts";
 
-/** A small app window that sits on its card's painted panel, bleeding off the bottom like the feature windows. */
-function MiniWindow({
-  title,
-  className,
-  children,
-}: {
-  title: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div
-      className={cn(
-        "absolute left-6 right-6 top-8 overflow-hidden rounded-[10px] border border-border bg-panel text-ink",
-        className,
-      )}
-      style={{ boxShadow: "var(--window-shadow-light)" }}
-    >
-      <div className="relative flex h-7 items-center border-b border-border bg-section px-2.5">
-        <span className="flex gap-1" aria-hidden>
-          <i className="size-2 rounded-full bg-border-strong" />
-          <i className="size-2 rounded-full bg-border-strong" />
-          <i className="size-2 rounded-full bg-border-strong" />
-        </span>
-        <span className="absolute inset-x-0 text-center text-label text-ink-secondary">
-          {title}
-        </span>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function Visual({
-  label,
-  tone,
-  rootRef,
-  children,
-}: {
-  label: string;
-  tone: "stone" | "mist" | "ink";
-  rootRef: React.RefObject<HTMLDivElement | null>;
-  children: React.ReactNode;
-}) {
+/** A card's picture: a painted panel with one product piece centered on it. Plays, takes no input. */
+function Visual({ label, tone, rootRef, children }: { label: string; tone: PanelTone; rootRef: React.RefObject<HTMLDivElement | null>; children: React.ReactNode }) {
   return (
     <div role="img" aria-label={label} className="absolute inset-0">
       <Panel tone={tone} className="size-full">
-        <div
-          ref={rootRef}
-          aria-hidden
-          className="mockup-live relative size-full select-none"
-        >
+        <div ref={rootRef} aria-hidden className="mockup-live relative size-full select-none">
           {children}
         </div>
       </Panel>
@@ -87,131 +27,73 @@ function Visual({
 }
 
 const CONNECT = ["c1", "c2", "c3"] as const;
-const CLICKS = ["click1", "click2", "click3"] as const;
-const who = people.priya;
+const RESULTS = ["r1", "r2", "r3"] as const;
+const RESULT_DOT = ["bg-approved-solid", "bg-waiting-solid", "bg-rejected-solid"];
 
-/**
- * Start in shadow, built from the app's Integrations screen: Priya connects three sources one by one, then Warg
- * replays the last 90 days without acting and shows what it would have decided.
- */
+/** Start in shadow: three sources connect, Warg replays 90 days without acting, and what it would decide lands. */
 export function ReadOnlyVisual() {
-  const { ref, has, act, visitor } = useCueTimeline(readOnlyCardCues, {
-    trigger: "in-view",
-  });
-  const target = visitor
-    ? null
-    : has("move3")
-      ? "c3"
-      : has("move2")
-        ? "c2"
-        : has("move1")
-          ? "c1"
-          : null;
-  const pressed =
-    (has("click1") && !has("move2")) ||
-    (has("click2") && !has("move3")) ||
-    (has("click3") && !has("pointer.leave"));
+  const { ref, has } = useCueTimeline(readOnlyCardCues, { trigger: "in-view" });
+  const running = has("run") && !has("run.done");
   return (
     <Visual label={labels.readOnly} tone="stone" rootRef={ref}>
-      <MiniWindow title="Warg" className="bottom-0">
-        <div className="px-4 pb-2.5 pt-3">
-          <p className="text-small font-semibold text-ink">{ss.title}</p>
-          <p className="text-label text-ink-secondary">{ss.line}</p>
+      <div className="buy-piece p-4">
+        <div className="flex items-center justify-between">
+          <p className="flex items-center gap-2 text-[14px] font-medium">
+            <Eye className="size-4 text-ink-secondary" aria-hidden />
+            Shadow mode
+          </p>
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] text-accent">Watching, not acting</span>
         </div>
-        <ul className="flex flex-col gap-1.5 px-3">
+
+        <p className="mt-4 text-[12px] text-ink-tertiary">{has("c3") ? "3 sources connected" : "Connecting sources"}</p>
+        <div className="mt-1.5 flex items-center gap-1.5">
           {ss.rows.map((row, i) => {
             const on = has(CONNECT[i]!);
             return (
-              <li
-                key={row.name}
-                className="flex items-center gap-3 rounded-card border border-border px-3 py-2"
-              >
-                <BrandLogo name={row.name} size={24} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-small font-medium text-ink">{row.name}</p>
-                  <p className="truncate text-label text-ink-secondary">
-                    {row.line}
-                  </p>
-                </div>
-                {on ? (
-                  <span className="result-in flex shrink-0 items-center gap-1.5 text-label text-approved">
-                    <span
-                      aria-hidden
-                      className="size-1.5 rounded-full bg-approved-solid"
-                    />
-                    Connected
-                    <ChevronRight
-                      className="size-3.5 text-ink-tertiary"
-                      aria-hidden
-                    />
-                  </span>
-                ) : (
-                  <span
-                    data-pointer-target={CONNECT[i]}
-                    {...live(() => act(CLICKS[i]!))}
-                    className="shrink-0 rounded-control border border-border-strong bg-panel px-2.5 py-1 text-label text-ink data-[pointer-hover=true]:bg-section"
-                  >
-                    Connect
-                  </span>
-                )}
-              </li>
+              <span key={row.name} className={cn("status-badge flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[8px] border px-1.5 py-1.5 text-[12px]", on ? "border-approved-border bg-approved-tint text-ink" : "border-border bg-section text-ink-tertiary")}>
+                <BrandLogo name={row.name} size={16} />
+                {row.name}
+              </span>
             );
           })}
-        </ul>
-        <div className="mx-3 mt-2.5 rounded-card border border-border bg-section p-2.5">
-          <p className="flex items-center gap-1.5 text-label text-ink-secondary">
-            <Eye className="size-3.5" aria-hidden />
-            Shadow mode
-          </p>
-          <div className="mt-1.5">
-            <StepLine
-              state={stepState(has("run"), has("run.done"))}
-              running={ss.running}
-              verb={ss.verb}
-              object={ss.object}
-              duration="1.4s"
-            />
-          </div>
-          <Reveal show={has("results")} variant="result" className="mt-2.5">
-            <div className="grid grid-cols-3 gap-2 border-t border-border pt-2.5">
-              {ss.results.map((x) => (
-                <div key={x.label}>
-                  <p className="tabular text-body font-medium text-ink">
-                    {x.value}
-                  </p>
-                  <p className="text-label text-ink-tertiary">{x.label}</p>
-                </div>
-              ))}
-            </div>
-          </Reveal>
         </div>
-      </MiniWindow>
-      <ScriptedPointer
-        rootRef={ref}
-        target={target}
-        pressed={pressed}
-        leaving={has("pointer.leave")}
-        label={who.first}
-        tone={who.tone}
-      />
+
+        <div className="mt-4 border-t border-border pt-3.5">
+          <StepLine state={stepState(has("run"), has("run.done"))} running={ss.running} verb={ss.verb} object={ss.object} duration="1.8s" />
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-section">
+            <span className="block h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${has("run") ? 1 : 0})`, transition: running ? "transform 1800ms linear" : "none" }} />
+          </div>
+        </div>
+
+        <ul className="mt-3.5 flex flex-col gap-1">
+          {ss.results.map((x, i) => (
+            <li key={x.label}>
+              <Reveal show={has(RESULTS[i]!)} variant="row">
+                <p className="flex items-center justify-between rounded-[6px] px-1 py-1 text-[13px]">
+                  <span className="flex items-center gap-2 text-ink-secondary">
+                    <span aria-hidden className={cn("size-1.5 rounded-full", RESULT_DOT[i])} />
+                    {x.label}
+                  </span>
+                  <span className="tabular font-medium text-ink">{x.value}</span>
+                </p>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Visual>
   );
 }
 
-/**
- * Works with every vendor, built from the app's Connect agent wizard: the first step, Choose source. The selection
- * moves to the next source every two seconds while the card is on screen.
- */
+/** Works with every vendor: a source picker whose selection moves every two seconds while it is on screen. */
 export function VendorsVisual() {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const [i, setI] = useState(0);
-  // Once the visitor picks a source themselves, the picker stops moving on its own.
-  const [picked, setPicked] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || reduced || picked) return;
+    if (!el || reduced) return;
     let visible = false;
     let t: number | undefined;
     const tick = () => {
@@ -236,145 +118,80 @@ export function VendorsVisual() {
       document.removeEventListener("visibilitychange", tick);
       window.clearTimeout(t);
     };
-  }, [reduced, picked]);
+  }, [reduced]);
 
+  const current = agentSources[i]!;
   return (
     <Visual label={labels.vendors} tone="mist" rootRef={ref}>
-      <MiniWindow title="Connect agent" className="bottom-0">
-        <div className="grid h-full grid-cols-[118px_1fr]">
-          <ol className="flex flex-col gap-0.5 border-r border-border bg-section p-2">
-            {wizardSteps.map((step, n) => (
-              <li
-                key={step}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-control px-1.5 py-1.5 text-label",
-                  n === 0 ? "bg-selected text-ink" : "text-ink-secondary",
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "size-2.5 shrink-0 rounded-full border",
-                    n === 0 ? "border-ink" : "border-border-strong",
-                  )}
-                />
-                <span className="truncate">{step}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="p-2.5">
-            <p className="text-label font-medium text-ink">
-              Where does this agent run?
-            </p>
-            <p className="mb-2 text-label text-ink-tertiary">
-              Warg works the same way for every vendor.
-            </p>
-            <ul className="flex flex-col gap-1.5">
-              {agentSources.map((src, n) => {
-                const on = n === i;
-                return (
-                  <li
-                    key={src.name}
-                    {...live(() => {
-                      setPicked(true);
-                      setI(n);
-                    })}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-card border px-2.5 py-2 transition-colors duration-150",
-                      on ? "border-ink bg-panel" : "border-border",
-                    )}
-                  >
-                    <BrandLogo name={src.name} size={20} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-label font-medium text-ink">
-                        {src.name}
-                      </p>
-                      <p className="truncate text-[11px] leading-4 text-ink-secondary">
-                        {src.line}
-                      </p>
-                    </div>
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "flex size-3.5 shrink-0 items-center justify-center rounded-full border",
-                        on ? "border-ink" : "border-border-strong",
-                      )}
-                    >
-                      {on && <span className="size-1.5 rounded-full bg-ink" />}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+      <div className="buy-piece overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <span className="flex items-center gap-2 text-[13px] text-ink-secondary">
+            <WargMark size={11} />
+            Agent source
+          </span>
+          <span className="flex items-center gap-1.5 rounded-[7px] border border-border px-2 py-1 text-[13px]">
+            <BrandLogo name={current.name} size={16} />
+            {current.name}
+            <ChevronDown className="size-3.5 text-ink-tertiary" aria-hidden />
+          </span>
         </div>
-      </MiniWindow>
+        <ul className="p-1.5">
+          {agentSources.map((src, n) => (
+            <li key={src.name} className={cn("flex items-center gap-2.5 rounded-[8px] px-2.5 py-1.5", n === i && "bg-selected")}>
+              <BrandLogo name={src.name} size={24} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-medium text-ink">{src.name}</span>
+                <span className="block truncate text-[12px] text-ink-secondary">{src.line}</span>
+              </span>
+              {n === i && <Check className="size-4 shrink-0 text-ink" aria-hidden />}
+            </li>
+          ))}
+        </ul>
+      </div>
     </Visual>
   );
 }
 
-const RESULTS = ["result1", "result2", "result3"] as const;
+const STREAM = ["result1", "result2", "result3"] as const;
 
-/** One call from your code: the check is typed into the agent's code, Warg answers, and the action is held. */
+/** One call from your code: the check is typed, Warg answers, and the action waits for a person. */
 export function CodeVisual() {
   const { ref, has } = useCueTimeline(codeCardCues, { trigger: "in-view" });
   return (
     <Visual label={labels.code} tone="ink" rootRef={ref}>
-      <MiniWindow title="returns-agent / agent.ts" className="bottom-0">
-        <div className="font-mono text-label leading-6">
-          <div className="grid grid-cols-[28px_1fr] px-2 pt-3">
-            {[
-              <span key="l1">
-                <span className="text-accent">import</span> {"{ warg }"}{" "}
-                <span className="text-accent">from</span>{" "}
-                <span className="text-approved">&quot;@warg/sdk&quot;</span>;
-              </span>,
-              <span key="l2"> </span>,
-              <span key="l3">
-                <span className="text-accent">async function</span>{" "}
-                refund(action) {"{"}
-              </span>,
-              <span key="l4" className="pl-4">
-                <Typewriter
-                  text={CODE_CARD_TEXT}
-                  state={
-                    has("result1") ? "done" : has("type") ? "typing" : "idle"
-                  }
-                />
-              </span>,
-              <span key="l5" className="pl-4 text-ink-tertiary">
-                {'if (d.outcome !== "approve") return d;'}
-              </span>,
-              <span key="l6">{"}"}</span>,
-            ].map((line, n) => (
-              <div key={n} className="contents">
-                <span className="select-none pr-2 text-right text-ink-tertiary">
-                  {n + 1}
-                </span>
-                <span className="truncate text-ink">{line}</span>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 border-t border-border bg-section px-4 py-3">
-            <p className="text-ink-tertiary">Response</p>
-            {CODE_CARD_RESULT.map((l, n) => (
-              <p
-                key={l}
-                className="stream-line whitespace-pre text-ink-secondary"
-                data-shown={has(RESULTS[n]!) ? "true" : "false"}
-              >
-                {l}
-              </p>
-            ))}
-            <Reveal show={has("badge")} variant="result" className="mt-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-waiting-tint px-2.5 py-1 font-sans text-label text-waiting">
-                <CircleCheck className="size-3" aria-hidden />
-                {CODE_CARD_BADGE}
-              </span>
-            </Reveal>
-          </div>
+      <div className="buy-piece overflow-hidden" style={{ width: "min(360px, calc(100% - 32px))" }}>
+        <div className="flex items-center gap-2 border-b border-border bg-section px-3.5 py-2.5">
+          <span className="flex gap-1.5" aria-hidden>
+            <i className="browser__light" />
+            <i className="browser__light" />
+            <i className="browser__light" />
+          </span>
+          <span className="ml-1 font-mono text-[11px] text-ink-secondary">agent.ts</span>
         </div>
-      </MiniWindow>
+        <div className="px-4 py-3.5 font-mono text-[12px] leading-[22px]">
+          <p>
+            <span className="text-accent">async function</span> refund(action) {"{"}
+          </p>
+          <p className="pl-4">
+            <Typewriter text={CODE_CARD_TEXT} state={has("result1") ? "done" : has("type") ? "typing" : "idle"} />
+          </p>
+          <p className="pl-4 text-ink-tertiary">{"if (d.outcome !== \"approve\") return d;"}</p>
+          <p>{"}"}</p>
+        </div>
+        <div className="border-t border-border bg-section px-4 py-3 font-mono text-[12px] leading-5">
+          {CODE_CARD_RESULT.map((l, n) => (
+            <p key={l} className="stream-line whitespace-pre text-ink-secondary" data-shown={has(STREAM[n]!) ? "true" : "false"}>
+              {l}
+            </p>
+          ))}
+          <Reveal show={has("badge")} variant="result" className="mt-2.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-waiting-tint px-2.5 py-1 font-sans text-[12px] text-waiting">
+              <span aria-hidden className="size-1.5 rounded-full bg-waiting-solid" />
+              {CODE_CARD_BADGE}
+            </span>
+          </Reveal>
+        </div>
+      </div>
     </Visual>
   );
 }

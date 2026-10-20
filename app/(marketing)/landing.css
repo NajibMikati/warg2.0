@@ -50,7 +50,7 @@
   --landing-container: 1300px;
   --landing-gutter: 20px;
   --landing-header-h: 56px;
-  --landing-section-y: 64px;
+  --landing-section-y: 88px;
 
   --radius-landing: 8px;
   --radius-window: 12px;
@@ -845,7 +845,7 @@
   background: var(--landing-card);
 }
 .feature-wrap + .feature-wrap {
-  margin-top: 72px;
+  margin-top: 96px;
 }
 .feature-card[data-flip="true"] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -930,21 +930,33 @@
 .buy-card {
   display: flex;
   flex-direction: column;
-  padding: 20px 20px 0;
+  padding: 10px;
   border-radius: var(--radius-landing);
   background: var(--landing-card);
-  overflow: hidden;
 }
-.buy-card {
-  min-height: 600px;
+/* Every card's text takes the same height, so the three pictures line up. */
+.buy-card__text {
+  min-height: 150px;
+  padding: 14px 14px 20px;
 }
 .buy-card__visual {
   position: relative;
-  flex: 1;
-  min-height: 420px;
-  margin: 24px -8px 0;
-  border-radius: 6px 6px 0 0;
+  height: 420px;
+  border-radius: 6px;
   overflow: hidden;
+}
+/* The one product piece on each card's panel: real size, centered, lifted. */
+.buy-piece {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100% - 40px));
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--ink);
+  box-shadow: var(--window-shadow-dark);
 }
 
 /* Changelog row */
@@ -1139,6 +1151,60 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Browser windows around the product's screens. */
+.browser {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.browser__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-section);
+}
+.browser__light {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: var(--border-strong);
+}
+.browser__url {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  min-width: 46%;
+  justify-content: center;
+  padding: 0 12px;
+  border-radius: 7px;
+  background: var(--bg-app);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.browser__poster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: auto;
+  max-width: none;
+}
+/* The live app fades in over its screenshot once it has fully laid out, so nothing blinks. */
+.live-frame {
+  opacity: 0;
+  transition: opacity 500ms var(--ease-out);
+}
+.live-frame[data-ready] {
+  opacity: 1;
+}
+
 /* Only the hero takes input. Feature windows and cards play their demos and take none. */
 .mockup-live {
   pointer-events: none;

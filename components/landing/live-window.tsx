@@ -23,8 +23,16 @@ function arc(a: Point, b: Point, samples = 16): Point[] {
   });
 }
 
+/** Height of the browser bar above each screen. */
+const CHROME = 40;
+
 export type LiveWindowProps = {
   src: string;
+  /**
+   * The width the app is laid out at, like a desktop browser window. The screen is then scaled down to fit the
+   * window, so it looks exactly like the product on a laptop instead of a squeezed layout.
+   */
+  viewport?: number;
   /** Which tour from tours.ts walks this window. */
   tour: TourName;
   person: PersonKey;
@@ -56,6 +64,7 @@ export function LiveWindow({
   label,
   frame = { width: 860, height: 680 },
   place = { left: 48, top: 48, width: 800, height: 660 },
+  viewport = 1280,
   focus,
   compact = true,
   loop = false,
@@ -72,6 +81,10 @@ export function LiveWindow({
   const reduced = useReducedMotion();
   const [visit, setVisit] = useState(0);
   const [visitor, setVisitor] = useState(false);
+  /** The live app is shown only once it has fully laid out; until then the screenshot of the same screen shows. */
+  const [ready, setReady] = useState(false);
+  const k = place.width / viewport;
+  const vh = Math.round((place.height - CHROME) / k);
   useFit(root, frame.width, frame.height);
 
   // Each new visit to the section remounts the app (a fresh demo) and plays the tour from the start.
@@ -87,6 +100,7 @@ export function LiveWindow({
         else if (ratio >= 0.4 && left) {
           left = false;
           setVisitor(false);
+          setReady(false);
           setVisit((v) => v + 1);
         }
       },
@@ -125,8 +139,8 @@ export function LiveWindow({
     const zoomTo = (r: DOMRect, s: number) => {
       const W = frame.width;
       const H = frame.height;
-      const cx = place.left + r.left + r.width / 2;
-      const cy = place.top + 32 + r.top + r.height / 2;
+      const cx = place.left + (r.left + r.width / 2) * k;
+      const cy = place.top + CHROME + (r.top + r.height / 2) * k;
       const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
       const tx = clamp(W / 2 - cx * s, W - W * s, 0);
       const ty = clamp(H / 2 - cy * s, H - H * s, 0);
@@ -164,9 +178,13 @@ export function LiveWindow({
     };
 
     const run = async () => {
-      // Wait until the section is in view and the app has loaded.
+      // Wait until the section is in view and the app has loaded, fonts are in, and its layout has settled.
       while (!stopped && (!visible || iframe.contentDocument?.readyState !== "complete")) await sleep(200);
-      await sleep(700);
+      await iframe.contentDocument?.fonts?.ready.catch(() => undefined);
+      await sleep(500);
+      if (stopped) return;
+      setReady(true);
+      await sleep(900);
       let i = 0;
       while (!stopped) {
         while (!stopped && (!visible || document.hidden)) await sleep(250);
@@ -204,7 +222,7 @@ export function LiveWindow({
         // The element may have moved while the camera moved; measure again in the app's own coordinates.
         el = (doc ? s.find(doc) : null) ?? el;
         const r = el.getBoundingClientRect();
-        const to = { x: place.left + r.left + Math.min(r.width * 0.45, 120), y: place.top + 32 + r.top + r.height * 0.6 };
+        const to = { x: place.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: place.top + CHROME + (r.top + r.height * 0.6) * k };
         const from = pos ?? { x: frame.width * 0.86, y: frame.height + 24 };
         const duration = Math.min(800, Math.max(450, Math.hypot(to.x - from.x, to.y - from.y) * 1.1));
         await m
@@ -257,35 +275,59 @@ export function LiveWindow({
       m.getAnimations().forEach((a) => a.cancel());
       m.style.opacity = "0";
     };
-    // `tour`, `frame` and `place` are fixed per window.
+    // `tour`, `frame`, `place` and the scale are fixed per window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced, visitor, visit, loop, camera]);
+
+  // Reduced motion: no tour, but the live app still replaces the screenshot once it is ready.
+  useEffect(() => {
+    if (!reduced) return;
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    const show = () => window.setTimeout(() => setReady(true), 400);
+    iframe.addEventListener("load", show);
+    return () => iframe.removeEventListener("load", show);
+  }, [reduced, visit]);
 
   const shift = focus ? { ["--mx" as string]: `${-focus.x}px`, ["--my" as string]: `${-focus.y}px` } : undefined;
   return (
     <div ref={root} className="mockup-anchor" style={{ width: frame.width, height: frame.height, ...shift }}>
       <div className="relative size-full overflow-hidden">
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
-          <div className="absolute overflow-hidden rounded-[12px] border border-border bg-panel" style={{ ...place, boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
-            <div className="relative flex h-8 items-center border-b border-border bg-section px-3">
+          <div className="browser absolute overflow-hidden" style={{ ...place, boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
+            {/* A browser window: the product is a web app. */}
+            <div className="browser__bar" style={{ height: CHROME }}>
               <span className="flex gap-1.5" aria-hidden>
-                <i className="size-2.5 rounded-full bg-border-strong" />
-                <i className="size-2.5 rounded-full bg-border-strong" />
-                <i className="size-2.5 rounded-full bg-border-strong" />
+                <i className="browser__light" />
+                <i className="browser__light" />
+                <i className="browser__light" />
               </span>
-              <span className="absolute inset-x-0 text-center text-[12px] text-ink-secondary">Warg</span>
+              <span className="browser__url">
+                <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden>
+                  <path d="M3.5 5V3.8a2.5 2.5 0 0 1 5 0V5M2.8 5h6.4c.4 0 .8.4.8.8v3.4c0 .4-.4.8-.8.8H2.8c-.4 0-.8-.4-.8-.8V5.8c0-.4.4-.8.8-.8Z" fill="none" stroke="currentColor" strokeWidth="1.1" />
+                </svg>
+                app.warg.ai{src}
+              </span>
             </div>
-            <iframe
-              key={visit}
-              ref={iframeRef}
-              src={src}
-              name={compact ? "warg-compact" : undefined}
-              title={label}
-              loading="lazy"
-              className="live-frame block w-full border-0"
-              tabIndex={loop ? undefined : -1}
-              style={{ height: place.height - 32, pointerEvents: loop ? undefined : "none" }}
-            />
+            <div className="relative overflow-hidden bg-app" style={{ height: place.height - CHROME }}>
+              {/* The same screen as a picture, so the window is never blank while the app loads. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/landing/screens/${tourName}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: place.width }} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/landing/screens/${tourName}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: place.width }} />
+              <iframe
+                key={visit}
+                ref={iframeRef}
+                src={src}
+                name={compact ? "warg-compact" : undefined}
+                title={label}
+                loading={loop ? undefined : "lazy"}
+                className="live-frame absolute left-0 top-0 border-0"
+                tabIndex={loop ? undefined : -1}
+                data-ready={ready || undefined}
+                style={{ width: viewport, height: vh, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: loop ? undefined : "none" }}
+              />
+            </div>
           </div>
           <div ref={mover} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10" style={{ opacity: 0 }}>
             <div ref={body} style={{ transformOrigin: "2px 2px" }}>

@@ -35,6 +35,7 @@ export default function LandingPage() {
             frame={{ width: 1300, height: 720 }}
             place={{ left: 50, top: 56, width: 1200, height: 680 }}
             focus={{ x: 560, y: 40 }}
+            viewport={1360}
             compact={false}
             camera={false}
             loop

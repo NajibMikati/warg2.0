@@ -128,11 +128,13 @@ export function Buy({ visuals }: { visuals: React.ReactNode[] }) {
       <div className="buy__grid">
         {buy.cards.map((c, i) => (
           <article key={c.id} className="buy-card">
-            <h3 className="text-[16px] text-ink">{c.title}</h3>
-            <p className="text-[16px] text-ink-secondary">{c.line}</p>
-            <Link href={c.href} className="learn-link feature-text__link mt-1">
-              {c.link} <span className="arrow">→</span>
-            </Link>
+            <div className="buy-card__text">
+              <h3 className="text-[17px] text-ink">{c.title}</h3>
+              <p className="mt-1 text-[16px] leading-6 text-ink-secondary">{c.line}</p>
+              <Link href={c.href} className="learn-link feature-text__link mt-3">
+                {c.link} <span className="arrow">→</span>
+              </Link>
+            </div>
             <div className="buy-card__visual">{visuals[i]}</div>
           </article>
         ))}
