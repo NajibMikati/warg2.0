@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { features, featuresShown, flexible } from "@/content/landing";
-import { CodeVisual, VendorsVisual } from "./mockups/buy-visuals";
-import { AuthorityVisual, ReportVisual, RuleVisual, SlashVisual } from "./mockups/setup-visuals";
+import { ActivityVisual, AgentsVisual, AuthorityVisual, NotifyVisual, ReportVisual, RuleVisual } from "./mockups/setup-visuals";
 
-const VISUALS: Record<string, () => React.ReactNode> = { vendors: VendorsVisual, rule: RuleVisual, report: ReportVisual, authority: AuthorityVisual, code: CodeVisual, slash: SlashVisual };
+const VISUALS: Record<string, () => React.ReactNode> = { agents: AgentsVisual, rule: RuleVisual, authority: AuthorityVisual, report: ReportVisual, activity: ActivityVisual, notify: NotifyVisual };
 
 /** Pages the full feature windows already link to. A card does not link there again. */
 const linked = new Set(features.filter((f) => featuresShown.includes(f.id)).map((f) => f.href));

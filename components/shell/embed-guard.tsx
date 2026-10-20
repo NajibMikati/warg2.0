@@ -20,6 +20,10 @@ if (typeof window !== "undefined" && window.self !== window.top) {
     else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
   };
   document.documentElement.dataset.embedded = "true";
+  // Moving between pages inside a window must never add to the visitor's browser history; otherwise Back, a
+  // refresh or a return visit can restore the window at the wrong page.
+  const replace = history.replaceState.bind(history);
+  history.pushState = (data, unused, url) => replace(data, unused, url);
   // A mockup never leaves itself: no new tabs, downloads, external links or popups from inside the window.
   window.open = () => null;
   document.addEventListener(

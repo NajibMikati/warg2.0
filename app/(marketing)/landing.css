@@ -1302,31 +1302,32 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* The header's ribbon, in strips so a wave can run through it (site-header/logo-moment.tsx). */
+/* The header's ribbon (site-header/logo-moment.tsx): one body that moves, and a light band clipped to its shape. */
 .ribbon {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
   flex-shrink: 0;
 }
-.ribbon__strip {
+.ribbon__body {
+  position: relative;
+  display: inline-flex;
+  transform-origin: 50% 55%;
+  will-change: transform;
+}
+.ribbon__mask {
   position: absolute;
-  top: 0;
-  background-image: url("/brand/warg-mark.png");
-  background-repeat: no-repeat;
-  transform-origin: 50% 50%;
-  backface-visibility: hidden;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: url("/brand/warg-mark.png") center / contain no-repeat;
+  mask: url("/brand/warg-mark.png") center / contain no-repeat;
 }
-.ribbon__strip {
+.ribbon__shine {
+  position: absolute;
+  inset: 0 -30%;
   opacity: 0;
-}
-.ribbon[data-flowing] .ribbon__strip {
-  opacity: 1;
-}
-.ribbon[data-flowing] .ribbon__still {
-  opacity: 0;
-}
-[data-theme="dark"] .ribbon__strip {
-  background-image: url("/brand/warg-mark-dark.png");
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+  mix-blend-mode: soft-light;
 }
 
 /* The product's screens, shown as the platform itself: a rounded panel, a hairline, a soft lift. */

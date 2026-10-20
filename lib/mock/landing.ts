@@ -392,3 +392,69 @@ export const ruleSteps = [
   { label: "And", text: "customer is under 1 year" },
   { label: "Then", text: "Send to Support leads" },
 ];
+
+/* ------------------------------------------------- Set it up once: product pieces, as the app shows them */
+
+export const agentRowsCard = [
+  { id: "agt_support", name: "Support agent", vendor: "Decagon", owner: "Maya Chen", actions: "1,859", autonomy: "65%", trend: [0.62, 0.57, 0.6, 0.59, 0.61, 0.56, 0.67, 0.67, 0.68, 0.61, 0.65, 0.69] },
+  { id: "agt_phone", name: "Phone agent", vendor: "Sierra", owner: "Maya Chen", actions: "827", autonomy: "71%", trend: [0.6, 0.64, 0.62, 0.66, 0.65, 0.68, 0.67, 0.7, 0.69, 0.71, 0.7, 0.72] },
+  { id: "agt_sales", name: "Sales agent", vendor: "In-house", owner: "Daniel Okafor", actions: "118", autonomy: "46%", trend: [0.5, 0.48, 0.44, 0.47, 0.45, 0.43, 0.46, 0.44, 0.47, 0.45, 0.46, 0.46] },
+  { id: "agt_it", name: "IT agent", vendor: "Sierra", owner: "Tom Becker", actions: "256", autonomy: "65%", trend: [0.55, 0.58, 0.57, 0.6, 0.62, 0.6, 0.63, 0.64, 0.62, 0.65, 0.64, 0.65] },
+];
+
+export const ruleCard = {
+  typed: "Refunds over $250 to new customers go to Support leads",
+  rows: [
+    { label: "If", text: "Amount is over $250.00" },
+    { label: "If", text: "Customer tenure is under 1 year" },
+    { label: "Then", text: "Send to Support leads" },
+  ],
+  add: "Add 3 steps",
+  hint: "Added at the end. Drag to reorder.",
+  added: "3 steps added to Refunds over limit.",
+};
+
+export const authorityCard = {
+  name: "Maya Chen",
+  role: "Support lead",
+  limitBefore: "2000",
+  limitAfter: "5000",
+  actions: [
+    { label: "Refund", on: true },
+    { label: "Store credit", on: true },
+    { label: "Goodwill payment", on: true },
+    { label: "Discount", on: false, turnsOn: true },
+    { label: "Purchase order", on: false },
+    { label: "Promise", on: true },
+  ],
+};
+
+export const reportCard = {
+  title: "Audit report, October 2026",
+  rows: [
+    { label: "Money moved by agents", value: "$1,528,008.59" },
+    { label: "Money actions", value: "1,280" },
+    { label: "Customer actions checked", value: "3,592" },
+  ],
+  open: 7,
+  resolved: 16,
+  signed: "Signed off by Priya Raman",
+};
+
+export const activityCard = {
+  arriving: { who: "Marcus Chen", what: "limit changed: Support agent, refund", from: "$500.00", to: "$1,000.00", meta: "Just now, Web app, Austin, TX" },
+  rows: [
+    { who: "Priya Raman", what: "policy published: Refunds over limit", from: "Version 3", to: "Version 4", meta: "Mon, Oct 12 at 3:10 PM, Web app" },
+    { who: "Maya Chen", what: "role changed: Jonah Weiss", from: "Approver", to: "Approver, escalation", meta: "Wed, Oct 7 at 1:20 PM, Web app" },
+    { who: "Warg", what: "limit changed: Support agent, refund", from: "$250.00", to: "$500.00 after 50 clean decisions", meta: "Mon, Oct 5 at 3:58 PM, model change protection" },
+  ],
+};
+
+export const notificationsCard = {
+  arriving: { text: "Support agent needs you: Refund $860.00 to Omar Haddad.", tag: "Needs you", tone: "accent", time: "Just now" },
+  rows: [
+    { text: "7 items block October 2026 sign-off.", tag: "Audit", tone: "rejected", time: "2:30 PM" },
+    { text: "Send spring sale email to 1,940,000 customers times out at 2:42 PM.", tag: "Times out soon", tone: "waiting", time: "12:20 PM" },
+    { text: "Warg suggests raising Support's refund limit to $1,000.00.", tag: "Update", tone: "neutral", time: "11:20 AM", read: true },
+  ],
+};

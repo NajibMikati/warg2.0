@@ -691,6 +691,12 @@ html[data-embedded] textarea {
 html[data-bare] .shell-sidebar {
   display: none;
 }
+/* Without the sidebar the page itself is the screen: no inner margin, ring or rounding around it. */
+html[data-bare] #main {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
 
 /* Every table column lines its figures up. */
 @layer base {

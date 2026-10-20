@@ -208,9 +208,12 @@ export const labels = {
   readOnly: "Priya Raman connecting Decagon, Intercom and Stripe, then Warg replaying 90 days in shadow and showing what it would have decided.",
   vendors: "The Connect agent wizard choosing where an agent runs: Decagon, Sierra, Intercom, Zendesk, Salesforce or a custom API.",
   code: "One line of code checking an action with Warg before the agent takes it.",
-  rule: "A refund rule typed as a sentence and turned into three policy steps.",
-  report: "October's report assembling from money, customer, decision and policy checks, then signed by the controller.",
-  authority: "Four approvers with their limits, and a $12,400 refund routed to the one who can approve it.",
+  rule: "A refund rule typed as a sentence, turned into three steps, and added to the policy.",
+  agentsCard: "Four agents from different vendors with their actions, autonomy and twelve-week trends, one starred to watch.",
+  activity: "The admin activity log, with a limit change arriving at the top.",
+  notify: "Notifications, with a refund that needs a person arriving and an older one marked read.",
+  report: "October's report: the summary fills in, open items fall to zero, and the controller signs it off.",
+  authority: "Maya Chen's approval authority: discounts turned on and her limit raised to $5,000.",
   slash: "A Slack command pausing the support agent, recorded by Warg.",
 };
 
@@ -248,12 +251,12 @@ export const flexible = {
   title: "Set it up once.",
   line: "Then let Warg run the way your team already works.",
   cards: [
-    { id: "vendors", title: "Every agent, one place", line: "Decagon, Sierra, Intercom Fin and the agents you build follow one set of rules.", link: "Learn about agents", href: "/product/agents" },
-    { id: "rule", title: "Rules in plain English", line: "Write a policy as a sentence. Warg turns it into steps.", link: "Learn about policies", href: "/product/policies" },
-    { id: "report", title: "Month-end, already written", line: "A signed report of every action, check and decision, ready for finance.", link: "Learn about reports", href: "/product/reports" },
-    { id: "authority", title: "Approval authority", line: "Decide who can approve what, and up to how much.", link: "Learn about approvals", href: "/product/approvals" },
-    { id: "code", title: "One call from your code", line: "Check any action before your own agent takes it.", link: "Read the docs", href: "/docs" },
-    { id: "slash", title: "Commands in Slack", line: "Approve, pause an agent or pull a report without leaving the thread.", link: "Learn about the Slack app", href: "/product/slack" },
+    { id: "agents", title: "Every agent, one place", line: "Decagon, Sierra and the agents you build, with their autonomy and limits side by side.", link: "Learn about agents", href: "/product/agents" },
+    { id: "rule", title: "Rules in plain English", line: "Write a policy as a sentence. Warg turns it into steps you can check before adding.", link: "Learn about policies", href: "/product/policies" },
+    { id: "authority", title: "Approval authority", line: "Decide who can approve which actions, and up to how much.", link: "Learn about approvals", href: "/product/approvals" },
+    { id: "report", title: "Month-end, already written", line: "Every check runs on its own. People review only the exceptions, then sign.", link: "Learn about reports", href: "/product/reports" },
+    { id: "activity", title: "A record of every change", line: "Every change people make to Warg itself: who, when, what changed and from where.", link: "Learn about security", href: "/security" },
+    { id: "notify", title: "Never miss a decision", line: "The right person hears when an action needs them, and before it times out.", link: "Learn about notifications", href: "/product/approvals" },
   ],
 };
 
