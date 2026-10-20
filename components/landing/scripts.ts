@@ -5,7 +5,7 @@
  *
  * Each feature has its own person at the pointer, so the page shows a team at work, not one reviewer.
  */
-import { CODE_CARD_TEXT, SDK_CALL } from "@/lib/mock/landing";
+import { CODE_CARD_TEXT, POLICY_RULE, SDK_CALL, SLASH_TYPED } from "@/lib/mock/landing";
 import { typingDuration, type Cue } from "./motion/timing";
 
 
@@ -57,3 +57,35 @@ export const codeCardCues = [
 ] as const satisfies readonly Cue[];
 
 export const VENDOR_CYCLE_MS = 2000;
+
+/* Set it up once: the six small cards. Each plays when it comes into view and again when you come back. */
+export const ruleCardCues = [
+  { id: "type", at: 300 },
+  { id: "s1", at: 300 + typingDuration(POLICY_RULE) + 100 },
+  { id: "s2", at: 300 + typingDuration(POLICY_RULE) + 300 },
+  { id: "s3", at: 300 + typingDuration(POLICY_RULE) + 500 },
+] as const satisfies readonly Cue[];
+
+export const reportCardCues = [
+  { id: "r1", at: 300 },
+  { id: "r2", at: 650 },
+  { id: "r3", at: 1000 },
+  { id: "r4", at: 1350 },
+  { id: "ready", at: 1800 },
+  { id: "signed", at: 2700 },
+] as const satisfies readonly Cue[];
+
+export const authorityCardCues = [
+  { id: "p1", at: 200 },
+  { id: "p2", at: 400 },
+  { id: "p3", at: 600 },
+  { id: "p4", at: 800 },
+  { id: "req", at: 1500 },
+  { id: "route", at: 2400 },
+] as const satisfies readonly Cue[];
+
+export const slashCardCues = [
+  { id: "type", at: 300 },
+  { id: "pick", at: 300 + typingDuration(SLASH_TYPED) + 200 },
+  { id: "done", at: 300 + typingDuration(SLASH_TYPED) + 1000 },
+] as const satisfies readonly Cue[];

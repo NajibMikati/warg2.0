@@ -932,7 +932,12 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 24px;
+  margin-top: 28px;
+}
+@media (max-width: 1099px) and (min-width: 900px) {
+  .buy__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .buy-card {
   display: flex;
@@ -948,7 +953,7 @@
 }
 .buy-card__visual {
   position: relative;
-  height: 420px;
+  height: 380px;
   border-radius: 6px;
   overflow: hidden;
 }
@@ -1297,10 +1302,37 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* The header's ribbon, in strips so a wave can run through it (site-header/logo-moment.tsx). */
+.ribbon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.ribbon__strip {
+  position: absolute;
+  top: 0;
+  background-image: url("/brand/warg-mark.png");
+  background-repeat: no-repeat;
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+}
+.ribbon__strip {
+  opacity: 0;
+}
+.ribbon[data-flowing] .ribbon__strip {
+  opacity: 1;
+}
+.ribbon[data-flowing] .ribbon__still {
+  opacity: 0;
+}
+[data-theme="dark"] .ribbon__strip {
+  background-image: url("/brand/warg-mark-dark.png");
+}
+
 /* The product's screens, shown as the platform itself: a rounded panel, a hairline, a soft lift. */
 .screen {
-  border-radius: 14px;
-  border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--ink) 7%, transparent);
   background: var(--bg-app);
 }
 .browser__bar {

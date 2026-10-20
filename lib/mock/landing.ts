@@ -377,3 +377,18 @@ export const policyFile = {
   lines: ["---", "name: Refunds over limit", "version: 5", "agents: support, phone", "---", "", "when a support agent proposes a refund", "  if amount is over $500.00", "    send to Support leads", "  if customer is under 1 year", "    approve store credit instead", "  if amount is over $5,000.00", "    block"],
 };
 export const slashCommands = ["/warg approve", "/warg why", "/warg limits", "/warg pause-agent", "/warg report", "/warg shadow"];
+
+export const SLASH_TYPED = "/warg pause";
+export const slashResult = "Support agent paused by Marcus Chen. New actions wait in Approvals until it resumes.";
+export const authorityRequest = { text: "Refund $12,400.00 to Harbor & Pine Inns", to: "Daniel Okafor" };
+export const reportLines = [
+  { label: "Money", text: "1,280 money actions matched" },
+  { label: "Customers", text: "3,592 customer actions checked" },
+  { label: "Decisions", text: "412 sent to a person, 0 reversed" },
+  { label: "Changes", text: "2 policy changes, both approved" },
+];
+export const ruleSteps = [
+  { label: "If", text: "amount is over $250.00" },
+  { label: "And", text: "customer is under 1 year" },
+  { label: "Then", text: "Send to Support leads" },
+];

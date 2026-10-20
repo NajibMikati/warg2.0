@@ -28,6 +28,16 @@ function arc(a: Point, b: Point, samples = 16): Point[] {
 /** The screens are shown as the platform itself: no window or browser bar above them. */
 const CHROME = 0;
 
+/** Background preloading runs through one queue, starting a little after the page has loaded. */
+let bootQueue: Promise<void> =
+  typeof window === "undefined"
+    ? Promise.resolve()
+    : new Promise((r) => {
+        const go = () => window.setTimeout(r, 1800);
+        if (document.readyState === "complete") go();
+        else window.addEventListener("load", go, { once: true });
+      });
+
 export type LiveWindowProps = {
   src: string;
   /**
@@ -64,8 +74,8 @@ export function LiveWindow({
   tour: tourName,
   person,
   label,
-  frame = { width: 860, height: 680 },
-  place = { left: 48, top: 48, width: 800, height: 660 },
+  frame = { width: 840, height: 680 },
+  place = { left: 36, top: 36, width: 768, height: 608 },
   viewport = 1280,
   focus,
   compact = true,
@@ -90,6 +100,29 @@ export function LiveWindow({
    * the neighbours started early they would steal frames from the camera move of the section being watched.
    */
   const [boot, setBoot] = useState(loop);
+  const loadedAt = useRef<number | null>(null);
+  // Preload in the background, one app at a time, once the hero has settled, so each feature is ready before the
+  // visitor reaches it, and no two apps start up together (that would steal frames from a camera move).
+  useEffect(() => {
+    if (boot) return;
+    let cancelled = false;
+    const turn = (bootQueue = bootQueue.then(
+      () =>
+        new Promise<void>((done) => {
+          if (cancelled) return done();
+          setBoot(true);
+          const iframe = iframeRef.current;
+          const finish = () => window.setTimeout(done, 700);
+          if (!iframe) return finish();
+          iframe.addEventListener("load", finish, { once: true });
+          window.setTimeout(done, 8000);
+        }),
+    ));
+    void turn;
+    return () => {
+      cancelled = true;
+    };
+  }, [boot]);
   useEffect(() => {
     if (boot) return;
     const el = root.current?.closest<HTMLElement>("[data-cue-trigger]") ?? root.current;
@@ -99,7 +132,7 @@ export function LiveWindow({
         setBoot(true);
         io.disconnect();
       }
-    }, { rootMargin: "120px 0px" });
+    }, { rootMargin: "900px 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, [boot]);
@@ -112,11 +145,14 @@ export function LiveWindow({
     const el = root.current;
     if (!el) return;
     const watched = el.closest<HTMLElement>("[data-cue-trigger]") ?? el;
+    // A visit counts as "came back" only after the section was seen once and then fully left the screen.
+    let seen = false;
     let left = false;
     const io = new IntersectionObserver(
       ([e]) => {
         const ratio = e?.intersectionRatio ?? 0;
-        if (ratio === 0) left = true;
+        if (ratio >= 0.4 && !seen) seen = true;
+        if (ratio === 0 && seen) left = true;
         else if (ratio >= 0.4 && left) {
           left = false;
           setVisitor(false);
@@ -224,12 +260,15 @@ export function LiveWindow({
       while (!stopped && (!visible || !iframe.getAttribute("src") || iframe.contentDocument?.readyState !== "complete" || iframe.contentDocument?.URL === "about:blank")) await sleep(200);
       await iframe.contentDocument?.fonts?.ready.catch(() => undefined);
       // Wait until the app has finished its start-up work, so nothing competes with the first camera move.
-      const w = iframe.contentWindow as (Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }) | null;
-      await new Promise<void>((r) => (w?.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 2000 }) : window.setTimeout(r, 600)));
-      await sleep(300);
+      // An app that loaded in the background a while ago is already settled; one that just loaded gets a moment.
+      const age = performance.now() - (loadedAt.current ?? performance.now());
+      if (age < 1200) {
+        const w = iframe.contentWindow as (Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }) | null;
+        await new Promise<void>((r) => (w?.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 500 }) : window.setTimeout(r, 500)));
+      }
       if (stopped) return;
       setReady(true);
-      await sleep(900);
+      await sleep(250);
       let i = 0;
       while (!stopped) {
         while (!stopped && (!visible || document.hidden)) await sleep(250);
@@ -445,6 +484,9 @@ export function LiveWindow({
                 className="live-frame absolute left-0 top-0 border-0"
                 tabIndex={loop ? undefined : -1}
                 data-ready={ready || undefined}
+                onLoad={() => {
+                  loadedAt.current = performance.now();
+                }}
                 style={{ width: viewport, height: vh, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: loop ? undefined : "none" }}
               />
             </div>
@@ -454,7 +496,7 @@ export function LiveWindow({
               <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.18))" }}>
                 <path d="M2.2 1.6 15.4 8.4c.6.3.5 1.2-.1 1.4l-5.3 1.5-2.4 5c-.3.6-1.2.6-1.4-.1L1.2 2.6c-.2-.7.4-1.3 1-1Z" fill={who.tone} stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
               </svg>
-              <span className="absolute left-3.5 top-[18px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-[14px] text-white" style={{ background: who.tone }}>
+              <span className="absolute left-3.5 top-[18px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-[14px]" style={{ background: who.tone, color: "var(--on-solid)" }}>
                 {who.first}
               </span>
             </div>

@@ -14,7 +14,7 @@ import { useReducedMotion } from "../motion/use-reduced-motion";
 import { codeCardCues, readOnlyCardCues, VENDOR_CYCLE_MS } from "../scripts";
 
 /** A card's picture: a painted panel with one product piece centered on it. Plays, takes no input. */
-function Visual({ label, tone, rootRef, children }: { label: string; tone: PanelTone; rootRef: React.RefObject<HTMLDivElement | null>; children: React.ReactNode }) {
+export function Visual({ label, tone, rootRef, children }: { label: string; tone: PanelTone; rootRef: React.RefObject<HTMLDivElement | null>; children: React.ReactNode }) {
   return (
     <div role="img" aria-label={label} className="absolute inset-0">
       <Panel tone={tone} className="size-full">
@@ -32,7 +32,7 @@ const RESULT_DOT = ["bg-approved-solid", "bg-waiting-solid", "bg-rejected-solid"
 
 /** Start in shadow: three sources connect, Warg replays 90 days without acting, and what it would decide lands. */
 export function ReadOnlyVisual() {
-  const { ref, has } = useCueTimeline(readOnlyCardCues, { trigger: "in-view" });
+  const { ref, has } = useCueTimeline(readOnlyCardCues, { trigger: "in-view", threshold: 0.25 });
   const running = has("run") && !has("run.done");
   return (
     <Visual label={labels.readOnly} tone="stone" rootRef={ref}>
@@ -156,7 +156,7 @@ const STREAM = ["result1", "result2", "result3"] as const;
 
 /** One call from your code: the check is typed, Warg answers, and the action waits for a person. */
 export function CodeVisual() {
-  const { ref, has } = useCueTimeline(codeCardCues, { trigger: "in-view" });
+  const { ref, has } = useCueTimeline(codeCardCues, { trigger: "in-view", threshold: 0.25 });
   return (
     <Visual label={labels.code} tone="ink" rootRef={ref}>
       <div className="buy-piece overflow-hidden" style={{ width: "min(360px, calc(100% - 32px))" }}>

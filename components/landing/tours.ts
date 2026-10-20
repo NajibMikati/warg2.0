@@ -36,14 +36,14 @@ const button = (d: Document, text: RegExp) => byText(d, "button", text);
 
 /** Hero (Priya), looping, no camera: approve a refund with its reason, then walk Decisions, a customer, Agents. */
 const heroTour: TourStep[] = [
-  { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", wait: 1300 },
-  { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 1100 },
-  { find: (d) => button(d, /^Confirm/), act: "click", wait: 1800 },
-  { find: (d) => navLink(d, "/decisions"), act: "click", wait: 2400 },
-  { find: (d) => navLink(d, "/customers"), act: "click", wait: 1400 },
-  { find: (d) => firstIn(d, "#main tbody tr"), act: "click", wait: 2600 },
-  { find: (d) => navLink(d, "/agents"), act: "click", wait: 2400 },
-  { find: (d) => navLink(d, "/approvals"), act: "click", wait: 2400 },
+  { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", wait: 900 },
+  { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
+  { find: (d) => button(d, /^Confirm/), act: "click", wait: 1300 },
+  { find: (d) => navLink(d, "/decisions"), act: "click", wait: 1500 },
+  { find: (d) => navLink(d, "/customers"), act: "click", wait: 1000 },
+  { find: (d) => firstIn(d, "#main tbody tr"), act: "click", wait: 1700 },
+  { find: (d) => navLink(d, "/agents"), act: "click", wait: 1500 },
+  { find: (d) => navLink(d, "/approvals"), act: "click", wait: 1500 },
 ];
 
 /** The nearest bordered card or row around an element, so the camera frames a whole thing, not a word. */

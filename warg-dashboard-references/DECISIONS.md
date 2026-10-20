@@ -745,6 +745,17 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | `/download` rebuilt in Cursor's layout: the app icon, version 1.0 marked coming soon, a card per platform with every build marked Soon, and "Use Warg today" (web, Slack) | The owner shared Cursor's download page; Warg is a web app for now |
 | The footer is classic: the Warg logo and its line beside four link columns, then a bottom row under a hairline with the copyright and the theme switcher. The large wordmark was tried and removed | The owner preferred a classic footer |
 
+## 38. Landing: five features, one animated card section, faster starts, flowing ribbon (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Five full feature windows, not eight: Approvals, Money, Customers, Shadow mode and Slack. Agents, Policies and the month-end report move down into the card section | Eight full windows was too much |
+| "Set it up once" and "Built for how you buy" merge into one section of six animated cards: every agent (source picker), rules in plain English (a sentence typed, its steps appear), month-end report (lines assemble, then signed), approval authority (a $12,400 refund routed to the one person who can approve it), one call from your code, and commands in Slack (a command typed, the list narrows, Warg confirms). Each plays when a quarter of it is in view and again when you come back | The owner asked for one section, animated |
+| Every screen sits fully inside its panel with all four rounded corners showing (12px, a hairline), and the whole window scales down when its panel is narrower, at any width | The rim at the panel edges looked wrong; the owner asked for a natural, fully visible screen |
+| Pointer names are white in every window. `text-white` does not exist in this app's theme, so names use the app's `--on-solid` token | The names rendered in the ink color |
+| Faster starts: the feature apps preload in the background one at a time after the hero settles, an app that loaded a while ago skips the settle wait, and a section counts as "came back" only after it was seen and fully left (the first arrival was reloading the preloaded app). Measured on a production build: the live app shows at once and the demo starts about a second after arrival; the hero pointer appears within a second of load; its loop is about a third shorter | Demos took too long to begin and to loop |
+| The ribbon flows: the mark is cut into 28 strips and a travelling wave runs through them (1.5s), when the page loads and whenever the logo is hovered, not on scroll. At rest the ribbon is one solid image. The wordmark never moves | The owner asked for a ribbon flowing through air, not a scroll trigger |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

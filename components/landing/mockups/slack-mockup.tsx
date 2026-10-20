@@ -11,7 +11,7 @@ import { MockupFrame, Reveal, Typewriter } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { slackApiCues } from "../scripts";
-import { FEATURE_FRAME, type Side } from "./frame";
+import { FEATURE_FRAME } from "./frame";
 
 const RESULT_CUES = ["result1", "result2", "result3", "result4"] as const;
 const who = people.maya;
@@ -43,7 +43,7 @@ function BotAvatar({ size = 36 }: { size?: number }) {
  * person into #support-approvals, the camera moves in, Maya approves from the message, Warg confirms in the thread.
  * Then a terminal: an in-house agent asks Warg before acting.
  */
-export function SlackMockup({ side }: { side: Side }) {
+export function SlackMockup() {
   const { ref, has } = useCueTimeline(slackApiCues, { trigger: "in-view" });
   const focus = has("camera.out") ? null : has("camera.terminal") ? "terminal" : has("camera.slack") ? "slack" : null;
   const approved = has("approved");
@@ -54,7 +54,7 @@ export function SlackMockup({ side }: { side: Side }) {
     <MockupFrame rootRef={ref} {...FEATURE_FRAME} focus={{ x: 40, y: 40 }} label={labels.slack}>
       <Camera focus={focus} scale={1.24}>
         {/* Slack */}
-        <div className="absolute overflow-hidden rounded-[10px]" style={{ left: side === "left" ? 24 : 48, top: 48, width: 790, height: 560, boxShadow: "var(--window-shadow-dark)", background: "var(--slack-bg)" }}>
+        <div className="absolute overflow-hidden rounded-[10px]" style={{ left: 36, top: 36, width: 768, height: 560, boxShadow: "var(--window-shadow-dark)", background: "var(--slack-bg)" }}>
           <div className="flex h-8 items-center px-3" style={{ background: "var(--slack-aubergine-top)" }}>
             <Lights />
             <span className="mx-auto flex h-5 w-72 items-center justify-center rounded-[5px] text-[11px]" style={{ background: "rgb(255 255 255 / 0.12)", color: "rgb(255 255 255 / 0.8)" }}>
@@ -64,7 +64,7 @@ export function SlackMockup({ side }: { side: Side }) {
           <div className="grid h-[calc(100%-2rem)] grid-cols-[200px_1fr]">
             {/* Sidebar */}
             <aside className="flex flex-col gap-0.5 px-2 py-3 text-[13px]" style={{ background: "var(--slack-aubergine)", color: "rgb(255 255 255 / 0.72)" }}>
-              <p className="mb-2 flex items-center gap-1 px-2 text-[15px] font-bold text-white">
+              <p className="mb-2 flex items-center gap-1 px-2 text-[15px] font-bold text-on-solid">
                 Fieldstone <ChevronDown className="size-3.5" aria-hidden />
               </p>
               <p className="flex items-center gap-2 rounded-[6px] px-2 py-1">
@@ -77,7 +77,7 @@ export function SlackMockup({ side }: { side: Side }) {
               {CHANNELS.map((c) => {
                 const active = c === "support-approvals";
                 return (
-                  <p key={c} className={cn("flex items-center gap-2 rounded-[6px] px-2 py-1", active && "font-semibold text-white")} style={active ? { background: "var(--slack-active)" } : undefined}>
+                  <p key={c} className={cn("flex items-center gap-2 rounded-[6px] px-2 py-1", active && "font-semibold text-on-solid")} style={active ? { background: "var(--slack-active)" } : undefined}>
                     <Hash className="size-3.5" aria-hidden /> {c}
                   </p>
                 );
@@ -166,7 +166,7 @@ export function SlackMockup({ side }: { side: Side }) {
                         </div>
                       ) : (
                         <div className="mt-2 flex gap-2">
-                          <span data-pointer-target="approve" className="rounded-[4px] px-3 py-1 text-[13px] font-bold text-white data-[pointer-hover=true]:brightness-90" style={{ background: "var(--slack-green)" }}>
+                          <span data-pointer-target="approve" className="rounded-[4px] px-3 py-1 text-[13px] font-bold text-on-solid data-[pointer-hover=true]:brightness-90" style={{ background: "var(--slack-green)" }}>
                             Approve
                           </span>
                           <span className="rounded-[4px] border px-3 py-1 text-[13px] font-bold" style={{ borderColor: "var(--slack-border)" }}>
@@ -200,7 +200,7 @@ export function SlackMockup({ side }: { side: Side }) {
         </div>
 
         {/* Terminal, overlapping the lower right like a second app */}
-        <div className="absolute overflow-hidden rounded-[10px] border border-border bg-panel" style={{ left: side === "left" ? 360 : 420, top: 486, width: 440, height: 210, boxShadow: "var(--window-shadow-dark)" }}>
+        <div className="absolute overflow-hidden rounded-[10px] border border-border bg-panel" style={{ left: 380, top: 440, width: 430, height: 206, boxShadow: "var(--window-shadow-dark)" }}>
           <div className="relative flex h-7 items-center border-b border-border bg-section px-3">
             <Lights />
             <span className="absolute inset-x-0 text-center text-[11px] text-ink-secondary">{terminalTitle}</span>
