@@ -28,11 +28,11 @@ export function HeaderActions({ children, label = "Page actions" }: { children: 
 export function PageHeader({ title, count, actions, className }: { title: string; count?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
   return (
     <header className={cn("flex h-13 shrink-0 items-center gap-3 whitespace-nowrap border-b border-border px-8 max-md:px-4", className)}>
-      <h1 className="text-body font-medium text-ink">{title}</h1>
+      <h1 className="text-heading font-medium text-ink">{title}</h1>
       {count != null && (
         <>
           <span aria-hidden className="h-4.5 w-px bg-border" />
-          <span className="tabular text-body text-ink-secondary">{count}</span>
+          <span className="tabular text-heading text-ink-secondary">{count}</span>
         </>
       )}
       <div className="flex-1" />
@@ -76,7 +76,7 @@ export function DetailHeader({
       {leading}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-2">
-          <h1 className="truncate text-title font-medium text-ink">{title}</h1>
+          <h1 className="truncate text-title font-semibold text-ink">{title}</h1>
           {chips}
         </div>
         {meta && <div className="flex min-w-0 items-center gap-2.5 text-small text-ink-secondary">{meta}</div>}

@@ -17,7 +17,7 @@ export function EmptyState({
   return (
     <div className={cn("flex w-full items-start gap-16 px-16 pt-36", className)}>
       <div className="flex w-100 shrink-0 flex-col">
-        <h2 className="font-serif text-greeting font-medium text-ink text-balance">{headline}</h2>
+        <h2 className="text-greeting font-semibold text-ink text-balance">{headline}</h2>
         <p className="mt-4 text-body text-ink-secondary">{description}</p>
         {action && <div className="mt-8 flex gap-3">{action}</div>}
       </div>

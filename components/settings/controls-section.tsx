@@ -33,12 +33,12 @@ export function ControlsSection() {
   return (
     <div>
       <div className="mb-8 border-b border-border pb-8">
-        <h1 className="text-title font-medium text-ink">Controls</h1>
+        <h1 className="text-title font-semibold text-ink">Controls</h1>
         <p className="mt-1 text-body text-ink-secondary">The internal control each audit check satisfies. Auditors see these ids on every check, in evidence packs, and in reports.</p>
       </div>
       {(["Money", "Customers"] as const).map((area) => (
         <section key={area} className="mb-8">
-          <h2 className="mb-3 text-heading font-medium text-ink">{area} checks</h2>
+          <h2 className="mb-3 text-heading font-semibold text-ink">{area} checks</h2>
           <div className="overflow-hidden rounded-card border border-border">
             <div className="grid grid-cols-[10rem_6rem_1fr] gap-3 border-b border-border bg-section px-4 py-2 text-label text-ink-secondary max-md:hidden">
               <span>Check</span>

@@ -132,7 +132,7 @@ const agents = [
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
     <section className="border-b border-border px-8 py-8">
-      <h2 className="text-heading font-medium text-ink">{title}</h2>
+      <h2 className="text-heading font-semibold text-ink">{title}</h2>
       {note && <p className="mt-1 text-small text-ink-secondary">{note}</p>}
       <div className="mt-5 flex flex-col gap-5">{children}</div>
     </section>

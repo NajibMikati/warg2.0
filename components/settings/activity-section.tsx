@@ -24,7 +24,7 @@ export function ActivitySection() {
     <div>
       <div className="mb-6 flex items-start gap-4 border-b border-border pb-8">
         <div className="flex-1">
-          <h1 className="text-title font-medium text-ink">Activity</h1>
+          <h1 className="text-title font-semibold text-ink">Activity</h1>
           <p className="mt-1 text-body text-ink-secondary">Every change people made to Warg itself: who, when, what changed, and from where. Auditors usually ask for this first.</p>
         </div>
         <Button

@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/hanken-grotesk";
-import "@fontsource/newsreader/latin-400.css";
-import "@fontsource/newsreader/latin-500.css";
+import "@fontsource-variable/inter/opsz.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./globals.css";
 import { themeScript } from "@/lib/theme";

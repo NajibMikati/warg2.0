@@ -106,7 +106,7 @@ function PageTitle({ title, description, action }: { title: string; description:
   return (
     <div className="mb-8 flex items-start gap-4 border-b border-border pb-8">
       <div className="flex-1">
-        <h1 className="text-title font-medium text-ink">{title}</h1>
+        <h1 className="text-title font-semibold text-ink">{title}</h1>
         <p className="mt-1 text-body text-ink-secondary">{description}</p>
       </div>
       {action}
@@ -119,7 +119,7 @@ function Section({ title, description, action, children }: { title: string; desc
     <section className="mb-10">
       <div className="mb-4 flex items-start gap-4">
         <div className="flex-1">
-          <h2 className="text-heading font-medium text-ink">{title}</h2>
+          <h2 className="text-heading font-semibold text-ink">{title}</h2>
           {description && <p className="text-small text-ink-secondary">{description}</p>}
         </div>
         {action}
@@ -473,7 +473,7 @@ function General() {
       </form>
       <section aria-label="Watch only" className="mt-12 flex items-start gap-4 border-t border-border pt-8">
         <div className="flex-1">
-          <h2 className="text-heading font-medium text-ink">Watch only</h2>
+          <h2 className="text-heading font-semibold text-ink">Watch only</h2>
           <p className="mt-1 text-small text-ink-secondary">
             Warg records what it would decide for every action but lets everything through. New workspaces start here, and the{" "}
             <Link href="/shadow" className="text-ink underline decoration-1 underline-offset-3">

@@ -616,6 +616,31 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | Value report (C6): Settings, General. Last full month and since joining: actions handled, share decided automatically, approver hours saved, money matched, exceptions caught, and promises kept, counted from the record, with a one-page PDF | C6 |
 | `formatMoneyShort` builds "$829K" by hand | Node and browsers disagree on Intl's compact output ("$829.0K"), which caused a hydration mismatch on the shadow report |
 
+## 28. Typeface: Inter (owner direction, Oct 20, 2026)
+
+This overrides every font reference in BRIEF.md, ADDENDUM-01, and ADDENDUM-02, including the A6 carousel headlines.
+
+| Role | Token | Size / line | Weight | Tracking |
+|---|---|---|---|---|
+| Auth and carousel headline | `text-auth` | 32 / 38 | 600 | -0.025em |
+| Greeting and empty-state headline | `text-greeting` | 26 / 32 | 600 | -0.022em |
+| Detail title | `text-title` | 18 / 26 | 600 (`font-semibold`) | -0.014em |
+| Page title in the header row | `text-heading` | 15 / 22 | 550 (`font-medium`) | -0.01em |
+| Section title | `text-heading` | 15 / 22 | 600 (`font-semibold`) | -0.01em |
+| Body, rows, controls | `text-body` | 14 / 20 | 400 | -0.006em |
+| Secondary | `text-small` | 13 / 18 | 400 | |
+| Labels and table headers | `text-label` | 12.5 / 16 | 450 | |
+| Metric value | `text-metric` | 22 / 28 | 550 | -0.02em |
+| Key caps | `text-micro` | 11 / 14 | 550 | |
+
+| Decision | Reason |
+|---|---|
+| Inter Variable with optical sizing (`@fontsource-variable/inter/opsz.css`, `font-optical-sizing: auto`), so headlines switch to Inter Display on their own. Hanken Grotesk and Newsreader are uninstalled; IBM Plex Mono stays for record IDs and hashes | Owner direction |
+| `cv11`, `ss01`, and `calt` on globally; `tabular-nums` on every table plus the existing `tabular` utility on money, counts, and times | Owner direction |
+| `font-medium` is 550 and `font-semibold` 600 across the theme, so existing classes land on the new weights without per-component overrides | One change in the theme instead of hundreds in components |
+| No serif anywhere: sign in and sign up titles, greetings, empty-state headlines, the carousel, the tour, and the audit report title now use Inter Display at 600 | Owner direction |
+| Checked after the switch by measuring, not screenshots: truncated text on eight main screens went from 19 to 17 elements, and control heights are unchanged (fixed by size tokens) | The owner asked for no screenshots unless requested |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

@@ -83,7 +83,7 @@ export function ShadowReport() {
           <MetricCard label="Approver time saved" icon={<Clock />} value={Math.round(r.minutesSaved / 60)} detail={`hours, at about ${MINUTES_PER_REVIEW} minutes per review`} />
         </div>
         <section className="px-8 py-6 max-md:px-4">
-          <h2 className="mb-3 text-heading font-medium text-ink">By agent</h2>
+          <h2 className="mb-3 text-heading font-semibold text-ink">By agent</h2>
           <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-card border border-border text-body">
             <thead>
               <tr className="text-label text-ink-secondary">

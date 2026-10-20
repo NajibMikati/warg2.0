@@ -289,33 +289,50 @@
 
   --color-scrim: var(--scrim);
 
-  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* Inter weights: medium is 550 for page titles, metrics, and key caps; semibold 600 for headlines. */
+  --font-weight-medium: 550;
+  --font-weight-semibold: 600;
 
-  /* Type scale from BRIEF 5.5. No other sizes exist. */
-  --text-*: initial;
-  --text-auth: 34px;
-  --text-auth--line-height: 40px;
-  --text-auth--letter-spacing: -0.02em;
-  --text-greeting: 28px;
-  --text-greeting--line-height: 34px;
-  --text-greeting--letter-spacing: -0.02em;
+  /* Type scale (Inter, owner direction Oct 20, 2026). Headlines use Inter Display through optical sizing. */
+  /* Auth and carousel headline */
+  --text-auth: 32px;
+  --text-auth--line-height: 38px;
+  --text-auth--letter-spacing: -0.025em;
+  --text-auth--font-weight: 600;
+  /* Greeting and empty-state headline */
+  --text-greeting: 26px;
+  --text-greeting--line-height: 32px;
+  --text-greeting--letter-spacing: -0.022em;
+  --text-greeting--font-weight: 600;
+  /* Metric value */
   --text-metric: 22px;
   --text-metric--line-height: 28px;
+  --text-metric--letter-spacing: -0.02em;
+  --text-metric--font-weight: 550;
+  /* Detail title */
   --text-title: 18px;
   --text-title--line-height: 26px;
-  --text-heading: 16px;
-  --text-heading--line-height: 24px;
-  --text-body: 15px;
-  --text-body--line-height: 22px;
-  --text-small: 14px;
-  --text-small--line-height: 20px;
-  --text-label: 13px;
-  --text-label--line-height: 18px;
-  --text-micro: 12px;
-  --text-micro--line-height: 16px;
-  /* Only for the letter inside a 16px agent avatar. */
+  --text-title--letter-spacing: -0.014em;
+  /* Page title in the header row, and section titles */
+  --text-heading: 15px;
+  --text-heading--line-height: 22px;
+  --text-heading--letter-spacing: -0.01em;
+  /* Body, rows, controls */
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-body--letter-spacing: -0.006em;
+  /* Secondary */
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  /* Labels and table headers */
+  --text-label: 12.5px;
+  --text-label--line-height: 16px;
+  --text-label--font-weight: 450;
+  /* Key caps and the smallest notes */
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
   --text-avatar: 10px;
   --text-avatar--line-height: 12px;
 
@@ -349,11 +366,14 @@
 
   body {
     font-family: var(--font-sans);
-    font-size: 15px;
-    line-height: 22px;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: -0.006em;
     color: var(--ink);
     background: var(--bg-app);
-    font-feature-settings: "ss01" 0;
+    /* Single-storey a, open digits, contextual alternates. Optical sizing switches to Inter Display at large sizes. */
+    font-feature-settings: "cv11", "ss01", "calt";
+    font-optical-sizing: auto;
   }
 
   ::selection {
@@ -648,5 +668,12 @@
   }
   .slide-enter {
     animation: none;
+  }
+}
+
+/* Every table column lines its figures up. */
+@layer base {
+  table {
+    font-variant-numeric: tabular-nums;
   }
 }

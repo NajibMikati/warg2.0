@@ -24,7 +24,7 @@ export function ValueReport() {
     <section aria-label="Value report" className="mt-12 border-t border-border pt-8">
       <div className="mb-4 flex items-start gap-4">
         <div className="flex-1">
-          <h2 className="text-heading font-medium text-ink">Value report</h2>
+          <h2 className="text-heading font-semibold text-ink">Value report</h2>
           <p className="mt-1 text-small text-ink-secondary">One page to forward to your CFO. Counted from the record; time saved assumes about {MINUTES_PER_REVIEW} minutes per review.</p>
         </div>
         <Button

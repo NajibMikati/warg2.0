@@ -78,7 +78,7 @@ function Greeting() {
   const me = useIdentity();
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-      <h2 className="font-serif text-greeting font-medium text-ink">
+      <h2 className="text-greeting font-semibold text-ink">
         {greetingWord()}, {me.name.split(" ")[0]}.
         <br />
         Nothing is waiting for you.

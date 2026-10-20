@@ -12,7 +12,7 @@ export function CustomersSlide() {
   return (
     <MockCard className="min-h-160 w-170">
       <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-        <span className="text-title font-medium">{c.name}</span>
+        <span className="text-title font-semibold">{c.name}</span>
         <span className="text-small text-ink-secondary">{c.email}</span>
       </div>
       <Banner tone="waiting" bleed>

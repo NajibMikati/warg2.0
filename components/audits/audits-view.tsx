@@ -391,7 +391,7 @@ function ReconciliationPanel({ rec, assignedTo, onAssign, onExplain }: { rec: Re
       <DrawerHeader title="Money check" description={dec?.action.summary} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="px-6 pb-5 pt-6">
-          <h2 className="text-title font-medium text-ink">{dec?.action.summary}</h2>
+          <h2 className="text-title font-semibold text-ink">{dec?.action.summary}</h2>
           <div className="mt-1.5 flex items-center gap-2.5 text-small text-ink-secondary">
             <span className="font-mono text-label">{rec.decisionId}</span>
             <ResultChip value={rec.status} />

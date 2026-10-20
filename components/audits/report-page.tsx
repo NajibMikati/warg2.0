@@ -18,7 +18,7 @@ import { checkLabels, ruleLabels } from "./tables";
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-border py-6">
-      <h2 className="mb-3 text-heading font-medium text-ink">{title}</h2>
+      <h2 className="mb-3 text-heading font-semibold text-ink">{title}</h2>
       {children}
     </section>
   );
@@ -126,7 +126,7 @@ export function ReportPage({ period, readOnly, share }: { period: string; readOn
             <WargMark size={26} />
             <span className="text-body font-medium">{getWorkspace().name}</span>
           </div>
-          <h2 className="mt-6 font-serif text-greeting font-medium text-ink">Audit report, {label}</h2>
+          <h2 className="mt-6 text-greeting font-semibold text-ink">Audit report, {label}</h2>
           <p className="mt-1 text-body text-ink-secondary">Generated {formatLongDate(NOW.toISOString())} at {formatTime(NOW.toISOString())}. Every check ran automatically; people reviewed only the exceptions.</p>
 
           <Section title="Summary">

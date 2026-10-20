@@ -166,7 +166,7 @@ export function Onboarding() {
                 </li>
               ))}
             </ol>
-            <h1 className="font-serif text-auth font-medium">{titles.title}</h1>
+            <h1 className="text-auth font-semibold">{titles.title}</h1>
             <p className="mt-3 text-body text-ink-secondary">{titles.sub}</p>
 
             {step === 0 && (

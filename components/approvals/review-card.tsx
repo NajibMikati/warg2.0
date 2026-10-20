@@ -79,7 +79,7 @@ export function ReviewCard({
 
       {/* 2. The action itself, with its amount and the context that matters */}
       <div className="px-5 pb-4 pt-4">
-        <h2 className="text-title font-medium text-ink">{action.summary}</h2>
+        <h2 className="text-title font-semibold text-ink">{action.summary}</h2>
         {markers.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {markers.map((m) => (

@@ -203,7 +203,7 @@ export function Tour() {
             ) : (
               <WargMark size={52} />
             )}
-            <D.Title className="mt-6 font-serif text-greeting font-medium text-ink">{done ? "You're ready." : `Welcome to Warg, ${me.name.split(" ")[0]}.`}</D.Title>
+            <D.Title className="mt-6 text-greeting font-semibold text-ink">{done ? "You're ready." : `Welcome to Warg, ${me.name.split(" ")[0]}.`}</D.Title>
             <p id="tour-intro" className="mt-2 text-body text-ink-secondary">
               {done
                 ? "That is the whole loop: decide what needs you, see each customer's story, and close the month with proof. Finish setup to point Warg at your own agents."
@@ -328,7 +328,7 @@ export function Tour() {
             <span key={n} className={cn("h-1 flex-1 rounded-full", n < i ? "bg-ink" : n === i ? "bg-accent" : "bg-border")} />
           ))}
         </div>
-        <h2 id="tour-title" className="mt-4 text-heading font-medium">
+        <h2 id="tour-title" className="mt-4 text-heading font-semibold">
           {decided ? "Decided." : step.title}
         </h2>
         <p id="tour-body" className="mt-1.5 text-body text-ink-secondary [&_kbd]:mx-0.5">

@@ -13,7 +13,7 @@ export function PoliciesSlide() {
     <div className="relative w-170">
       <MockCard className="relative z-10 mr-16 p-5">
         <p className="text-label text-ink-secondary">The policy in one sentence</p>
-        <p className="mt-2 font-serif text-title text-ink">{s.sentence}</p>
+        <p className="mt-2 text-title text-ink">{s.sentence}</p>
         <div className="mt-4 flex items-center gap-2 rounded-card bg-accent-soft px-3 py-2 text-small text-accent">
           Would have decided {formatCount(s.impact.automatic)} actions automatically last month, and sent {s.impact.people} to people.
         </div>

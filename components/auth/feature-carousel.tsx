@@ -132,7 +132,7 @@ export function FeatureCarousel({ photos }: { photos: boolean[] }) {
           {n === i && (
             <>
               <div className="relative z-10 px-12 pt-12 max-xl:px-10 max-xl:pt-10">
-                <h2 className="line-clamp-2 max-w-130 font-serif text-auth font-medium max-xl:text-greeting">{x.headline}</h2>
+                <h2 className="line-clamp-2 max-w-130 text-auth font-semibold max-xl:text-greeting">{x.headline}</h2>
                 <p className="mt-3 max-w-105 text-heading leading-6 opacity-80">{x.line}</p>
               </div>
               <div aria-hidden className="relative min-h-0 flex-1">

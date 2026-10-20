@@ -540,7 +540,7 @@ function NodeForm({
         <div className="flex items-center gap-4">
           <span className="flex size-10 items-center justify-center rounded-full border border-border text-ink-secondary [&_svg]:size-4">{nodeIcon(node)}</span>
           <div>
-            <p className="text-title font-medium text-ink">
+            <p className="text-title font-semibold text-ink">
               {node.kind === "trigger" ? node.text : node.kind === "condition" ? conditionText(node) : outcomeText(node)}
             </p>
             <p className="text-body text-ink-secondary">

@@ -91,7 +91,7 @@ export function PoliciesList() {
             </FilterPill>
           </Toolbar>
           <div className="min-h-0 flex-1 overflow-y-auto bg-section px-8 py-6 max-md:px-4">
-            <h2 className="mb-4 text-heading font-medium text-ink">Policies</h2>
+            <h2 className="mb-4 text-heading font-semibold text-ink">Policies</h2>
             <ul className="flex flex-col gap-3">
               {rows.map((p) => {
                 const latest = p.versions[0];

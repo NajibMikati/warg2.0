@@ -152,7 +152,7 @@ export function RecordDrawer({
               <div className="flex items-start gap-4 px-6 pb-5 pt-6">
                 <AgentAvatar id={row.action.agentId} name={agent?.name ?? "Agent"} size={40} vendor={getVendor(agent?.vendorId ?? "")?.name} />
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-title font-medium text-ink" title={row.action.summary}>
+                  <h2 className="truncate text-title font-semibold text-ink" title={row.action.summary}>
                     {row.action.summary}
                   </h2>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-small text-ink-secondary">

@@ -73,7 +73,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
     >
       <DialogContent width={880} height={600} className="flex-row" aria-describedby={undefined}>
         <aside className="flex w-50 shrink-0 flex-col border-r border-border bg-section p-6">
-          <D.Title className="text-title font-medium text-ink">Connect agent</D.Title>
+          <D.Title className="text-title font-semibold text-ink">Connect agent</D.Title>
           <ol className="mt-6 flex flex-col gap-1">
             {steps.map((s, i) => (
               <li

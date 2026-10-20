@@ -257,7 +257,7 @@ export function AgentsList() {
             <Input size="sm" icon={<Search />} aria-label="Search agents" placeholder="Search agents" className="w-60" value={q} onChange={(e) => setQ(e.target.value)} />
           </Toolbar>
           <div className="min-h-0 flex-1 overflow-y-auto bg-section px-8 py-6 max-md:px-4">
-            <h2 className="mb-4 text-heading font-medium text-ink">Agents</h2>
+            <h2 className="mb-4 text-heading font-semibold text-ink">Agents</h2>
             {rows.length === 0 ? (
               <InlineState
                 icon={<Search />}

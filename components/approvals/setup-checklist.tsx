@@ -81,7 +81,7 @@ export function SetupChecklist({ onClose }: { onClose: () => void }) {
             {done}/{setupItems.length}
           </span>
         </span>
-        <h2 className="mt-3 text-title font-medium text-ink">{done === setupItems.length ? "You're set up" : "Guided setup"}</h2>
+        <h2 className="mt-3 text-title font-semibold text-ink">{done === setupItems.length ? "You're set up" : "Guided setup"}</h2>
         <p className="mt-1 text-small text-ink-secondary">
           {done === setupItems.length ? "Every agent action now checks with Warg first." : "Four steps until Warg is checking every agent action. Each one ticks itself off when you do it."}
         </p>

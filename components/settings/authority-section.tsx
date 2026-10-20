@@ -24,7 +24,7 @@ export function AuthoritySection() {
   return (
     <div>
       <div className="mb-8 border-b border-border pb-8">
-        <h1 className="text-title font-medium text-ink">Approval authority</h1>
+        <h1 className="text-title font-semibold text-ink">Approval authority</h1>
         <p className="mt-1 text-body text-ink-secondary">The most each person can approve, and for which actions. Anything above someone&apos;s authority routes up the chain, and every decision records the check.</p>
       </div>
       <ul className="flex flex-col gap-3">

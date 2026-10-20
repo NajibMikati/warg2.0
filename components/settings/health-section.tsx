@@ -19,7 +19,7 @@ export function HealthSection() {
   return (
     <div>
       <div className="mb-8 border-b border-border pb-8">
-        <h1 className="text-title font-medium text-ink">Integration health</h1>
+        <h1 className="text-title font-semibold text-ink">Integration health</h1>
         <p className="mt-1 text-body text-ink-secondary">{failing ? `${failing} ${failing === 1 ? "connection has" : "connections have"} errors. Every other connection is receiving events.` : "Every connection is receiving events."}</p>
       </div>
       <ul className="flex flex-col gap-3">
