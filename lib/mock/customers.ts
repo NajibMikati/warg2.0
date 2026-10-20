@@ -381,9 +381,9 @@ export const customerById = Object.fromEntries(customers.map((c) => [c.id, c])) 
 
 // ---------------------------------------------------------------- Periods: only the sign-off is a stored fact. Every count is computed in lib/metrics.ts.
 export const signOffs: Record<string, AuditPeriod["signedOff"]> = {
-  "2026-09": { by: "usr_priya", at: d("2026-10-03T10:12:00-04:00"), hash: "3b9e0c1f7a2d58e46c90b1d24fa7e3c58d0f2b61a9c74e05d3b8f1a62c9e470d" },
-  "2026-08": { by: "usr_priya", at: d("2026-09-02T09:40:00-04:00"), hash: "e17c4a90b3f25d68c0a1e9b47d2f38a5c61b0e94f7d2a385b6c0e1f49a8d723b" },
-  "2026-07": { by: "usr_priya", at: d("2026-08-04T11:05:00-04:00"), hash: "a4d02f8e61b9c37e05f1a2d84c6b93e70f5a1c28d9e4b63a07c1f5e28b94d61a" },
+  "2026-09": { preparedBy: "usr_leah", preparedAt: d("2026-10-02T16:40:00-04:00"), by: "usr_priya", at: d("2026-10-03T10:12:00-04:00"), hash: "3b9e0c1f7a2d58e46c90b1d24fa7e3c58d0f2b61a9c74e05d3b8f1a62c9e470d" },
+  "2026-08": { preparedBy: "usr_leah", preparedAt: d("2026-09-01T15:05:00-04:00"), by: "usr_priya", at: d("2026-09-02T09:40:00-04:00"), hash: "e17c4a90b3f25d68c0a1e9b47d2f38a5c61b0e94f7d2a385b6c0e1f49a8d723b" },
+  "2026-07": { preparedBy: "usr_leah", preparedAt: d("2026-08-03T17:20:00-04:00"), by: "usr_priya", at: d("2026-08-04T11:05:00-04:00"), hash: "a4d02f8e61b9c37e05f1a2d84c6b93e70f5a1c28d9e4b63a07c1f5e28b94d61a" },
 };
 
 // ---------------------------------------------------------------- Timelines

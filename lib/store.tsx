@@ -39,7 +39,7 @@ type Data = {
   publishedPolicies: string[];
   resolutions: Record<string, Resolution>;
   assignments: Record<string, string>;
-  signedOff: Record<string, { by: string; at: string; hash: string }>;
+  signedOff: Record<string, { by: string; at: string; hash: string; preparedBy?: string; preparedAt?: string }>;
   connectedAgents: Agent[];
   invites: { email: string; role: Role }[];
   slackConnected: boolean;
@@ -52,7 +52,16 @@ type Data = {
   customPolicies: Policy[];
   /** Questions sent back to agents from Approvals. `askedMs` is wall-clock time, so the reply arrives a few seconds later (ADDENDUM-02 B1.18). */
   asks: Record<string, { question: string; by: string; at: string; askedMs: number }>;
+  /** Read-only, time-limited links for external auditors, and every view of them (ADDENDUM-02 B4.29). */
+  auditorLinks: AuditorLink[];
+  auditorViews: { token: string; at: string; path: string }[];
+  /** Two-person sign-off: who prepared each period, and who was asked to sign (B4.31). */
+  signPrep: Record<string, { by: string; at: string; signer: string; requestedMs: number }>;
+  /** Internal controls each check satisfies, as edited in Settings (B4.32). */
+  controlMap: Record<string, { id: string; name: string }>;
 };
+
+export type AuditorLink = { token: string; email: string; period: string; createdBy: string; createdAt: string; expiresOn: string; revoked?: boolean };
 
 /** How long an agent takes to answer in the demo. */
 export const AGENT_REPLY_MS = 6000;
@@ -84,6 +93,10 @@ function initialData(): Data {
     account: null,
     savedViews: [],
     asks: {},
+    auditorLinks: [],
+    auditorViews: [],
+    signPrep: {},
+    controlMap: {},
     customPolicies: [],
   };
 }
@@ -167,7 +180,7 @@ const actions = {
     update((d) => ({ ...d, account: { name: "Priya Raman", email: "priya@fieldstone.com", company: "Fieldstone", role: "Controller", agentCount: "", ...d.account, ...patch } })),
   resolve: (id: string, r: Resolution) => set("resolutions", (p) => ({ ...p, [id]: r })),
   assign: (id: string, userId: string) => set("assignments", (p) => ({ ...p, [id]: userId })),
-  signOff: (period: string, v: { by: string; at: string; hash: string }) => set("signedOff", (p) => ({ ...p, [period]: v })),
+  signOff: (period: string, v: { by: string; at: string; hash: string; preparedBy?: string; preparedAt?: string }) => set("signedOff", (p) => ({ ...p, [period]: v })),
   connectAgent: (a: Agent) => set("connectedAgents", (p) => [...p.filter((x) => x.id !== a.id), a]),
   addInvites: (inv: { email: string; role: Role }[]) => set("invites", (p) => [...p, ...inv.filter((i) => !p.some((x) => x.email === i.email))]),
   cancelInvite: (email: string) => set("invites", (p) => p.filter((x) => x.email !== email)),
@@ -178,6 +191,11 @@ const actions = {
   setTourSeen: (v: boolean) => set("tourSeen", v),
   setAccount: (a: Account) => set("account", a),
   askAgent: (actionId: string, q: { question: string; by: string; at: string }) => set("asks", (p) => ({ ...p, [actionId]: { ...q, askedMs: Date.now() } })),
+  createAuditorLink: (l: AuditorLink) => set("auditorLinks", (p) => [...p, l]),
+  revokeAuditorLink: (token: string) => set("auditorLinks", (p) => p.map((l) => (l.token === token ? { ...l, revoked: true } : l))),
+  logAuditorView: (token: string, path: string, at: string) => set("auditorViews", (p) => [...p, { token, path, at }]),
+  prepareSignOff: (period: string, v: { by: string; at: string; signer: string }) => set("signPrep", (p) => ({ ...p, [period]: { ...v, requestedMs: Date.now() } })),
+  setControl: (key: string, v: { id: string; name: string }) => set("controlMap", (p) => ({ ...p, [key]: v })),
   clearAsk: (actionId: string) =>
     set("asks", (p) => {
       const n = { ...p };

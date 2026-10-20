@@ -10,6 +10,7 @@ import { agentReplies, defaultAgentReply, waitingActions } from "./mock/actions"
 import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
 import { customerContexts } from "./mock/queue-context";
+import { defaultControls } from "./mock/controls";
 import { limitSuggestions } from "./mock/agent-stats";
 import { commitments, customerById, customerChecks, customers, dataAccess, reconciliations, signOffs, timelineForCustomer } from "./mock/customers";
 import { decisionRows, LIMIT_RAISED_AT, MODEL_CHANGE, movedMoney, RECORD_MONTHS, recovery, timelineFor, type DecisionRow } from "./mock/decisions";
@@ -453,3 +454,13 @@ export function customerSummary(customerId: string) {
 
 /** True when a decision executed and moved money. */
 export { movedMoney };
+
+// ---------------------------------------------------------------- Audit controls (ADDENDUM-02 B4.32)
+export function listControls() {
+  return defaultControls;
+}
+/** The control a check satisfies, with any rename from Settings applied. */
+export function controlFor(key: string, overrides: Record<string, { id: string; name: string }> = {}) {
+  const d = defaultControls[key];
+  return overrides[key] ?? (d ? { id: d.id, name: d.name } : undefined);
+}

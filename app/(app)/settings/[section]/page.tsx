@@ -1,6 +1,6 @@
 import { SettingsView } from "@/components/settings/settings-view";
 
-const sections = ["profile", "notifications", "delegation", "general", "team", "integrations"];
+const sections = ["profile", "notifications", "delegation", "general", "team", "integrations", "controls"];
 
 export function generateStaticParams() {
   return sections.map((section) => ({ section }));

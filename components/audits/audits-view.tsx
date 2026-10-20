@@ -46,8 +46,8 @@ import {
 } from "@/components/ui";
 import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { NOW } from "@/lib/clock";
-import { currentPeriod, getAgent, getCurrentUser, getCustomer, getDecision, getUser, listAuditPeriods, listUsers } from "@/lib/data";
-import { formatCount, formatLongDate, formatMoney, formatPeriod, SHORT_MONEY } from "@/lib/format";
+import { controlFor, currentPeriod, getAgent, getCurrentUser, getCustomer, getDecision, getDecisionTimeline, getPolicyHeader, getUser, listAuditPeriods, listUsers } from "@/lib/data";
+import { formatCount, formatLongDate, formatMoney, formatPeriod, formatTime, SHORT_MONEY } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
 import { openAuditItems, periodRecords } from "@/lib/audit-status";
 import { TODAY } from "@/lib/clock";
@@ -361,6 +361,8 @@ export function AuditsView() {
 function ReconciliationPanel({ rec, assignedTo, onAssign, onExplain }: { rec: Reconciliation; assignedTo?: string; onAssign: (u: string) => void; onExplain: () => void }) {
   const dec = getDecision(rec.decisionId);
   const [tab, setTab] = useState("reconciliation");
+  const { controlMap } = useAppState();
+  const control = controlFor(rec.check, controlMap);
   return (
     <>
       <DrawerHeader title="Money check" description={dec?.action.summary} />
@@ -398,6 +400,18 @@ function ReconciliationPanel({ rec, assignedTo, onAssign, onExplain }: { rec: Re
                 <FieldRow label="Explained by">{getUser(rec.explanation.by)?.name}</FieldRow>
                 <FieldRow label="Note">{rec.explanation.note}</FieldRow>
               </FieldRows>
+            )}
+            {control && (
+              <p className="text-small text-ink-secondary">
+                Satisfies control <span className="font-mono text-label text-ink">{control.id}</span>, {control.name.charAt(0).toLowerCase() + control.name.slice(1)}.
+              </p>
+            )}
+            {rec.check !== "matched" && dec && (
+              <div>
+                <Button icon={<FileText />} onClick={() => downloadEvidencePack(rec, control)}>
+                  Download evidence pack
+                </Button>
+              </div>
             )}
             {rec.status === "exception" && (
               <div className="flex flex-col gap-4">
@@ -503,4 +517,42 @@ function ReportsTable() {
       </tbody>
     </table>
   );
+}
+
+/** One PDF per exception: the decision, its approval chain, the policy version, the system record, and the resolution (ADDENDUM-02 B4.30). */
+function downloadEvidencePack(rec: Reconciliation, control?: { id: string; name: string }) {
+  const dec = getDecision(rec.decisionId)!;
+  const chain = getDecisionTimeline(dec).map((e) => {
+    const who = e.actor.kind === "user" ? getUser(e.actor.userId)?.name : e.actor.kind === "agent" ? getAgent(e.actor.agentId)?.name : e.actor.kind === "policy" ? `${getPolicyHeader(e.actor.policyId)?.name}, version ${e.actor.version}` : e.actor.name;
+    return `  ${formatLongDate(e.at)} ${formatTime(e.at)}  ${who}: ${e.subtype ?? e.type}`;
+  });
+  const lines = [
+    `Exception: ${checkLabels[rec.check]}`,
+    control ? `Control: ${control.id}, ${control.name}` : "",
+    "",
+    "The decision",
+    `  ${dec.action.summary} (${dec.id})`,
+    `  Agent: ${getAgent(dec.action.agentId)?.name}`,
+    `  Status: ${dec.status.replace(/_/g, " ")}`,
+    `  Reason: ${dec.reason ?? ""}`,
+    "",
+    "Approval chain",
+    ...chain,
+    "",
+    "Policy in force",
+    `  ${getPolicyHeader(dec.policyId)?.name}, version ${dec.policyVersion}`,
+    "",
+    `System record, ${rec.system}`,
+    `  Reference: ${rec.systemRef}`,
+    `  Warg amount: ${formatMoney(rec.wargAmount)}`,
+    `  ${rec.system} amount: ${rec.systemAmount != null ? formatMoney(rec.systemAmount) : "Pending"}`,
+    `  Recipient: ${rec.wargRecipient ?? ""}${rec.systemRecipient && rec.systemRecipient !== rec.wargRecipient ? `, ${rec.system} shows ${rec.systemRecipient}` : ""}`,
+    "",
+    "Resolution",
+    rec.explanation ? `  Explained by ${getUser(rec.explanation.by)?.name} on ${formatLongDate(rec.explanation.at)}: ${rec.explanation.note}` : "  Open. No explanation yet.",
+    "",
+    `Record hash: ${dec.hash}`,
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
+  downloadBlob(buildPdf(`Evidence pack, ${dec.id}`, lines), `warg-evidence-${dec.id}.pdf`);
+  toast("Evidence pack ready.", { body: `warg-evidence-${dec.id}.pdf is in Downloads.` });
 }

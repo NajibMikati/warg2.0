@@ -1,17 +1,18 @@
 "use client";
 
-import { ChevronLeft, Download, Lock } from "lucide-react";
+import { ChevronLeft, Download, Lock, Share2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { Avatar, Button, ConfirmDialog, InlineState, toast } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { Avatar, Banner, Button, ConfirmDialog, DatePicker, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, Field, InlineState, Input, Select, TextButton, toast } from "@/components/ui";
+import { formatDay } from "@/components/ui/date-picker";
 import { WargMark } from "@/components/brand/warg-mark";
-import { NOW } from "@/lib/clock";
+import { NOW, TODAY } from "@/lib/clock";
 import { getCurrentUser, getDecision, getUser, getWorkspace, listAuditPeriods, listDecisions, listPolicies, listUsers } from "@/lib/data";
 import { formatCount, formatLongDate, formatMoney, formatPeriod, formatTime } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
 import { periodRecords } from "@/lib/audit-status";
 import { periodOf } from "@/lib/metrics";
-import { useAppState } from "@/lib/store";
+import { useAppState, type AuditorLink } from "@/lib/store";
 import { checkLabels, ruleLabels } from "./tables";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -46,10 +47,27 @@ const fakeHash = (seed: string) => {
   return out;
 };
 
-export function ReportPage({ period }: { period: string }) {
-  const { resolutions, signedOff, signOff } = useAppState();
+/** Demo time for the second person to sign after they are asked. */
+const SIGN_MS = 5000;
+
+export function ReportPage({ period, readOnly, share }: { period: string; readOnly?: boolean; share?: AuditorLink }) {
+  const { resolutions, signedOff, signOff, signPrep, prepareSignOff, auditorLinks, auditorViews, createAuditorLink, revokeAuditorLink } = useAppState();
   const me = getCurrentUser();
   const [confirm, setConfirm] = useState(false);
+  const [signer, setSigner] = useState("usr_jonah");
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareEmail, setShareEmail] = useState("");
+  const [shareUntil, setShareUntil] = useState(() => new Date(NOW.getTime() + 14 * 86_400_000 - 4 * 3_600_000).toISOString().slice(0, 10));
+  const prep = signPrep[period];
+  // The person asked to sign does so a few seconds later in the demo. It is always someone other than the preparer.
+  useEffect(() => {
+    if (!prep || signedOff[period] || readOnly) return;
+    const t = window.setTimeout(
+      () => signOff(period, { by: prep.signer, at: NOW.toISOString(), hash: fakeHash(`${period}${prep.signer}${Object.keys(resolutions).join("")}`), preparedBy: prep.by, preparedAt: prep.at }),
+      Math.max(0, prep.requestedMs + SIGN_MS - Date.now()),
+    );
+    return () => window.clearTimeout(t);
+  }, [prep, signedOff, period, readOnly, signOff, resolutions]);
   const p = listAuditPeriods().find((x) => x.period === period);
   if (!p) return <InlineState title="No report for this period." className="h-full" />;
 
@@ -66,18 +84,27 @@ export function ReportPage({ period }: { period: string }) {
     })
     .filter((x) => x.count > 0);
 
+  const links = auditorLinks.filter((l) => l.period === period);
+  const views = auditorViews.filter((v) => links.some((l) => l.token === v.token));
   const reason = open.total ? `${open.total} ${open.total === 1 ? "item is" : "items are"} still open. Explain or resolve them first.` : "";
 
   return (
     <>
       <header className="flex h-13 shrink-0 items-center gap-3 border-b border-border pl-4 pr-8">
-        <Link href="/audits?tab=reports" aria-label="Back to reports" className="focus-ring flex size-8 items-center justify-center rounded-control text-ink-secondary hover:bg-hover hover:text-ink">
-          <ChevronLeft className="size-4" aria-hidden />
-        </Link>
+        {!readOnly && (
+          <Link href="/audits?tab=reports" aria-label="Back to reports" className="focus-ring flex size-8 items-center justify-center rounded-control text-ink-secondary hover:bg-hover hover:text-ink">
+            <ChevronLeft className="size-4" aria-hidden />
+          </Link>
+        )}
         <h1 className="text-body font-medium">Report</h1>
         <span aria-hidden className="h-4.5 w-px bg-border" />
         <span className="text-body text-ink-secondary">{label}</span>
         <div className="flex-1" />
+        {!readOnly && (
+          <Button icon={<Share2 />} onClick={() => setShareOpen(true)}>
+            Share with an auditor
+          </Button>
+        )}
         <Button
           icon={<Download />}
           onClick={() => {
@@ -88,6 +115,11 @@ export function ReportPage({ period }: { period: string }) {
           Download PDF
         </Button>
       </header>
+      {share && (
+        <Banner tone="info" bleed>
+          Read-only access to {label} for {share.email}, until {formatDay(share.expiresOn)}. Every view is logged and shown to the workspace admins.
+        </Banner>
+      )}
       <div tabIndex={0} role="region" aria-label={`Audit report, ${label}`} className="min-h-0 flex-1 overflow-y-auto bg-section px-6 py-8 outline-none">
         <article className="mx-auto max-w-190 rounded-card border border-border bg-panel px-10 py-10 max-md:px-5">
           <div className="flex items-center gap-2.5 text-ink">
@@ -152,24 +184,58 @@ export function ReportPage({ period }: { period: string }) {
           </Section>
           <Section title="Sign-off">
             {signed ? (
-              <div className="flex items-start gap-3 rounded-card border border-approved-border bg-approved-tint p-4">
-                <Avatar name={getUser(signed.by)?.name ?? ""} size={32} />
-                <div className="min-w-0">
-                  <p className="text-body text-ink">
-                    Signed off by <b className="font-medium">{getUser(signed.by)?.name}</b> on {formatLongDate(signed.at)} at {formatTime(signed.at)}.
-                  </p>
-                  <p className="mt-1 break-all font-mono text-label text-ink-secondary">{signed.hash}</p>
+              <div className="flex flex-col gap-2 rounded-card border border-approved-border bg-approved-tint p-4">
+                {signed.preparedBy && (
+                  <div className="flex items-center gap-3">
+                    <Avatar name={getUser(signed.preparedBy)?.name ?? ""} size={28} />
+                    <p className="text-body text-ink">
+                      Prepared by <b className="font-medium">{getUser(signed.preparedBy)?.name}</b>
+                      {signed.preparedAt && ` on ${formatLongDate(signed.preparedAt)} at ${formatTime(signed.preparedAt)}`}.
+                    </p>
+                  </div>
+                )}
+                <div className="flex items-start gap-3">
+                  <Avatar name={getUser(signed.by)?.name ?? ""} size={28} />
+                  <div className="min-w-0">
+                    <p className="text-body text-ink">
+                      Signed off by <b className="font-medium">{getUser(signed.by)?.name}</b> on {formatLongDate(signed.at)} at {formatTime(signed.at)}.
+                    </p>
+                    <p className="mt-1 break-all font-mono text-label text-ink-secondary">{signed.hash}</p>
+                  </div>
+                  <Lock className="ml-auto size-4 shrink-0 text-approved" aria-label="Locked" />
                 </div>
-                <Lock className="ml-auto size-4 shrink-0 text-approved" aria-label="Locked" />
+              </div>
+            ) : readOnly ? (
+              <p className="text-body text-ink-secondary">Not signed off yet.</p>
+            ) : prep ? (
+              <div className="flex flex-col gap-2 rounded-card border border-border p-4">
+                <p className="text-body text-ink">
+                  Prepared by <b className="font-medium">{getUser(prep.by)?.name}</b> on {formatLongDate(prep.at)} at {formatTime(prep.at)}.
+                </p>
+                <p className="text-body text-ink-secondary">Waiting for {getUser(prep.signer)?.name} to sign. You prepared it, so someone else signs it.</p>
               </div>
             ) : (
-              <div>
-                <p className="mb-4 text-body text-ink-secondary">Signing off locks the report. Any later change is recorded as an amendment.</p>
-                <Button variant="primary" size="footer" disabled={open.total > 0} onClick={() => setConfirm(true)} aria-describedby="signoff-reason">
-                  Sign off
-                </Button>
+              <div className="flex flex-col gap-4">
+                <p className="text-body text-ink-secondary">Two people close a month. You prepare the report, and a different person signs it. Signing locks the report; any later change is recorded as an amendment.</p>
+                <Field label="Who signs">
+                  {(f) => (
+                    <Select
+                      id={f.id}
+                      value={signer}
+                      onValueChange={setSigner}
+                      options={listUsers()
+                        .filter((u) => u.id !== me.id && u.role !== "auditor")
+                        .map((u) => ({ value: u.id, label: `${u.name}, ${u.title}` }))}
+                    />
+                  )}
+                </Field>
+                <div>
+                  <Button variant="primary" size="footer" disabled={open.total > 0} onClick={() => setConfirm(true)} aria-describedby="signoff-reason">
+                    Prepare and ask {getUser(signer)?.name.split(" ")[0]} to sign
+                  </Button>
+                </div>
                 {reason && (
-                  <p id="signoff-reason" className="mt-2 text-small text-ink-secondary">
+                  <p id="signoff-reason" className="text-small text-ink-secondary">
                     {reason}{" "}
                     <Link href="/audits" className="text-ink underline decoration-1 underline-offset-3">
                       Review open items
@@ -179,20 +245,92 @@ export function ReportPage({ period }: { period: string }) {
               </div>
             )}
           </Section>
+          {!readOnly && (links.length > 0 || views.length > 0) && (
+            <Section title="Auditor access">
+              <ul className="flex flex-col divide-y divide-border rounded-card border border-border">
+                {links.map((l) => {
+                  const seen = auditorViews.filter((v) => v.token === l.token);
+                  const expired = l.expiresOn < TODAY;
+                  return (
+                    <li key={l.token} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-body text-ink">{l.email}</span>
+                        <span className="block text-small text-ink-secondary">
+                          {l.revoked ? "Revoked" : expired ? "Expired" : `Until ${formatDay(l.expiresOn)}`}, {seen.length} {seen.length === 1 ? "view" : "views"}
+                          {seen.length ? `, last ${formatLongDate(seen[seen.length - 1]!.at)} at ${formatTime(seen[seen.length - 1]!.at)}` : ""}
+                        </span>
+                      </span>
+                      {!l.revoked && !expired && (
+                        <>
+                          <TextButton
+                            onClick={() => {
+                              navigator.clipboard?.writeText(`${window.location.origin}/share/audit/${l.token}`).catch(() => {});
+                              toast("Link copied.", { tone: "neutral", body: "Send it to the auditor. It opens a read-only report." });
+                            }}
+                          >
+                            Copy link
+                          </TextButton>
+                          <Link href={`/share/audit/${l.token}`} target="_blank" className="focus-ring rounded-tiny text-small text-ink underline decoration-1 underline-offset-3">
+                            Open
+                          </Link>
+                          <Button size="sm" onClick={() => revokeAuditorLink(l.token)}>
+                            Revoke
+                          </Button>
+                        </>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Section>
+          )}
         </article>
       </div>
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title="Sign off"
-        question={`Sign off ${label}?`}
-        body="This locks the report. Any later change is recorded as an amendment."
-        confirmLabel="Sign off"
+        title="Prepare for sign-off"
+        question={`Prepare ${label} and ask ${getUser(signer)?.name} to sign?`}
+        body="When they sign, the report locks. Any later change is recorded as an amendment."
+        confirmLabel="Prepare and ask"
         onConfirm={() => {
-          signOff(period, { by: me.id, at: NOW.toISOString(), hash: fakeHash(`${period}${Object.keys(resolutions).join("")}`) });
-          toast("Signed off.", { body: `${label} is locked.` });
+          prepareSignOff(period, { by: me.id, at: NOW.toISOString(), signer });
+          toast("Prepared.", { body: `${getUser(signer)?.name} has been asked to sign ${label}.` });
         }}
       />
+      <Dialog open={shareOpen} onOpenChange={setShareOpen}>
+        <DialogContent width={504}>
+          <DialogHeader title="Share with an auditor" />
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shareEmail)) return;
+              const token = `aud_${Math.random().toString(36).slice(2, 10)}`;
+              createAuditorLink({ token, email: shareEmail.trim(), period, createdBy: me.id, createdAt: NOW.toISOString(), expiresOn: shareUntil });
+              navigator.clipboard?.writeText(`${window.location.origin}/share/audit/${token}`).catch(() => {});
+              toast("Link created and copied.", { body: `${shareEmail.trim()} can read ${label} until ${formatDay(shareUntil)}.` });
+              setShareOpen(false);
+              setShareEmail("");
+            }}
+          >
+            <DialogBody className="flex flex-col gap-4">
+              <p className="text-body text-ink-secondary">A read-only link to {label} only. It stops working on the date you choose, and every view is logged here.</p>
+              <Field label="Auditor's email">
+                {(f) => <Input id={f.id} type="email" autoFocus value={shareEmail} placeholder="auditor@firm.com" onChange={(e) => setShareEmail(e.target.value)} />}
+              </Field>
+              <Field label="Works until">{(f) => <DatePicker id={f.id} value={shareUntil} min={TODAY} onChange={setShareUntil} />}</Field>
+            </DialogBody>
+            <DialogFooter>
+              <Button size="footer" onClick={() => setShareOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="footer" variant="primary" disabled={!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shareEmail)}>
+                Create link
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

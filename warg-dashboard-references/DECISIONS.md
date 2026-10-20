@@ -584,6 +584,15 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | Customer page: a net money card (refunds, credits, goodwill, after reversals; discounts count as credits), a one-paragraph summary written from the record with no pronouns, an Open items panel above the timeline (overdue promises first, flags, waiting actions) with buttons to act, and a vendor color rule on agent events | B3.27. The summary names the customer instead of guessing pronouns |
 | Decisions: a summary strip for whatever is filtered (count, money moved in the short form with the exact amount on hover, share decided by policy, median time a person took) and a "Decided in" column ("Instant" for policy) | B3.28 |
 
+## 25. ADDENDUM-02 B4: audits (Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Auditor link: "Share with an auditor" on a report creates a read-only link to that one period, valid until a chosen date (design system date picker, 14 days by default). `/share/audit/[token]` renders the report without the app shell, sign-off, or sharing, under a banner naming the auditor and the end date. Every open is logged; admins see each link with its view count, last view, Copy link, and Revoke on the report | B4.29. In the demo, links and views live in the browser's store, so they work in one browser. A real build signs the token on the server |
+| Evidence pack: one PDF per exception from the money check drawer, with the exception and its control, the decision and reason, the approval chain from the record's timeline, the policy version in force, the system record with both amounts and recipients, the resolution, and the record hash | B4.30 |
+| Two-person sign-off: the preparer chooses who signs (anyone but themselves and auditors) and prepares the report; that person signs it, and in the demo they do so 5 seconds later. Past months record Leah Novak as preparer and Priya Raman as signer; both appear on the report | B4.31. The preparer can never be the signer, so the button names the other person |
+| Controls: every money check type and customer rule maps to an internal control (FIN-01 to FIN-06, CX-01 to CX-06). The id shows in a Control column on both check tables (full name on hover), in the money check drawer, and in evidence packs. Settings, Workspace, Controls edits the ids and names | B4.32 |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

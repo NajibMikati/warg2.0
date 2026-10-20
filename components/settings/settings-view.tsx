@@ -15,8 +15,7 @@ import {
   UserRoundCheck,
   Users,
   Briefcase,
-  ChevronRight,
-} from "lucide-react";
+  ChevronRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -50,6 +49,7 @@ import {
   toast,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { ControlsSection } from "./controls-section";
 import { TODAY } from "@/lib/clock";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { getCurrentUser, getUser, getWorkspace, listUsers } from "@/lib/data";
@@ -59,7 +59,7 @@ import type { Role } from "@/lib/types";
 
 const nav = [
   { group: "Personal", items: [["profile", "Profile", UserRound], ["notifications", "Notifications", Bell], ["delegation", "Delegation", UserRoundCheck]] },
-  { group: "Workspace", items: [["general", "General", Building2], ["team", "Team", Users]] },
+  { group: "Workspace", items: [["general", "General", Building2], ["team", "Team", Users], ["controls", "Controls", ShieldCheck]] },
   { group: "Connections", items: [["agents", "Agents", Bot], ["integrations", "Integrations", Plug]] },
 ] as const;
 
@@ -100,6 +100,7 @@ export function SettingsView({ section }: { section: string }) {
           {section === "general" && <General />}
           {section === "team" && <Team />}
           {section === "integrations" && <Integrations />}
+          {section === "controls" && <ControlsSection />}
           {!["profile", "notifications", "delegation", "general", "team", "integrations"].includes(section) && <InlineState title="This settings page does not exist." />}
         </div>
       </div>

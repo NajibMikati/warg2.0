@@ -288,7 +288,7 @@ export type AuditPeriod = {
   customerActionsChecked: number;
   openItems: number;
   resolvedItems: number;
-  signedOff?: { by: Id; at: ISODate; hash: string };
+  signedOff?: { by: Id; at: ISODate; hash: string; preparedBy?: Id; preparedAt?: ISODate };
 };
 
 /* ------------------------------------------------------------------ */
