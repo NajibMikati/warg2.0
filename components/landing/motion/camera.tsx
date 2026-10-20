@@ -69,8 +69,8 @@ export function Camera({
     }
     const zoomingIn = next !== "translate(0px, 0px) scale(1)";
     stage.animate([{ transform: current.current }, { transform: next }], {
-      duration: zoomingIn ? 800 : 600,
-      easing: "cubic-bezier(0.77, 0, 0.175, 1)",
+      duration: zoomingIn ? 950 : 800,
+      easing: "cubic-bezier(0.65, 0, 0.35, 1)",
       fill: "forwards",
     });
     current.current = next;

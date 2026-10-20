@@ -723,6 +723,15 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | Inside a landing window the app hides every scrollbar and text selection (panels still scroll with the wheel and in tours), and never leaves itself: new tabs, downloads, external links, popups and the sign-in pages do nothing there. Animations keep running | The windows should feel like a product shot, not a page inside a page |
 | More room between sections (88px) and between feature cards (96px) | The page felt cramped |
 
+## 36. Landing motion audit (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Pointer name tags use fixed deep colors per person (`--cursor-*` in landing.css), each 5.9:1 or better against the white name, in both themes | Some tags used theme colors that turned light in dark mode, so the white name did not read |
+| The camera is a pan between shots, not zoom in and out per step: each step names a shot (a region at a zoom, or the wide shot), camera and pointer move together as one gesture, 950ms on a soft ease-in-out, and every tour ends on the wide shot | Zooming out and back in between steps, and the pointer moving after the camera, read as stutter |
+| Each shot frames a whole thing (a card, a row, the drawer), at no less than 1.25 so a zoom always reads, and keeps the element being acted on at least 40px inside the frame | Some zooms cut off the very button the pointer was pressing |
+| Each feature app starts only when its section reaches the screen, and the tour waits for the app to go idle before the first move; the stage is promoted to its own layer only while moving | Neighbouring apps starting up stole frames and made zooms jump. Measured: the largest scale step per 50ms fell from 0.48 to 0.12, with every frame drawn |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

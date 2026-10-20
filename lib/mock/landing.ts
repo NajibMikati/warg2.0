@@ -10,11 +10,11 @@ export const lead = { name: "Marcus Chen", title: "Support lead" };
 
 /** The people at the pointer. Each feature has its own, so the page shows a team at work. Tones are CSS colors. */
 export const people = {
-  priya: { name: "Priya Raman", first: "Priya", title: "Head of Support Operations", tone: "var(--accent)" },
-  marcus: { name: "Marcus Chen", first: "Marcus", title: "Support lead", tone: "var(--panel-clay)" },
-  daniel: { name: "Daniel Okafor", first: "Daniel", title: "Finance", tone: "var(--panel-sage)" },
-  maya: { name: "Maya Chen", first: "Maya", title: "Support lead, EMEA", tone: "var(--waiting-solid)" },
-  leah: { name: "Leah Novak", first: "Leah", title: "Controller", tone: "var(--panel-petrol)" },
+  priya: { name: "Priya Raman", first: "Priya", title: "Head of Support Operations", tone: "var(--cursor-priya)" },
+  marcus: { name: "Marcus Chen", first: "Marcus", title: "Support lead", tone: "var(--cursor-marcus)" },
+  daniel: { name: "Daniel Okafor", first: "Daniel", title: "Finance", tone: "var(--cursor-daniel)" },
+  maya: { name: "Maya Chen", first: "Maya", title: "Support lead, EMEA", tone: "var(--cursor-maya)" },
+  leah: { name: "Leah Novak", first: "Leah", title: "Controller", tone: "var(--cursor-leah)" },
 } as const;
 export type PersonKey = keyof typeof people;
 export const workspace = "Fieldstone";

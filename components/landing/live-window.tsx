@@ -9,7 +9,9 @@ import { tours, type TourName } from "./tours";
 type Point = { x: number; y: number };
 
 const EASE_MOVE = "cubic-bezier(.65, 0, .35, 1)";
-const EASE_CAMERA = "cubic-bezier(0.77, 0, 0.175, 1)";
+/** A soft ease-in-out: camera moves start and land gently, like a hand on a trackpad. */
+const EASE_CAMERA = "cubic-bezier(0.65, 0, 0.35, 1)";
+const WIDE = "translate(0px, 0px) scale(1)";
 
 function arc(a: Point, b: Point, samples = 16): Point[] {
   const dx = b.x - a.x;
@@ -83,6 +85,24 @@ export function LiveWindow({
   const [visitor, setVisitor] = useState(false);
   /** The live app is shown only once it has fully laid out; until then the screenshot of the same screen shows. */
   const [ready, setReady] = useState(false);
+  /**
+   * Feature apps start only when their own section reaches the screen. Starting a whole app is heavy work, and if
+   * the neighbours started early they would steal frames from the camera move of the section being watched.
+   */
+  const [boot, setBoot] = useState(loop);
+  useEffect(() => {
+    if (boot) return;
+    const el = root.current?.closest<HTMLElement>("[data-cue-trigger]") ?? root.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) {
+        setBoot(true);
+        io.disconnect();
+      }
+    }, { rootMargin: "120px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [boot]);
   const k = place.width / viewport;
   const vh = Math.round((place.height - CHROME) / k);
   useFit(root, frame.width, frame.height);
@@ -132,27 +152,49 @@ export function LiveWindow({
 
     const moveCamera = async (to: string, ms: number) => {
       if (to === shot) return;
+      // Promote the stage to its own layer a frame before moving, so the move runs on the compositor.
+      st.style.willChange = "transform";
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const a = st.animate([{ transform: shot }, { transform: to }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
       shot = to;
       await a.finished.catch(() => undefined);
+      // Back to a normal layer at rest, so the zoomed screen is redrawn sharp.
+      st.style.willChange = "";
     };
-    const zoomTo = (r: DOMRect, s: number) => {
+    /**
+     * Frames `r` (the region) at up to `want`, never below 1.25 so a zoom always reads as a zoom. The element being
+     * acted on (`act`) always stays inside the shot with a margin, and the shot never pans past the frame's edges.
+     */
+    const shotFor = (r: DOMRect, want: number, act?: DOMRect) => {
       const W = frame.width;
       const H = frame.height;
-      const cx = place.left + (r.left + r.width / 2) * k;
-      const cy = place.top + CHROME + (r.top + r.height / 2) * k;
-      const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-      const tx = clamp(W / 2 - cx * s, W - W * s, 0);
-      const ty = clamp(H / 2 - cy * s, H - H * s, 0);
-      return moveCamera(`translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s})`, 800);
+      const fit = Math.min((W * 0.92) / (r.width * k), (H * 0.86) / (r.height * k));
+      const s = Math.max(1.25, Math.min(want, fit));
+      const toStage = (x: number, y: number) => ({ x: place.left + x * k, y: place.top + CHROME + y * k });
+      const c = toStage(r.left + r.width / 2, r.top + r.height / 2);
+      let tx = W / 2 - c.x * s;
+      let ty = H / 2 - c.y * s;
+      if (act) {
+        const a1 = toStage(act.left, act.top);
+        const a2 = toStage(act.right, act.bottom);
+        const m = 40;
+        tx = Math.min(tx, W - m - a2.x * s);
+        tx = Math.max(tx, m - a1.x * s);
+        ty = Math.min(ty, H - m - a2.y * s);
+        ty = Math.max(ty, m - a1.y * s);
+      }
+      tx = Math.min(0, Math.max(W - W * s, tx));
+      ty = Math.min(0, Math.max(H - H * s, ty));
+      return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
     };
+
 
     const takeOver = () => {
       if (stopped) return;
       stopped = true;
       window.clearTimeout(timer);
       m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
-      void moveCamera("translate(0px, 0px) scale(1)", 600);
+      void moveCamera(WIDE, 700);
       setVisitor(true);
     };
     const attach = () => {
@@ -179,9 +221,12 @@ export function LiveWindow({
 
     const run = async () => {
       // Wait until the section is in view and the app has loaded, fonts are in, and its layout has settled.
-      while (!stopped && (!visible || iframe.contentDocument?.readyState !== "complete")) await sleep(200);
+      while (!stopped && (!visible || !iframe.getAttribute("src") || iframe.contentDocument?.readyState !== "complete" || iframe.contentDocument?.URL === "about:blank")) await sleep(200);
       await iframe.contentDocument?.fonts?.ready.catch(() => undefined);
-      await sleep(500);
+      // Wait until the app has finished its start-up work, so nothing competes with the first camera move.
+      const w = iframe.contentWindow as (Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }) | null;
+      await new Promise<void>((r) => (w?.requestIdleCallback ? w.requestIdleCallback(() => r(), { timeout: 2000 }) : window.setTimeout(r, 600)));
+      await sleep(300);
       if (stopped) return;
       setReady(true);
       await sleep(900);
@@ -216,24 +261,37 @@ export function LiveWindow({
         if (s.scroll) {
           el.scrollIntoView({ block: "center" });
           await sleep(350);
+          el = (doc ? s.find(doc) : null) ?? el;
         }
-        if (camera && s.zoom && !narrow()) await zoomTo(el.getBoundingClientRect(), s.zoom);
         if (stopped) return;
-        // The element may have moved while the camera moved; measure again in the app's own coordinates.
-        el = (doc ? s.find(doc) : null) ?? el;
+        // Where the camera goes: a named region, the element itself, or back to the wide shot. Same shot: stay.
+        let nextShot = shot;
+        if (camera && !narrow() && s.shot) {
+          if (s.shot === "wide") nextShot = WIDE;
+          else {
+            const region = (doc && s.shot.find ? s.shot.find(doc) : null) ?? el;
+            nextShot = shotFor(region.getBoundingClientRect(), s.shot.zoom, el.getBoundingClientRect());
+          }
+        }
+        // Where the pointer goes, in the window's own coordinates (the camera moves both together).
         const r = el.getBoundingClientRect();
         const to = { x: place.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: place.top + CHROME + (r.top + r.height * 0.6) * k };
         const from = pos ?? { x: frame.width * 0.86, y: frame.height + 24 };
-        const duration = Math.min(800, Math.max(450, Math.hypot(to.x - from.x, to.y - from.y) * 1.1));
-        await m
-          .animate(
-            arc(from, to).map((p, k, all) => ({ transform: `translate3d(${p.x}px, ${p.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (k / all.length) * 4) })),
-            { duration, easing: EASE_MOVE, fill: "forwards" },
-          )
-          .finished.catch(() => undefined);
+        const dist = Math.hypot(to.x - from.x, to.y - from.y);
+        const duration = Math.min(900, Math.max(500, dist * 1.1));
+        // Camera and pointer move at the same time, so it reads as one gesture.
+        await Promise.all([
+          moveCamera(nextShot, nextShot === shot ? 0 : 950),
+          m
+            .animate(
+              arc(from, to).map((p, n, all) => ({ transform: `translate3d(${p.x}px, ${p.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })),
+              { duration, easing: EASE_MOVE, fill: "forwards" },
+            )
+            .finished.catch(() => undefined),
+        ]);
         pos = to;
         if (stopped) return;
-        await sleep(200);
+        await sleep(220);
         if (s.act === "click" || (typeof s.act === "object" && s.act)) {
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
           await sleep(90);
@@ -242,11 +300,10 @@ export function LiveWindow({
         }
         if (typeof s.act === "object" && s.act) await type(el, s.act.type);
         await sleep(s.wait ?? 900);
-        if (camera && s.out) await moveCamera("translate(0px, 0px) scale(1)", 600);
       }
       // The tour is done: the pointer steps aside and the window rests on the wide shot.
       if (!stopped && pos) {
-        await moveCamera("translate(0px, 0px) scale(1)", 600);
+        await moveCamera(WIDE, 900);
         m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
       }
     };
@@ -318,10 +375,9 @@ export function LiveWindow({
               <iframe
                 key={visit}
                 ref={iframeRef}
-                src={src}
+                src={boot ? src : undefined}
                 name={compact ? "warg-compact" : undefined}
                 title={label}
-                loading={loop ? undefined : "lazy"}
                 className="live-frame absolute left-0 top-0 border-0"
                 tabIndex={loop ? undefined : -1}
                 data-ready={ready || undefined}
