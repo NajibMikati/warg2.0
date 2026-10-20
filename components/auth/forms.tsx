@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Field, Input, TextButton } from "@/components/ui";
 import { cn } from "@/lib/cn";
-import { AuthTitle } from "./auth-layout";
+import { AuthTitle } from "./showcase";
 import { demoActions } from "@/lib/store";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

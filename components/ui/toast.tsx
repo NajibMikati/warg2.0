@@ -28,10 +28,10 @@ export type ToastOptions = {
   duration?: number;
 };
 
-/** BRIEF 8: 360px, status tint with its border, filled 16px icon, 15/500 title, 14 body, close top right. */
-function ToastView({ id, title, tone = "approved", body, action }: ToastOptions & { id: string | number; title: React.ReactNode }) {
+/** BRIEF 8: 360px, status tint with its border, filled 16px icon, 15/500 title, 14 body, close top right. `preview` is a static copy for mockups. */
+export function ToastView({ id, title, tone = "approved", body, action, preview, className }: ToastOptions & { id: string | number; title: React.ReactNode; preview?: boolean; className?: string }) {
   return (
-    <div className={cn("relative isolate flex w-[var(--width)] gap-3 overflow-hidden rounded-card border bg-panel py-3.5 before:absolute before:inset-0 before:-z-10 before:content-[''] pl-4 pr-10 text-ink", toneClass[tone])}>
+    <div className={cn("relative isolate flex w-[var(--width)] gap-3 overflow-hidden rounded-card border bg-panel py-3.5 before:absolute before:inset-0 before:-z-10 before:content-[''] pl-4 pr-10 text-ink", toneClass[tone], className)}>
       <span className="mt-0.5 flex shrink-0 [&_svg]:size-4">{toneIcon[tone]}</span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="text-body font-medium">{title}</p>
@@ -52,6 +52,7 @@ function ToastView({ id, title, tone = "approved", body, action }: ToastOptions 
       <button
         type="button"
         aria-label="Dismiss"
+        hidden={preview}
         onClick={() => sonner.dismiss(id)}
         className="focus-ring absolute right-2 top-2 flex size-7 items-center justify-center rounded-control text-ink-secondary hover:text-ink [&_svg]:size-4"
       >

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button, Field, Input, TextButton } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { demoActions } from "@/lib/store";
-import { AuthTitle } from "./auth-layout";
+import { AuthTitle } from "./showcase";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FREE = /@(gmail|outlook|hotmail|yahoo|icloud)\./i;

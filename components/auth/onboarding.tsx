@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { Avatar, Button, Field, Input, Select, TextButton, TokenChip } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { demoActions, type Account } from "@/lib/store";
-import { Showcase } from "./auth-layout";
+import { Showcase } from "./showcase";
 
 const steps = ["Your profile", "Your first agent", "Your team"];
 const roles = ["Finance or controller", "Support operations", "Sales leadership", "IT or security", "Compliance", "Founder or executive"];

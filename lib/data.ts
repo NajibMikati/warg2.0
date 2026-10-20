@@ -254,3 +254,6 @@ export function listAuditPeriods(): AuditPeriod[] {
     return { period: m.period, moneyMoved: s.money.moved, moneyActions: s.money.actions, customerActionsChecked: s.customers.checked, openItems: s.openItems, resolvedItems: s.resolvedItems, signedOff: signOffs[m.period] };
   });
 }
+
+/** The onboarding carousel's copy and illustrative data. */
+export * as onboarding from "./mock/onboarding-slides";

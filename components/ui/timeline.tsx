@@ -18,15 +18,19 @@ export function TimelineItem({
   time,
   extra,
   className,
+  rule,
 }: {
   leading: React.ReactNode;
   children: React.ReactNode;
   time: string;
   extra?: React.ReactNode;
   className?: string;
+  /** A thin color rule on the left for the agent vendor behind the event, such as "bg-vendor-sierra". */
+  rule?: string;
 }) {
   return (
-    <li className={cn("flex gap-4", className)}>
+    <li className={cn("relative flex gap-4", rule && "pl-3", className)}>
+      {rule && <span aria-hidden className={cn("absolute inset-y-0.5 left-0 w-0.5 rounded-full", rule)} />}
       <span className="flex size-7 shrink-0 items-center justify-center">{leading}</span>
       <div className="min-w-0 flex-1 pt-0.5">
         <p className="text-body text-ink-secondary [&_a]:text-ink [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-3 [&_b]:font-normal [&_b]:text-ink">

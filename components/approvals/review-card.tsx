@@ -31,7 +31,7 @@ function Section({ title, children, className }: { title: string; children: Reac
 }
 
 /** The thing being judged, as one card on the canvas (Unify 48's email card, BRIEF 7.3). */
-export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action; onOpenEvidence: (index: number) => void; dimmed?: boolean }) {
+export function ReviewCard({ action, onOpenEvidence, dimmed, preview, className }: { action: Action; onOpenEvidence?: (index: number) => void; dimmed?: boolean; preview?: boolean; className?: string }) {
   const type = getActionType(action.type);
   const agent = getAgent(action.agentId);
   const policy = getPolicyHeader(action.policyId);
@@ -42,8 +42,9 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
 
   return (
     <article
-      aria-label={action.summary}
-      className={cn("w-full max-w-160 overflow-hidden rounded-card border border-border bg-panel", dimmed && "text-ink-tertiary [&_*]:text-ink-tertiary")}
+      aria-label={preview ? undefined : action.summary}
+      inert={preview || undefined}
+      className={cn("w-full max-w-160 overflow-hidden rounded-card border border-border bg-panel", dimmed && "text-ink-tertiary [&_*]:text-ink-tertiary", preview && "pointer-events-none select-none", className)}
     >
       {/* 1. Strip */}
       <header className="flex h-12 items-center gap-3 whitespace-nowrap bg-section px-5">
@@ -165,7 +166,7 @@ export function ReviewCard({ action, onOpenEvidence, dimmed }: { action: Action;
               <li key={e.ref}>
                 <button
                   type="button"
-                  onClick={() => onOpenEvidence(i)}
+                  onClick={() => onOpenEvidence?.(i)}
                   className="focus-ring group/ev flex h-10 w-full items-center gap-3 rounded-control px-3 text-left hover:bg-hover"
                 >
                   <Icon className="size-4 shrink-0 text-ink-secondary" aria-hidden strokeWidth={1.5} />

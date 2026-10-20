@@ -113,6 +113,22 @@
   --agent-6: #3f6174;
 
   --scrim: rgba(24, 22, 19, 0.32);
+  /* Onboarding carousel slides (ADDENDUM-02 A6). The same in both themes; every pair passes AA, the supporting line at 80% too. */
+  --slide-approvals: #16454f;
+  --slide-customers: #e7e2d9;
+  --slide-audits: #1c1b19;
+  --slide-learning: #56654c;
+  --slide-policies: #dce4e3;
+  --slide-slack: #7c4f3e;
+  --on-slide-light: #fcfbf9;
+  --on-slide-dark: #1c1b19;
+
+  /* A thin color rule per agent vendor on timeline events (ADDENDUM-02 A6, B3.27). */
+  --vendor-decagon: #4a4ad0;
+  --vendor-sierra: #1e8a63;
+  --vendor-intercom: #2f6fe4;
+  --vendor-in_house: #8e8a82;
+
   --shadow-menu: 0 4px 16px rgba(24, 22, 19, 0.08);
   --shadow-dialog: 0 16px 48px rgba(24, 22, 19, 0.16);
   --shadow-bar: 0 6px 20px rgba(24, 22, 19, 0.1);
@@ -228,6 +244,18 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-border: var(--accent-border);
   --color-dot-grid: var(--dot-grid);
+  --color-slide-approvals: var(--slide-approvals);
+  --color-slide-customers: var(--slide-customers);
+  --color-slide-audits: var(--slide-audits);
+  --color-slide-learning: var(--slide-learning);
+  --color-slide-policies: var(--slide-policies);
+  --color-slide-slack: var(--slide-slack);
+  --color-on-slide-light: var(--on-slide-light);
+  --color-on-slide-dark: var(--on-slide-dark);
+  --color-vendor-decagon: var(--vendor-decagon);
+  --color-vendor-sierra: var(--vendor-sierra);
+  --color-vendor-intercom: var(--vendor-intercom);
+  --color-vendor-in_house: var(--vendor-in_house);
 
   --color-approved: var(--approved-ink);
   --color-approved-tint: var(--approved-tint);
@@ -593,5 +621,32 @@
   }
   &[data-fade-start][data-fade-end] {
     mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent);
+  }
+}
+
+/* Carousel motion, the one approved automatic motion (ADDENDUM-02 A6): 400ms crossfade, the mockup rises 8px. */
+.slide-bg {
+  transition: opacity 400ms var(--ease-out);
+}
+.slide-enter {
+  animation: slide-enter 400ms var(--ease-out) both;
+}
+@keyframes slide-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.grain {
+  background-image: url("/onboarding/grain.png");
+  background-repeat: repeat;
+  opacity: 0.04;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-bg {
+    transition: none;
+  }
+  .slide-enter {
+    animation: none;
   }
 }

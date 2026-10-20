@@ -23,3 +23,4 @@ export * from "./timeline";
 export * from "./toast";
 export * from "./tooltip";
 export * from "./date-picker";
+export * from "./line-chart";

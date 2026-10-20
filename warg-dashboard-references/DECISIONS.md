@@ -534,6 +534,21 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | `HeaderActions` collapses header actions into one menu button below 768px. Tabs scroll sideways without a scrollbar, with a 40px fade on the clipped edge (a CSS mask) | A5.15. The fade is a mask, not a painted gradient, and the addendum asks for it |
 | Metric cards stack their sub-cards in one column on phones and wrap labels instead of truncating. Banners wrap their actions onto a second line | A5.16. The limit suggestion was squeezed to one word per line |
 
+## 21. ADDENDUM-02 A6: onboarding feature carousel (Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| `FeatureCarousel` replaces the right panel on sign up, sign in, and verify. Profile setup keeps its live workspace preview in the old frame, now `components/auth/showcase.tsx` | A6. The layout is a server component, so it checks for optional `public/onboarding/slide-N.jpg` photos with `fs` and passes the result in. Client components import the shared frame from its own file so `fs` never reaches the browser |
+| Six slide colors are tokens. Sage is `#56654C`, not `#59684F`: at 80% opacity the supporting line measured 4.39:1 on `#59684F` and 4.56:1 on `#56654C`. Every other pair passed as given (headlines 5.8 to 16.6:1, lines 4.96 to 10.9:1) | A6 asks for AA on every background, and to check each one |
+| Grain is one 128px grayscale tile, 16KB, at 4% opacity on every slide | A heavier tile would cost more than the texture is worth |
+| Slides are real components in preview mode: the real `ReviewCard` for Grace Liu's refund (`preview` makes it inert), Dana Whitfield's real timeline, `MetricCard`, `Banner`, the new `LineChart`, `ToastView`, `Kbd`, `Avatar`, `AgentAvatar`, `BrandLogo`. Illustrative figures live in `lib/mock/onboarding-slides.ts` and are served through `lib/data.ts` | A6 build notes. Nothing is a screenshot, so slides stay sharp and follow product changes |
+| Mockups render under `data-theme="light"` in both app themes, carry the dialog shadow, and bleed off the panel's right and bottom edges. The controls sit on a band of the slide color, so cards pass beneath them to the edge | A6 layout |
+| Timeline events get an optional 2px vendor color rule (`--vendor-decagon`, `--vendor-sierra`, `--vendor-intercom`, `--vendor-in_house`) | A6 slide 2, and B3.27 reuses it on the customer page |
+| Auto-advance every 7 seconds, paused on hover, focus inside, and typing anywhere in the form (resumes 3 seconds after the last key), with a pause and play button. Arrows move slides with focus inside; a 40px horizontal swipe on touch. Reduced motion: no auto-advance, instant switch. Always starts on slide 1 | A6 motion. Verified by script: advanced from 1 to 2 after 7.6 seconds, held while typing for 8 seconds, held on slide 1 under reduced motion, hidden below 1024px |
+| Transition: backgrounds crossfade 400ms, the mockup fades in and rises 8px. No sliding track, bounce, or progress fill | A6 |
+| Segments are 24 x 3, 6px apart, active solid and others at 30%, with the active slide's name in 13px. The name, not the segment's opacity, carries the state for people who cannot see the difference | The 30% segments are below 3:1 on light slides, so state must not depend on them |
+| Between 1024 and 1279px the headline drops to 28/34 and mockups scale to 85%; below 1024px the carousel is hidden | A6 responsive |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.
