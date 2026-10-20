@@ -9,9 +9,11 @@ import { cn } from "@/lib/cn";
 /** Plans in Cursor's layout: one card each, the price under the name, inclusions with checks, the action at the foot. */
 export function PricingPlans() {
   const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
+  // The toggle only shows once some plan has a different yearly price.
+  const hasYearly = pricing.plans.some((p) => p.price.monthly !== p.price.yearly);
   return (
     <>
-      <div className="mt-6 flex justify-center">
+      <div className={cn("mt-6 flex justify-center", !hasYearly && "hidden")}>
         <div role="radiogroup" aria-label="Billing period" className="pricing-toggle">
           {(["monthly", "yearly"] as const).map((p) => (
             <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)} className={cn("pricing-toggle__item", period === p && "pricing-toggle__item--on")}>
