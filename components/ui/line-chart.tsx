@@ -17,6 +17,7 @@ export function LineChart({
   max = 1,
   label,
   preview,
+  animate,
   className,
 }: {
   values: number[];
@@ -28,8 +29,13 @@ export function LineChart({
   max?: number;
   label: string;
   preview?: boolean;
+  /** Draw the line on entry, then land each point as the line reaches it. For first-time surfaces only. */
+  animate?: boolean;
   className?: string;
 }) {
+  const DRAW_START = 300;
+  const DRAW_MS = 1100;
+  const at = (i: number) => ({ "--d": `${Math.round(DRAW_START + (i / Math.max(1, values.length - 1)) * DRAW_MS * 0.85)}ms` }) as React.CSSProperties;
   const W = 560;
   const H = height;
   const pad = { l: 36, r: 12, t: 12, b: 24 };
@@ -56,17 +62,17 @@ export function LineChart({
         ))}
         {markers.map((m) => (
           <g key={m.index}>
-            <line x1={x(m.index)} x2={x(m.index)} y1={pad.t} y2={H - pad.b} stroke={m.tone === "waiting" ? "var(--waiting-solid)" : "var(--accent)"} strokeWidth={1} strokeDasharray="3 3" />
+            <line x1={x(m.index)} x2={x(m.index)} y1={pad.t} y2={H - pad.b} stroke={m.tone === "waiting" ? "var(--waiting-solid)" : "var(--accent)"} strokeWidth={1} strokeDasharray="3 3" className={animate ? "v-in" : undefined} style={animate ? at(m.index) : undefined} />
           </g>
         ))}
-        <path d={path} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        <path d={path} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" pathLength={animate ? 1 : undefined} className={animate ? "v-draw" : undefined} style={animate ? ({ "--d": `${DRAW_START}ms` } as React.CSSProperties) : undefined} />
         {values.map((v, i) => (
-          <circle key={i} cx={x(i)} cy={y(v)} r={i === last ? 4 : 2.5} fill={i === last ? "var(--accent)" : "var(--bg-panel)"} stroke="var(--accent)" strokeWidth={1.5}>
+          <circle key={i} cx={x(i)} cy={y(v)} r={i === last ? 4 : 2.5} fill={i === last ? "var(--accent)" : "var(--bg-panel)"} stroke="var(--accent)" strokeWidth={1.5} className={animate ? "v-fill" : undefined} style={animate ? { ...at(i), transformBox: "fill-box", transformOrigin: "center" } : undefined}>
             {!preview && <title>{`${labels[i]}: ${format(v)}`}</title>}
           </circle>
         ))}
         {markers.map((m) => (
-          <circle key={`m${m.index}`} cx={x(m.index)} cy={y(values[m.index]!)} r={5} fill={m.tone === "waiting" ? "var(--waiting-solid)" : "var(--accent)"} stroke="var(--bg-panel)" strokeWidth={2} />
+          <circle key={`m${m.index}`} cx={x(m.index)} cy={y(values[m.index]!)} r={5} fill={m.tone === "waiting" ? "var(--waiting-solid)" : "var(--accent)"} stroke="var(--bg-panel)" strokeWidth={2} className={animate ? "v-fill" : undefined} style={animate ? { ...at(m.index), transformBox: "fill-box", transformOrigin: "center" } : undefined} />
         ))}
       </svg>
       {markers.length > 0 && (

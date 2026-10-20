@@ -51,9 +51,16 @@ function Window({ icon, title, meta, children }: { icon: React.ReactNode; title:
   );
 }
 
-/** The one card that sits over the window's top right corner. */
-function Accent({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("absolute -top-1 right-8 z-10 flex items-center gap-3 rounded-card border border-border bg-panel px-4 py-3 text-ink shadow-dialog", className)}>{children}</div>;
+/** Delay for an entrance, so each slide plays its story in order. */
+const d = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
+
+/** The one card that sits over the window's top right corner. It arrives last, as the slide's conclusion. */
+function Accent({ children, className, delay = 1200 }: { children: React.ReactNode; className?: string; delay?: number }) {
+  return (
+    <div style={d(delay)} className={cn("v-pop absolute -top-1 right-8 z-10 flex items-center gap-3 rounded-card border border-border bg-panel px-4 py-3 text-ink shadow-dialog", className)}>
+      {children}
+    </div>
+  );
 }
 
 /** The slide's visible area: the window starts under the headline and runs off the bottom. */
@@ -61,7 +68,11 @@ function Stage({ children, bar }: { children: React.ReactNode; bar?: React.React
   return (
     <div className="relative h-full w-full overflow-hidden pt-12">
       {children}
-      {bar && <div className="absolute inset-x-0 bottom-6 z-10 flex justify-center">{bar}</div>}
+      {bar && (
+        <div style={d(620)} className="v-rise absolute inset-x-0 bottom-6 z-10 flex justify-center">
+          {bar}
+        </div>
+      )}
     </div>
   );
 }
@@ -86,13 +97,13 @@ export function ApprovalsVignette() {
           <span className="flex h-9 items-center gap-2 rounded-full border border-border px-4 text-body">
             Reject <Kbd>R</Kbd>
           </span>
-          <span className="flex h-9 items-center gap-2 rounded-full bg-primary px-4 text-body font-medium text-primary-ink">
+          <span style={d(1180)} className="v-press flex h-9 items-center gap-2 rounded-full bg-primary px-4 text-body font-medium text-primary-ink">
             Approve <Kbd tone="on-primary">A</Kbd>
           </span>
         </div>
       }
     >
-      <Accent className="border-approved-border">
+      <Accent className="border-approved-border" delay={1420}>
         <CheckCircle2 className="size-5 text-approved-solid" aria-hidden />
         <div>
           <p className="text-body font-medium">Approved.</p>
@@ -106,7 +117,7 @@ export function ApprovalsVignette() {
             const agent = getAgent(a.agentId);
             const marker = queueMarkers(a).find((m) => m.kind !== "times_out");
             return (
-              <li key={a.id} className={cn("flex items-center gap-3 rounded-card border px-3 py-3", i === 0 ? "border-border-strong bg-section" : "border-transparent")}>
+              <li key={a.id} style={d(140 + i * 60)} className={cn("v-in flex items-center gap-3 rounded-card border px-3 py-3", i === 0 ? "border-border-strong bg-section" : "border-transparent")}>
                 <AgentAvatar id={a.agentId} name={agent?.name ?? ""} size={32} vendor={vendorName(agent?.vendorId)} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-3">
@@ -120,6 +131,14 @@ export function ApprovalsVignette() {
                     {marker && <span className={cn("rounded-tiny px-1.5 text-label", marker.kind === "new_customer" ? "bg-accent-soft text-accent" : "bg-waiting-tint text-waiting")}>{marker.label}</span>}
                   </div>
                 </div>
+                {i === 0 && (
+                  <span className="relative size-5 shrink-0">
+                    <span className="absolute inset-0 rounded-full border border-border-control" />
+                    <span style={d(1300)} className="v-fill absolute inset-0 flex items-center justify-center rounded-full bg-approved-solid text-on-solid">
+                      <CircleCheck className="size-3" aria-hidden />
+                    </span>
+                  </span>
+                )}
               </li>
             );
           })}
@@ -137,7 +156,7 @@ export function CustomersVignette() {
   const events = [...getCustomerTimeline(c.id)].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 10);
   return (
     <Stage>
-      <Accent>
+      <Accent delay={1150}>
         <div className="flex items-center gap-1.5">
           <BrandLogo name="Decagon" size={24} />
           <BrandLogo name="Sierra" size={24} />
@@ -148,8 +167,10 @@ export function CustomersVignette() {
         </div>
       </Accent>
       <Window icon={<Avatar name={c.name} size={20} />} title={c.name} meta={`Customer since ${new Date(c.since).getFullYear()}`}>
-        <div className="border-b border-waiting-border bg-waiting-tint px-5 py-3 text-body">1 promise is overdue: ship replacement was due Fri, Oct 16.</div>
-        <div className="grid grid-cols-3 divide-x divide-border border-b border-border">
+        <div style={d(140)} className="v-in border-b border-waiting-border bg-waiting-tint px-5 py-3 text-body">
+          1 promise is overdue: ship replacement was due Fri, Oct 16.
+        </div>
+        <div style={d(220)} className="v-in grid grid-cols-3 divide-x divide-border border-b border-border">
           {[
             ["Net money", formatMoney(c.moneyToCustomer.lifetime)],
             ["Open promises", String(c.openCommitments)],
@@ -162,8 +183,8 @@ export function CustomersVignette() {
           ))}
         </div>
         <ol className="flex flex-col gap-4 px-5 py-5">
-          {events.map((e) => (
-            <li key={e.id} className="relative flex gap-3 pl-3">
+          {events.map((e, i) => (
+            <li key={e.id} style={d(320 + i * 70)} className="v-in relative flex gap-3 pl-3">
               <span aria-hidden className={cn("absolute inset-y-0.5 left-0 w-0.5 rounded-full", e.actor.kind === "agent" ? vendorRule[getAgent(e.actor.agentId)?.vendorId ?? ""] : "bg-border")} />
               <ActorAvatar actor={e.actor} size={24} />
               <p className="min-w-0 flex-1 text-body text-ink">
@@ -193,7 +214,7 @@ export function AuditsVignette() {
   ];
   return (
     <Stage>
-      <Accent className="border-approved-border bg-approved-tint">
+      <Accent className="border-approved-border bg-approved-tint" delay={1250}>
         <Avatar name="Priya Raman" size={32} />
         <div>
           <p className="text-body font-medium">September 2026 signed off</p>
@@ -207,16 +228,16 @@ export function AuditsVignette() {
             ["Money", formatMoneyShort(s.money.moved), `${formatCount(s.money.matched)} matched`],
             ["Customers", formatCount(s.customers.checked), "actions checked"],
             ["Commitments", formatCount(s.commitments.kept), "kept on time"],
-          ].map(([k, v, d]) => (
-            <div key={k} className="rounded-card border border-border bg-panel p-4">
+          ].map(([k, v, sub], i) => (
+            <div key={k} style={d(140 + i * 70)} className="v-in rounded-card border border-border bg-panel p-4">
               <p className="text-body font-medium">{k}</p>
               <p className="mt-1.5 text-metric">{v}</p>
-              <p className="mt-0.5 text-small text-ink-secondary">{d}</p>
+              <p className="mt-0.5 text-small text-ink-secondary">{sub}</p>
             </div>
           ))}
         </div>
-        {groups.map((g) => (
-          <div key={g.label}>
+        {groups.map((g, gi) => (
+          <div key={g.label} style={d(420 + gi * 180)} className="v-in">
             <div className={cn("flex h-9 items-center border-y border-border px-5 text-small", g.tone)}>
               {g.label} <span className="tabular ml-1.5 text-ink">{formatCount(g.count)}</span>
             </div>
@@ -252,7 +273,7 @@ export function LearningVignette() {
   const idx = (iso: string) => Math.max(0, weekly.findLastIndex((w) => w.start <= new Date(iso).toISOString()));
   return (
     <Stage>
-      <Accent>
+      <Accent delay={1500}>
         <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
           <TrendingUp className="size-4" aria-hidden />
         </span>
@@ -278,6 +299,7 @@ export function LearningVignette() {
           <p className="mb-3 text-body font-medium">Autonomy, weekly</p>
           <LineChart
             preview
+            animate
             label="Weekly autonomy"
             values={weekly.map((w) => w.value)}
             labels={weekly.map((w) => w.label)}
@@ -287,7 +309,7 @@ export function LearningVignette() {
             markers={changes.map((c) => ({ index: idx(c.at), label: c.label, tone: c.tone, when: formatShortDate(c.at) }))}
           />
         </div>
-        <div className="border-t border-border px-5 py-4">
+        <div style={d(1100)} className="v-in border-t border-border px-5 py-4">
           <p className="mb-2 text-body font-medium">Limits</p>
           <ul className="flex flex-col gap-2">
             {getAgent("agt_support")!
@@ -323,7 +345,7 @@ export function PoliciesVignette() {
   ];
   return (
     <Stage>
-      <Accent>
+      <Accent delay={1250}>
         <div>
           <p className="text-body font-medium">
             Would decide {formatCount(would.automatic + would.safer)} of {formatCount(would.total)} on its own
@@ -332,7 +354,7 @@ export function PoliciesVignette() {
         </div>
       </Accent>
       <Window icon={<ShieldCheck />} title={p.name} meta={`Version ${p.publishedVersion}`}>
-        <div className="border-b border-border px-5 py-5">
+        <div style={d(140)} className="v-in border-b border-border px-5 py-5">
           <p className="text-label text-ink-secondary">The policy in one sentence</p>
           <p className="mt-2 rounded-card border border-border bg-section px-4 py-3 text-body">
             Refunds over {formatMoney(500)} need approval from Support leads. Refunds over {formatMoney(5000)} are blocked.
@@ -340,7 +362,7 @@ export function PoliciesVignette() {
         </div>
         <div className="dot-grid relative flex flex-col items-center bg-section px-5 py-8">
           {steps.map((s, i) => (
-            <div key={`${s.label}${i}`} className="flex flex-col items-center">
+            <div key={`${s.label}${i}`} style={d(340 + i * 150)} className="v-in flex flex-col items-center">
               {i > 0 && <span aria-hidden className="h-6 w-px bg-border-strong" />}
               <div className={cn("flex items-center gap-3 border border-border bg-panel px-4", s.outcome ? "h-12 rounded-full" : "h-16 w-80 rounded-card")}>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-ink-secondary [&_svg]:size-4">
@@ -365,7 +387,7 @@ export function SlackVignette() {
   const a = listWaitingActions().find((x) => x.id === "act_8NC3T")!;
   return (
     <Stage>
-      <Accent>
+      <Accent delay={1750}>
         <span className="flex size-8 items-center justify-center rounded-full bg-approved-tint text-approved">
           <ShieldCheck className="size-4" aria-hidden />
         </span>
@@ -376,7 +398,7 @@ export function SlackVignette() {
       </Accent>
       <Window icon={<BrandLogo name="Slack" size={16} />} title="#approvals" meta="Fieldstone">
         <div className="flex flex-col gap-5 px-5 py-5">
-          <div className="flex gap-3">
+          <div style={d(160)} className="v-in flex gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-control border border-border">
               <WargMark size={16} />
             </span>
@@ -394,7 +416,7 @@ export function SlackVignette() {
               </div>
             </div>
           </div>
-          <div className="flex gap-3">
+          <div style={d(480)} className="v-in flex gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-control border border-border">
               <WargMark size={16} />
             </span>
@@ -417,7 +439,7 @@ export function SlackVignette() {
               </div>
             </div>
           </div>
-          <div className="ml-12 flex gap-3 border-l-2 border-border pl-4">
+          <div style={d(1050)} className="v-in ml-12 flex gap-3 border-l-2 border-border pl-4">
             <Avatar name="Maya Chen" size={28} />
             <div>
               <p className="text-body">
@@ -426,7 +448,7 @@ export function SlackVignette() {
               <p className="mt-0.5 text-body">Approved. Photos confirm the split seam, long-term customer.</p>
             </div>
           </div>
-          <div className="ml-12 flex gap-3 border-l-2 border-border pl-4">
+          <div style={d(1450)} className="v-in ml-12 flex gap-3 border-l-2 border-border pl-4">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-control border border-border">
               <WargMark size={13} />
             </span>

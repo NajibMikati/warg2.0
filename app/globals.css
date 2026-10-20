@@ -665,3 +665,82 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/*
+ * Sign-in carousel entrances (Emil Kowalski's motion rules): onboarding is a rare, first-time moment, so each slide
+ * tells its story once on entry, then rests. Transform and opacity only, the shared ease-out curve, 40 to 80ms
+ * staggers set per element with --d, never from scale(0). Reduced motion removes all of it.
+ */
+.v-in {
+  animation: v-in 360ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes v-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.v-rise {
+  animation: v-rise 420ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes v-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+.v-pop {
+  transform-origin: top right;
+  animation: v-pop 320ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes v-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-4px);
+  }
+}
+.v-press {
+  animation: v-press 220ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes v-press {
+  50% {
+    transform: scale(0.95);
+  }
+}
+.v-fill {
+  animation: v-fill 260ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes v-fill {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.v-draw {
+  stroke-dasharray: 1;
+  animation: v-draw 1100ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes v-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-in,
+  .v-rise,
+  .v-pop,
+  .v-press,
+  .v-fill,
+  .v-draw {
+    animation: none;
+  }
+}
