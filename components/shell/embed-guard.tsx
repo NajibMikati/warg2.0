@@ -20,6 +20,18 @@ if (typeof window !== "undefined" && window.self !== window.top) {
     else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
   };
   document.documentElement.dataset.embedded = "true";
+  // A mockup never leaves itself: no new tabs, downloads, external links or popups from inside the window.
+  window.open = () => null;
+  document.addEventListener(
+    "click",
+    (e) => {
+      const a = (e.target as Element | null)?.closest?.("a");
+      if (!a) return;
+      const href = a.getAttribute("href") ?? "";
+      if (a.target === "_blank" || a.hasAttribute("download") || /^(https?:|mailto:|tel:)/.test(href) || /^\/(sign-in|sign-up|share|welcome)/.test(href)) e.preventDefault();
+    },
+    true,
+  );
   // Feature windows on the landing page show the product's screens without the sidebar.
   if (window.name === "warg-compact") document.documentElement.dataset.bare = "true";
 }

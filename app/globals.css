@@ -660,6 +660,30 @@
   }
 }
 
+/*
+ * Inside a landing page window the app should read as a product picture, not a page in a page: no scrollbars
+ * (panels still scroll with a wheel or a tour), no text selection, no focus outlines from the tour's clicks.
+ * Animations keep running.
+ */
+html[data-embedded] *,
+html[data-embedded] {
+  scrollbar-width: none;
+}
+html[data-embedded] ::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+html[data-embedded] body {
+  user-select: none;
+  -webkit-user-select: none;
+}
+html[data-embedded] input,
+html[data-embedded] textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* The landing page's feature windows show a screen without the app sidebar (components/shell/embed-guard.tsx). */
 html[data-bare] .shell-sidebar {
   display: none;
