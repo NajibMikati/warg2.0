@@ -33,6 +33,20 @@
   --window-shadow-dark: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -8px rgba(0, 0, 0, 0.18);
   --flyout-shadow: 0 0 16px rgba(0, 0, 0, 0.02), 0 0 8px rgba(0, 0, 0, 0.008);
 
+  /* Slack's own colors, used only to draw Slack's screen in the Slack feature window. */
+  --slack-aubergine: #3f0e40;
+  --slack-aubergine-top: #350d36;
+  --slack-active: #1164a3;
+  --slack-bg: #ffffff;
+  --slack-ink: #1d1c1d;
+  --slack-muted: #616061;
+  --slack-border: #e2e2e2;
+  --slack-green: #007a5a;
+  --slack-mention: #fff8e5;
+  --mac-close: #ff5f57;
+  --mac-min: #febc2e;
+  --mac-max: #28c840;
+
   --landing-container: 1300px;
   --landing-gutter: 20px;
   --landing-header-h: 56px;
