@@ -8,7 +8,11 @@ export const PARALLEL_STAGGER_MS = 200;
 export const CYCLE_MS = 2000;
 export const HOLD_MS = 2500;
 
-export type Cue = { readonly id: string; readonly at: number };
+/**
+ * One moment in a mockup's script. `input` marks a moment a person causes (a click): when the visitor has taken
+ * over a mockup, the script waits at each input until the visitor does it themselves.
+ */
+export type Cue = { readonly id: string; readonly at: number; readonly input?: boolean };
 
 /** Shift a list of cues by an offset (used to chain hero scenarios). */
 export function offset<const C extends readonly Cue[]>(by: number, cues: C): C {

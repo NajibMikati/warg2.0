@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
 import { approvalsFeature as f, people } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { approvalsCues } from "../scripts";
@@ -21,9 +21,9 @@ const who = people.marcus;
  * the evidence lands line by line, Marcus raises the limit, and the month's forecast drops.
  */
 export function ApprovalsMockup({ side }: { side: Side }) {
-  const { ref, has } = useCueTimeline(approvalsCues, { trigger: "in-view" });
+  const { ref, has, act, visitor } = useCueTimeline(approvalsCues, { trigger: "in-view" });
   const raised = has("policy.diff");
-  const zoomed = has("camera.in") && !has("camera.out");
+  const zoomed = !visitor && has("camera.in") && !has("camera.out");
   const scanning = has("scan") && !has("scan.done");
   const max = Math.max(...f.months.map((m) => m.value), f.forecast.before);
 
@@ -89,7 +89,7 @@ export function ApprovalsMockup({ side }: { side: Side }) {
                     </div>
                   ) : (
                     <div className="mt-4 flex gap-2">
-                      <span data-pointer-target="raise" className="reveal-late rounded-control bg-primary px-3 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
+                      <span data-pointer-target="raise" {...live(() => act("pointer.click"))} className="reveal-late rounded-control bg-primary px-3 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
                         {f.raise}
                       </span>
                       <span className="rounded-control bg-soft px-3 py-1.5 text-small text-ink">{f.notNow}</span>
@@ -132,7 +132,7 @@ export function ApprovalsMockup({ side }: { side: Side }) {
           </div>
         </AppWindow>
 
-        <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "raise" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={who.first} tone={who.tone} />
+        <ScriptedPointer rootRef={ref} target={!visitor && has("pointer.move") ? "raise" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={who.first} tone={who.tone} />
       </Camera>
     </MockupFrame>
   );

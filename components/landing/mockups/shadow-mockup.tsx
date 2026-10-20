@@ -6,7 +6,7 @@ import { labels } from "@/content/landing";
 import { cn } from "@/lib/cn";
 import { people, shadowCopy as c, shadowRows, type ShadowFigures } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { shadowCues } from "../scripts";
@@ -19,10 +19,10 @@ const who = people.maya;
  * would have decided differently lights up, the month's totals land, and Maya turns Warg on.
  */
 export function ShadowMockup({ side, figures: n }: { side: Side; figures: ShadowFigures }) {
-  const { ref, has } = useCueTimeline(shadowCues, { trigger: "in-view" });
-  const zoomed = has("camera.in") && !has("camera.out");
+  const { ref, has, act, visitor } = useCueTimeline(shadowCues, { trigger: "in-view" });
+  const zoomed = !visitor && has("camera.in") && !has("camera.out");
   const totals = has("totals");
-  const live = has("live");
+  const isLive = has("live");
   const cols = "grid grid-cols-[1.2fr_1fr_1fr_1.3fr] items-center gap-3";
   const tiles = [
     { label: "Actions replayed", value: n.actions },
@@ -70,7 +70,7 @@ export function ShadowMockup({ side, figures: n }: { side: Side; figures: Shadow
               ))}
             </div>
             <div>
-              {live ? (
+              {isLive ? (
                 <div className="result-in flex items-center gap-2 rounded-card border border-approved-border bg-approved-tint px-4 py-3 text-small text-ink">
                   <CheckCircle2 className="size-4 text-approved" aria-hidden />
                   <span className="result-sweep rounded-full px-1">{c.live}</span>
@@ -78,7 +78,7 @@ export function ShadowMockup({ side, figures: n }: { side: Side; figures: Shadow
               ) : (
                 <Reveal show={totals} variant="fade">
                   <div className="flex justify-end">
-                    <span data-pointer-target="on" className="rounded-control bg-primary px-3.5 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
+                    <span data-pointer-target="on" {...live(() => act("pointer.click"))} className="rounded-control bg-primary px-3.5 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
                       {c.turnOn}
                     </span>
                   </div>
@@ -87,7 +87,7 @@ export function ShadowMockup({ side, figures: n }: { side: Side; figures: Shadow
             </div>
           </div>
         </AppWindow>
-        <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "on" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={who.first} tone={who.tone} />
+        <ScriptedPointer rootRef={ref} target={!visitor && has("pointer.move") ? "on" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={who.first} tone={who.tone} />
       </Camera>
     </MockupFrame>
   );

@@ -9,7 +9,7 @@ import { formatCount, formatMoney } from "@/lib/format";
 import { people, POLICY_RULE, policyFeature as f } from "@/lib/mock/landing";
 import { parseRule } from "@/lib/rule-parser";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal, Typewriter } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal, Typewriter } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { policyCues } from "../scripts";
@@ -36,8 +36,8 @@ const ICON = { When: Zap, If: GitBranch, And: GitBranch, Then: CircleCheck } as 
  * 30 days through it, and the forecast moves before anything is published. Then she publishes version 5.
  */
 export function PoliciesMockup({ side, before, after }: { side: Side; before: Mix; after: Mix }) {
-  const { ref, has } = useCueTimeline(policyCues, { trigger: "in-view" });
-  const zoomed = has("camera.in") && !has("camera.out");
+  const { ref, has, act, visitor } = useCueTimeline(policyCues, { trigger: "in-view" });
+  const zoomed = !visitor && has("camera.in") && !has("camera.out");
   const added = parsedSteps();
   const addedCues = ["step1", "step2", "step3"] as const;
   const mix = has("forecast") ? after : before;
@@ -63,7 +63,7 @@ export function PoliciesMockup({ side, before, after }: { side: Side; before: Mi
           </div>
           <div className="border-b border-border px-5 py-4 pr-12">
             <p className="text-label text-ink-tertiary">Write a rule</p>
-            <div data-pointer-target="input" className={cn("mt-2 flex h-10 items-center rounded-control border px-3 text-body", has("pointer.click") && !has("parse") ? "border-accent" : "border-border-strong")}>
+            <div data-pointer-target="input" {...live(() => act("pointer.click"))} className={cn("mt-2 flex h-10 items-center rounded-control border px-3 text-body", has("pointer.click") && !has("parse") ? "border-accent" : "border-border-strong")}>
               {has("type") ? (
                 <Typewriter text={POLICY_RULE} state={has("parse") ? "done" : "typing"} />
               ) : (
@@ -125,7 +125,7 @@ export function PoliciesMockup({ side, before, after }: { side: Side; before: Mi
               </Reveal>
               <div className="mt-2">
                 {!published && (
-                  <span data-pointer-target="publish" className={cn("flex h-9 items-center justify-center rounded-control text-small font-medium", has("forecast") ? "bg-primary text-primary-ink data-[pointer-hover=true]:bg-primary-hover" : "bg-section text-ink-tertiary")}>
+                  <span data-pointer-target="publish" {...(has("forecast") ? live(() => act("pointer.click2")) : {})} className={cn("flex h-9 items-center justify-center rounded-control text-small font-medium", has("forecast") ? "bg-primary text-primary-ink data-[pointer-hover=true]:bg-primary-hover" : "bg-section text-ink-tertiary")}>
                     {f.publish}
                   </span>
                 )}
@@ -135,7 +135,7 @@ export function PoliciesMockup({ side, before, after }: { side: Side; before: Mi
         </AppWindow>
         <ScriptedPointer
           rootRef={ref}
-          target={has("pointer.move2") ? "publish" : has("pointer.move") ? "input" : null}
+          target={visitor ? null : has("pointer.move2") ? "publish" : has("pointer.move") ? "input" : null}
           pressed={has("pointer.click2") || (has("pointer.click") && !has("pointer.move2"))}
           leaving={has("pointer.leave")}
           label={who.first}

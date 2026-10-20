@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
 import { heroDecision, heroQueue, heroQueueCount, heroScenarios, heroSidebar, people, reviewer, workspace } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { heroCues, heroScenario } from "../scripts";
@@ -27,7 +27,7 @@ const rowTitle = (kind: string, amount?: number) => (amount != null ? `${kind} $
  * store credit on its own, and Warg blocks a refund that was already paid. Views swap in one frame between scenarios.
  */
 export function HeroMockup() {
-  const { ref, has } = useCueTimeline(heroCues, { trigger: "in-view", loop: true, holdMs: 2500 });
+  const { ref, has, act, visitor } = useCueTimeline(heroCues, { trigger: "in-view", loop: true, holdMs: 2500 });
   const at = (id: HeroId) => has(id);
   const s = heroScenario(at);
   const sc = heroScenarios.find((x) => x.id === s)!;
@@ -47,7 +47,7 @@ export function HeroMockup() {
 
   return (
     <MockupFrame rootRef={ref} width={1300} height={720} focus={{ x: 600, y: 40 }} label={labels.hero}>
-      <Camera focus={zoom ? (s === "a" ? "decision" : "found") : null} scale={1.12}>
+      <Camera focus={zoom && !visitor ? (s === "a" ? "decision" : "found") : null} scale={1.12}>
         <AppWindow title="Warg" dark style={{ left: 110, top: 64, width: 1080, height: 680 }}>
           <div className="grid h-full grid-cols-[200px_360px_1fr] text-ink">
             {/* Sidebar */}
@@ -172,7 +172,7 @@ export function HeroMockup() {
                             <p className="text-body font-medium">{heroDecision.a.title}</p>
                             <p className="mt-1 text-small text-ink-secondary">{heroDecision.a.summary}</p>
                             <div className="mt-4 flex gap-2">
-                              <span data-pointer-target="approve" className="reveal-late rounded-control bg-primary px-3.5 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
+                              <span data-pointer-target="approve" {...live(() => act("a.pointer.click"))} className="reveal-late rounded-control bg-primary px-3.5 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
                                 Approve
                               </span>
                               <span className="rounded-control bg-soft px-3.5 py-1.5 text-small">Change</span>
@@ -227,7 +227,7 @@ export function HeroMockup() {
 
         <ScriptedPointer
           rootRef={ref}
-          target={s === "a" && at("a.pointer.move") ? "approve" : null}
+          target={!visitor && s === "a" && at("a.pointer.move") ? "approve" : null}
           pressed={s === "a" && at("a.pointer.click")}
           leaving={s !== "a" || at("a.pointer.leave")}
           label={reviewer.first}

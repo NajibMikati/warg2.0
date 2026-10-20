@@ -160,11 +160,19 @@ export function MockupFrame({
   const shift = focus ? ({ "--mx": `${-focus.x}px`, "--my": `${-focus.y}px` } as CSSProperties) : undefined;
   return (
     <div role="img" aria-label={label} className="mockup-anchor" style={{ width, height, ...shift }}>
-      <div ref={rootRef} inert className="relative size-full select-none" aria-hidden>
+      <div ref={rootRef} className="mockup-live relative size-full select-none" aria-hidden>
         {children}
       </div>
     </div>
   );
+}
+
+/**
+ * Makes a control in a mockup something the visitor can press, like the real product. Mouse and touch only:
+ * the mockup is described to assistive tech by its label, so its controls stay out of the tab order.
+ */
+export function live(onPress: () => void) {
+  return { "data-live": "", role: "button", tabIndex: -1, onClick: onPress } as const;
 }
 
 /* ---------------------------------------------------------------------------------------------- */

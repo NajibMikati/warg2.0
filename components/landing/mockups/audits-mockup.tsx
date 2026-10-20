@@ -6,7 +6,7 @@ import { labels } from "@/content/landing";
 import { formatCount } from "@/lib/format";
 import { auditReport as r, people, reviewer, type AuditFigures } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { auditsCues } from "../scripts";
@@ -14,8 +14,8 @@ import { FEATURE_FRAME, windowPlace, type Side } from "./frame";
 
 /** Feature 6, Audits that write themselves: the month's report assembles from the checks, then a person signs it. */
 export function AuditsMockup({ side, figures: n }: { side: Side; figures: AuditFigures }) {
-  const { ref, has } = useCueTimeline(auditsCues, { trigger: "in-view" });
-  const zoomed = has("camera.in") && !has("camera.out");
+  const { ref, has, act, visitor } = useCueTimeline(auditsCues, { trigger: "in-view" });
+  const zoomed = !visitor && has("camera.in") && !has("camera.out");
   const signed = has("signed");
   const status = signed ? "Signed" : has("ready") ? "Ready to sign" : "Assembling";
 
@@ -68,7 +68,7 @@ export function AuditsMockup({ side, figures: n }: { side: Side; figures: AuditF
                     </div>
                   </div>
                   {!signed && (
-                    <span data-pointer-target="sign" className="reveal-late shrink-0 rounded-control bg-primary px-3.5 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
+                    <span data-pointer-target="sign" {...live(() => act("pointer.click"))} className="reveal-late shrink-0 rounded-control bg-primary px-3.5 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
                       Sign off
                     </span>
                   )}
@@ -77,7 +77,7 @@ export function AuditsMockup({ side, figures: n }: { side: Side; figures: AuditF
             </div>
           </div>
         </AppWindow>
-        <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "sign" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.leah.first} tone={people.leah.tone} />
+        <ScriptedPointer rootRef={ref} target={!visitor && has("pointer.move") ? "sign" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.leah.first} tone={people.leah.tone} />
       </Camera>
     </MockupFrame>
   );

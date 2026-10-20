@@ -693,6 +693,16 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | Demos start when their panel is 40% visible, not their frame. The pointer now shows on phones too, and the camera holds still below 900px | On a phone the frame is wider than the screen and cropped, so its visible share never reached 40% and nothing played. Without a pointer, changes on a phone had no visible cause; the camera would have zoomed toward parts that are cropped away |
 | "Audit" is gone from the landing page: Run Warg in shadow, Start in shadow, money checks, Reports, "Month-end, already written." The windows say Reports where the app's sidebar still says Audits | The owner wants it to read as an AI product, not a compliance tool. The app's own nav keeps its name until the owner decides otherwise |
 
+## 33. Landing demos you can play with (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Every control the pointer presses is a real control the visitor can press: Approve (hero, Agents, Slack), Raise to $300, Open case and Reverse, Reply to Dana and Send, the rule input and Publish, Turn on Warg, Sign off, each Connect on the Integrations card, and any source in the Connect agent wizard | Cursor's demos are its real product UI and visitors can use them while they play. Ours should be the product too, not a video |
+| The first press hands the demo to the visitor: the pointer steps out, the camera stops, and the script plays on from that moment by itself until the next thing a person would do, where it waits for the visitor. Script cues a person causes are marked `input` in `scripts.ts`; `useCueTimeline` gained `act(id)` and `visitor` | The visitor can interrupt at any moment and the story still makes sense: their click causes the result, and nothing later happens without them |
+| Only the next pending step can be pressed (Connect works in order, Reverse only after the case is open). A press on anything else does nothing | The story stays in order, so no result appears before its cause |
+| Leaving the screen still rewinds the demo, and it goes back to playing on its own | A visitor who comes back sees the full demo again |
+| Controls get a real hover and press (`[data-live]`), with mouse and touch only; the mockup stays described to assistive tech by its label and its controls stay out of the tab order | Keyboard and screen reader users get the description; pointer users get the product |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

@@ -7,7 +7,7 @@ import { labels } from "@/content/landing";
 import { formatCount, formatPercent } from "@/lib/format";
 import { agentRules, agents, agentsFeed } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal } from "../motion/primitives";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { agentsCues } from "../scripts";
 import { FEATURE_FRAME, windowPlace, type Side } from "./frame";
@@ -16,8 +16,8 @@ const ROW_CUES = ["row1", "row2", "row3", "row4"] as const;
 
 /** Feature 2, Every agent, one place: four agents from four sources join, then their actions arrive in one feed. */
 export function AgentsMockup({ side }: { side: Side }) {
-  const { ref, has } = useCueTimeline(agentsCues, { trigger: "in-view" });
-  const zoomed = has("camera.in") && !has("camera.out");
+  const { ref, has, act, visitor } = useCueTimeline(agentsCues, { trigger: "in-view" });
+  const zoomed = !visitor && has("camera.in") && !has("camera.out");
   const cols = "grid grid-cols-[1.5fr_1fr_.9fr_.9fr] items-center gap-3";
   const total = agents.reduce((n, a) => n + a.week, 0);
   const needs = agents.reduce((n, a) => n + a.week * a.needsPerson, 0) / total;
@@ -88,10 +88,20 @@ export function AgentsMockup({ side }: { side: Side }) {
                               <p className="mt-1.5 text-label text-ink-secondary">{f.reason}</p>
                             </div>
                           ) : (
-                            <Badge tone="waiting">
-                              {has("feed4") ? <span className="spin-running inline-block size-3 rounded-full border-[1.5px] border-current border-r-transparent" /> : <Clock aria-hidden />}
-                              {f.outcome}
-                            </Badge>
+                            <div className="flex items-center justify-between gap-2">
+                              <Badge tone="waiting">
+                                {has("feed4") ? <span className="spin-running inline-block size-3 rounded-full border-[1.5px] border-current border-r-transparent" /> : <Clock aria-hidden />}
+                                {f.outcome}
+                              </Badge>
+                              {has("feed4") && (
+                                <span className="flex gap-1.5">
+                                  <span {...live(() => act("feed4.done"))} className="rounded-control bg-primary px-2.5 py-1 text-label font-medium text-primary-ink">
+                                    Approve
+                                  </span>
+                                  <span className="rounded-control border border-border px-2.5 py-1 text-label text-ink">Reject</span>
+                                </span>
+                              )}
+                            </div>
                           )
                         ) : (
                           <span className="text-label text-approved">{f.outcome}</span>

@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
 import { moneyAlert, moneyCase, moneyRows, people } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { moneyCues } from "../scripts";
@@ -21,8 +21,8 @@ const ROW_CUES = ["r1", "r2", "r3", "r4", "r5", "r6"] as const;
  * turns out to be paid twice, and Daniel opens the case and reverses the second charge.
  */
 export function MoneyMockup({ side, moneyActions }: { side: Side; moneyActions: number }) {
-  const { ref, has } = useCueTimeline(moneyCues, { trigger: "in-view" });
-  const focus = has("camera.out2") ? null : has("camera.case") ? "case" : has("camera.in") && !has("camera.out") ? "duplicate" : null;
+  const { ref, has, act, visitor } = useCueTimeline(moneyCues, { trigger: "in-view" });
+  const focus = visitor ? null : has("camera.out2") ? null : has("camera.case") ? "case" : has("camera.in") && !has("camera.out") ? "duplicate" : null;
   const matchedRows = ROW_CUES.filter((c) => has(c)).length;
   // The count climbs with the rows and lands on the month's total when matching is done.
   const count = has("done") ? moneyActions : Math.round((moneyActions * 0.94 * matchedRows) / ROW_CUES.length);
@@ -76,7 +76,7 @@ export function MoneyMockup({ side, moneyActions }: { side: Side; moneyActions: 
                 <Reveal show={has("alert")} variant="result" className="mt-4">
                   <div className="flex items-start justify-between gap-6 rounded-card border border-rejected-border bg-panel p-4">
                     <p className="max-w-110 text-small text-ink">{moneyAlert.text}</p>
-                    <span data-pointer-target="open" className="reveal-late shrink-0 rounded-control bg-primary px-3 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
+                    <span data-pointer-target="open" {...live(() => act("pointer.click"))} className="reveal-late shrink-0 rounded-control bg-primary px-3 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
                       {moneyAlert.open}
                     </span>
                   </div>
@@ -128,7 +128,7 @@ export function MoneyMockup({ side, moneyActions }: { side: Side; moneyActions: 
                   </div>
                 ) : (
                   <div className="flex justify-end">
-                    <span data-pointer-target="reverse" className="flex items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
+                    <span data-pointer-target="reverse" {...live(() => act("pointer.click2"))} className="flex items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
                       <Undo2 className="size-3.5" aria-hidden />
                       {moneyCase.reverse}
                     </span>
@@ -140,7 +140,7 @@ export function MoneyMockup({ side, moneyActions }: { side: Side; moneyActions: 
         </AppWindow>
         <ScriptedPointer
           rootRef={ref}
-          target={has("pointer.move2") ? "reverse" : has("pointer.move") ? "open" : null}
+          target={visitor ? null : has("pointer.move2") ? "reverse" : has("pointer.move") ? "open" : null}
           pressed={has("pointer.click2") || (has("pointer.click") && !has("pointer.move2"))}
           leaving={has("pointer.leave")}
           label={who.first}

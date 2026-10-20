@@ -5,7 +5,7 @@ import { WargMark } from "@/components/brand/warg-mark";
 import { labels } from "@/content/landing";
 import { people, SDK_CALL, SDK_RESULT_LINES, slackEarlier, slackMessage as m, terminalTitle } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal, Typewriter } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal, Typewriter } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { slackApiCues } from "../scripts";
@@ -15,8 +15,8 @@ const RESULT_CUES = ["result1", "result2", "result3", "result4"] as const;
 
 /** Feature 5, In Slack and in your code: a refund approved from a chat thread, then an in-house agent calling Warg. */
 export function SlackMockup({ side }: { side: Side }) {
-  const { ref, has } = useCueTimeline(slackApiCues, { trigger: "in-view" });
-  const focus = has("camera.out") ? null : has("camera.terminal") ? "terminal" : has("camera.slack") ? "slack" : null;
+  const { ref, has, act, visitor } = useCueTimeline(slackApiCues, { trigger: "in-view" });
+  const focus = visitor || has("camera.out") ? null : has("camera.terminal") ? "terminal" : has("camera.slack") ? "slack" : null;
   const approved = has("approved");
   const chat = side === "left" ? { left: 84, top: 56, width: 760, height: 520 } : { left: 56, top: 56, width: 760, height: 520 };
   const term = side === "left" ? { left: 24, top: 392, width: 540, height: 260 } : { left: 336, top: 392, width: 540, height: 260 };
@@ -78,7 +78,7 @@ export function SlackMockup({ side }: { side: Side }) {
                     </div>
                   ) : (
                     <div className="mt-3 flex gap-2">
-                      <span data-pointer-target="approve" className="rounded-control bg-approved-solid px-3.5 py-1.5 text-small font-medium text-on-solid data-[pointer-hover=true]:bg-approved">
+                      <span data-pointer-target="approve" {...live(() => act("pointer.click"))} className="rounded-control bg-approved-solid px-3.5 py-1.5 text-small font-medium text-on-solid data-[pointer-hover=true]:bg-approved">
                         Approve
                       </span>
                       <span className="rounded-control border border-border px-3.5 py-1.5 text-small">Change</span>
@@ -107,7 +107,7 @@ export function SlackMockup({ side }: { side: Side }) {
           </div>
         </AppWindow>
 
-        <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "approve" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.maya.first} tone={people.maya.tone} />
+        <ScriptedPointer rootRef={ref} target={!visitor && has("pointer.move") ? "approve" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.maya.first} tone={people.maya.tone} />
       </Camera>
     </MockupFrame>
   );

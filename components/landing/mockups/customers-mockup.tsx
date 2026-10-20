@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { labels } from "@/content/landing";
 import { CUSTOMER_REPLY, customerLedger as l, customerSent, customerSummary, customerTimeline, people } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Reveal, StepLine, stepState, Typewriter } from "../motion/primitives";
+import { AppWindow, live, MockupFrame, Reveal, StepLine, stepState, Typewriter } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { customerCues } from "../scripts";
@@ -21,8 +21,8 @@ const who = people.marcus;
  * checks Shopify and routes it to Marcus, and Marcus writes to Dana. His update lands at the top of her history.
  */
 export function CustomersMockup({ side }: { side: Side }) {
-  const { ref, has } = useCueTimeline(customerCues, { trigger: "in-view" });
-  const zoomed = has("camera.in") && !has("camera.out");
+  const { ref, has, act, visitor } = useCueTimeline(customerCues, { trigger: "in-view" });
+  const zoomed = !visitor && has("camera.in") && !has("camera.out");
   const overdue = has("overdue");
   const sent = has("sent");
   const composing = has("compose") && !sent;
@@ -106,7 +106,7 @@ export function CustomersMockup({ side }: { side: Side }) {
                   </div>
                   {!has("compose") && (
                     <div className="mt-3 flex justify-end">
-                      <span data-pointer-target="reply" className="flex items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
+                      <span data-pointer-target="reply" {...live(() => act("pointer.click"))} className="flex items-center gap-1.5 rounded-control bg-primary px-3 py-1.5 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
                         <Mail className="size-3.5" aria-hidden />
                         Reply to Dana
                       </span>
@@ -119,7 +119,7 @@ export function CustomersMockup({ side }: { side: Side }) {
                       </p>
                       <div className="mt-2 flex justify-end">
                         {composing ? (
-                          <span data-pointer-target="send" className="flex items-center gap-1.5 rounded-control bg-primary px-3 py-1 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
+                          <span data-pointer-target="send" {...live(() => act("pointer.click2"))} className="flex items-center gap-1.5 rounded-control bg-primary px-3 py-1 text-small font-medium text-primary-ink data-[pointer-hover=true]:bg-primary-hover">
                             <Send className="size-3.5" aria-hidden />
                             Send
                           </span>
@@ -136,7 +136,7 @@ export function CustomersMockup({ side }: { side: Side }) {
         </AppWindow>
         <ScriptedPointer
           rootRef={ref}
-          target={has("pointer.move2") ? "send" : has("pointer.move") ? "reply" : null}
+          target={visitor ? null : has("pointer.move2") ? "send" : has("pointer.move") ? "reply" : null}
           pressed={has("pointer.click2") || (has("pointer.click") && !has("pointer.move2"))}
           leaving={has("pointer.leave")}
           label={who.first}

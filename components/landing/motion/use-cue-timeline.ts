@@ -44,6 +44,8 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement | null>(null);
   const [fired, setFired] = useState<number>(sorted.length);
+  /** True once the visitor has clicked something in the mockup: the pointer and camera step aside for them. */
+  const [visitor, setVisitor] = useState(false);
 
   const clock = useRef({
     started: false,
@@ -53,7 +55,16 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
     raf: 0,
     lastFired: sorted.length,
     visibleEnough: false,
+    visitor: false,
+    /** Index of the last input cue the visitor has performed. */
+    allowedUpTo: -1,
   });
+
+  const toAuto = useCallback(() => {
+    clock.current.visitor = false;
+    clock.current.allowedUpTo = -1;
+    setVisitor(false);
+  }, []);
 
   const markInstant = useCallback(() => {
     const el = ref.current;
@@ -79,8 +90,18 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
       const elapsed = performance.now() - c.origin;
 
       let count = 0;
-      while (count < sorted.length && sorted[count]!.at <= elapsed) count++;
+      while (count < sorted.length && sorted[count]!.at <= elapsed) {
+        // With the visitor in charge, the script stops at the next thing a person would do and waits for them.
+        if (c.visitor && sorted[count]!.input && count > c.allowedUpTo) break;
+        count++;
+      }
       commit(count);
+      const next = sorted[count];
+      if (c.visitor && next?.input && count > c.allowedUpTo && elapsed >= next.at) {
+        c.running = false;
+        c.pausedElapsed = next.at - 1;
+        return;
+      }
 
       if (elapsed >= lastAt) {
         if (!loop) {
@@ -90,13 +111,14 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
         if (elapsed >= lastAt + holdMs) {
           markInstant();
           c.origin = performance.now();
+          if (c.visitor) toAuto();
           commit(0);
         }
       }
       c.raf = requestAnimationFrame(frame);
     }
     c.raf = requestAnimationFrame(frame);
-  }, [sorted, lastAt, loop, holdMs, commit, markInstant]);
+  }, [sorted, lastAt, loop, holdMs, commit, markInstant, toAuto]);
 
   const start = useCallback(() => {
     const c = clock.current;
@@ -169,6 +191,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
             c.started = false;
             c.pausedElapsed = 0;
             markInstant();
+            toAuto();
             commit(0);
           } else if (loop && ratio < 0.1) {
             pause();
@@ -194,7 +217,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
       cancelAnimationFrame(c.raf);
       c.running = false;
     };
-  }, [reduced, trigger, threshold, loop, start, pause, resume, commit, markInstant]);
+  }, [reduced, trigger, threshold, loop, start, pause, resume, commit, markInstant, toAuto]);
 
   const has = useCallback(
     (id: Id) => {
@@ -217,5 +240,30 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
     start();
   }, [commit, markInstant, start]);
 
-  return { ref, has, current, fired, done: fired >= sorted.length, reduced, replay };
+  /**
+   * The visitor performs an input cue themselves (clicks the button the pointer would have clicked). The mockup
+   * becomes theirs: the script jumps to that moment and plays on until the next thing a person would do.
+   * Only the next pending input can be performed, so the story always happens in order.
+   */
+  const act = useCallback(
+    (id: Id) => {
+      const c = clock.current;
+      const idx = indexOf.get(id);
+      if (idx === undefined || idx < c.lastFired) return false;
+      for (let k = c.lastFired; k < idx; k++) if (sorted[k]!.input && k > c.allowedUpTo) return false;
+      cancelAnimationFrame(c.raf);
+      c.visitor = true;
+      c.allowedUpTo = idx;
+      setVisitor(true);
+      c.started = true;
+      c.running = true;
+      c.origin = performance.now() - sorted[idx]!.at;
+      commit(idx + 1);
+      run();
+      return true;
+    },
+    [indexOf, sorted, commit, run],
+  );
+
+  return { ref, has, current, fired, done: fired >= sorted.length, reduced, replay, act, visitor };
 }

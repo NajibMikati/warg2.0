@@ -337,6 +337,19 @@
     border-color var(--dur-fast) var(--ease-ui);
 }
 
+/* Controls the visitor can press inside a mockup: a real hover and a real press, like the product. */
+[data-live] {
+  cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-live]:hover {
+    filter: brightness(0.93);
+  }
+}
+[data-live]:active {
+  transform: scale(0.97);
+}
+
 /* 4.12 Pointer-driven hover and press on targets inside mockups.
    Components style [data-pointer-hover] exactly like :hover and [data-pointer-pressed] like :active. */
 [data-pointer-target] {
