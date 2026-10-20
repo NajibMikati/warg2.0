@@ -5,19 +5,33 @@ import { CodeVisual, ReadOnlyVisual, VendorsVisual } from "@/components/landing/
 import { CustomersMockup } from "@/components/landing/mockups/customers-mockup";
 import { HeroMockup } from "@/components/landing/mockups/hero-mockup";
 import { MoneyMockup } from "@/components/landing/mockups/money-mockup";
+import { PoliciesMockup } from "@/components/landing/mockups/policies-mockup";
+import { ShadowMockup } from "@/components/landing/mockups/shadow-mockup";
 import { SlackMockup } from "@/components/landing/mockups/slack-mockup";
-import { Buy, FeatureBlock, FinalCta, Footer, Hero, Highlights, InstallLine, Integrations, Pause, Team, Testimonials } from "@/components/landing/sections";
+import type { PanelTone } from "@/components/landing/motion/panel";
+import { Buy, Changelog, FeatureBlock, FinalCta, Footer, Hero, Highlights, InstallLine, Integrations, Pause, Team, Testimonials } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { features } from "@/content/landing";
-import { landingAuditFigures } from "@/lib/landing-figures";
+import { landingAuditFigures, landingPolicyForecast, landingShadowFigures } from "@/lib/landing-figures";
 
 /**
- * The landing page (docs/landing/05-PAGE-SPEC.md). Text, nav and cards stay still; only the product windows move.
- * Every window renders its final state on the server, then plays once when it comes into view.
+ * The landing page (docs/landing/05-PAGE-SPEC.md, with the owner's later direction). Text, nav and cards stay still;
+ * only the product windows move. Every window renders its final state on the server, then plays once in view.
  */
 export default function LandingPage() {
   const audit = landingAuditFigures();
-  const [approvals, agents, money, customers, slack, audits] = features as [(typeof features)[number], ...(typeof features)[number][]];
+  const forecast = landingPolicyForecast();
+  const shadow = landingShadowFigures();
+  const blocks: Record<string, { tone: PanelTone; mockup: React.ReactNode; extra?: React.ReactNode }> = {
+    approvals: { tone: "stone", mockup: <ApprovalsMockup side="right" /> },
+    agents: { tone: "mist", mockup: <AgentsMockup side="right" /> },
+    money: { tone: "sage", mockup: <MoneyMockup side="right" moneyActions={audit.moneyActions} /> },
+    customers: { tone: "clay", mockup: <CustomersMockup side="right" /> },
+    policies: { tone: "stone", mockup: <PoliciesMockup side="right" before={forecast.before} after={forecast.after} /> },
+    shadow: { tone: "petrol", mockup: <ShadowMockup side="right" figures={shadow} /> },
+    slack: { tone: "ink", mockup: <SlackMockup side="right" />, extra: <InstallLine /> },
+    audits: { tone: "mist", mockup: <AuditsMockup side="right" figures={audit} /> },
+  };
   return (
     <>
       <SiteHeader />
@@ -27,28 +41,19 @@ export default function LandingPage() {
         </Hero>
         <Integrations />
         <div className="landing-section">
-          <FeatureBlock feature={approvals} tone="stone" flip={false}>
-            <ApprovalsMockup side="right" />
-          </FeatureBlock>
-          <FeatureBlock feature={agents!} tone="mist" flip>
-            <AgentsMockup side="left" />
-          </FeatureBlock>
-          <FeatureBlock feature={money!} tone="sage" flip={false}>
-            <MoneyMockup side="right" moneyActions={audit.moneyActions} />
-          </FeatureBlock>
-          <FeatureBlock feature={customers!} tone="clay" flip>
-            <CustomersMockup side="left" />
-          </FeatureBlock>
-          <FeatureBlock feature={slack!} tone="ink" flip={false} extra={<InstallLine />}>
-            <SlackMockup side="right" />
-          </FeatureBlock>
-          <FeatureBlock feature={audits!} tone="stone" flip>
-            <AuditsMockup side="left" figures={audit} />
-          </FeatureBlock>
+          {features.map((f, i) => {
+            const b = blocks[f.id]!;
+            return (
+              <FeatureBlock key={f.id} feature={f} tone={b.tone} flip={i % 2 === 0} extra={b.extra}>
+                {b.mockup}
+              </FeatureBlock>
+            );
+          })}
         </div>
         <Pause />
         <Testimonials />
         <Buy visuals={[<ReadOnlyVisual key="r" />, <VendorsVisual key="v" />, <CodeVisual key="c" />]} />
+        <Changelog />
         <Team />
         <Highlights />
         <FinalCta />

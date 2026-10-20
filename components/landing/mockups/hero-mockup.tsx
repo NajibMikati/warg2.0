@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { labels } from "@/content/landing";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
-import { heroDecision, heroQueue, heroQueueCount, heroScenarios, heroSidebar, reviewer, workspace } from "@/lib/mock/landing";
+import { heroDecision, heroQueue, heroQueueCount, heroScenarios, heroSidebar, people, reviewer, workspace } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
 import { AppWindow, MockupFrame, Reveal, StepLine, stepState } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
@@ -46,9 +46,9 @@ export function HeroMockup() {
   const status = s === "a" ? (at("a.approved") ? "approved" : "waiting") : s === "b" ? (at("b.decision") ? "approved" : "checking") : at("c.decision") ? "blocked" : "checking";
 
   return (
-    <MockupFrame rootRef={ref} width={1300} height={640} focus={{ x: 600, y: 40 }} label={labels.hero}>
+    <MockupFrame rootRef={ref} width={1300} height={720} focus={{ x: 600, y: 40 }} label={labels.hero}>
       <Camera focus={zoom ? (s === "a" ? "decision" : "found") : null} scale={1.12}>
-        <AppWindow title="Warg" dark style={{ left: 64, top: 56, width: 1080, height: 600 }}>
+        <AppWindow title="Warg" dark style={{ left: 110, top: 64, width: 1080, height: 680 }}>
           <div className="grid h-full grid-cols-[200px_360px_1fr] text-ink">
             {/* Sidebar */}
             <aside className="flex flex-col border-r border-border bg-app px-2.5 py-3">
@@ -56,6 +56,10 @@ export function HeroMockup() {
                 <WargMark size={16} />
                 {workspace}
                 <ChevronsUpDown className="ml-auto size-3.5 text-ink-tertiary" aria-hidden />
+              </div>
+              <div className="mt-1 flex h-8 items-center gap-2 px-2 text-small text-ink-secondary">
+                <Avatar name={reviewer.name} size={20} />
+                {reviewer.name}
               </div>
               <ul className="mt-3 flex flex-col gap-0.5">
                 {heroSidebar.map((n, i) => {
@@ -69,10 +73,7 @@ export function HeroMockup() {
                   );
                 })}
               </ul>
-              <div className="mt-auto flex items-center gap-2 px-2 text-small">
-                <Avatar name={reviewer.name} size={24} />
-                {reviewer.name}
-              </div>
+
             </aside>
 
             {/* Queue */}
@@ -230,6 +231,7 @@ export function HeroMockup() {
           pressed={s === "a" && at("a.pointer.click")}
           leaving={s !== "a" || at("a.pointer.leave")}
           label={reviewer.first}
+          tone={people.priya.tone}
         />
       </Camera>
     </MockupFrame>

@@ -14,8 +14,10 @@ export type PointerProps = {
   pressed: boolean;
   /** Flip to true after the last action: drift away and fade out. */
   leaving: boolean;
-  /** Optional name tag, hero only. */
+  /** The person's first name, shown in a tag beside the tip, like a multiplayer cursor. */
   label?: string;
+  /** The tag's color, one per person. */
+  tone?: string;
 };
 
 const EASE_MOVE = "cubic-bezier(.65, 0, .35, 1)";
@@ -52,7 +54,7 @@ function arc(a: Point, b: Point, samples = 16): Point[] {
  * A scripted pointer that moves to elements inside a mockup and clicks them.
  * Spec: 03-MOTION.md section 4.12. Hidden under reduced motion and below 768px.
  */
-export function ScriptedPointer({ rootRef, target, pressed, leaving, label }: PointerProps) {
+export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone = "var(--ink)" }: PointerProps) {
   const reduced = useReducedMotion();
   const wide = useIsWide();
   const moverRef = useRef<HTMLDivElement>(null);
@@ -148,7 +150,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label }: Po
         <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.18))" }}>
           <path
             d="M2.2 1.6 15.4 8.4c.6.3.5 1.2-.1 1.4l-5.3 1.5-2.4 5c-.3.6-1.2.6-1.4-.1L1.2 2.6c-.2-.7.4-1.3 1-1Z"
-            fill="var(--ink)"
+            fill={tone}
             stroke="var(--panel, white)"
             strokeWidth="1.5"
             strokeLinejoin="round"
@@ -162,8 +164,9 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label }: Po
               top: 18,
               padding: "2px 6px",
               borderRadius: 9999,
-              background: "var(--ink)",
-              color: "var(--ink-inverse)",
+              background: tone,
+              color: "white",
+              fontWeight: 500,
               fontSize: 11,
               lineHeight: "14px",
               whiteSpace: "nowrap",

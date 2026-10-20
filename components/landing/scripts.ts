@@ -1,11 +1,12 @@
 /**
- * Camera cues: "camera.in" zooms to the element marked data-camera-target for that mockup,
- * "camera.out" returns to the wide shot. Every mockup ends on the wide shot so the final state reads.
+ * Cue scripts for every landing mockup. Times are milliseconds from the moment the mockup starts.
+ * Change timing here, never in components. Camera cues: "camera.*" zooms to that mockup's
+ * data-camera-target; "camera.out" returns to the wide shot. Every mockup ends on the wide shot.
  *
- * Cue scripts for every landing mockup. Mirrors the tables in 05-PAGE-SPEC.md.
- * Times are milliseconds from the moment the mockup starts. Change timing here, never in components.
+ * Each feature has its own person at the pointer, so the page shows a team at work, not one reviewer.
  */
-import { HOLD_MS, offset, typingDuration, type Cue } from "./motion/timing";
+import { CODE_CARD_TEXT, CUSTOMER_REPLY, POLICY_RULE, SDK_CALL } from "@/lib/mock/landing";
+import { HOLD_MS, offset, TYPE_LEAD_MS, TYPE_MS_PER_CHAR, typingDuration, type Cue } from "./motion/timing";
 
 /* Hero: three scenarios chained into one loop. Each scenario's last cue + 2500ms hold = next start. */
 
@@ -44,8 +45,8 @@ const heroC = [
 ] as const satisfies readonly Cue[];
 
 export const HERO_HOLD_MS = HOLD_MS;
-const B_START = 5400 + HERO_HOLD_MS; // 7900
-const C_START = B_START + 1700 + HERO_HOLD_MS; // 12100
+const B_START = 5400 + HERO_HOLD_MS;
+const C_START = B_START + 1700 + HERO_HOLD_MS;
 
 export const heroCues = [...heroA, ...offset(B_START, heroB), ...offset(C_START, heroC)] as const;
 
@@ -56,47 +57,67 @@ export function heroScenario(has: (id: (typeof heroCues)[number]["id"]) => boole
   return "a";
 }
 
-/* Feature 1: Approvals that learn. */
+/* Feature 1, Approvals that learn (Marcus): Warg reads the history, builds the case, Marcus raises the limit. */
 export const approvalsCues = [
   { id: "arrive", at: 0 },
-  { id: "camera.in", at: 500 },
-  { id: "pointer.move", at: 900 },
-  { id: "pointer.click", at: 1700 },
-  { id: "policy.diff", at: 1880 },
-  { id: "camera.out", at: 2400 },
-  { id: "impact", at: 2600 },
-  { id: "pointer.leave", at: 3000 },
+  { id: "scan", at: 300 },
+  { id: "scan.done", at: 1200 },
+  { id: "ev1", at: 1200 },
+  { id: "ev2", at: 1550 },
+  { id: "ev3", at: 1900 },
+  { id: "suggest", at: 2300 },
+  { id: "camera.in", at: 2500 },
+  { id: "pointer.move", at: 2900 },
+  { id: "pointer.click", at: 3800 },
+  { id: "policy.diff", at: 3980 },
+  { id: "camera.out", at: 4700 },
+  { id: "pointer.leave", at: 4900 },
+  { id: "impact", at: 5100 },
 ] as const satisfies readonly Cue[];
 
-/* Feature 2: Every agent, one place. */
+/* Feature 2, Every agent, one place: agents join, actions stream in, one waits for a person and gets decided. */
 export const agentsCues = [
   { id: "row1", at: 0 },
   { id: "row2", at: 200 },
   { id: "row3", at: 400 },
   { id: "row4", at: 600 },
   { id: "feed1", at: 1100 },
-  { id: "feed2", at: 1800 },
-  { id: "feed3", at: 2500 },
-  { id: "feed4", at: 3200 },
-  { id: "feed5", at: 3900 },
+  { id: "feed2", at: 1700 },
+  { id: "feed3", at: 2300 },
+  { id: "camera.in", at: 2700 },
+  { id: "feed4", at: 2900 },
+  { id: "feed4.done", at: 4300 },
+  { id: "camera.out", at: 4700 },
+  { id: "feed5", at: 5000 },
 ] as const satisfies readonly Cue[];
 
-/* Feature 3: Money that matches. */
+/* Feature 3, Money that matches (Daniel): matching runs, a double refund is caught, Daniel reverses it. */
 export const moneyCues = [
   { id: "start", at: 0 },
-  { id: "r1", at: 600 },
-  { id: "r2", at: 800 },
-  { id: "r3", at: 1000 },
-  { id: "camera.in", at: 1100 },
-  { id: "r4", at: 1200 },
-  { id: "r5", at: 1400 },
-  { id: "r6", at: 1600 },
+  { id: "r1", at: 500 },
+  { id: "r2", at: 700 },
+  { id: "r3", at: 900 },
+  { id: "r4", at: 1100 },
+  { id: "r5", at: 1300 },
+  { id: "r6", at: 1500 },
   { id: "done", at: 1800 },
-  { id: "camera.out", at: 2100 },
+  { id: "camera.in", at: 1850 },
   { id: "alert", at: 2200 },
+  { id: "camera.out", at: 2700 },
+  { id: "pointer.move", at: 2800 },
+  { id: "pointer.click", at: 3600 },
+  { id: "case", at: 3780 },
+  { id: "camera.case", at: 3950 },
+  { id: "pointer.move2", at: 4500 },
+  { id: "pointer.click2", at: 5300 },
+  { id: "reversed", at: 5480 },
+  { id: "camera.out2", at: 6200 },
+  { id: "pointer.leave", at: 6300 },
 ] as const satisfies readonly Cue[];
 
-/* Feature 4: Every customer, every promise. */
+/* Feature 4, Every customer, every promise (Marcus): the promise slips, Warg routes it, Marcus writes to Dana. */
+const REPLY_AT = 4800;
+const REPLY_DONE = REPLY_AT + typingDuration(CUSTOMER_REPLY);
 export const customerCues = [
   { id: "t1", at: 0 },
   { id: "t2", at: 200 },
@@ -106,32 +127,81 @@ export const customerCues = [
   { id: "camera.in", at: 1700 },
   { id: "overdue", at: 2000 },
   { id: "checked", at: 2700 },
-  { id: "camera.out", at: 2950 },
   { id: "routed", at: 3100 },
+  { id: "camera.out", at: 3500 },
+  { id: "pointer.move", at: 3700 },
+  { id: "pointer.click", at: 4500 },
+  { id: "compose", at: 4680 },
+  { id: "type", at: REPLY_AT },
+  { id: "pointer.move2", at: REPLY_DONE },
+  { id: "pointer.click2", at: REPLY_DONE + 800 },
+  { id: "sent", at: REPLY_DONE + 980 },
+  { id: "pointer.leave", at: REPLY_DONE + 1500 },
 ] as const satisfies readonly Cue[];
 
-/* Feature 5: In Slack and in your code. The result cue is computed from the typed text. */
-import { SDK_CALL } from "@/lib/mock/landing";
-const TYPE_AT = 2600;
+/* Feature 5, In Slack and in your code (Maya): approved in the thread, then an in-house agent asks Warg first. */
+const TYPE_AT = 3000;
 const RESULT_AT = TYPE_AT + typingDuration(SDK_CALL);
-
 export const slackApiCues = [
   { id: "msg", at: 0 },
   { id: "camera.slack", at: 400 },
   { id: "pointer.move", at: 800 },
   { id: "pointer.click", at: 1600 },
   { id: "approved", at: 1780 },
-  { id: "pointer.leave", at: 2300 },
-  { id: "camera.terminal", at: 2350 },
+  { id: "reply", at: 2300 },
+  { id: "pointer.leave", at: 2500 },
+  { id: "camera.terminal", at: 2750 },
   { id: "type", at: TYPE_AT },
   { id: "result1", at: RESULT_AT },
   { id: "result2", at: RESULT_AT + 80 },
   { id: "result3", at: RESULT_AT + 160 },
   { id: "result4", at: RESULT_AT + 240 },
-  { id: "camera.out", at: RESULT_AT + 900 },
+  { id: "camera.out", at: RESULT_AT + 1000 },
 ] as const satisfies readonly Cue[];
 
-/* Feature 6: Audits that write themselves. */
+/* Feature 6, Rules in plain English (Priya): a sentence becomes steps, the forecast moves, Priya publishes. */
+const RULE_AT = 1100;
+const RULE_DONE = RULE_AT + typingDuration(POLICY_RULE);
+export const policyCues = [
+  { id: "pointer.move", at: 300 },
+  { id: "pointer.click", at: 1000 },
+  { id: "type", at: RULE_AT },
+  { id: "parse", at: RULE_DONE },
+  { id: "step1", at: RULE_DONE + 120 },
+  { id: "step2", at: RULE_DONE + 320 },
+  { id: "step3", at: RULE_DONE + 520 },
+  { id: "camera.in", at: RULE_DONE + 700 },
+  { id: "forecast", at: RULE_DONE + 1000 },
+  { id: "camera.out", at: RULE_DONE + 2100 },
+  { id: "pointer.move2", at: RULE_DONE + 2200 },
+  { id: "pointer.click2", at: RULE_DONE + 3000 },
+  { id: "published", at: RULE_DONE + 3180 },
+  { id: "pointer.leave", at: RULE_DONE + 3700 },
+] as const satisfies readonly Cue[];
+
+/** Where the typed rule's caret is at a given cue time, for a static final render. */
+export const RULE_TYPING = { at: RULE_AT, msPerChar: TYPE_MS_PER_CHAR, lead: TYPE_LEAD_MS };
+
+/* Feature 7, Shadow mode (Maya): a month replayed without acting, then Warg is turned on. */
+export const shadowCues = [
+  { id: "run", at: 0 },
+  { id: "r1", at: 300 },
+  { id: "r2", at: 500 },
+  { id: "r3", at: 700 },
+  { id: "r4", at: 900 },
+  { id: "r5", at: 1100 },
+  { id: "r6", at: 1300 },
+  { id: "done", at: 1600 },
+  { id: "camera.in", at: 1700 },
+  { id: "totals", at: 1900 },
+  { id: "camera.out", at: 3200 },
+  { id: "pointer.move", at: 3300 },
+  { id: "pointer.click", at: 4100 },
+  { id: "live", at: 4280 },
+  { id: "pointer.leave", at: 4800 },
+] as const satisfies readonly Cue[];
+
+/* Feature 8, Audits that write themselves (Leah): the report assembles from the checks, Leah signs it. */
 export const auditsCues = [
   { id: "head", at: 0 },
   { id: "s1", at: 500 },
@@ -147,20 +217,23 @@ export const auditsCues = [
   { id: "camera.out", at: 4900 },
 ] as const satisfies readonly Cue[];
 
-/* Built for how you buy, card 1 and card 3. Card 2 cycles every 2000ms (see VENDOR_CYCLE_MS). */
+/* Built for how you buy. */
 export const readOnlyCardCues = [
-  { id: "intercom", at: 0 },
-  { id: "stripe.run", at: 100 },
-  { id: "stripe.done", at: 700 },
-  { id: "read.run", at: 800 },
-  { id: "read.done", at: 1600 },
-  { id: "ready", at: 2000 },
+  { id: "c1", at: 0 },
+  { id: "c2", at: 500 },
+  { id: "c3", at: 1000 },
+  { id: "c4", at: 1500 },
+  { id: "read", at: 1900 },
+  { id: "read.done", at: 3300 },
+  { id: "ready", at: 3500 },
 ] as const satisfies readonly Cue[];
 
-import { CODE_CARD_TEXT } from "@/lib/mock/landing";
 export const codeCardCues = [
   { id: "type", at: 0 },
-  { id: "result", at: typingDuration(CODE_CARD_TEXT) },
+  { id: "result1", at: typingDuration(CODE_CARD_TEXT) },
+  { id: "result2", at: typingDuration(CODE_CARD_TEXT) + 80 },
+  { id: "result3", at: typingDuration(CODE_CARD_TEXT) + 160 },
+  { id: "badge", at: typingDuration(CODE_CARD_TEXT) + 500 },
 ] as const satisfies readonly Cue[];
 
 export const VENDOR_CYCLE_MS = 2000;

@@ -3,9 +3,9 @@
 import { CheckCircle2, MessageSquare } from "lucide-react";
 import { WargMark } from "@/components/brand/warg-mark";
 import { labels } from "@/content/landing";
-import { reviewer, SDK_CALL, SDK_RESULT_LINES, slackEarlier, slackMessage as m, terminalTitle } from "@/lib/mock/landing";
+import { people, SDK_CALL, SDK_RESULT_LINES, slackEarlier, slackMessage as m, terminalTitle } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
-import { AppWindow, MockupFrame, Typewriter } from "../motion/primitives";
+import { AppWindow, MockupFrame, Reveal, Typewriter } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { slackApiCues } from "../scripts";
@@ -23,7 +23,7 @@ export function SlackMockup({ side }: { side: Side }) {
 
   return (
     <MockupFrame rootRef={ref} {...FEATURE_FRAME} focus={{ x: 40, y: 40 }} label={labels.slack}>
-      <Camera focus={focus}>
+      <Camera focus={focus} scale={1.22}>
         <AppWindow title={m.channel} dark style={chat}>
           <div className="flex h-full flex-col">
             <div className="flex h-11 items-center border-b border-border px-5 text-small font-medium text-ink">{m.channel}</div>
@@ -63,6 +63,18 @@ export function SlackMockup({ side }: { side: Side }) {
                         <MessageSquare className="size-3.5" aria-hidden />
                         {m.replies}
                       </p>
+                      <Reveal show={has("reply")} variant="row" className="mt-2">
+                        <div className="flex gap-2.5 border-l-2 border-border pl-3">
+                          <span className="flex size-6 shrink-0 items-center justify-center rounded-tiny border border-border bg-panel">
+                            <WargMark size={11} />
+                          </span>
+                          <p className="text-small text-ink">
+                            <b className="font-semibold">Warg</b> <span className="text-ink-tertiary">2:25 PM</span>
+                            <br />
+                            {m.threadReply}
+                          </p>
+                        </div>
+                      </Reveal>
                     </div>
                   ) : (
                     <div className="mt-3 flex gap-2">
@@ -95,7 +107,7 @@ export function SlackMockup({ side }: { side: Side }) {
           </div>
         </AppWindow>
 
-        <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "approve" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={reviewer.first} />
+        <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "approve" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.maya.first} tone={people.maya.tone} />
       </Camera>
     </MockupFrame>
   );

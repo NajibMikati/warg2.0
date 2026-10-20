@@ -21,7 +21,7 @@ export const NAV: NavItem[] = [
       { label: "Developer API", href: "/docs/api" },
     ],
   },
-  { label: "Customers", href: "/customers" },
+  { label: "Enterprise", href: "/contact" },
   { label: "Pricing", href: "/pricing" },
   {
     label: "Resources",
@@ -46,8 +46,9 @@ export const meta = {
 
 export const header = {
   signIn: "Sign in",
-  demo: "Book a demo",
-  audit: "Run free audit",
+  signUp: "Sign up",
+  contact: "Contact",
+  download: "Download",
   open: "Open Warg",
 };
 
@@ -93,6 +94,20 @@ export const features: Feature[] = [
     href: "/product/customers",
   },
   {
+    id: "policies",
+    title: "Rules in plain English.",
+    body: "Write a policy as a sentence. Warg turns it into steps and shows what it would have done last month before you publish.",
+    link: "Learn about policies",
+    href: "/product/policies",
+  },
+  {
+    id: "shadow",
+    title: "Try it on last month first.",
+    body: "Shadow mode replays a month of your agents' actions without acting, so you see every decision Warg would make before you turn it on.",
+    link: "Learn about shadow mode",
+    href: "/product/shadow",
+  },
+  {
     id: "slack",
     title: "In Slack and in your code.",
     body: "Approve from Slack in one click. Add one call before any action your own agents take.",
@@ -122,6 +137,8 @@ export const buy = {
 };
 
 export const team = { line: "Warg is built by engineers and economists in New York.", link: "Join us", href: "/careers" };
+
+export const changelogCopy = { title: "Changelog", link: "See what's new in Warg", href: "/changelog" };
 
 export const cta = {
   title: "Run your free audit.",
@@ -177,13 +194,44 @@ export const footer = {
 /** Accessible descriptions of each mockup (role="img"). */
 export const labels = {
   hero: "Warg reviewing three AI agent actions: a $240 refund approved by a reviewer, a $60 store credit approved automatically, and a duplicate $1,200 refund blocked.",
-  approvals: "Warg suggesting a higher auto-approve limit after 38 approvals, and a reviewer accepting it.",
+  approvals: "Warg reading 38 past approvals, suggesting a higher auto-approve limit, and Marcus Chen accepting it as the monthly forecast drops.",
   agents: "Four AI agents from different vendors reporting to Warg, with their actions arriving in one live feed.",
-  money: "Warg matching October refunds against Stripe and catching an $84 refund that was paid twice.",
-  customers: "One customer's history across three agents, with an overdue promise caught and sent to a support lead.",
-  slack: "A refund approved from Slack in one click, then an in-house agent checking an action with one call to Warg's API.",
-  audits: "Warg assembling the October report from money, customer and decision checks, and a reviewer signing it.",
+  money: "Warg matching October refunds against Stripe, catching an $84 refund paid twice, and Daniel Okafor reversing it.",
+  customers: "One customer's history across three agents, an overdue promise caught and sent to Marcus Chen, and his update to the customer.",
+  slack: "A refund approved from Slack in one click by Maya Chen, then an in-house agent checking an action with one call to Warg's API.",
+  audits: "Warg assembling the October report from money, customer and decision checks, and Leah Novak, the controller, signing it.",
+  policies: "Priya Raman writing a refund rule as a sentence, Warg turning it into steps and a 30-day forecast, and the new version going live.",
+  shadow: "Warg replaying September next to what really happened, the month's totals, and Maya Chen turning Warg on.",
   readOnly: "Warg connecting Stripe and a helpdesk, reading 90 days of refunds, and the first report ready.",
   vendors: "A vendor picker cycling through Decagon, Sierra, Intercom Fin, Zendesk AI and an agent built in-house.",
   code: "One line of code checking an action with Warg before the agent takes it.",
+};
+
+export const download = {
+  title: "Warg for Mac is coming soon.",
+  line: "A native app for approvals, the record and your agents. Until it ships, Warg runs in your browser and in Slack.",
+  open: { label: "Open Warg in your browser", href: "/approvals" },
+  soon: "Coming soon",
+  soonMac: "Mac app coming soon",
+  surfacesTitle: "Use Warg everywhere you decide",
+  surfacesLine: "One record for every agent action, on every surface.",
+  surfaces: [
+    { id: "desktop", title: "Desktop", line: "The queue, the record and your agents in a native app for macOS, with keyboard shortcuts for every decision.", cta: "Download for macOS", soon: true, href: "" },
+    { id: "mobile", title: "Mobile", line: "Approve or reject from a notification, with the agent's case and the policy that held it.", cta: "Get the iPhone app", soon: true, href: "" },
+    { id: "web", title: "Web", line: "Everything Warg does, in your browser today. Nothing to install.", cta: "Open Warg", soon: false, href: "/approvals" },
+    { id: "slack", title: "Slack", line: "Decide in the thread where your team already works. Every decision lands on the record.", cta: "Connect Slack", soon: false, href: "/settings/integrations" },
+  ],
+};
+
+export const contact = {
+  title: "Talk to us.",
+  line: "Tell us about the agents you run and what they are allowed to do. We reply within one business day.",
+  fields: { name: "Name", email: "Work email", company: "Company", agents: "Agents you run", message: "What would you like Warg to control?" },
+  agentsOptions: ["1 to 2", "3 to 10", "More than 10", "Not yet, planning"],
+  submit: "Send",
+  thanks: "Thanks. We will reply within one business day.",
+  other: [
+    { title: "Run a free audit", line: "Connect Stripe and your helpdesk and see your first report in ten minutes.", link: "Start the audit", href: "/sign-up?source=contact" },
+    { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Read about security", href: "/security" },
+  ],
 };

@@ -7,6 +7,16 @@
 
 export const reviewer = { name: "Priya Raman", first: "Priya", title: "Head of Support Operations" };
 export const lead = { name: "Marcus Chen", title: "Support lead" };
+
+/** The people at the pointer. Each feature has its own, so the page shows a team at work. Tones are CSS colors. */
+export const people = {
+  priya: { name: "Priya Raman", first: "Priya", title: "Head of Support Operations", tone: "var(--accent)" },
+  marcus: { name: "Marcus Chen", first: "Marcus", title: "Support lead", tone: "var(--panel-clay)" },
+  daniel: { name: "Daniel Okafor", first: "Daniel", title: "Finance", tone: "var(--panel-sage)" },
+  maya: { name: "Maya Chen", first: "Maya", title: "Support lead, EMEA", tone: "var(--waiting-solid)" },
+  leah: { name: "Leah Novak", first: "Leah", title: "Controller", tone: "var(--panel-petrol)" },
+} as const;
+export type PersonKey = keyof typeof people;
 export const workspace = "Fieldstone";
 
 export type LandingAgent = { id: string; name: string; vendor: string; week: number; needsPerson: number };
@@ -116,10 +126,26 @@ export const approvalsFeature = {
   evidence: "38 of 38 approved by people · median review 6 minutes · 0 reversed",
   raise: "Raise to $300",
   notNow: "Not now",
+  scanRunning: "Reading 38 decisions like this one",
+  scanVerb: "Read",
+  scanObject: "38 decisions like this one",
+  evidenceLines: [
+    { verb: "38 of 38", object: "approved by people, none changed" },
+    { verb: "6 minutes", object: "median review" },
+    { verb: "0", object: "reversed or disputed" },
+  ],
+  /** Approvals a person reviewed per month, and the forecast at the new limit. */
+  months: [
+    { label: "Jul", value: 196 },
+    { label: "Aug", value: 214 },
+    { label: "Sep", value: 228 },
+    { label: "Oct", value: 210 },
+  ],
+  forecast: { label: "Nov", before: 220, after: 80 },
   diffTitle: "refund-limit · delivered orders",
   oldLine: "auto-approve up to $150",
   newLine: "auto-approve up to $300",
-  effective: "Effective now · Changed by Priya Raman",
+  effective: "Effective now · Changed by Marcus Chen",
   impact: "About 140 fewer approvals a month for your team.",
 };
 
@@ -129,7 +155,7 @@ export const agentsFeed = [
   { cue: "feed1", text: "Refund $32.00", agent: "Chat agent", outcome: "Approved automatically" },
   { cue: "feed2", text: "Address change", agent: "Support agent", outcome: "Approved automatically" },
   { cue: "feed3", text: "Store credit $25.00", agent: "Phone agent", outcome: "Approved automatically" },
-  { cue: "feed4", text: "Credit $500.00", agent: "Support agent", outcome: "Sent to Priya", waiting: true },
+  { cue: "feed4", text: "Credit $500.00", agent: "Support agent", outcome: "Sent to Priya", waiting: true, decided: "Approved by Priya Raman", reason: "Long-term customer, damage confirmed" },
   { cue: "feed5", text: "Refund $18.40", agent: "Returns agent", outcome: "Approved automatically" },
 ] as const;
 
@@ -150,6 +176,23 @@ export const moneyRows = [
   { cue: "r5", kind: "Refund", agent: "Chat agent", amount: 18.4, ref: "re_3Q9cD4" },
   { cue: "r6", kind: "Credit", agent: "Support agent", amount: 500, ref: "Stripe balance" },
 ] as const;
+
+export const moneyCase = {
+  title: "Refunded twice · Dana Whitfield",
+  charges: [
+    { id: "re_3Q8x", time: "2:14 PM", amount: 84, by: "Returns agent", note: "Approved under refund-limit" },
+    { id: "re_3Q9a", time: "2:18 PM", amount: 84, by: "Returns agent", note: "Same order #FS-20511" },
+  ],
+  reverse: "Reverse re_3Q9a",
+  timeline: [
+    { time: "2:14 PM", text: "Returns agent refunded $84.00, re_3Q8x" },
+    { time: "2:18 PM", text: "Returns agent refunded $84.00 again, re_3Q9a, same order" },
+    { time: "2:19 PM", text: "Warg matched both against Stripe and opened this case" },
+  ],
+  timelineDone: { time: "2:31 PM", text: "Daniel Okafor reversed re_3Q9a" },
+  reversed: "Reversal sent to Stripe. $84.00 is back.",
+  recorded: "Recorded as dec_9T2LM. The Returns agent was told why.",
+};
 
 export const moneyAlert = {
   text: "$84.00 was refunded twice to Dana Whitfield. Stripe re_3Q8x and re_3Q9a, 4 minutes apart, both from the Returns agent.",
@@ -174,6 +217,9 @@ export const customerSummary = [
   { label: "Agents", value: "3, from 3 vendors" },
 ];
 
+export const CUSTOMER_REPLY = "Your replacement ships tomorrow by express. Sorry for the wait.";
+export const customerSent = { date: "Oct 20", channel: "Email", by: "Marcus Chen", text: "Sent Dana an update" };
+
 export const customerLedger = {
   promise: "Replacement ships by Friday, Oct 17",
   madeBy: "Made by Phone agent",
@@ -193,7 +239,8 @@ export const slackMessage = {
   amount: "$620.00",
   lead: "Refund",
   rest: "for Dana Whitfield needs approval. Over the $300 limit. Order #FS-20511 arrived damaged, 2 photos attached.",
-  approved: "Approved by Priya Raman",
+  approved: "Approved by Maya Chen",
+  threadReply: "Refund sent through Stripe. Recorded as dec_8KfQ2.",
   replies: "1 reply",
 };
 
@@ -208,17 +255,80 @@ export type AuditFigures = { moneyActions: number; duplicates: number; customerA
 export const auditReport = {
   title: "October 2026 report · Fieldstone",
   overdueResolved: "resolved Oct 18",
-  signed: "Signed by Priya Raman, Head of Support Operations · Nov 1, 2026, 9:02 AM",
+  signed: "Signed by Leah Novak, Controller · Nov 1, 2026, 9:02 AM",
   locked: "Report locked. Any later change creates a new version.",
 };
 
 /* ------------------------------------------------------------------------------ Built for how you buy */
 
-export const readOnlySetup = { readCount: "4,212 agent actions", days: "Reading 90 days of refunds" };
+export const readOnlySetup = {
+  readCount: 4212,
+  days: "Reading 90 days of refunds",
+  systems: [
+    { name: "Stripe", kind: "Payments" },
+    { name: "Intercom", kind: "Helpdesk" },
+    { name: "Shopify", kind: "Orders" },
+    { name: "Zendesk", kind: "Helpdesk" },
+  ],
+  report: [
+    { label: "Actions read", value: "4,212" },
+    { label: "Would need a person", value: "318" },
+    { label: "Mistakes found", value: "3" },
+  ],
+};
 export const VENDORS = ["Decagon", "Sierra", "Intercom Fin", "Zendesk AI", "Your own agent (SDK)"] as const;
-export const CODE_CARD_TEXT = "warg.check(action)";
-export const CODE_CARD_RESULT = "→ send_to_person";
+export const CODE_CARD_TEXT = "const d = await warg.check(action);";
+export const CODE_CARD_RESULT = ['{ outcome: "send_to_person",', '  to: "Support leads",', '  decision_id: "dec_8KfQ2" }'] as const;
+export const CODE_CARD_BADGE = "Sent to Support leads";
 
 /* -------------------------------------------------------------------------------------- Integrations */
 
 export const integrationsRow = ["Decagon", "Sierra", "Intercom", "Zendesk", "Salesforce", "Stripe", "Shopify", "Slack"] as const;
+
+/* ------------------------------------------------------------------------------ Rules in plain English */
+
+export const POLICY_RULE = "Refunds over $250.00 to new customers go to Support leads.";
+export const policyFeature = {
+  name: "Refunds over limit",
+  version: 4,
+  nextVersion: 5,
+  base: [
+    { label: "When", text: "a support agent proposes a refund" },
+    { label: "If", text: "amount is over $500.00" },
+    { label: "Then", text: "send to Support leads" },
+  ],
+  publish: "Publish version 5",
+  published: "Version 5 is live",
+  forecastTitle: "Last 30 days with this policy",
+};
+
+/* ----------------------------------------------------------------------------------------- Shadow mode */
+
+export const shadowRows = [
+  { cue: "r1", action: "Refund $32.00", agent: "Chat agent", happened: "Refunded", warg: "Approved automatically", same: true },
+  { cue: "r2", action: "Refund $1,200.00", agent: "Returns agent", happened: "Refunded twice", warg: "Blocked", same: false },
+  { cue: "r3", action: "Store credit $60.00", agent: "Phone agent", happened: "Issued", warg: "Approved automatically", same: true },
+  { cue: "r4", action: "Credit $500.00", agent: "Support agent", happened: "Issued", warg: "Sent to a person", same: false },
+  { cue: "r5", action: "Discount 35%", agent: "Sales agent", happened: "Offered", warg: "Changed to 20%", same: false },
+  { cue: "r6", action: "Refund $18.40", agent: "Chat agent", happened: "Refunded", warg: "Approved automatically", same: true },
+] as const;
+
+export type ShadowFigures = { actions: number; automatic: number; people: number; hours: number };
+
+export const shadowCopy = {
+  title: "Shadow mode · September",
+  running: "Replaying September without acting",
+  verb: "Replayed",
+  turnOn: "Turn on Warg",
+  live: "Live from Nov 1. The shadow report is saved in Audits.",
+};
+
+/* ------------------------------------------------------------------------------------------- Changelog */
+
+/** Real product updates, newest first. */
+export const changelog = [
+  { date: "Oct 20, 2026", title: "Write a rule in plain words" },
+  { date: "Oct 19, 2026", title: "Shadow mode and the shadow report" },
+  { date: "Oct 17, 2026", title: "Approval authority by amount" },
+  { date: "Oct 15, 2026", title: "Admin activity log" },
+];

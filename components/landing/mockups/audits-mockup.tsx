@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { labels } from "@/content/landing";
 import { formatCount } from "@/lib/format";
-import { auditReport as r, reviewer, type AuditFigures } from "@/lib/mock/landing";
+import { auditReport as r, people, reviewer, type AuditFigures } from "@/lib/mock/landing";
 import { Camera } from "../motion/camera";
 import { AppWindow, MockupFrame, Reveal } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
@@ -28,7 +28,7 @@ export function AuditsMockup({ side, figures: n }: { side: Side; figures: AuditF
 
   return (
     <MockupFrame rootRef={ref} {...FEATURE_FRAME} focus={{ x: 90, y: 300 }} label={labels.audits}>
-      <Camera focus={zoomed ? "signoff" : null}>
+      <Camera focus={zoomed ? "signoff" : null} scale={1.24}>
         <AppWindow title="Warg" style={windowPlace(side)}>
           <div className="h-full overflow-hidden bg-section px-10 pt-8">
             <div className="mx-auto max-w-150 rounded-card border border-border bg-panel px-8 py-7">
@@ -77,7 +77,7 @@ export function AuditsMockup({ side, figures: n }: { side: Side; figures: AuditF
             </div>
           </div>
         </AppWindow>
-        <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "sign" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={reviewer.first} />
+        <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "sign" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.leah.first} tone={people.leah.tone} />
       </Camera>
     </MockupFrame>
   );

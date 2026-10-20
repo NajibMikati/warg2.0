@@ -1,12 +1,12 @@
 import type { CSSProperties } from "react";
 
 /**
- * Feature windows sit 56px from the top and from the side nearest the text, and bleed about 20px off the far edge,
- * so the window reads as larger than its panel without hiding any of its content.
+ * Feature windows sit 48px from the panel's top and left and run off its right and bottom edges, like Cursor's,
+ * so the window reads as larger than its panel. Content keeps a right margin so nothing it needs is cut.
  */
-export const FEATURE_FRAME = { width: 870, height: 680 } as const;
+export const FEATURE_FRAME = { width: 860, height: 680 } as const;
 export type Side = "right" | "left";
 
-export function windowPlace(side: Side, width = 830, height = 640): CSSProperties {
-  return side === "right" ? { left: 56, top: 56, width, height } : { left: -16, top: 56, width, height };
+export function windowPlace(_side: Side, width = 800, height = 660): CSSProperties {
+  return { left: 48, top: 48, width, height };
 }

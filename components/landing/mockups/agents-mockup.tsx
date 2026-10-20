@@ -1,11 +1,12 @@
 "use client";
 
-import { Clock } from "lucide-react";
+import { CheckCircle2, Clock } from "lucide-react";
 import { AgentAvatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { labels } from "@/content/landing";
 import { formatCount, formatPercent } from "@/lib/format";
 import { agentRules, agents, agentsFeed } from "@/lib/mock/landing";
+import { Camera } from "../motion/camera";
 import { AppWindow, MockupFrame, Reveal } from "../motion/primitives";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { agentsCues } from "../scripts";
@@ -16,15 +17,17 @@ const ROW_CUES = ["row1", "row2", "row3", "row4"] as const;
 /** Feature 2, Every agent, one place: four agents from four sources join, then their actions arrive in one feed. */
 export function AgentsMockup({ side }: { side: Side }) {
   const { ref, has } = useCueTimeline(agentsCues, { trigger: "in-view" });
+  const zoomed = has("camera.in") && !has("camera.out");
   const cols = "grid grid-cols-[1.5fr_1fr_.9fr_.9fr] items-center gap-3";
   const total = agents.reduce((n, a) => n + a.week, 0);
   const needs = agents.reduce((n, a) => n + a.week * a.needsPerson, 0) / total;
 
   return (
     <MockupFrame rootRef={ref} {...FEATURE_FRAME} focus={{ x: 430, y: 40 }} label={labels.agents}>
+      <Camera focus={zoomed ? "waiting" : null} scale={1.22}>
       <AppWindow title="Warg" style={windowPlace(side)}>
         <div className="grid h-full grid-cols-[55fr_45fr]">
-          <section className="border-r border-border py-5 pl-9 pr-5">
+          <section className="border-r border-border p-5">
             <p className="mb-4 text-heading font-medium text-ink">Agents</p>
             <div className={`${cols} border-b border-border pb-2 text-label text-ink-tertiary`}>
               <span>Agent</span>
@@ -63,23 +66,33 @@ export function AgentsMockup({ side }: { side: Side }) {
               ))}
             </ul>
           </section>
-          <section className="p-5">
+          <section className="py-5 pl-5 pr-10">
             <p className="mb-4 text-heading font-medium text-ink">Live actions</p>
             <ul className="flex flex-col gap-2">
               {agentsFeed.map((f) => (
                 <li key={f.cue}>
                   <Reveal show={has(f.cue)} variant={"waiting" in f ? "result" : "row"}>
-                    <div className="rounded-card border border-border bg-panel px-3.5 py-3">
+                    <div data-camera-target={"waiting" in f ? "waiting" : undefined} className={`status-badge rounded-card border bg-panel px-3.5 py-3 ${"waiting" in f && has("feed4") && !has("feed4.done") ? "border-waiting-border" : "border-border"}`}>
                       <p className="flex items-center justify-between gap-2 text-small">
                         <span className="text-ink">{f.text}</span>
                         <span className="text-label text-ink-tertiary">{f.agent}</span>
                       </p>
                       <div className="mt-1.5">
                         {"waiting" in f ? (
-                          <Badge tone="waiting" className="result-sweep">
-                            {has("feed5") ? <Clock aria-hidden /> : <span className="spin-running inline-block size-3 rounded-full border-[1.5px] border-current border-r-transparent" />}
-                            {f.outcome}
-                          </Badge>
+                          has("feed4.done") ? (
+                            <div className="result-in">
+                              <Badge tone="approved" className="result-sweep">
+                                <CheckCircle2 aria-hidden />
+                                {f.decided}
+                              </Badge>
+                              <p className="mt-1.5 text-label text-ink-secondary">{f.reason}</p>
+                            </div>
+                          ) : (
+                            <Badge tone="waiting">
+                              {has("feed4") ? <span className="spin-running inline-block size-3 rounded-full border-[1.5px] border-current border-r-transparent" /> : <Clock aria-hidden />}
+                              {f.outcome}
+                            </Badge>
+                          )
                         ) : (
                           <span className="text-label text-approved">{f.outcome}</span>
                         )}
@@ -92,6 +105,7 @@ export function AgentsMockup({ side }: { side: Side }) {
           </section>
         </div>
       </AppWindow>
+      </Camera>
     </MockupFrame>
   );
 }

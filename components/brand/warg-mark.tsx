@@ -20,19 +20,22 @@ export function WargMark({ size = 20, className, title }: { size?: number; class
   );
 }
 
+/** Wordmark sizes in px. The wordmark's cap height sits at about two thirds of the mark's height. */
 const lockups = {
-  sm: { mark: 20, text: "text-body", gap: "gap-2" },
-  md: { mark: 28, text: "text-title", gap: "gap-2.5" },
-  lg: { mark: 40, text: "text-greeting", gap: "gap-3" },
+  sm: { mark: 22, text: 21, gap: "gap-2" },
+  md: { mark: 30, text: 29, gap: "gap-2.5" },
+  lg: { mark: 44, text: 42, gap: "gap-3" },
 } as const;
 
-/** The mark with the Warg wordmark to its right, optically centered on the letters. */
+/** The mark with the Warg wordmark to its right, set in Geist, optically centered on the letters. */
 export function WargLogo({ size = "md", className }: { size?: keyof typeof lockups; className?: string }) {
   const l = lockups[size];
   return (
     <span className={cn("inline-flex items-center text-ink", l.gap, className)}>
       <WargMark size={l.mark} />
-      <span className={cn(l.text, "font-semibold leading-none tracking-tight")}>Warg</span>
+      <span className="font-wordmark font-semibold leading-none" style={{ fontSize: l.text, letterSpacing: "-0.035em" }}>
+        Warg
+      </span>
     </span>
   );
 }

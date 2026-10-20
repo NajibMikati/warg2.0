@@ -35,7 +35,7 @@
 
   --landing-container: 1300px;
   --landing-gutter: 20px;
-  --landing-header-h: 52px;
+  --landing-header-h: 56px;
   --landing-section-y: 64px;
 
   --radius-landing: 8px;
@@ -448,6 +448,27 @@
 }
 .site-nav__item {
   position: relative;
+  display: flex;
+  align-items: center;
+}
+/* The caret sits inside the link's right padding, so hidden or shown it never changes the spacing. */
+.site-nav__caret-btn {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--ink);
+  background: transparent;
+}
+.site-nav__caret-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
 }
 .site-nav__btn {
   position: relative;
@@ -474,10 +495,7 @@
 
 /* Caret: hidden until hover, focus or open; rotates when open. */
 .site-nav__caret {
-  position: absolute;
-  right: 3px;
-  top: 50%;
-  margin-top: -5px;
+  display: block;
   width: 10px;
   height: 10px;
   opacity: 0;
@@ -487,12 +505,15 @@
   display: block;
   transition: transform var(--dur-fast) var(--ease-ui);
 }
-.site-nav__btn:hover .site-nav__caret,
-.site-nav__btn:focus-visible .site-nav__caret,
-.site-nav__btn[aria-expanded="true"] .site-nav__caret {
+.site-nav__item:hover .site-nav__caret,
+.site-nav__item:focus-within .site-nav__caret,
+.site-nav__item[data-open="true"] .site-nav__caret {
   opacity: 1;
 }
-.site-nav__btn[aria-expanded="true"] .site-nav__caret svg {
+.site-nav__item[data-open="true"] .site-nav__btn {
+  color: var(--landing-hover-ink);
+}
+.site-nav__item[data-open="true"] .site-nav__caret svg {
   transform: rotate(180deg);
 }
 
@@ -669,6 +690,12 @@
   display: grid;
   gap: 10px;
 }
+.mobile-sheet__signin {
+  padding: 10px 0 2px;
+  text-align: center;
+  font-size: 16px;
+  color: var(--ink);
+}
 .mobile-sheet__ctas .pill {
   height: 48px;
   justify-content: center;
@@ -739,7 +766,7 @@
   margin-top: 24px;
 }
 .hero-panel {
-  height: 640px;
+  height: 720px;
   margin-top: 48px;
 }
 
@@ -780,24 +807,29 @@
   }
 }
 
-/* Feature blocks: text 4fr, panel 9fr, flipped on alternate blocks. */
-.feature-block {
+/* Feature cards, measured from cursor.com: one card per feature, 17.5px padding, the painted panel two thirds,
+   the text one third and vertically centered, sides alternating. */
+.feature-card {
   display: grid;
-  grid-template-columns: 4fr 9fr;
-  gap: 48px;
-  align-items: start;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 10px;
+  padding: 17.5px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
 }
-.feature-block + .feature-block {
-  margin-top: 88px;
+.feature-wrap + .feature-wrap {
+  margin-top: 72px;
 }
-.feature-block[data-flip="true"] {
-  grid-template-columns: 9fr 4fr;
+.feature-card[data-flip="true"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
-.feature-block[data-flip="true"] .feature-text {
-  order: 2;
+.feature-card[data-flip="true"] .feature-text {
+  order: -1;
+  padding: 0 24px 0 12px;
 }
 .feature-text {
-  padding-top: 24px;
+  align-self: center;
+  padding: 0 2.5px 0 30px;
 }
 .feature-text__link {
   display: block;
@@ -876,13 +908,94 @@
   background: var(--landing-card);
   overflow: hidden;
 }
+.buy-card {
+  min-height: 600px;
+}
 .buy-card__visual {
   position: relative;
-  height: 220px;
-  margin-top: 20px;
+  flex: 1;
+  min-height: 420px;
+  margin: 24px -8px 0;
   border-radius: 6px 6px 0 0;
-  background: var(--landing-tile);
   overflow: hidden;
+}
+
+/* Changelog row */
+.changelog__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 24px;
+}
+.changelog__tile {
+  min-height: 112px;
+  padding: 16px 18px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
+}
+
+/* Download page */
+.download__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 28px;
+}
+.download-card {
+  padding: 17.5px 17.5px 24px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
+}
+.download-card__visual {
+  height: 400px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* Contact page */
+.contact {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: start;
+}
+.contact-form {
+  display: grid;
+  gap: 14px;
+  padding: 28px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
+}
+.contact-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+.contact-form input,
+.contact-form select,
+.contact-form textarea {
+  width: 100%;
+  border: 1px solid var(--landing-outline);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  padding: 9px 12px;
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color var(--dur-fast) var(--ease-ui);
+}
+.contact-form input:focus,
+.contact-form select:focus,
+.contact-form textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Team, words only */
+.team-card {
+  padding: 48px 40px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
 }
 
 /* Team */
@@ -959,17 +1072,16 @@
     width: 14px;
     height: 14px;
   }
-  .feature-block,
-  .feature-block[data-flip="true"],
+  .feature-card,
+  .feature-card[data-flip="true"],
   .team {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 20px;
   }
-  .feature-block[data-flip="true"] .feature-text {
-    order: 0;
-  }
-  .feature-text {
-    padding-top: 0;
+  .feature-text,
+  .feature-card[data-flip="true"] .feature-text {
+    order: -1;
+    padding: 8px 4px 0;
   }
   .feature-panel {
     height: 460px;
@@ -984,8 +1096,14 @@
     right: auto;
     transform: translate(var(--mx, 0px), var(--my, 0px));
   }
-  .buy__grid {
+  .buy__grid,
+  .changelog__grid,
+  .download__grid,
+  .contact {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .team-card {
+    padding: 32px 24px;
   }
   .team__photo {
     height: 320px;

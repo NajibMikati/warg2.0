@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { siIntercom, siShopify, siStripe, siZendesk } from "simple-icons";
 import { WargLogo } from "@/components/brand/warg-mark";
-import { buy, cta, footer, hero, integrations, pause, team, type Feature } from "@/content/landing";
+import { buy, changelogCopy, cta, footer, hero, integrations, pause, team, type Feature } from "@/content/landing";
 import { posts } from "@/content/posts";
 import { testimonials } from "@/content/testimonials";
-import { integrationsRow } from "@/lib/mock/landing";
+import { changelog, integrationsRow } from "@/lib/mock/landing";
 import { Panel, type PanelTone } from "./motion/panel";
 import { InstallLine, ThemeSwitcher } from "./controls";
 
@@ -61,7 +61,11 @@ export function Integrations() {
 
 export function FeatureBlock({ feature, tone, flip, extra, children }: { feature: Feature; tone: PanelTone; flip: boolean; extra?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="feature-block landing-container" data-flip={flip ? "true" : "false"} aria-labelledby={`feature-${feature.id}`}>
+    <section className="feature-wrap landing-container" aria-labelledby={`feature-${feature.id}`}>
+      <div className="feature-card" data-flip={flip ? "true" : "false"}>
+      <Panel tone={tone} className="feature-panel">
+        {children}
+      </Panel>
       <div className="feature-text">
         <Link href={feature.href} className="feature-text__link">
           <h2 id={`feature-${feature.id}`} className="type-feature text-ink">
@@ -74,11 +78,7 @@ export function FeatureBlock({ feature, tone, flip, extra, children }: { feature
         </Link>
         {extra}
       </div>
-      <Panel tone={tone} className="feature-panel" style={{}}>
-        <div data-bleed={flip ? "left" : "right"} className="size-full">
-          {children}
-        </div>
-      </Panel>
+      </div>
     </section>
   );
 }
@@ -141,20 +141,40 @@ export function Buy({ visuals }: { visuals: React.ReactNode[] }) {
   );
 }
 
-export function Team() {
-  if (process.env.NODE_ENV === "production") console.warn("Landing page: the team photo slot is still empty. Add a real photo to the Team section.");
+/** Real product updates, newest first, like Cursor's changelog row. */
+export function Changelog() {
   return (
-    <section className="team landing-section landing-container" aria-labelledby="team-title">
-      <div className="feature-text">
-        <h2 id="team-title" className="type-feature text-ink">
+    <section className="landing-section landing-container" aria-labelledby="changelog-title">
+      <h2 id="changelog-title" className="type-feature">
+        {changelogCopy.title}
+      </h2>
+      <ul className="changelog__grid">
+        {changelog.map((c) => (
+          <li key={c.title} className="changelog__tile">
+            <p className="text-[14px] text-ink-secondary">{c.date}</p>
+            <p className="mt-1 text-[16px] text-ink">{c.title}</p>
+          </li>
+        ))}
+      </ul>
+      <Link href={changelogCopy.href} className="learn-link mt-5 inline-block">
+        {changelogCopy.link} <span className="arrow">→</span>
+      </Link>
+    </section>
+  );
+}
+
+/** The team, in words only until a real photo exists. No placeholder picture is shown to visitors. */
+export function Team() {
+  return (
+    <section className="landing-section landing-container" aria-labelledby="team-title">
+      <div className="team-card">
+        <h2 id="team-title" className="type-feature max-w-120 text-ink">
           {team.line}
         </h2>
         <Link href={team.href} className="learn-link mt-4 inline-block">
           {team.link} <span className="arrow">→</span>
         </Link>
       </div>
-      {/* Team photo slot: replace with a real team photo. No placeholder is shown to visitors. */}
-      <div className="team__photo" aria-hidden />
     </section>
   );
 }

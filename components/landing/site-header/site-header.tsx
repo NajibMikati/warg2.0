@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { WargLogo } from "@/components/brand/warg-mark";
-import { NAV, type NavItem } from "@/content/landing";
+import { header, NAV, type NavItem } from "@/content/landing";
 import { LogoMoment } from "./logo-moment";
 
 
@@ -64,7 +64,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
 
-  const onButtonKey = (e: KeyboardEvent<HTMLButtonElement>, item: NavItem) => {
+  const onButtonKey = (e: KeyboardEvent<HTMLElement>, item: NavItem) => {
     if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       setOpen(item.label);
@@ -115,15 +115,19 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
                 >
                   {item.menu ? (
                     <>
+                      {/* Like Cursor: the label is a real link to the section's page; the caret is its own button for the menu. */}
+                      <Link href={item.href} className="site-nav__btn site-nav__btn--menu" onKeyDown={(e) => e.key === "ArrowDown" && onButtonKey(e, item)}>
+                        {item.label}
+                      </Link>
                       <button
                         type="button"
-                        className="site-nav__btn"
+                        className="site-nav__caret-btn"
+                        aria-label={`Show the ${item.label} menu`}
                         aria-expanded={open === item.label}
                         aria-controls={`${baseId}-${item.label}`}
                         onClick={() => setOpen(open === item.label ? null : item.label)}
                         onKeyDown={(e) => onButtonKey(e, item)}
                       >
-                        {item.label}
                         <Caret />
                       </button>
                       <div
@@ -152,16 +156,20 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
           </nav>
 
           <div className="site-header__actions">
-            {!signedIn ? (
-              <Link href="/sign-in" className="site-header__signin">
-                Sign in
+            {signedIn ? (
+              <Link href="/approvals" className="site-header__signin">
+                {header.open}
               </Link>
-            ) : null}
-            <Link href="/demo" className="pill pill--outline">
-              Book a demo
+            ) : (
+              <Link href="/sign-up?source=header" className="site-header__signin">
+                {header.signUp}
+              </Link>
+            )}
+            <Link href="/contact" className="pill pill--outline">
+              {header.contact}
             </Link>
-            <Link href={signedIn ? "/approvals" : "/sign-up?source=header"} className="pill pill--filled">
-              {signedIn ? "Open Warg" : "Run free audit"}
+            <Link href="/download" className="pill pill--filled">
+              {header.download}
             </Link>
             <button
               type="button"
@@ -211,11 +219,14 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
           )}
         </nav>
         <div className="mobile-sheet__ctas">
-          <Link href="/sign-up?source=mobile-menu" className="pill pill--filled">
-            Run free audit
+          <Link href="/download" className="pill pill--filled">
+            {header.download}
           </Link>
-          <Link href="/demo" className="pill pill--outline">
-            Book a demo
+          <Link href="/contact" className="pill pill--outline">
+            {header.contact}
+          </Link>
+          <Link href="/sign-in" className="mobile-sheet__signin">
+            {header.signIn}
           </Link>
         </div>
       </div>
