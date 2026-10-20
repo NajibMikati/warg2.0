@@ -572,6 +572,18 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | The agent page's period select (7, 30, 90 days) recounts every metric and limit row for that period. It used to multiply 30-day numbers by a scale factor | Found while building B2. A1 forbids derived guesses |
 | Agents list: a 12-week trend line (green rising, amber falling) and a waiting count that links to Approvals filtered to that agent (`/approvals?agent=`) | B2.25. Approved unchanged hides below 1536px so agent names stop truncating |
 
+## 24. ADDENDUM-02 B3: policies, customers, decisions (Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| `lib/policy-eval.ts` holds how a policy decides: rules top to bottom, first full match wins, no match approves automatically. The impact preview, the test box, and the warnings all use it | B3.26. One evaluator, so the preview, the test, and the warning can never disagree |
+| Impact preview runs the steps on the right over the last 30 days of decisions the policy covers (its action types, from its agents) and shows each count next to what actually happened ("+149 against today") | B3.26. A draft is judged against reality, not in a vacuum |
+| The test box takes a recent action or a described one (only the fields the policy tests) and says which step decides and why, in sentences. A test never reaches an agent or a system | B3.26 |
+| Warnings: unreachable when every action matching a step also matches an earlier one (implication on the same field), overlap when two steps can both match with different outcomes. The published refunds policy really had one: "over $5,000.00, block" sat after "over $500.00, send to Support leads" and could never run | B3.26. The warning found a real bug in the seed policy, so it stays visible until someone reorders it |
+| Facts a policy cannot read from a past decision (discount rate, audience size) stay empty and never match | An unknown never pretends to be true |
+| Customer page: a net money card (refunds, credits, goodwill, after reversals; discounts count as credits), a one-paragraph summary written from the record with no pronouns, an Open items panel above the timeline (overdue promises first, flags, waiting actions) with buttons to act, and a vendor color rule on agent events | B3.27. The summary names the customer instead of guessing pronouns |
+| Decisions: a summary strip for whatever is filtered (count, money moved in the short form with the exact amount on hover, share decided by policy, median time a person took) and a "Decided in" column ("Instant" for policy) | B3.28 |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

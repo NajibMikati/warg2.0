@@ -51,6 +51,7 @@ import { formatLongDate, formatPercent } from "@/lib/format";
 import { conditionFields, conditionText, diffWords, operatorLabels, outcomeLabels, outcomeText, policySentence } from "@/lib/policy-language";
 import { useAppState } from "@/lib/store";
 import type { Policy, PolicyNode } from "@/lib/types";
+import { ImpactPreview, PolicyTester, RuleWarnings } from "./policy-insights";
 
 type Node = PolicyNode;
 type Rule = { id: string; nodes: Node[] };
@@ -134,6 +135,7 @@ export function PolicyEditor({ id }: { id: string }) {
   const publishedSentence = policySentence(source.nodes, noun, source.type);
   const { trigger, rules } = toRules(nodes);
   const conditions = nodes.filter((n) => n.kind === "condition").length;
+  const scope = { actionTypeIds: source.actionTypeIds, appliesTo };
   const sel = nodes.find((n) => n.id === selected);
 
   const change = (next: Node[]) => {
@@ -298,6 +300,7 @@ export function PolicyEditor({ id }: { id: string }) {
               />
             ) : (
               <div className="flex flex-col gap-6 p-8">
+                {source.type === "action" && <RuleWarnings nodes={nodes} noun={noun} />}
                 <div>
                   <h2 className="mb-2 text-label text-ink-secondary">The policy in one sentence</h2>
                   <p aria-live="polite" className="rounded-card border border-border bg-section px-4 py-3 text-body text-ink">
@@ -305,6 +308,12 @@ export function PolicyEditor({ id }: { id: string }) {
                   </p>
                   <p className="mt-2 text-label text-ink-secondary">Written from the steps on the right. Change a step and this updates.</p>
                 </div>
+                {source.type === "action" && (
+                  <>
+                    <ImpactPreview policy={scope} nodes={nodes} />
+                    <PolicyTester policy={scope} nodes={nodes} />
+                  </>
+                )}
                 <div>
                   <h2 className="mb-2 text-label text-ink-secondary">Applies to</h2>
                   <ul className="flex flex-wrap gap-2">

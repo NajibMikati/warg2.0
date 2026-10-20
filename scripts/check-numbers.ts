@@ -126,6 +126,7 @@ expect("Customer count", data.customerTotal(), new Set([...decisionRows.filter((
 for (const c of customers) {
   const moved = decisionRows.filter((x) => x.customerId === c.id && executed(x) && x.status !== "reversed");
   expect(`${c.name} lifetime money`, c.moneyToCustomer.lifetime, sum(moved.map((x) => x.action.amount!)));
+  expect(`${c.name} money parts add up`, Math.round((c.moneyToCustomer.refunds + c.moneyToCustomer.credits + c.moneyToCustomer.goodwill) * 100), Math.round(c.moneyToCustomer.lifetime * 100));
   expect(`${c.name} open commitments`, c.openCommitments, commitments.filter((k) => k.customerId === c.id && (k.status === "open" || k.status === "overdue")).length);
   expect(`${c.name} flags`, c.flags, customerChecks.filter((k) => k.customerId === c.id && k.result === "flagged").length);
 }

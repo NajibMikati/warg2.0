@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
+  CountChip,
   Avatar,
   Banner,
   Button,
@@ -41,7 +42,8 @@ import { DetailHeader } from "@/components/shell/page-header";
 import { ActorAvatar } from "@/components/shell/actor";
 import { CommitmentsTable, DataAccessTable, MoneyTable } from "@/components/audits/tables";
 import { cn } from "@/lib/cn";
-import { getAgent, getCustomer, getCustomerTimeline, getVendor, listCommitments, listDataAccess, listReconciliations } from "@/lib/data";
+import { customerOpenItems, customerSummary, getAgent, getCustomer, getCustomerTimeline, getVendor, listCommitments, listDataAccess, listReconciliations } from "@/lib/data";
+import { vendorRule } from "@/components/brand/vendor-rule";
 import { dayKey, formatLongDate, formatMoney, formatTime, formatWeekday } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
 import type { TimelineEvent } from "@/lib/types";
@@ -83,6 +85,7 @@ export function CustomerPage({ id }: { id: string }) {
   const commitments = listCommitments(c.id);
   const overdue = commitments.find((x) => x.status === "overdue");
   const vendors = new Set(c.agentIds.map((a) => getAgent(a)?.vendorId));
+  const openItems = customerOpenItems(c.id);
   const actionCount = events.filter((e) => e.actor.kind === "agent").length;
 
   const exportHistory = (fmt: string) => {
@@ -172,10 +175,20 @@ export function CustomerPage({ id }: { id: string }) {
             1 promise to this customer is overdue: {overdue.text.toLowerCase()} was due {formatWeekday(overdue.dueAt)}.
           </Banner>
         )}
+        <p className="border-b border-border px-8 py-4 text-body text-ink max-md:px-4">{customerSummary(c.id)}</p>
         <div data-tour="customer-metrics" className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-3 max-md:grid-cols-1 max-md:px-4">
-          <MetricCard label="Money to customer" icon={<CircleDollarSign />} help="Refunds, credits, and goodwill payments agents gave this customer, confirmed by the payment system." value={c.moneyToCustomer.lifetime} format={{ style: "currency", currency: "USD" }} detail="lifetime">
-            <MetricCard nested label="Refunds" value={c.moneyToCustomer.refunds} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} detail="lifetime" />
-            <MetricCard nested label="Credits" value={c.moneyToCustomer.credits} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} detail="lifetime" />
+          <MetricCard
+            stack
+            label="Net money to customer"
+            icon={<CircleDollarSign />}
+            help="Refunds, credits, and goodwill payments agents gave this customer, after reversals, confirmed by the payment system."
+            value={c.moneyToCustomer.lifetime}
+            format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }}
+            detail="lifetime, after reversals"
+          >
+            <MetricCard nested label="Refunds" value={c.moneyToCustomer.refunds} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} />
+            <MetricCard nested label="Credits" value={c.moneyToCustomer.credits} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} />
+            <MetricCard nested label="Goodwill" value={c.moneyToCustomer.goodwill} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} />
           </MetricCard>
           <MetricCard label="Agent actions" icon={<Bot />} help="Everything an agent did for or about this customer: actions, messages, and data access." value={actionCount} detail={<>by <b>{c.agentIds.length} agents</b> from {vendors.size} {vendors.size === 1 ? "vendor" : "vendors"}</>} />
           <MetricCard label="Open commitments" icon={<Handshake />} value={c.openCommitments} detail={overdue ? <><b className="!text-waiting">1</b> overdue</> : "All on time"} />
@@ -194,6 +207,52 @@ export function CustomerPage({ id }: { id: string }) {
           </TabsList>
 
           <TabsContent value="timeline" data-tour="customer-timeline" className="px-8 py-6 max-md:px-4">
+            {openItems.total > 0 && (
+              <section aria-label="Open items" className="mx-auto mb-6 max-w-200 rounded-card border border-border">
+                <h2 className="flex items-center gap-2 border-b border-border px-4 py-3 text-body font-medium text-ink">
+                  Open items <CountChip>{openItems.total}</CountChip>
+                </h2>
+                <ul className="divide-y divide-border">
+                  {openItems.promises.map((k) => (
+                    <li key={k.id} className="flex items-center gap-3 px-4 py-3">
+                      <Handshake className={cn("size-4 shrink-0", k.status === "overdue" ? "text-waiting" : "text-ink-secondary")} aria-hidden />
+                      <span className="min-w-0 flex-1 text-body text-ink">
+                        {k.text} <span className={cn("text-small", k.status === "overdue" ? "text-waiting" : "text-ink-secondary")}>{k.status === "overdue" ? `was due ${formatWeekday(k.dueAt)}` : `due ${formatWeekday(k.dueAt)}`}</span>
+                      </span>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setTab("commitments");
+                          requestAnimationFrame(() => document.getElementById(k.id)?.scrollIntoView({ block: "center" }));
+                        }}
+                      >
+                        View promise
+                      </Button>
+                    </li>
+                  ))}
+                  {openItems.flags.map((f) => (
+                    <li key={f.id} className="flex items-center gap-3 px-4 py-3">
+                      <Flag className="size-4 shrink-0 text-rejected" aria-hidden />
+                      <span className="min-w-0 flex-1 text-body text-ink">{f.summary}</span>
+                      <Button size="sm" onClick={() => router.push("/audits?tab=customer")}>
+                        Review flag
+                      </Button>
+                    </li>
+                  ))}
+                  {openItems.waiting.map((a) => (
+                    <li key={a.id} className="flex items-center gap-3 px-4 py-3">
+                      <Bot className="size-4 shrink-0 text-ink-secondary" aria-hidden />
+                      <span className="min-w-0 flex-1 text-body text-ink">
+                        {a.summary} <span className="text-small text-ink-secondary">waiting in Approvals</span>
+                      </span>
+                      <Button size="sm" variant="primary" onClick={() => router.push(`/approvals?item=${a.id}`)}>
+                        Decide
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <div className="mb-6 flex flex-wrap items-center gap-2" role="group" aria-label="Filter the timeline">
               {(["all", "actions", "messages", "money", "commitments", "flags"] as Kind[]).map((k) => (
                 <FilterPill key={k} pressed={kind === k} onClick={() => setKind(k)}>
@@ -226,6 +285,7 @@ export function CustomerPage({ id }: { id: string }) {
                       {d.items.map((e) => (
                         <TimelineItem
                           key={e.id}
+                          rule={e.actor.kind === "agent" ? vendorRule[getAgent(e.actor.agentId)?.vendorId ?? ""] : undefined}
                           leading={<ActorAvatar actor={e.actor} />}
                           time={formatTime(e.at)}
                           extra={

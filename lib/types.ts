@@ -210,7 +210,7 @@ export type Customer = {
   name: string;
   email: string;
   since: ISODate;
-  moneyToCustomer: { lifetime: number; last30: number; refunds: number; credits: number; currency: string };
+  moneyToCustomer: { lifetime: number; last30: number; refunds: number; credits: number; goodwill: number; currency: string };
   openCommitments: number;
   flags: number;
   repeatContacts30: number;

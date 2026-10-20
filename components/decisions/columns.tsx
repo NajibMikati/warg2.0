@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { AgentAvatar, Avatar, StatusChip } from "@/components/ui";
 import { getAgent, getPolicyHeader, getUser, getVendor, type DecisionRow } from "@/lib/data";
-import { formatMoney, formatTime, formatWhen } from "@/lib/format";
+import { formatMoney, formatTime, formatWhen, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-export type ColumnId = "customer" | "record" | "amount" | "status" | "decidedBy" | "reason" | "outcome" | "time";
+export type ColumnId = "customer" | "record" | "amount" | "status" | "decidedBy" | "decidedIn" | "reason" | "outcome" | "time";
 
 export const columnLabels: Record<ColumnId, string> = {
   customer: "Customer",
@@ -12,6 +12,7 @@ export const columnLabels: Record<ColumnId, string> = {
   amount: "Amount",
   status: "Status",
   decidedBy: "Decided by",
+  decidedIn: "Decided in",
   reason: "Reason",
   outcome: "Outcome",
   time: "Time",
@@ -24,6 +25,7 @@ export const columnWidths: Record<ColumnId | "action", string> = {
   amount: "w-32",
   status: "w-48",
   decidedBy: "w-52",
+  decidedIn: "w-28",
   reason: "w-72",
   outcome: "w-56",
   time: "w-28",
@@ -44,6 +46,13 @@ export function decidedByText(row: DecisionRow) {
   if (d.kind === "user") return getUser(d.userId)?.name ?? "Person";
   if (d.kind === "policy") return `Policy, ${getPolicyHeader(d.policyId)?.name ?? ""}`;
   return d.kind === "agent" ? getAgent(d.agentId)?.name ?? "Agent" : d.name;
+}
+
+/** How long a decision took: "Instant" for policy, "14 min" for a person. Empty while it waits. */
+export function decidedInText(row: DecisionRow) {
+  if (!row.decidedAt) return "";
+  if (row.decidedBy?.kind === "policy") return "Instant";
+  return formatDuration(new Date(row.decidedAt).getTime() - new Date(row.action.requestedAt).getTime());
 }
 
 export function outcomeText(row: DecisionRow) {
@@ -107,6 +116,10 @@ export function Cell({ id, row }: { id: ColumnId; row: DecisionRow }) {
           {outcomeText(row) || <Blank />}
         </span>
       );
+    case "decidedIn": {
+      const t = decidedInText(row);
+      return t ? <span className="tabular text-ink-secondary">{t}</span> : <Blank />;
+    }
     case "time": {
       const at = row.decidedAt ?? row.action.requestedAt;
       return <span className="tabular text-ink-secondary" title={formatTime(at)}>{formatWhen(at)}</span>;

@@ -16,7 +16,8 @@ import { decisionRows, LIMIT_RAISED_AT, MODEL_CHANGE, movedMoney, RECORD_MONTHS,
 import { agentStatsFrom, limitEvidenceFrom, periodOf, policyStatsFrom, summarizeAudit, typeRecordsFrom, withinDays, type AuditSummary } from "./metrics";
 
 export type { DecisionRow };
-import type { ActionTypeId, Agent, AuditPeriod, CustomerCheck, Policy, User, VendorId } from "./types";
+import type { ActionTypeId, Agent, AuditPeriod, CustomerCheck, Policy, PolicyNode, User, VendorId } from "./types";
+import { impactOf, type Facts } from "./policy-eval";
 
 export function getWorkspace() {
   return workspace;
@@ -386,3 +387,69 @@ export function timeSavedThisWeek(agentId?: string) {
   const actions = decisionRows.filter((x) => (!agentId || x.action.agentId === agentId) && x.decidedBy?.kind === "policy" && x.status !== "blocked" && x.decidedAt && new Date(x.decidedAt).getTime() >= from && x.decidedAt <= NOW.toISOString()).length;
   return { actions, minutes: actions * MINUTES_PER_REVIEW };
 }
+
+// ---------------------------------------------------------------- Policy impact and testing (ADDENDUM-02 B3.26)
+
+/** The facts a policy can test, read from a past decision and its customer. Unknown facts stay empty and never match. */
+export function factsFor(row: DecisionRow): Facts {
+  const c = row.customerId ? customerById[row.customerId] : undefined;
+  return {
+    amount: row.action.amount,
+    customer_tenure_years: c ? Math.floor(((NOW.getTime() - new Date(c.since).getTime()) / (365.25 * 86_400_000)) * 10) / 10 : undefined,
+    system: row.action.type === "access_grant" ? row.action.summary : undefined,
+  };
+}
+
+/** Last 30 days of decisions a policy covers: its action types, from the agents it applies to. */
+export function policyPast(p: { actionTypeIds: string[]; appliesTo: string[] }) {
+  return decisionRows.filter((x) => x.status !== "waiting" && p.actionTypeIds.includes(x.action.type) && p.appliesTo.includes(x.action.agentId) && withinDays(x.decidedAt, 30));
+}
+
+/** What these rules would have done to the last 30 days, next to what actually happened. */
+export function policyImpact(p: { actionTypeIds: string[]; appliesTo: string[] }, nodes: PolicyNode[]) {
+  const past = policyPast(p);
+  const would = impactOf(nodes, past.map(factsFor));
+  const actual = { automatic: past.filter((x) => x.decidedBy?.kind === "policy" && x.status !== "blocked").length, people: past.filter((x) => x.decidedBy?.kind === "user").length, blocked: past.filter((x) => x.status === "blocked").length };
+  return { would, actual };
+}
+
+// ---------------------------------------------------------------- Customer page (ADDENDUM-02 B3.27)
+
+/** Everything still open for a customer: overdue first, then open promises, flags, and actions waiting in Approvals. */
+export function customerOpenItems(customerId: string) {
+  const promises = commitments.filter((k) => k.customerId === customerId && (k.status === "open" || k.status === "overdue")).sort((a, b) => (a.status === "overdue" ? -1 : 0) - (b.status === "overdue" ? -1 : 0) || a.dueAt.localeCompare(b.dueAt));
+  const flags = customerChecks.filter((k) => k.customerId === customerId && k.result === "flagged");
+  const waiting = waitingActions.filter((a) => a.customerId === customerId);
+  return { promises, flags, waiting, total: promises.length + flags.length + waiting.length };
+}
+
+/** One plain paragraph about a customer, written from the record. No pronouns: the name carries it. */
+export function customerSummary(customerId: string) {
+  const c = customerById[customerId];
+  if (!c) return "";
+  const first = c.name.split(" ")[0];
+  const rows = timelineForCustomer(customerId).filter((e) => e.actor.kind === "agent");
+  const vendorsUsed = [...new Set(c.agentIds.map((a) => vendorById[agentById[a]?.vendorId ?? ""]?.name).filter(Boolean))];
+  const since = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "America/New_York" }).format(new Date(c.since));
+  const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+  const m = c.moneyToCustomer;
+  const parts = [m.refunds && `${usd(m.refunds)} in refunds`, m.credits && `${usd(m.credits)} in credits`, m.goodwill && `${usd(m.goodwill)} in goodwill`].filter(Boolean) as string[];
+  const open = customerOpenItems(customerId);
+  const overdue = open.promises.filter((k) => k.status === "overdue").length;
+  const s: string[] = [];
+  s.push(`${c.name} has been a customer since ${since}.`);
+  s.push(
+    rows.length
+      ? `Agents from ${vendorsUsed.join(" and ")} have acted ${rows.length === 1 ? "once" : `${rows.length} times`} for ${first}${parts.length ? `, giving ${parts.join(", ")}` : ""}.`
+      : `No agent has taken an action for ${first} yet.`,
+  );
+  if (overdue) s.push(`${overdue === 1 ? "One promise is" : `${overdue} promises are`} overdue.`);
+  else if (open.promises.length) s.push(`${open.promises.length === 1 ? "One promise is" : `${open.promises.length} promises are`} open and on time.`);
+  if (open.flags.length) s.push(`${open.flags.length === 1 ? "One audit flag needs" : `${open.flags.length} audit flags need`} review.`);
+  if (open.waiting.length) s.push(`${open.waiting.length === 1 ? `One action waits in Approvals: ${open.waiting[0]!.summary}.` : `${open.waiting.length} actions wait in Approvals.`}`);
+  if (!overdue && !open.flags.length && !open.waiting.length) s.push("Nothing is waiting on anyone.");
+  return s.join(" ");
+}
+
+/** True when a decision executed and moved money. */
+export { movedMoney };

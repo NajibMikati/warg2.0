@@ -60,8 +60,8 @@ import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { ActionTypeIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import { NOW } from "@/lib/clock";
-import { getAgent, getPolicyHeader, getUser, listActionTypes, listAgents, listDecisions, listPolicies, listUsers, listVendors, type DecisionRow } from "@/lib/data";
-import { formatCount } from "@/lib/format";
+import { getAgent, getPolicyHeader, getUser, listActionTypes, listAgents, listDecisions, listPolicies, listUsers, listVendors, movedMoney, type DecisionRow } from "@/lib/data";
+import { formatCount, formatDuration, formatMoney, formatMoneyShort, formatPercent } from "@/lib/format";
 import type { DecisionStatus } from "@/lib/types";
 import { useAppState } from "@/lib/store";
 import { ActionCell, Cell, columnLabels, columnWidths, decidedByText, outcomeText, type ColumnId } from "./columns";
@@ -111,7 +111,7 @@ const builtInViews: SavedView[] = [
 type GroupBy = "none" | "status" | "agent" | "decidedBy";
 type SortBy = "newest" | "oldest" | "amount";
 
-const allColumns: ColumnId[] = ["customer", "record", "amount", "status", "decidedBy", "reason", "outcome", "time"];
+const allColumns: ColumnId[] = ["customer", "record", "amount", "status", "decidedBy", "decidedIn", "reason", "outcome", "time"];
 
 function matches(row: DecisionRow, f: Filters, q: string) {
   const agent = getAgent(row.action.agentId);
@@ -541,6 +541,8 @@ export function DecisionsView() {
         </Popover>
       </Toolbar>
 
+      {!empty && rows.length > 0 && <SummaryStrip rows={rows} />}
+
       {/* One panel shows whichever tab is active, so every tab's aria-controls resolves. */}
       <TabsContent value={tab} forceMount className="relative min-h-0 flex-1 outline-none">
         {empty ? (
@@ -716,5 +718,33 @@ function GroupHeader({ colSpan, tone, label, count }: { colSpan: number; tone: s
         <span className="tabular text-ink">{count}</span>
       </span>
     </td>
+  );
+}
+
+/** The current filter in four numbers: count, money moved, share decided by policy, and the median time a person took (ADDENDUM-02 B3.28). */
+function SummaryStrip({ rows }: { rows: DecisionRow[] }) {
+  const decided = rows.filter((r) => r.decidedAt);
+  const moved = rows.filter(movedMoney).reduce((s, r) => s + r.action.amount!, 0);
+  const byPolicy = decided.filter((r) => r.decidedBy?.kind === "policy").length;
+  const times = decided
+    .filter((r) => r.decidedBy?.kind === "user")
+    .map((r) => new Date(r.decidedAt!).getTime() - new Date(r.action.requestedAt).getTime())
+    .sort((a, b) => a - b);
+  const median = times.length ? times[Math.floor(times.length / 2)]! : undefined;
+  const stats = [
+    { label: "Decisions", value: formatCount(rows.length) },
+    { label: "Money moved", value: <Tooltip content={formatMoney(moved)}><button type="button" className="focus-ring cursor-default rounded-tiny">{formatMoneyShort(moved)}</button></Tooltip> },
+    { label: "Decided by policy", value: decided.length ? formatPercent(byPolicy / decided.length) : "None" },
+    { label: "Median time for a person", value: median != null ? formatDuration(median) : "None" },
+  ];
+  return (
+    <dl aria-label="Summary of these decisions" className="flex shrink-0 flex-wrap gap-x-10 gap-y-2 border-b border-border px-8 py-3 max-md:px-4">
+      {stats.map((s) => (
+        <div key={s.label} className="flex items-baseline gap-2">
+          <dt className="text-small text-ink-secondary">{s.label}</dt>
+          <dd className="tabular text-body font-medium text-ink">{s.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

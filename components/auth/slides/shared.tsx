@@ -5,10 +5,4 @@ export function MockCard({ children, className }: { children: React.ReactNode; c
   return <div className={cn("overflow-hidden rounded-dialog border border-border bg-panel text-ink shadow-dialog", className)}>{children}</div>;
 }
 
-/** Vendor color rule class for an agent's vendor. */
-export const vendorRule: Record<string, string> = {
-  decagon: "bg-vendor-decagon",
-  sierra: "bg-vendor-sierra",
-  intercom: "bg-vendor-intercom",
-  in_house: "bg-vendor-in_house",
-};
+export { vendorRule } from "@/components/brand/vendor-rule";

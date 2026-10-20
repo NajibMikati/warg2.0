@@ -329,7 +329,7 @@ function buildCustomers(): Customer[] {
   const ensure = (id: string, name: string) => {
     let c = byId.get(id);
     if (!c) {
-      c = { id, name, email: emailFor(name), since: new Date(NOW.getTime() - (200 + Math.floor(r() * 2200)) * 86_400_000).toISOString(), moneyToCustomer: { lifetime: 0, last30: 0, refunds: 0, credits: 0, currency: "USD" }, openCommitments: 0, flags: 0, repeatContacts30: 0, agentIds: [] };
+      c = { id, name, email: emailFor(name), since: new Date(NOW.getTime() - (200 + Math.floor(r() * 2200)) * 86_400_000).toISOString(), moneyToCustomer: { lifetime: 0, last30: 0, refunds: 0, credits: 0, goodwill: 0, currency: "USD" }, openCommitments: 0, flags: 0, repeatContacts30: 0, agentIds: [] };
       byId.set(id, c);
     }
     return c;
@@ -346,7 +346,9 @@ function buildCustomers(): Customer[] {
       const amt = row.action.amount!;
       c.moneyToCustomer.lifetime += amt;
       if (NOW.getTime() - new Date(row.decidedAt!).getTime() < 30 * 86_400_000) c.moneyToCustomer.last30 += amt;
-      if (row.action.type === "store_credit") c.moneyToCustomer.credits += amt;
+      // A discount is a credit against the price, so it counts with credits.
+      if (row.action.type === "store_credit" || row.action.type === "discount") c.moneyToCustomer.credits += amt;
+      else if (row.action.type === "goodwill_payment") c.moneyToCustomer.goodwill += amt;
       else c.moneyToCustomer.refunds += amt;
     }
   }
@@ -370,7 +372,7 @@ function buildCustomers(): Customer[] {
     dana.email = "dana.whitfield@gmail.com";
     touch(dana, "agt_phone", "Send $250.00 goodwill payment to Dana Whitfield", d("2026-10-18T14:16:00-04:00"));
   }
-  for (const c of byId.values()) for (const k of ["lifetime", "last30", "refunds", "credits"] as const) c.moneyToCustomer[k] = Math.round(c.moneyToCustomer[k] * 100) / 100;
+  for (const c of byId.values()) for (const k of ["lifetime", "last30", "refunds", "credits", "goodwill"] as const) c.moneyToCustomer[k] = Math.round(c.moneyToCustomer[k] * 100) / 100;
   return [...byId.values()].sort((a, b) => (b.lastAction?.at ?? "").localeCompare(a.lastAction?.at ?? ""));
 }
 
