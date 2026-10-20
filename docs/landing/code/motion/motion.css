@@ -1,0 +1,240 @@
+/* Warg landing motion tokens and primitives. Values measured from cursor.com, see 03-MOTION.md. */
+
+:root {
+  --dur-instant: 0ms;
+  --dur-fast: 140ms;
+  --dur-base: 250ms;
+  --dur-reveal: 320ms;
+  --dur-media: 600ms;
+
+  --ease-ui: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --rise-xs: 2px;
+  --rise-sm: 4px;
+  --rise-md: 8px;
+}
+
+/* While a timeline resets (first hydration below the fold, or a hero loop restart),
+   every transition inside the mockup is skipped so the reset is a one-frame view swap. */
+[data-instant="true"],
+[data-instant="true"] * {
+  transition: none !important;
+  animation-play-state: paused !important;
+}
+
+/* 4.2 Shimmer text: only on text that represents work in progress. */
+.shimmer {
+  color: color-mix(in oklab, var(--ink) 40%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--ink) 40%, transparent) 0%,
+    color-mix(in oklab, var(--ink) 40%, transparent) 30%,
+    color-mix(in oklab, var(--ink) 92%, transparent) 55%,
+    color-mix(in oklab, var(--ink) 40%, transparent) 70%,
+    color-mix(in oklab, var(--ink) 40%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Working spinner: the app's ring, turning only while work is in flight. */
+.spin-running {
+  animation: spin-running 900ms linear infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes spin-running {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 4.3 / 4.4 Reveal. Elements are always rendered so their space is reserved (zero layout shift). */
+.reveal {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(var(--reveal-rise, var(--rise-md)));
+  filter: blur(var(--reveal-blur, 2px));
+  transition:
+    opacity var(--reveal-dur, var(--dur-reveal)) var(--reveal-ease, var(--ease-reveal)),
+    transform var(--reveal-dur, var(--dur-reveal)) var(--reveal-ease, var(--ease-reveal)),
+    filter var(--reveal-dur, var(--dur-reveal)) var(--reveal-ease, var(--ease-reveal)),
+    visibility 0s linear var(--reveal-dur, var(--dur-reveal));
+}
+.reveal[data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  filter: none;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* Group (default): 8px settle, 2px blur, 320ms. */
+.reveal--row {
+  --reveal-rise: var(--rise-xs);
+  --reveal-blur: 0px;
+  --reveal-dur: 200ms;
+  --reveal-ease: var(--ease-ui);
+}
+.reveal--row-x {
+  --reveal-blur: 0px;
+  --reveal-dur: 450ms;
+  transform: translateX(-10px);
+}
+.reveal--row-x[data-shown="true"] {
+  transform: none;
+}
+.reveal--fade {
+  --reveal-rise: 0px;
+  --reveal-blur: 0px;
+  --reveal-dur: 200ms;
+  --reveal-ease: var(--ease-ui);
+}
+
+/* 4.14 Result moment: the outcome card lands with weight. Never from scale(0): from .96 with blur.
+   Origin-aware: set --result-origin to the side the action came from (default top center). */
+.reveal--result {
+  --reveal-rise: 6px;
+  --reveal-blur: 4px;
+  --reveal-dur: 380ms;
+  --reveal-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  transform: translateY(6px) scale(0.96);
+  transform-origin: var(--result-origin, 50% 0%);
+}
+.reveal--result[data-shown="true"] {
+  transform: none;
+}
+/* A one-time tint sweep across the result's status chip (clip-path wipe, 420ms) once it has landed. */
+.result-sweep {
+  position: relative;
+  isolation: isolate;
+}
+.result-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0.12;
+  clip-path: inset(0 100% 0 0);
+  z-index: -1;
+}
+.reveal[data-shown="true"] .result-sweep::after {
+  animation: result-sweep 420ms cubic-bezier(0.77, 0, 0.175, 1) 220ms forwards;
+}
+@keyframes result-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* The primary button inside a group arrives 80ms after the text. */
+.reveal .reveal-late {
+  opacity: 0;
+  transform: translateY(var(--rise-md));
+  transition:
+    opacity var(--dur-reveal) var(--ease-reveal),
+    transform var(--dur-reveal) var(--ease-reveal);
+}
+.reveal[data-shown="true"] .reveal-late {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--reveal-delay, 0ms) + 80ms);
+}
+
+/* 4.6 Media crossfade: stack both layers, fade the top one. */
+.crossfade-top {
+  transition: opacity var(--dur-media) linear;
+}
+
+/* 4.11 Status badge: colors move, the label swaps in the same frame. */
+.status-badge {
+  transition:
+    background-color var(--dur-fast) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui);
+}
+
+/* 4.12 Pointer-driven hover and press on targets inside mockups.
+   Components style [data-pointer-hover] exactly like :hover and [data-pointer-pressed] like :active. */
+[data-pointer-target] {
+  transition:
+    background-color var(--dur-fast) var(--ease-ui),
+    box-shadow var(--dur-fast) var(--ease-ui),
+    transform 120ms var(--ease-ui);
+}
+[data-pointer-pressed="true"] {
+  transform: scale(0.97);
+}
+
+/* 4.7 Typing caret. */
+.type-caret {
+  display: inline-block;
+  width: 1px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: currentColor;
+}
+.type-caret[data-idle="true"] {
+  animation: caret-blink 1060ms steps(1) infinite;
+}
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Streaming output lines (terminal results): opacity .4 to 1 over 80ms, like Cursor's streaming-word-fade. */
+.stream-line {
+  opacity: 0;
+}
+.stream-line[data-shown="true"] {
+  animation: stream-in 80ms ease-out forwards;
+}
+@keyframes stream-in {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer,
+  .spin-running,
+  .type-caret[data-idle="true"] {
+    animation: none;
+  }
+  .shimmer {
+    -webkit-text-fill-color: currentColor;
+    background: none;
+  }
+  .reveal,
+  .reveal .reveal-late,
+  [data-pointer-target],
+  .status-badge {
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+  .stream-line[data-shown="true"] {
+    animation: none;
+    opacity: 1;
+  }
+}

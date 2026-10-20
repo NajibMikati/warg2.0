@@ -1,0 +1,209 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "./use-reduced-motion";
+import type { Cue } from "./timing";
+
+export type { Cue };
+
+export type CueTimelineOptions = {
+  /** "in-view": start when `threshold` of the root is visible. "mount": start after fonts are ready. */
+  trigger?: "in-view" | "mount";
+  /** Hero only. After the last cue, hold `holdMs`, then restart from the first cue as an instant view swap. */
+  loop?: boolean;
+  holdMs?: number;
+  /** Fraction of the root that must be visible to start. Cursor-feel default: 0.4. */
+  threshold?: number;
+};
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function prefersReducedMotionNow(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * Drives a scripted mockup. The mockup renders purely from has(cueId).
+ *
+ * Server render and reduced motion: every cue has fired, so the final state is in the HTML.
+ * Client, motion allowed: resets to "nothing fired" before first paint (unless the mockup is
+ * already scrolled past), then plays once when it becomes visible. Pauses while the tab is hidden.
+ */
+export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options: CueTimelineOptions = {}) {
+  const { trigger = "in-view", loop = false, holdMs = 2500, threshold = 0.4 } = options;
+  type Id = C[number]["id"];
+
+  const sorted = useMemo(() => [...cues].sort((a, b) => a.at - b.at), [cues]);
+  const indexOf = useMemo(() => {
+    const map = new Map<string, number>();
+    sorted.forEach((c, i) => map.set(c.id, i));
+    return map;
+  }, [sorted]);
+  const lastAt = sorted.length ? sorted[sorted.length - 1].at : 0;
+
+  const reduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [fired, setFired] = useState<number>(sorted.length);
+
+  const clock = useRef({
+    started: false,
+    running: false,
+    origin: 0,
+    pausedElapsed: 0,
+    raf: 0,
+    lastFired: sorted.length,
+    visibleEnough: false,
+  });
+
+  const markInstant = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.dataset.instant = "true";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (ref.current) delete ref.current.dataset.instant;
+    }));
+  }, []);
+
+  const commit = useCallback((count: number) => {
+    if (clock.current.lastFired !== count) {
+      clock.current.lastFired = count;
+      setFired(count);
+    }
+  }, []);
+
+  /** Starts the rAF loop. The clock origin must already be set. */
+  const run = useCallback(() => {
+    const c = clock.current;
+    function frame() {
+      if (!c.running) return;
+      const elapsed = performance.now() - c.origin;
+
+      let count = 0;
+      while (count < sorted.length && sorted[count].at <= elapsed) count++;
+      commit(count);
+
+      if (elapsed >= lastAt) {
+        if (!loop) {
+          c.running = false;
+          return;
+        }
+        if (elapsed >= lastAt + holdMs) {
+          markInstant();
+          c.origin = performance.now();
+          commit(0);
+        }
+      }
+      c.raf = requestAnimationFrame(frame);
+    }
+    c.raf = requestAnimationFrame(frame);
+  }, [sorted, lastAt, loop, holdMs, commit, markInstant]);
+
+  const start = useCallback(() => {
+    const c = clock.current;
+    if (c.started) return;
+    c.started = true;
+    c.running = true;
+    c.origin = performance.now();
+    run();
+  }, [run]);
+
+  const pause = useCallback(() => {
+    const c = clock.current;
+    if (!c.running) return;
+    c.running = false;
+    c.pausedElapsed = performance.now() - c.origin;
+    cancelAnimationFrame(c.raf);
+  }, []);
+
+  const resume = useCallback(() => {
+    const c = clock.current;
+    if (!c.started || c.running) return;
+    const done = !loop && c.lastFired >= sorted.length;
+    if (done) return;
+    c.running = true;
+    c.origin = performance.now() - c.pausedElapsed;
+    run();
+  }, [loop, sorted.length, run]);
+
+  // Reset before first paint so the visitor never sees the final state flash and rewind.
+  // Reads matchMedia directly: during hydration `reduced` still holds the server value (true).
+  useIsoLayoutEffect(() => {
+    if (prefersReducedMotionNow()) {
+      commit(sorted.length);
+      return;
+    }
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const alreadyPassed = rect.bottom < 0;
+    if (alreadyPassed && !loop) {
+      clock.current.started = true; // stays on its final state
+      return;
+    }
+    markInstant();
+    commit(0);
+  }, [reduced, commit, loop, markInstant, sorted.length]);
+
+  useEffect(() => {
+    if (prefersReducedMotionNow()) return;
+    const el = ref.current;
+    if (!el) return;
+    const c = clock.current;
+
+    let io: IntersectionObserver | undefined;
+    if (trigger === "in-view") {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          c.visibleEnough = entry.intersectionRatio >= threshold;
+          if (entry.intersectionRatio >= threshold) {
+            if (!c.started) start();
+            else resume();
+          } else if (loop && entry.intersectionRatio < 0.1) {
+            pause();
+          }
+        },
+        { threshold: [0, 0.1, threshold] },
+      );
+      io.observe(el);
+    } else {
+      const fonts = document.fonts?.ready ?? Promise.resolve();
+      fonts.then(() => start());
+    }
+
+    const onVisibility = () => {
+      if (document.hidden) pause();
+      else if (trigger === "mount" || c.visibleEnough || !loop) resume();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      io?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      cancelAnimationFrame(c.raf);
+      c.running = false;
+    };
+  }, [reduced, trigger, threshold, loop, start, pause, resume]);
+
+  const has = useCallback(
+    (id: Id) => {
+      const i = indexOf.get(id);
+      return i !== undefined && i < fired;
+    },
+    [indexOf, fired],
+  );
+
+  /** The most recent cue that has fired, useful for "current step" switches. */
+  const current = (fired > 0 ? sorted[fired - 1].id : null) as Id | null;
+
+  const replay = useCallback(() => {
+    const c = clock.current;
+    cancelAnimationFrame(c.raf);
+    markInstant();
+    commit(0);
+    c.started = false;
+    c.running = false;
+    start();
+  }, [commit, markInstant, start]);
+
+  return { ref, has, current, fired, done: fired >= sorted.length, reduced, replay };
+}

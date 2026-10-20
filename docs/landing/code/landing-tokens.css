@@ -1,0 +1,137 @@
+/* Warg landing page tokens. Import after app/globals.css. Builds on the app's raw tokens. */
+
+:root,
+[data-theme="light"] {
+  --landing-bg: var(--bg-section);
+  --landing-card: var(--bg-app);
+  --landing-tile: var(--bg-selected);
+  --landing-hairline: color-mix(in oklab, var(--ink) 6%, transparent);
+  --landing-outline: color-mix(in oklab, var(--ink) 20%, transparent);
+  --landing-hover-ink: color-mix(in oklab, var(--ink) 75%, transparent);
+
+  --panel-petrol: #16454f;
+  --panel-stone: #e7e2d9;
+  --panel-ink: #1c1b19;
+  --panel-sage: #59684f;
+  --panel-mist: #dce4e3;
+  --panel-clay: #7c4f3e;
+
+  --window-shadow-light: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.12);
+  --window-shadow-dark: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -8px rgba(0, 0, 0, 0.18);
+  --flyout-shadow: 0 0 16px rgba(0, 0, 0, 0.02), 0 0 8px rgba(0, 0, 0, 0.008);
+
+  --landing-container: 1300px;
+  --landing-gutter: 20px;
+  --landing-header-h: 52px;
+  --landing-section-y: 64px;
+
+  --radius-landing: 8px;
+  --radius-window: 12px;
+  --radius-pill: 9999px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --landing-gutter: 24px;
+  }
+}
+
+.landing-container {
+  width: 100%;
+  max-width: calc(var(--landing-container) + var(--landing-gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--landing-gutter);
+}
+
+.type-hero {
+  font-size: 28px;
+  line-height: 1.25;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+.type-feature {
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.type-pause {
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.type-cta {
+  font-size: 72px;
+  line-height: 1.05;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+@media (max-width: 767px) {
+  .type-hero {
+    font-size: 26px;
+  }
+  .type-feature {
+    font-size: 18px;
+  }
+  .type-pause {
+    font-size: 26px;
+  }
+  .type-cta {
+    font-size: 48px;
+  }
+}
+
+.learn-link {
+  color: var(--accent);
+  font-size: 16px;
+}
+.learn-link .arrow {
+  display: inline-block;
+  transition: transform var(--dur-fast) var(--ease-ui);
+}
+.learn-link:hover .arrow {
+  transform: translateX(2px);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  padding: 5.6px 10.5px 5.9px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  line-height: 1;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--dur-fast) var(--ease-ui),
+    border-color var(--dur-fast) var(--ease-ui),
+    color var(--dur-fast) var(--ease-ui);
+}
+.pill--filled {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-ink);
+  font-weight: 450;
+}
+.pill--filled:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+.pill--outline {
+  border-color: var(--landing-outline);
+  color: var(--ink);
+}
+.pill--outline:hover {
+  background: var(--landing-tile);
+}
+.pill--soft {
+  background: var(--landing-tile);
+  color: var(--ink);
+}
+.pill--lg {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 15px;
+}

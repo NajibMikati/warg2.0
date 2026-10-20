@@ -1,0 +1,178 @@
+"use client";
+
+import { useEffect, useRef, type RefObject } from "react";
+import { useIsWide, useReducedMotion } from "./use-reduced-motion";
+
+type Point = { x: number; y: number };
+
+export type PointerProps = {
+  /** The mockup root. Targets are found inside it by [data-pointer-target="<id>"]. */
+  rootRef: RefObject<HTMLElement | null>;
+  /** Target to travel to. null keeps the pointer where it is (or hidden before the first move). */
+  target: string | null;
+  /** Flip to true to click the current target. */
+  pressed: boolean;
+  /** Flip to true after the last action: drift away and fade out. */
+  leaving: boolean;
+  /** Optional name tag, hero only. */
+  label?: string;
+};
+
+const EASE_MOVE = "cubic-bezier(.65, 0, .35, 1)";
+
+/**
+ * Target point in the pointer's own (unscaled) coordinate space. Scale-aware, so it stays exact
+ * when the pointer lives inside a zooming <Camera>.
+ */
+function centerOf(base: HTMLElement, target: Element): Point {
+  const r = base.getBoundingClientRect();
+  const k = r.width / base.offsetWidth || 1;
+  const t = target.getBoundingClientRect();
+  // Aim slightly left of center and a bit low, where a person's pointer tip rests on a button.
+  return { x: (t.left - r.left + t.width * 0.45) / k, y: (t.top - r.top + t.height * 0.6) / k };
+}
+
+/** Points along a quadratic curve from a to b, bowed perpendicular to the path by 12% of its length. */
+function arc(a: Point, b: Point, samples = 16): Point[] {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const bow = len * 0.12;
+  const c = { x: (a.x + b.x) / 2 + (-dy / len) * bow, y: (a.y + b.y) / 2 + (dx / len) * bow };
+  const pts: Point[] = [];
+  for (let i = 0; i <= samples; i++) {
+    const t = i / samples;
+    const u = 1 - t;
+    pts.push({ x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y });
+  }
+  return pts;
+}
+
+/**
+ * A scripted pointer that moves to elements inside a mockup and clicks them.
+ * Spec: 03-MOTION.md section 4.12. Hidden under reduced motion and below 768px.
+ */
+export function ScriptedPointer({ rootRef, target, pressed, leaving, label }: PointerProps) {
+  const reduced = useReducedMotion();
+  const wide = useIsWide();
+  const moverRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const pos = useRef<Point | null>(null);
+  const hoverTimer = useRef<number | undefined>(undefined);
+
+  // The first render carries the server's final state (every cue fired). Ignore it: the pointer only
+  // reacts to cue changes that happen after mount, once the timeline has reset and started playing.
+  const armed = useRef(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      armed.current = true;
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  // Travel.
+  useEffect(() => {
+    const root = rootRef.current;
+    const mover = moverRef.current;
+    if (!armed.current || !root || !mover || !target || reduced || !wide) return;
+    const el = root.querySelector(`[data-pointer-target="${target}"]`);
+    if (!el) return;
+
+    const base = (mover.offsetParent as HTMLElement | null) ?? root;
+    const to = centerOf(base, el);
+    const from = pos.current ?? { x: base.offsetWidth * 0.86, y: base.offsetHeight + 24 };
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    const duration = Math.min(800, Math.max(450, distance * 1.1));
+
+    const frames: Keyframe[] = arc(from, to).map((p, i, all) => ({
+      transform: `translate3d(${p.x}px, ${p.y}px, 0)`,
+      opacity: pos.current ? 1 : Math.min(1, (i / all.length) * 4),
+    }));
+    const anim = mover.animate(frames, { duration, easing: EASE_MOVE, fill: "forwards" });
+    pos.current = to;
+
+    root.querySelectorAll("[data-pointer-hover]").forEach((n) => n.removeAttribute("data-pointer-hover"));
+    anim.onfinish = () => {
+      hoverTimer.current = window.setTimeout(() => el.setAttribute("data-pointer-hover", "true"), 60);
+    };
+    return () => {
+      window.clearTimeout(hoverTimer.current);
+      anim.onfinish = null;
+    };
+  }, [rootRef, target, reduced, wide]);
+
+  // Click.
+  useEffect(() => {
+    const root = rootRef.current;
+    const body = bodyRef.current;
+    if (!armed.current || !pressed || !root || !body || !target || reduced || !wide) return;
+    const el = root.querySelector(`[data-pointer-target="${target}"]`);
+    body.animate(
+      [{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }],
+      { duration: 180, easing: "cubic-bezier(.25, 1, .5, 1)" },
+    );
+    el?.setAttribute("data-pointer-pressed", "true");
+    const t = window.setTimeout(() => el?.removeAttribute("data-pointer-pressed"), 120);
+    return () => {
+      window.clearTimeout(t);
+      el?.removeAttribute("data-pointer-pressed");
+    };
+  }, [pressed, rootRef, target, reduced, wide]);
+
+  // Leave.
+  useEffect(() => {
+    const mover = moverRef.current;
+    const root = rootRef.current;
+    if (!armed.current || !leaving || !mover || !pos.current || reduced || !wide) return;
+    root?.querySelectorAll("[data-pointer-hover]").forEach((n) => n.removeAttribute("data-pointer-hover"));
+    const { x, y } = pos.current;
+    mover.animate(
+      [
+        { transform: `translate3d(${x}px, ${y}px, 0)`, opacity: 1 },
+        { transform: `translate3d(${x + 40}px, ${y + 40}px, 0)`, opacity: 0 },
+      ],
+      { duration: 300, easing: "cubic-bezier(.25, 1, .5, 1)", fill: "forwards" },
+    );
+    pos.current = null;
+  }, [leaving, rootRef, reduced, wide]);
+
+  if (reduced || !wide) return null;
+
+  return (
+    <div
+      ref={moverRef}
+      aria-hidden
+      style={{ position: "absolute", left: 0, top: 0, opacity: 0, pointerEvents: "none", zIndex: 30 }}
+    >
+      <div ref={bodyRef} style={{ transformOrigin: "2px 2px" }}>
+        <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.18))" }}>
+          <path
+            d="M2.2 1.6 15.4 8.4c.6.3.5 1.2-.1 1.4l-5.3 1.5-2.4 5c-.3.6-1.2.6-1.4-.1L1.2 2.6c-.2-.7.4-1.3 1-1Z"
+            fill="var(--ink)"
+            stroke="var(--panel, white)"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+        </svg>
+        {label ? (
+          <span
+            style={{
+              position: "absolute",
+              left: 14,
+              top: 18,
+              padding: "2px 6px",
+              borderRadius: 9999,
+              background: "var(--ink)",
+              color: "var(--ink-inverse)",
+              fontSize: 11,
+              lineHeight: "14px",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {label}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
