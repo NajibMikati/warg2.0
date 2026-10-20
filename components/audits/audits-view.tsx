@@ -47,9 +47,17 @@ import {
 import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { NOW } from "@/lib/clock";
 import { currentPeriod, getAgent, getCurrentUser, getCustomer, getDecision, getUser, listAuditPeriods, listUsers } from "@/lib/data";
-import { formatCount, formatLongDate, formatMoney, formatPeriod } from "@/lib/format";
+import { formatCount, formatLongDate, formatMoney, formatPeriod, SHORT_MONEY } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
 import { openAuditItems, periodRecords } from "@/lib/audit-status";
+import { TODAY } from "@/lib/clock";
+import { DateRangePicker, formatRange, type DateRange } from "@/components/ui/date-picker";
+import type { Scope } from "@/lib/data";
+
+const lastDay = (period: string) => {
+  const [y, m] = period.split("-").map(Number);
+  return new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10);
+};
 import { useAppState, useIdentity } from "@/lib/store";
 import type { Commitment, CustomerCheck, Reconciliation } from "@/lib/types";
 import { ChecksTable, CommitmentsTable, DataAccessTable, MoneyTable, ResultChip, checkLabels, ruleLabels } from "./tables";
@@ -70,13 +78,26 @@ export function AuditsView() {
   const [commitFilter, setCommitFilter] = useState<Commitment["status"] | "all">("all");
   const [unlinkedOnly, setUnlinkedOnly] = useState(false);
 
-  const period = currentPeriod();
-  const open = openAuditItems(resolutions);
-  const p = listAuditPeriods().find((x) => x.period === period)!;
-  const periodLabel = formatPeriod(p.period);
+  const current = currentPeriod();
+  const periods = listAuditPeriods();
+  const [view, setView] = useState<"this_month" | "last_month" | "last_3" | "custom">("this_month");
+  const [custom, setCustom] = useState<DateRange>({ start: `${current}-01`, end: TODAY });
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const p = periods.find((x) => x.period === (view === "last_month" ? periods[1]!.period : current))!;
+  const scope: Scope =
+    view === "this_month" || view === "last_month" ? { period: p.period } : view === "last_3" ? { from: `${periods[2]!.period}-01`, to: TODAY } : { from: custom.start, to: custom.end };
+  const isMonth = !!scope.period;
+  const periodLabel = isMonth ? formatPeriod(p.period) : formatRange({ start: scope.from!, end: scope.to! });
   // Counted after this viewer's explanations are applied, so explained items leave the exception counts everywhere.
-  const { recs, checks, commitments, access, sum } = periodRecords(period, resolutions);
-  const signed = signedOff[p.period];
+  const { recs, checks, commitments, access, sum } = periodRecords(scope, resolutions);
+  const open = {
+    money: recs.filter((r) => r.status === "exception"),
+    flags: checks.filter((c) => c.result === "flagged"),
+    overdue: commitments.filter((c) => c.status === "overdue"),
+    total: sum.openItems,
+  };
+  const signed = isMonth ? signedOff[p.period] ?? p.signedOff : undefined;
+  const canSignOff = isMonth && p.period === current;
 
   const startExplain = (id: string, label: string) => {
     setNote("");
@@ -123,17 +144,32 @@ export function AuditsView() {
               size="sm"
               shape="pill"
               className="w-40"
-              value="this_month"
+              value={view}
               onValueChange={(v) => {
-                if (v !== "this_month") toast(`Showing ${periodLabel}.`, { tone: "neutral", body: "Past periods are signed off. Open them from Reports." });
+                setView(v as typeof view);
+                // Open the calendar after the select has closed and returned focus, or it closes at once.
+                if (v === "custom") window.setTimeout(() => setRangeOpen(true), 250);
               }}
               options={[
                 { value: "this_month", label: "This month" },
                 { value: "last_month", label: "Last month" },
-                { value: "this_quarter", label: "This quarter" },
+                { value: "last_3", label: "Last 3 months" },
                 { value: "custom", label: "Custom range" },
               ]}
             />
+            {view === "custom" && (
+              <div className="w-60">
+                <DateRangePicker
+                  value={custom}
+                  onChange={setCustom}
+                  open={rangeOpen}
+                  onOpenChange={setRangeOpen}
+                  min={`${periods[periods.length - 1]!.period}-01`}
+                  max={TODAY}
+                  presets={periods.map((x) => ({ label: formatPeriod(x.period), range: { start: `${x.period}-01`, end: x.period === current ? TODAY : lastDay(x.period) } }))}
+                />
+              </div>
+            )}
             <Button icon={<Download />} onClick={exportReport}>
               Export report
             </Button>
@@ -148,16 +184,16 @@ export function AuditsView() {
           </Banner>
         ) : open.total > 0 ? (
           <Banner tone="rejected" bleed role="status" actions={<TextButton onClick={firstOpen}>Review</TextButton>}>
-            {open.total} {open.total === 1 ? "item needs" : "items need"} review before {periodLabel} can be signed off: {open.money.length} money {open.money.length === 1 ? "exception" : "exceptions"}, {open.flags.length} customer {open.flags.length === 1 ? "flag" : "flags"}, {open.overdue.length} overdue {open.overdue.length === 1 ? "commitment" : "commitments"}.
+            {open.total} {open.total === 1 ? "item needs" : "items need"} review {canSignOff ? `before ${periodLabel} can be signed off` : `in ${periodLabel}`}: {open.money.length} money {open.money.length === 1 ? "exception" : "exceptions"}, {open.flags.length} customer {open.flags.length === 1 ? "flag" : "flags"}, {open.overdue.length} overdue {open.overdue.length === 1 ? "commitment" : "commitments"}.
           </Banner>
         ) : (
-          <Banner tone="approved" bleed role="status" actions={<Button variant="primary" size="sm" onClick={() => router.push(`/audits/reports/${p.period}`)}>Sign off</Button>}>
-            {periodLabel} is ready to sign off. Every exception is explained.
+          <Banner tone="approved" bleed role="status" actions={canSignOff ? <Button variant="primary" size="sm" onClick={() => router.push(`/audits/reports/${p.period}`)}>Sign off</Button> : undefined}>
+            {canSignOff ? `${periodLabel} is ready to sign off. Every exception is explained.` : `Every exception in ${periodLabel} is explained.`}
           </Banner>
         )}
         </div>
         <div className="grid grid-cols-3 gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-1 max-md:px-4">
-          <MetricCard stack label="Money" icon={<CircleDollarSign />} help="Every action that moved money, matched against the system that moved it." value={sum.money.moved} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail={<>moved by agents in <b>{formatCount(sum.money.actions)}</b> actions</>}>
+          <MetricCard stack label="Money" icon={<CircleDollarSign />} help="Every action that moved money, matched against the system that moved it." value={sum.money.moved} format={SHORT_MONEY} exact={formatMoney(sum.money.moved)} detail={<>moved by agents in <b>{formatCount(sum.money.actions)}</b> actions</>}>
             <MetricCard nested label="Matched" value={sum.money.matched} />
             <MetricCard nested dotClassName="bg-rejected-solid" label="Exceptions" value={sum.money.exceptions} />
             <MetricCard nested label="Explained" value={sum.money.explained} />

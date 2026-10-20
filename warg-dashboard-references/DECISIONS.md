@@ -511,6 +511,17 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | Tiles behind the mark are removed (tour welcome, onboarding preview). The mark sits on the surface at 36px in the welcome dialog, 17px in the workspace switcher | A dark tile hid the dark body and boxed in a shape that is meant to float |
 | App icon and Apple touch icon: the dark variant on a rounded ink tile | Reads in both light and dark browser chrome |
 
+## 19. ADDENDUM-02 A2: consistency (Oct 19, 2026)
+
+| Decision | Reason |
+|---|---|
+| Customer checks read as neutral names: Promise follow-through, Required terms, Forbidden statements, Human handoff, Repeat contact, Fair treatment. Only labels change; rule ids stay | A2.6. "Flagged: Promise follow-through" reads naturally, where "Passed: Forbidden statement" did not |
+| Money rule: exact amounts always show cents. A rounded summary total uses `SHORT_MONEY` ($1.6M, $412.9K, one decimal), with the exact amount in a tooltip on the value. Under $1,000 a total is exact. The customer page's money cards are now all exact | A2.7. The Audits money total was the only rounded figure, and it sat next to exact cells. The customer card mixed exact and rounded in one card |
+| One `DatePicker` and one `DateRangePicker` in `components/ui/date-picker.tsx`: a popover calendar on our tokens, with arrow-key day movement, disabled days outside `min` and `max`, and range shading. Dates are "YYYY-MM-DD" strings | A2.8. Native date inputs look different in every browser and ignore our theme. Plain strings mean no time zone can move a day |
+| Delegation's Start and End become one Dates range field. An end before the start is impossible, so that error is gone | A range is one decision, not two |
+| The Audits period select works: This month, Last month (September, signed off), Last 3 months, Custom range. Custom range opens the calendar with month presets. Every count on the page is scoped to the selection; sign-off is offered only for the open month | The old select only showed a toast. Scoping uses the same record filters as everything else |
+| Decisions shows empty cells as one dash in `ink-tertiary`, announced as "None". The drawer title stays on one line and truncates with a title attribute; Export record moved into the more menu | A2.9 |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

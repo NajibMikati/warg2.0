@@ -12,6 +12,12 @@ export function formatMoney(value: number, currency = "USD") {
   return f.format(value);
 }
 
+/** The short form for rounded summary totals: $412.9K, $1.6M. Under $1,000 a total is shown exactly. Always pair it with the exact amount in a tooltip. */
+export const SHORT_MONEY = { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 } as const;
+export function formatMoneyShort(value: number) {
+  return Math.abs(value) < 1000 ? formatMoney(value) : new Intl.NumberFormat("en-US", SHORT_MONEY).format(value);
+}
+
 const int = new Intl.NumberFormat("en-US");
 export function formatCount(value: number) {
   return int.format(value);

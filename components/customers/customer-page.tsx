@@ -174,8 +174,8 @@ export function CustomerPage({ id }: { id: string }) {
         )}
         <div data-tour="customer-metrics" className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-3 max-md:grid-cols-1 max-md:px-4">
           <MetricCard label="Money to customer" icon={<CircleDollarSign />} help="Refunds, credits, and goodwill payments agents gave this customer, confirmed by the payment system." value={c.moneyToCustomer.lifetime} format={{ style: "currency", currency: "USD" }} detail="lifetime">
-            <MetricCard nested label="Refunds" value={c.moneyToCustomer.refunds} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail="lifetime" />
-            <MetricCard nested label="Credits" value={c.moneyToCustomer.credits} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail="lifetime" />
+            <MetricCard nested label="Refunds" value={c.moneyToCustomer.refunds} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} detail="lifetime" />
+            <MetricCard nested label="Credits" value={c.moneyToCustomer.credits} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} detail="lifetime" />
           </MetricCard>
           <MetricCard label="Agent actions" icon={<Bot />} help="Everything an agent did for or about this customer: actions, messages, and data access." value={actionCount} detail={<>by <b>{c.agentIds.length} agents</b> from {vendors.size} {vendors.size === 1 ? "vendor" : "vendors"}</>} />
           <MetricCard label="Open commitments" icon={<Handshake />} value={c.openCommitments} detail={overdue ? <><b className="!text-waiting">1</b> overdue</> : "All on time"} />

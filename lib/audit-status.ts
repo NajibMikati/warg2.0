@@ -1,4 +1,4 @@
-import { currentPeriod, listCommitments, listCustomerChecks, listDataAccess, listReconciliations } from "./data";
+import { currentPeriod, listCommitments, listCustomerChecks, listDataAccess, listReconciliations, type Scope } from "./data";
 import type { Resolution } from "./store";
 import { summarizeAudit } from "./metrics";
 
@@ -12,10 +12,12 @@ export function openAuditItems(resolutions: Record<string, Resolution>) {
 }
 
 /** A period's records with this viewer's explanations applied, and the numbers counted from them. */
-export function periodRecords(period: string, resolutions: Record<string, Resolution>) {
-  const recs = listReconciliations({ period }).map((r) => (resolutions[r.id] ? { ...r, status: "explained" as const, explanation: { note: resolutions[r.id]!.note, by: resolutions[r.id]!.by, at: resolutions[r.id]!.at } } : r));
-  const checks = listCustomerChecks({ period }).map((c) => (resolutions[c.id] ? { ...c, result: "explained" as const, explanation: { note: resolutions[c.id]!.note, by: resolutions[c.id]!.by, at: resolutions[c.id]!.at } } : c));
-  const commitments = listCommitments({ period }).map((c) => (resolutions[c.id] ? { ...c, status: "kept" as const } : c));
-  const access = listDataAccess({ period });
+export function periodRecords(scope: string | Scope, resolutions: Record<string, Resolution>) {
+  const sc: Scope = typeof scope === "string" ? { period: scope } : scope;
+  const period = sc.period ?? `${sc.from} to ${sc.to}`;
+  const recs = listReconciliations(sc).map((r) => (resolutions[r.id] ? { ...r, status: "explained" as const, explanation: { note: resolutions[r.id]!.note, by: resolutions[r.id]!.by, at: resolutions[r.id]!.at } } : r));
+  const checks = listCustomerChecks(sc).map((c) => (resolutions[c.id] ? { ...c, result: "explained" as const, explanation: { note: resolutions[c.id]!.note, by: resolutions[c.id]!.by, at: resolutions[c.id]!.at } } : c));
+  const commitments = listCommitments(sc).map((c) => (resolutions[c.id] ? { ...c, status: "kept" as const } : c));
+  const access = listDataAccess(sc);
   return { recs, checks, commitments, access, sum: summarizeAudit(period, recs, checks, commitments, access) };
 }

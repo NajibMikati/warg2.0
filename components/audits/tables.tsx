@@ -23,12 +23,12 @@ export const checkLabels: Record<Reconciliation["check"], string> = {
 };
 
 export const ruleLabels: Record<CustomerCheck["rule"], string> = {
-  promise_kept: "Promise kept",
-  required_disclosure: "Required disclosure",
-  forbidden_statement: "Forbidden statement",
-  escalation_honored: "Escalation honored",
+  promise_kept: "Promise follow-through",
+  required_disclosure: "Required terms",
+  forbidden_statement: "Forbidden statements",
+  escalation_honored: "Human handoff",
   repeat_contact: "Repeat contact",
-  consistent_treatment: "Consistent treatment",
+  consistent_treatment: "Fair treatment",
 };
 
 const resultTone: Record<string, Tone> = {

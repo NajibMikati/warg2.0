@@ -22,6 +22,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   Avatar,
+  DateRangePicker,
   Banner,
   Button,
   Checkbox,
@@ -49,6 +50,7 @@ import {
   toast,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { TODAY } from "@/lib/clock";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { getCurrentUser, getUser, getWorkspace, listUsers } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
@@ -408,12 +410,20 @@ function Delegation() {
               />
             )}
           </Field>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Start">{(f) => <Input id={f.id} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
-            <Field label="End" error={invalid ? "End must be on or after the start date." : undefined}>
-              {(f) => <Input id={f.id} type="date" value={end} invalid={f.invalid} aria-describedby={f.describedBy} onChange={(e) => setEnd(e.target.value)} />}
-            </Field>
-          </div>
+          <Field label="Dates" help="Approvals go to them from the first day through the last.">
+            {(f) => (
+              <DateRangePicker
+                id={f.id}
+                describedBy={f.describedBy}
+                value={{ start, end }}
+                min={TODAY}
+                onChange={(r) => {
+                  setStart(r.start);
+                  setEnd(r.end);
+                }}
+              />
+            )}
+          </Field>
           <Field label="Note" help="Optional. Shown to the person you delegate to.">
             {(f) => <Textarea id={f.id} aria-describedby={f.describedBy} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Out for a conference. Refunds over $5,000.00 can wait for me." />}
           </Field>

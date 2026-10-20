@@ -29,16 +29,25 @@ export const columnWidths: Record<ColumnId | "action", string> = {
   time: "w-28",
 };
 
+/** An empty cell: one muted dash, read as "None" by screen readers (ADDENDUM-02 A2.9). */
+export function Blank() {
+  return (
+    <span aria-label="None" className="text-ink-tertiary">
+      -
+    </span>
+  );
+}
+
 export function decidedByText(row: DecisionRow) {
   const d = row.decidedBy;
-  if (!d) return "None yet";
+  if (!d) return "";
   if (d.kind === "user") return getUser(d.userId)?.name ?? "Person";
   if (d.kind === "policy") return `Policy, ${getPolicyHeader(d.policyId)?.name ?? ""}`;
   return d.kind === "agent" ? getAgent(d.agentId)?.name ?? "Agent" : d.name;
 }
 
 export function outcomeText(row: DecisionRow) {
-  if (!row.outcome) return row.status === "waiting" ? "None yet" : "Not executed";
+  if (!row.outcome) return row.status === "waiting" ? "" : "Not executed";
   return row.outcome.note;
 }
 
@@ -74,7 +83,7 @@ export function Cell({ id, row }: { id: ColumnId; row: DecisionRow }) {
     case "record":
       return <span className="font-mono text-label text-ink-secondary">{row.id}</span>;
     case "amount":
-      return row.action.amount != null ? <span className="tabular">{formatMoney(row.action.amount, row.action.currency)}</span> : <span className="text-ink-secondary">None</span>;
+      return row.action.amount != null ? <span className="tabular">{formatMoney(row.action.amount, row.action.currency)}</span> : <Blank />;
     case "status":
       return <StatusChip status={row.status} />;
     case "decidedBy": {
@@ -88,14 +97,14 @@ export function Cell({ id, row }: { id: ColumnId; row: DecisionRow }) {
           </span>
         );
       }
-      return <span className={cn("block truncate", d ? "text-ink" : "text-ink-secondary")}>{decidedByText(row)}</span>;
+      return d ? <span className="block truncate text-ink">{decidedByText(row)}</span> : <Blank />;
     }
     case "reason":
-      return <span className={cn("block truncate", row.reason ? "text-ink" : "text-ink-secondary")} title={row.reason}>{row.reason ?? "None yet"}</span>;
+      return row.reason ? <span className="block truncate text-ink" title={row.reason}>{row.reason}</span> : <Blank />;
     case "outcome":
       return (
         <span className={cn("block truncate", row.outcome?.status === "bad" ? "text-rejected" : row.outcome?.status === "good" ? "text-ink" : "text-ink-secondary")}>
-          {outcomeText(row)}
+          {outcomeText(row) || <Blank />}
         </span>
       );
     case "time": {

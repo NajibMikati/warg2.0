@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect } from "react";
 import {
   AgentAvatar,
-  Button,
   DateSeparator,
   Drawer,
   DrawerContent,
@@ -30,7 +29,7 @@ import { ActorAvatar, actorName } from "@/components/shell/actor";
 import { getActionType, getAgent, getDecisionTimeline, getPolicyHeader, getVendor, type DecisionRow } from "@/lib/data";
 import { dayKey, formatLongDate, formatMoney, formatShortDate, formatTime } from "@/lib/format";
 import type { TimelineEvent } from "@/lib/types";
-import { decidedByText, outcomeText } from "./columns";
+import { Blank, decidedByText, outcomeText } from "./columns";
 import { isTyping } from "@/lib/keyboard";
 
 /** One sentence per event, built from the event kind and the action type's noun. */
@@ -152,7 +151,9 @@ export function RecordDrawer({
               <div className="flex items-start gap-4 px-6 pb-5 pt-6">
                 <AgentAvatar id={row.action.agentId} name={agent?.name ?? "Agent"} size={40} vendor={getVendor(agent?.vendorId ?? "")?.name} />
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-title font-medium text-ink">{row.action.summary}</h2>
+                  <h2 className="truncate text-title font-medium text-ink" title={row.action.summary}>
+                    {row.action.summary}
+                  </h2>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-small text-ink-secondary">
                     <span className="font-mono text-label">{row.id}</span>
                     <IconButton
@@ -178,15 +179,6 @@ export function RecordDrawer({
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    icon={<Download />}
-                    onClick={() => {
-                      downloadJson(row);
-                      toast("Export ready.", { body: `${row.id} is in Downloads.` });
-                    }}
-                  >
-                    Export record
-                  </Button>
                   <Menu>
                     <MenuTrigger asChild>
                       <IconButton label={`More actions for ${row.id}`} variant="outline">
@@ -194,6 +186,15 @@ export function RecordDrawer({
                       </IconButton>
                     </MenuTrigger>
                     <MenuContent align="end">
+                      <MenuItem
+                        icon={<Download />}
+                        onSelect={() => {
+                          downloadJson(row);
+                          toast("Export ready.", { body: `${row.id} is in Downloads.` });
+                        }}
+                      >
+                        Export record
+                      </MenuItem>
                       <MenuItem icon={<Flag />}>Flag for review</MenuItem>
                       <MenuItem icon={<Undo2 />} disabled>
                         Reverse
@@ -226,15 +227,15 @@ export function RecordDrawer({
                     <FieldRow label="Requested">
                       {formatShortDate(row.action.requestedAt)}, {formatTime(row.action.requestedAt)}
                     </FieldRow>
-                    <FieldRow label="Decided by">{decidedByText(row)}</FieldRow>
-                    <FieldRow label="Reason">{row.reason ?? <span className="text-ink-secondary">None yet</span>}</FieldRow>
+                    <FieldRow label="Decided by">{decidedByText(row) || <Blank />}</FieldRow>
+                    <FieldRow label="Reason">{row.reason ?? <Blank />}</FieldRow>
                     <FieldRow label="Policy version">
                       <Link href={`/policies/${row.policyId}`} className="focus-ring rounded-tiny underline decoration-1 underline-offset-3 hover:decoration-accent">
                         {getPolicyHeader(row.policyId)?.name}, version {row.policyVersion}
                       </Link>
                     </FieldRow>
                     <FieldRow label="Outcome">
-                      <span className={row.outcome?.status === "bad" ? "text-rejected" : undefined}>{outcomeText(row)}</span>
+                      <span className={row.outcome?.status === "bad" ? "text-rejected" : undefined}>{outcomeText(row) || <Blank />}</span>
                     </FieldRow>
                   </FieldRows>
                 </TabsContent>

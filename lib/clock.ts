@@ -15,3 +15,6 @@ export function daysAgo(d: number, hour = 10, minute = 0) {
   const iso = t.toISOString().slice(0, 10);
   return new Date(`${iso}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00-04:00`).toISOString();
 }
+
+/** Today's date in the workspace time zone, as "YYYY-MM-DD". */
+export const TODAY = new Date(NOW.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);

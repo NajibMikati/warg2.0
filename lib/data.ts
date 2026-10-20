@@ -184,10 +184,20 @@ export function getCustomer(id: string) {
 export function getCustomerTimeline(id: string) {
   return timelineForCustomer(id);
 }
-type Scope = { customerId?: string; period?: string };
+/** Narrow a list to one customer, one month ("2026-10"), or a range of days ("2026-08-01" to "2026-10-18", inclusive). */
+export type Scope = { customerId?: string; period?: string; from?: string; to?: string };
+const dayOf = (iso: string) => new Date(new Date(iso).getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
 const scoped = <T extends { customerId?: string }>(list: T[], at: (x: T) => string, scope?: string | Scope) => {
   const sc: Scope = typeof scope === "string" ? { customerId: scope } : scope ?? {};
-  return list.filter((x) => (!sc.customerId || x.customerId === sc.customerId) && (!sc.period || periodOf(at(x)) === sc.period));
+  return list.filter((x) => {
+    if (sc.customerId && x.customerId !== sc.customerId) return false;
+    if (sc.period && periodOf(at(x)) !== sc.period) return false;
+    if (sc.from || sc.to) {
+      const d = dayOf(at(x));
+      if ((sc.from && d < sc.from) || (sc.to && d > sc.to)) return false;
+    }
+    return true;
+  });
 };
 
 /** Commitments belong to the period they were made in. */

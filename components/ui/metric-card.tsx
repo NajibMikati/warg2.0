@@ -31,6 +31,7 @@ export function MetricCard({
   nested,
   dotClassName,
   stack,
+  exact,
 }: {
   label: string;
   icon?: React.ReactNode;
@@ -46,6 +47,8 @@ export function MetricCard({
   dotClassName?: string;
   /** Put nested sub-cards in a row under the value, for groups of three or more. */
   stack?: boolean;
+  /** For a rounded summary total: the exact amount, shown in a tooltip on the value. */
+  exact?: string;
 }) {
   return (
     <div
@@ -72,7 +75,15 @@ export function MetricCard({
           )}
         </div>
         <div className="mt-2 text-metric text-ink">
-          <MetricNumber value={value} format={format} />
+          {exact ? (
+            <Tooltip content={exact}>
+              <button type="button" aria-label={exact} className="focus-ring cursor-default rounded-tiny text-left">
+                <MetricNumber value={value} format={format} />
+              </button>
+            </Tooltip>
+          ) : (
+            <MetricNumber value={value} format={format} />
+          )}
         </div>
         {detail && <div className="mt-1.5 text-small text-ink-secondary [&_b]:font-medium [&_b]:text-ink">{detail}</div>}
       </div>
