@@ -684,8 +684,9 @@
   }
 }
 .v-pop {
-  transform-origin: top right;
-  animation: v-pop 280ms var(--ease-out) both;
+  transform-origin: var(--o, top right);
+  animation: v-pop 240ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
 }
 @keyframes v-pop {
   from {
@@ -737,6 +738,10 @@
 }
 .v-cursor[data-pressed] svg {
   transform: scale(0.86);
+}
+/* A list shows only whole rows: a row that would be cut by its window is hidden, never sliced by an edge. */
+[data-fit-out] {
+  opacity: 0;
 }
 /* Controls the pointer presses: they give under the press, then answer. */
 .v-btn {

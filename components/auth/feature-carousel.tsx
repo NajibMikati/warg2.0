@@ -4,10 +4,12 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { onboarding } from "@/lib/data";
-import { ApprovalsVignette, AuditsVignette, CustomersVignette, LearningVignette, PoliciesVignette, SlackVignette } from "./slides/vignettes";
+import { SlideClock } from "./slides/clock";
+import { ApprovalsVignette, AuditsVignette, CustomersVignette, LearningVignette, PoliciesVignette, SlackVignette, slideDurations } from "./slides/vignettes";
 
-const ADVANCE_MS = 8000;
 const RESUME_MS = 3000;
+/** The clock publishes in 50ms steps: fine enough for every cue, without rendering the mockup every frame. */
+const STEP_MS = 50;
 
 type SlideId = (typeof onboarding.slides)[number]["id"];
 
@@ -31,8 +33,10 @@ const backgrounds: Record<SlideId, string> = {
 
 /**
  * The feature carousel beside sign up, sign in, and the verify code (ADDENDUM-02 A6).
- * Auto-advance is the one approved automatic motion: every 8 seconds, paused on hover, on focus inside,
- * and while the person types in the form, resuming 3 seconds after they stop. Reduced motion turns it off.
+ * Each slide plays its demo on one clock, and the active dash fills with it. The slide advances when its demo and a
+ * short rest are done. Hover, focus inside, and typing in the form hold it on the finished slide (typing resumes 3
+ * seconds after the last key); the pause button stops the clock itself. Reduced motion shows each finished demo and
+ * turns auto-advance off.
  */
 export function FeatureCarousel({ photos }: { photos: boolean[] }) {
   const slides = onboarding.slides;
@@ -45,7 +49,20 @@ export function FeatureCarousel({ photos }: { photos: boolean[] }) {
   const root = useRef<HTMLElement>(null);
   const swipe = useRef<number | null>(null);
 
-  const go = useCallback((n: number) => setI((n + slides.length) % slides.length), [slides.length]);
+  const [t, setT] = useState(0);
+  const elapsed = useRef(0);
+  const bar = useRef<HTMLSpanElement>(null);
+  const hold = useRef(false);
+  const stopped = useRef(false);
+
+  const go = useCallback(
+    (n: number) => {
+      elapsed.current = 0;
+      setT(0);
+      setI((n + slides.length) % slides.length);
+    },
+    [slides.length],
+  );
 
   useEffect(() => {
     const m = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -73,12 +90,36 @@ export function FeatureCarousel({ photos }: { photos: boolean[] }) {
     };
   }, []);
 
-  const running = !reduced && !userPaused && !hover && !focusInside && !typing;
   useEffect(() => {
-    if (!running) return;
-    const t = window.setTimeout(() => go(i + 1), ADVANCE_MS);
-    return () => window.clearTimeout(t);
-  }, [running, i, go]);
+    hold.current = hover || focusInside || typing;
+    stopped.current = userPaused;
+  }, [hover, focusInside, typing, userPaused]);
+
+  // One clock per slide. It runs the demo and the progress bar, then advances unless something holds it.
+  const duration = slideDurations[slides[i]!.id];
+  useEffect(() => {
+    if (reduced) {
+      const r = window.setTimeout(() => setT(Infinity), 0);
+      return () => window.clearTimeout(r);
+    }
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(100, now - last);
+      last = now;
+      if (!stopped.current) elapsed.current = Math.min(duration, elapsed.current + dt);
+      const q = Math.floor(elapsed.current / STEP_MS) * STEP_MS;
+      setT((p) => (p === q ? p : q));
+      if (bar.current) bar.current.style.transform = `scaleX(${elapsed.current / duration})`;
+      if (elapsed.current >= duration && !hold.current && !stopped.current) {
+        go(i + 1);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [i, reduced, duration, go]);
 
   const s = slides[i]!;
   const light = s.ink === "light";
@@ -133,7 +174,9 @@ export function FeatureCarousel({ photos }: { photos: boolean[] }) {
               </div>
               <div aria-hidden className="relative min-h-0 flex-1">
                 <div data-theme="light" key={x.id} className="slide-enter absolute inset-x-12 top-0 bottom-0 origin-top max-xl:inset-x-10">
-                  <Mock />
+                  <SlideClock.Provider value={t}>
+                    <Mock />
+                  </SlideClock.Provider>
                 </div>
               </div>
             </>
@@ -154,7 +197,10 @@ export function FeatureCarousel({ photos }: { photos: boolean[] }) {
               onClick={() => go(n)}
               className="focus-ring flex h-6 items-center rounded-tiny"
             >
-              <span className={cn("block h-0.75 w-6 rounded-full bg-current", n === i ? "opacity-100" : "opacity-30")} />
+              <span className="relative block h-0.75 w-7 overflow-hidden rounded-full bg-current/30">
+                {(n < i || (n === i && reduced)) && <span className="absolute inset-0 bg-current" />}
+                {n === i && !reduced && <span ref={bar} className="absolute inset-0 origin-left bg-current" style={{ transform: "scaleX(0)" }} />}
+              </span>
             </button>
           ))}
         </div>
