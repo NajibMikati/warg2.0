@@ -6,13 +6,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader, IconButton, SegmentedControl, toast } from "@/components/ui";
 import { openAuditItems } from "@/lib/audit-status";
 import { NOW } from "@/lib/clock";
-import { getCurrentUser } from "@/lib/data";
+import { getCurrentUser, listWaitingActions } from "@/lib/data";
 import { isTyping } from "@/lib/keyboard";
 import { demoActions, resetDemo, useAppState } from "@/lib/store";
 
+const grace = listWaitingActions().find((a) => a.id === "act_8NC3T")!;
+
 /** The three-minute scripted story (ADDENDUM-02 B5.38). Each step navigates, then acts, the way a person would. */
 const story: { title: string; caption: string; seconds: number; href: string; act?: () => void }[] = [
-  { title: "A refund waits", caption: "The support agent wants to refund $2,000.00 to Grace Liu. It is over the agent's limit, so it waits in Approvals with the agent's case and the policy that held it.", seconds: 30, href: "/approvals?item=act_8NC3T" },
+  { title: "A refund waits", caption: `The support agent wants to ${grace.summary.charAt(0).toLowerCase()}${grace.summary.slice(1)}. It is over the agent's limit, so it waits in Approvals with the agent's case and the policy that held it.`, seconds: 30, href: `/approvals?item=${grace.id}` },
   {
     title: "A decision in two keys",
     caption: "Approve, then Enter. The reason is prefilled, the decision lands on the record, and the next item opens.",
