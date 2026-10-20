@@ -123,6 +123,9 @@ export const features: Feature[] = [
   },
 ];
 
+/** The features shown as full windows on the landing page, in order. The rest live in the card section. */
+export const featuresShown = ["approvals", "money", "customers", "shadow", "slack"];
+
 export const installLine = "npm install @warg/sdk";
 
 export const pause = "The record for everything your agents do.";

@@ -4,7 +4,7 @@ import type { PanelTone } from "@/components/landing/motion/panel";
 import { Changelog, FeatureBlock, FinalCta, Footer, Hero, Highlights, InstallLine, Integrations, Pause, Team, Testimonials } from "@/components/landing/sections";
 import { Flexible } from "@/components/landing/flexible";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
-import { features, labels } from "@/content/landing";
+import { features, featuresShown, labels } from "@/content/landing";
 
 /**
  * The landing page. Every window is the real Warg app, running live: the hero walks the app with no camera and
@@ -41,7 +41,7 @@ export default function LandingPage() {
         </Hero>
         <Integrations />
         <div className="landing-section">
-          {features.filter((f) => blocks[f.id]).map((f, i) => {
+          {features.filter((f) => featuresShown.includes(f.id) && blocks[f.id]).map((f, i) => {
             const b = blocks[f.id]!;
             return (
               <FeatureBlock key={f.id} feature={f} tone={b.tone} flip={i % 2 === 0} extra={b.extra}>
