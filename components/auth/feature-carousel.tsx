@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 import { onboarding } from "@/lib/data";
 import { ApprovalsVignette, AuditsVignette, CustomersVignette, LearningVignette, PoliciesVignette, SlackVignette } from "./slides/vignettes";
 
-const ADVANCE_MS = 7000;
+const ADVANCE_MS = 8000;
 const RESUME_MS = 3000;
 
 type SlideId = (typeof onboarding.slides)[number]["id"];
@@ -31,7 +31,7 @@ const backgrounds: Record<SlideId, string> = {
 
 /**
  * The feature carousel beside sign up, sign in, and the verify code (ADDENDUM-02 A6).
- * Auto-advance is the one approved automatic motion: every 7 seconds, paused on hover, on focus inside,
+ * Auto-advance is the one approved automatic motion: every 8 seconds, paused on hover, on focus inside,
  * and while the person types in the form, resuming 3 seconds after they stop. Reduced motion turns it off.
  */
 export function FeatureCarousel({ photos }: { photos: boolean[] }) {

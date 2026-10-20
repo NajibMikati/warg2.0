@@ -667,9 +667,11 @@
 }
 
 /*
- * Sign-in carousel entrances (Emil Kowalski's motion rules): onboarding is a rare, first-time moment, so each slide
- * tells its story once on entry, then rests. Transform and opacity only, the shared ease-out curve, 40 to 80ms
- * staggers set per element with --d, never from scale(0). Reduced motion removes all of it.
+ * Sign-in carousel demos (Emil Kowalski's motion rules). Each slide plays one short scripted session, the way a
+ * product demo does: a pointer moves to a real control, presses it, and the product answers. Onboarding is a rare,
+ * first-time moment, so the motion explains; it plays once and rests. Transform and opacity only, ease-out for
+ * entrances, an ease-in-out curve for the pointer's travel, never from scale(0), no loops. Reduced motion shows the
+ * finished state with no pointer.
  */
 .v-in {
   animation: v-in 360ms var(--ease-out) both;
@@ -681,38 +683,18 @@
     transform: translateY(6px);
   }
 }
-.v-rise {
-  animation: v-rise 420ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
-}
-@keyframes v-rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.98);
-  }
-}
 .v-pop {
   transform-origin: top right;
-  animation: v-pop 320ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
+  animation: v-pop 280ms var(--ease-out) both;
 }
 @keyframes v-pop {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(-4px);
-  }
-}
-.v-press {
-  animation: v-press 220ms var(--ease-out) both;
-  animation-delay: var(--d, 0ms);
-}
-@keyframes v-press {
-  50% {
-    transform: scale(0.95);
+    transform: scale(0.96) translateY(-4px);
   }
 }
 .v-fill {
-  animation: v-fill 260ms var(--ease-out) both;
+  animation: v-fill 240ms var(--ease-out) both;
   animation-delay: var(--d, 0ms);
 }
 @keyframes v-fill {
@@ -734,13 +716,51 @@
     stroke-dashoffset: 0;
   }
 }
+/* The demo pointer. Its hotspot is the element's top left corner. */
+.v-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 760ms cubic-bezier(0.55, 0, 0.15, 1);
+}
+.v-cursor[data-snap] {
+  transition: none;
+}
+.v-cursor svg {
+  display: block;
+  transform-origin: 3px 2px;
+  transition: transform 110ms var(--ease-out);
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.25));
+}
+.v-cursor[data-pressed] svg {
+  transform: scale(0.86);
+}
+/* Controls the pointer presses: they give under the press, then answer. */
+.v-btn {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 200ms ease;
+}
+.v-btn[data-pressed] {
+  transform: scale(0.97);
+}
 @media (prefers-reduced-motion: reduce) {
   .v-in,
-  .v-rise,
   .v-pop,
-  .v-press,
   .v-fill,
   .v-draw {
     animation: none;
+  }
+  .v-cursor {
+    display: none;
+  }
+  .v-btn {
+    transition: none;
   }
 }
