@@ -674,6 +674,9 @@ html[data-embedded] ::-webkit-scrollbar {
   width: 0;
   height: 0;
 }
+html[data-embedded] .embed-hide {
+  display: none !important;
+}
 html[data-embedded] body {
   user-select: none;
   -webkit-user-select: none;

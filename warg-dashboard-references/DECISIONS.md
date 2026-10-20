@@ -732,6 +732,19 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | Each shot frames a whole thing (a card, a row, the drawer), at no less than 1.25 so a zoom always reads, and keeps the element being acted on at least 40px inside the frame | Some zooms cut off the very button the pointer was pressing |
 | Each feature app starts only when its section reaches the screen, and the tour waits for the app to go idle before the first move; the stage is promoted to its own layer only while moving | Neighbouring apps starting up stole frames and made zooms jump. Measured: the largest scale step per 50ms fell from 0.48 to 0.12, with every frame drawn |
 
+## 37. Landing: product screens, hero walk-throughs, ribbon turn, Pricing, Download, footer (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Screens are shown as the platform itself: a rounded panel with a hairline and a soft lift, no browser or window bar | The owner asked to drop the browser chrome |
+| Inside landing windows the app is the product, not a demo: Getting started is hidden (`.embed-hide`) and the hidden demo menu is off. The data stays | The hero should read as the real product |
+| Hero: after the visitor takes over, each page they open plays a short walk-through of its own (`heroPageTours` in tours.ts) once they rest for 1.4s, and again whenever they come back to it. Any movement stops it at once. Walk-throughs point and hover and only click within the page | The owner asked that moving to another page shows its animation, and coming back plays it again |
+| The header logo: only the ribbon moves, a single turn about its vertical axis with a dip in scale at the half turn (1.3s), on the first scroll of a visit, like Cursor's cube. The wordmark never moves | Cursor animates its mark, not its name |
+| New "Set it up once" section with four still cards in the shape of Cursor's "Powerful, yet flexible": approval authority, every system, a readable policy file, and Slack commands | Fills the page with what Warg does, in Cursor's rhythm |
+| New `/pricing` in Cursor's layout: Shadow free, Team, Business, Enterprise, monthly or yearly, priced per approver. The prices ($49 and $99 monthly, $39 and $79 yearly) are placeholders the owner has not set; they live in `content/landing.ts` | The owner shared Cursor's pricing page as the model. Prices are the owner's decision |
+| `/download` rebuilt in Cursor's layout: the app icon, version 1.0 marked coming soon, a card per platform with every build marked Soon, and "Use Warg today" (web, Slack) | The owner shared Cursor's download page; Warg is a web app for now |
+| The footer is where Warg differs from Cursor: the ribbon and Warg's line beside the columns, and a large Geist wordmark cut by the page's bottom edge | The owner asked to differ from Cursor in the build while keeping its feel |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

@@ -235,3 +235,52 @@ export const contact = {
     { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Read about security", href: "/security" },
   ],
 };
+
+/** "Fits how you work", the four-card section after the features (in the shape of Cursor's "Powerful, yet flexible"). */
+export const flexible = {
+  title: "Set it up once.",
+  line: "Then let Warg run the way your team already works.",
+  cards: [
+    { id: "authority", title: "Approval authority", line: "Decide who can approve what, and up to how much." },
+    { id: "connect", title: "Every system", line: "Connect the agents, payment, order and helpdesk tools you already run." },
+    { id: "policy", title: "Policies you can read", line: "Every rule is plain text, versioned, and tested on last month before it ships." },
+    { id: "slash", title: "Commands in Slack", line: "Approve, pause an agent or pull a report without leaving the thread." },
+  ],
+};
+
+/**
+ * Pricing. The plan names and inclusions describe what Warg does today. The prices are placeholders the owner has
+ * not set yet (DECISIONS.md section 37); change them here.
+ */
+export const pricing = {
+  title: "Pricing",
+  monthly: "Monthly",
+  yearly: "Yearly",
+  plansTitle: "Plans",
+  plans: [
+    { id: "shadow", name: "Shadow", price: { monthly: "Free", yearly: "Free" }, unit: "", intro: "Includes:", items: ["Connect your agents read-only", "Replay 90 days without acting", "Your shadow report"], cta: { label: "Start in shadow", href: "/sign-up?source=pricing" } },
+    { id: "team", name: "Team", badge: "Recommended", price: { monthly: "$49", yearly: "$39" }, unit: "/approver/mo.", intro: "Everything in Shadow, plus:", items: ["Approvals in Warg, Slack and email", "Policies with a 30 day forecast", "Money and customer checks", "Monthly signed report"], cta: { label: "Get Team", href: "/sign-up?source=pricing-team" }, primary: true },
+    { id: "business", name: "Business", price: { monthly: "$99", yearly: "$79" }, unit: "/approver/mo.", intro: "Everything in Team, plus:", items: ["Approval authority by amount", "Admin activity log", "Developer API and webhooks"], cta: { label: "Get Business", href: "/sign-up?source=pricing-business" } },
+    { id: "enterprise", name: "Enterprise", price: { monthly: "Custom", yearly: "Custom" }, unit: "", intro: "Everything in Business, plus:", items: ["SAML and SCIM", "Data residency", "Custom controls and evidence packs", "A named contact"], cta: { label: "Contact us", href: "/contact" } },
+  ],
+  note: "Agents, actions and customers are never counted. You pay for the people who approve.",
+};
+
+/** The download page, in the shape of Cursor's: the app icon, the latest version, a card per platform. */
+export const downloadPage = {
+  title: "Download Warg",
+  line: "Coming soon for macOS, Windows and Linux. Warg runs in your browser today.",
+  open: { label: "Open Warg in your browser", href: "/approvals" },
+  version: "1.0",
+  versionBadge: "Coming soon",
+  platforms: [
+    { id: "macos", name: "macOS", rows: ["Mac (Apple silicon)", "Mac (Intel)", "Mac Universal"] },
+    { id: "windows", name: "Windows", rows: ["Windows (x64)", "Windows (ARM64)"] },
+    { id: "linux", name: "Linux", rows: ["Linux .deb (x64)", "Linux .deb (ARM64)", "Linux AppImage (x64)"] },
+  ],
+  soon: "Soon",
+  today: { title: "Use Warg today", items: [{ name: "Web", line: "Everything Warg does, in your browser.", href: "/approvals", cta: "Open Warg" }, { name: "Slack", line: "Approve from the thread where your team works.", href: "/settings/integrations", cta: "Connect Slack" }] },
+  notes: { label: "See what's new", href: "/changelog" },
+};
+
+export const footerLine = "Every action your agents take, on the record.";

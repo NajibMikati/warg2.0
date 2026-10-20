@@ -30,6 +30,7 @@ export const smallest = (doc: Document, selector: string, text: RegExp) =>
 
 import { POLICY_RULE } from "@/lib/mock/landing";
 
+const firstIn = (d: Document, sel: string, n = 0) => [...d.querySelectorAll(sel)].filter((e) => (e as HTMLElement).getClientRects().length)[n];
 const navLink = (d: Document, href: string) => d.querySelector(`a[href="${href}"]`);
 const button = (d: Document, text: RegExp) => byText(d, "button", text);
 
@@ -40,7 +41,7 @@ const heroTour: TourStep[] = [
   { find: (d) => button(d, /^Confirm/), act: "click", wait: 1800 },
   { find: (d) => navLink(d, "/decisions"), act: "click", wait: 2400 },
   { find: (d) => navLink(d, "/customers"), act: "click", wait: 1400 },
-  { find: (d) => d.querySelector('main a[href^="/customers/cus_"]'), act: "click", wait: 2600 },
+  { find: (d) => firstIn(d, "#main tbody tr"), act: "click", wait: 2600 },
   { find: (d) => navLink(d, "/agents"), act: "click", wait: 2400 },
   { find: (d) => navLink(d, "/approvals"), act: "click", wait: 2400 },
 ];
@@ -102,3 +103,22 @@ const reportTour: TourStep[] = [
 
 export const tours = { hero: heroTour, approvals: approvalsTour, agents: agentsTour, money: moneyTour, customers: customersTour, policies: policiesTour, shadow: shadowTour, report: reportTour };
 export type TourName = keyof typeof tours;
+
+/**
+ * Hero, after the visitor takes over: each page has a short walk-through that plays when the visitor arrives on it
+ * and rests for a moment, and again whenever they come back to it. Any movement from the visitor stops it at once.
+ * Walk-throughs point and hover; the only clicks stay on the same page (a row, a tab).
+ */
+export const heroPageTours: { match: RegExp; steps: TourStep[] }[] = [
+  { match: /^\/approvals/, steps: [{ find: (d) => firstIn(d, "#main li", 1), act: "click", wait: 1100 }, { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "hover", wait: 1200 }] },
+  { match: /^\/decisions/, steps: [{ find: (d) => byText(d, "button, [role=tab]", /^Waiting/), act: "click", wait: 1200 }, { find: (d) => firstIn(d, "#main tbody tr"), act: "hover", wait: 1200 }] },
+  { match: /^\/customers\/cus_/, steps: [{ find: (d) => byText(d, "a, button", /^View commitment$/), act: "hover", wait: 1100 }, { find: (d) => byText(d, "button, [role=tab]", /^Commitments/), act: "click", wait: 1300 }] },
+  { match: /^\/customers/, steps: [{ find: (d) => firstIn(d, "#main tbody tr"), act: "hover", wait: 1000 }, { find: (d) => firstIn(d, "#main tbody tr", 2), act: "hover", wait: 1000 }] },
+  { match: /^\/agents\/agt_/, steps: [{ find: (d) => button(d, /^Raise limit$/), act: "hover", wait: 1200 }, { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly$/), act: "hover", wait: 1200 }] },
+  { match: /^\/agents/, steps: [{ find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 1100 }, { find: (d) => button(d, /Connect agent/), act: "hover", wait: 1000 }] },
+  { match: /^\/policies\/pol_/, steps: [{ find: (d) => d.querySelector("textarea"), act: "hover", wait: 1100 }, { find: (d) => button(d, /^Publish$/), act: "hover", wait: 1000 }] },
+  { match: /^\/policies/, steps: [{ find: (d) => firstIn(d, "#main a[href^='/policies/pol_']"), act: "hover", wait: 1100 }, { find: (d) => button(d, /New policy/), act: "hover", wait: 1000 }] },
+  { match: /^\/audits/, steps: [{ find: (d) => smallest(d, "tr", /Ines Moreau/), act: "hover", wait: 1100 }, { find: (d) => button(d, /Export report/), act: "hover", wait: 1000 }] },
+  { match: /^\/shadow/, steps: [{ find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 1100 }, { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", wait: 1100 }] },
+  { match: /./, steps: [{ find: (d) => firstIn(d, "#main button"), act: "hover", wait: 1000 }, { find: (d) => firstIn(d, "#main button", 1), act: "hover", wait: 1000 }] },
+];

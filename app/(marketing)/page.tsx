@@ -3,6 +3,7 @@ import { SlackMockup } from "@/components/landing/mockups/slack-mockup";
 import { LiveWindow } from "@/components/landing/live-window";
 import type { PanelTone } from "@/components/landing/motion/panel";
 import { Buy, Changelog, FeatureBlock, FinalCta, Footer, Hero, Highlights, InstallLine, Integrations, Pause, Team, Testimonials } from "@/components/landing/sections";
+import { Flexible } from "@/components/landing/flexible";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { features, labels } from "@/content/landing";
 
@@ -53,6 +54,7 @@ export default function LandingPage() {
             );
           })}
         </div>
+        <Flexible />
         <Pause />
         <Testimonials />
         <Buy visuals={[<ReadOnlyVisual key="r" />, <VendorsVisual key="v" />, <CodeVisual key="c" />]} />

@@ -250,7 +250,7 @@ export function Sidebar({
       {/* Notifications, Help, Settings */}
       <ul className="flex shrink-0 flex-col gap-1">
         {setupDone.length < setupItems.length && (
-          <li>
+          <li className="embed-hide">
             <SidebarItem
               label="Getting started"
               icon={

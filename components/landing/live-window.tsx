@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { people, type PersonKey } from "@/lib/mock/landing";
 import { useFit } from "./motion/use-fit";
 import { useReducedMotion } from "./motion/use-reduced-motion";
-import { tours, type TourName } from "./tours";
+import { heroPageTours, tours, type TourName } from "./tours";
 
 type Point = { x: number; y: number };
 
@@ -25,8 +25,8 @@ function arc(a: Point, b: Point, samples = 16): Point[] {
   });
 }
 
-/** Height of the browser bar above each screen. */
-const CHROME = 40;
+/** The screens are shown as the platform itself: no window or browser bar above them. */
+const CHROME = 0;
 
 export type LiveWindowProps = {
   src: string;
@@ -336,6 +336,84 @@ export function LiveWindow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced, visitor, visit, loop, camera]);
 
+  // Hero, once the visitor has taken over: each page they open plays its own short walk-through after they rest
+  // for a moment, and again each time they come back to it. Any movement from them stops it at once.
+  useEffect(() => {
+    if (!loop || !visitor || reduced) return;
+    const iframe = iframeRef.current;
+    const m = mover.current;
+    if (!iframe || !m) return;
+    let lastInput = performance.now();
+    let path = "";
+    let played = "";
+    let playing = 0;
+    let pos: Point | null = null;
+    let timer: number | undefined;
+    const sleep = (ms: number) => new Promise<void>((r) => { timer = window.setTimeout(r, ms); });
+    const hide = () => {
+      if (m.style.opacity === "0") return;
+      m.getAnimations().forEach((a) => a.cancel());
+      m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
+      pos = null;
+    };
+    const onInput = () => {
+      lastInput = performance.now();
+      playing++;
+      hide();
+    };
+    const listen = () => {
+      const w = iframe.contentWindow;
+      if (!w) return;
+      for (const t of ["pointermove", "pointerdown", "wheel", "keydown", "touchstart"] as const) w.addEventListener(t, onInput, { passive: true });
+    };
+    const play = async (p: string) => {
+      const run = ++playing;
+      const doc = iframe.contentDocument;
+      const steps = heroPageTours.find((t) => t.match.test(p))?.steps ?? [];
+      for (const s of steps) {
+        if (run !== playing || !doc) return;
+        const el = s.find(doc);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        const to = { x: place.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: place.top + CHROME + (r.top + r.height * 0.6) * k };
+        const from = pos ?? { x: frame.width * 0.86, y: frame.height + 24 };
+        await m.animate(arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })), { duration: Math.min(900, Math.max(500, Math.hypot(to.x - from.x, to.y - from.y) * 1.1)), easing: EASE_MOVE, fill: "forwards" }).finished.catch(() => undefined);
+        if (run !== playing) return;
+        pos = to;
+        await sleep(220);
+        if (s.act === "click" && run === playing) {
+          body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
+          await sleep(90);
+          if (run === playing) (el as HTMLElement).click();
+        }
+        await sleep(s.wait ?? 1000);
+      }
+      if (run === playing) hide();
+    };
+    const tick = window.setInterval(() => {
+      const p = iframe.contentWindow?.location.pathname ?? "";
+      if (p !== path) {
+        path = p;
+        played = "";
+        listen();
+      }
+      // Play once per arrival, after the visitor has rested on the page for a moment.
+      if (path && played !== path && performance.now() - lastInput > 1400 && iframe.contentDocument?.readyState === "complete") {
+        played = path;
+        void play(path);
+      }
+    }, 300);
+    listen();
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(timer);
+      playing++;
+      const w = iframe.contentWindow;
+      if (w) for (const t of ["pointermove", "pointerdown", "wheel", "keydown", "touchstart"] as const) w.removeEventListener(t, onInput);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loop, visitor, reduced]);
+
   // Reduced motion: no tour, but the live app still replaces the screenshot once it is ready.
   useEffect(() => {
     if (!reduced) return;
@@ -351,21 +429,7 @@ export function LiveWindow({
     <div ref={root} className="mockup-anchor" style={{ width: frame.width, height: frame.height, ...shift }}>
       <div className="relative size-full overflow-hidden">
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
-          <div className="browser absolute overflow-hidden" style={{ ...place, boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
-            {/* A browser window: the product is a web app. */}
-            <div className="browser__bar" style={{ height: CHROME }}>
-              <span className="flex gap-1.5" aria-hidden>
-                <i className="browser__light" />
-                <i className="browser__light" />
-                <i className="browser__light" />
-              </span>
-              <span className="browser__url">
-                <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden>
-                  <path d="M3.5 5V3.8a2.5 2.5 0 0 1 5 0V5M2.8 5h6.4c.4 0 .8.4.8.8v3.4c0 .4-.4.8-.8.8H2.8c-.4 0-.8-.4-.8-.8V5.8c0-.4.4-.8.8-.8Z" fill="none" stroke="currentColor" strokeWidth="1.1" />
-                </svg>
-                app.warg.ai{src}
-              </span>
-            </div>
+          <div className="screen absolute overflow-hidden" style={{ ...place, boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
             <div className="relative overflow-hidden bg-app" style={{ height: place.height - CHROME }}>
               {/* The same screen as a picture, so the window is never blank while the app loads. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { siIntercom, siShopify, siStripe, siZendesk } from "simple-icons";
-import { WargLogo } from "@/components/brand/warg-mark";
-import { buy, changelogCopy, cta, footer, hero, integrations, pause, team, type Feature } from "@/content/landing";
+import { WargMark } from "@/components/brand/warg-mark";
+import { buy, changelogCopy, cta, footer, footerLine, hero, integrations, pause, team, type Feature } from "@/content/landing";
 import { posts } from "@/content/posts";
 import { testimonials } from "@/content/testimonials";
 import { changelog, integrationsRow } from "@/lib/mock/landing";
@@ -230,31 +230,41 @@ export function FinalCta() {
   );
 }
 
+/**
+ * Footer. Where Cursor ends on plain columns, Warg ends on its own line and a large wordmark, cut by the page's
+ * bottom edge, like the last line of a record.
+ */
 export function Footer() {
   return (
     <footer className="landing-footer">
       <div className="landing-container">
-        <div className="landing-footer__cols">
-          {footer.columns.map((col) => (
-            <nav key={col.title} aria-label={col.title}>
-              <h2>{col.title}</h2>
-              <ul>
-                {col.links.map((l) => (
-                  <li key={l.label}>
-                    <Link href={l.href}>{l.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
+        <div className="landing-footer__top">
+          <div className="landing-footer__brand">
+            <WargMark size={26} />
+            <p className="mt-4 max-w-56 text-[16px] leading-6 text-ink">{footerLine}</p>
+          </div>
+          <div className="landing-footer__cols">
+            {footer.columns.map((col) => (
+              <nav key={col.title} aria-label={col.title}>
+                <h2>{col.title}</h2>
+                <ul>
+                  {col.links.map((l) => (
+                    <li key={l.label}>
+                      <Link href={l.href}>{l.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
         <div className="landing-footer__bottom">
-          <span className="flex items-center gap-3 text-ink-secondary">
-            <WargLogo size="sm" />
-            {footer.copyright}
-          </span>
+          <span className="text-ink-secondary">{footer.copyright}</span>
           <ThemeSwitcher />
         </div>
+      </div>
+      <div className="landing-footer__wordmark" aria-hidden>
+        Warg
       </div>
     </footer>
   );

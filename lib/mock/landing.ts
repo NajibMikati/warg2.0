@@ -362,3 +362,18 @@ export const changelog = [
   { date: "Oct 17, 2026", title: "Approval authority by amount" },
   { date: "Oct 15, 2026", title: "Admin activity log" },
 ];
+
+/* ------------------------------------------------------------------------------------ Set it up once */
+
+export const authorityRows = [
+  { name: "Priya Raman", role: "Controller", limit: "Any amount" },
+  { name: "Marcus Chen", role: "Support lead", limit: "Up to $5,000.00" },
+  { name: "Maya Chen", role: "Support lead, EMEA", limit: "Up to $5,000.00" },
+  { name: "Daniel Okafor", role: "Finance", limit: "Up to $25,000.00" },
+];
+export const hubSystems = ["Stripe", "Shopify", "Slack", "Zendesk", "Intercom", "Salesforce", "NetSuite", "Okta"] as const;
+export const policyFile = {
+  name: "refunds.policy",
+  lines: ["---", "name: Refunds over limit", "version: 5", "agents: support, phone", "---", "", "when a support agent proposes a refund", "  if amount is over $500.00", "    send to Support leads", "  if customer is under 1 year", "    approve store credit instead", "  if amount is over $5,000.00", "    block"],
+};
+export const slashCommands = ["/warg approve", "/warg why", "/warg limits", "/warg pause-agent", "/warg report", "/warg shadow"];

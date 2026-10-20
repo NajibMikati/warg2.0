@@ -3,11 +3,10 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 /**
- * Wraps Warg's CURRENT logo (pass the real logo component as children; do not redraw it here).
- * Our version of Cursor's one-time cube tumble: on the first scroll of a page view, the mark is
- * revealed left to right with a clip-path wipe and a 4px settle. 650ms, strong ease-in-out.
- * Plays once. Skipped under reduced motion. If the new logo is stroke-based, a stroke draw
- * (stroke-dashoffset) is an equally good choice; record which in DECISIONS.md.
+ * Warg's version of Cursor's one-time cube tumble: on the first scroll of a page view, the ribbon turns once about
+ * its vertical axis, as if a folded strip were flipped over, and settles. 1.3s, strong ease-in-out, with a light
+ * dip in scale at the half turn so it reads as depth. Wraps the mark only; the wordmark never moves.
+ * Plays once. Skipped under reduced motion.
  */
 export function LogoMoment({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -23,10 +22,11 @@ export function LogoMoment({ children }: { children: ReactNode }) {
       window.removeEventListener("scroll", play);
       el.animate(
         [
-          { clipPath: "inset(0 100% 0 0)", transform: "translateX(-4px)" },
-          { clipPath: "inset(0 0 0 0)", transform: "translateX(0)" },
+          { transform: "perspective(120px) rotateY(0deg) scale(1)" },
+          { transform: "perspective(120px) rotateY(180deg) scale(0.86)", offset: 0.5 },
+          { transform: "perspective(120px) rotateY(360deg) scale(1)" },
         ],
-        { duration: 650, easing: "cubic-bezier(0.77, 0, 0.175, 1)", fill: "both" },
+        { duration: 1300, easing: "cubic-bezier(0.65, 0, 0.35, 1)" },
       );
     };
     window.addEventListener("scroll", play, { passive: true });
@@ -34,7 +34,7 @@ export function LogoMoment({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <span ref={ref} className="inline-flex">
+    <span ref={ref} className="inline-flex" style={{ transformStyle: "preserve-3d" }}>
       {children}
     </span>
   );

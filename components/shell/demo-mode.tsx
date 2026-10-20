@@ -57,6 +57,8 @@ export function DemoMode() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Inside the landing page's windows the app is the product, not a demo: no demo menu.
+      if (window.self !== window.top) return;
       if (!(e.shiftKey && e.key.toLowerCase() === "d") || isTyping(e)) return;
       const t = e.timeStamp;
       presses.current = [...presses.current.filter((x) => t - x < 1500), t];
