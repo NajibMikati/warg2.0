@@ -15,7 +15,7 @@ export const NAV: NavItem[] = [
       { label: "Approvals", href: "/product/approvals" },
       { label: "Agents", href: "/product/agents" },
       { label: "Customers", href: "/product/customers" },
-      { label: "Audits", href: "/product/audits" },
+      { label: "Reports", href: "/product/reports" },
       { label: "Policies", href: "/product/policies" },
       { label: "Slack app", href: "/product/slack" },
       { label: "Developer API", href: "/docs/api" },
@@ -41,7 +41,7 @@ export const NAV: NavItem[] = [
 export const meta = {
   title: "Warg · The control layer for your AI agents",
   description:
-    "Warg approves, checks and records every action your AI agents take, across Decagon, Sierra, Intercom Fin and your own agents. Run a free audit on your own data.",
+    "Warg approves, checks and records every action your AI agents take, across Decagon, Sierra, Intercom Fin and your own agents. Run it in shadow on your own data, free.",
 };
 
 export const header = {
@@ -54,7 +54,7 @@ export const header = {
 
 export const hero = {
   title: "Warg is the control layer for every AI agent your company runs.",
-  primary: { label: "Run a free audit", href: "/sign-up?source=hero" },
+  primary: { label: "Run Warg in shadow", href: "/sign-up?source=hero" },
   secondary: { label: "Book a demo →", href: "/demo" },
 };
 
@@ -83,8 +83,8 @@ export const features: Feature[] = [
     id: "money",
     title: "Money that matches.",
     body: "Every refund and credit your agents issue is matched against Stripe, Shopify and your bank, so a mistake shows up the same day, not at month end.",
-    link: "Learn about money audits",
-    href: "/product/audits",
+    link: "Learn about money checks",
+    href: "/product/money",
   },
   {
     id: "customers",
@@ -116,10 +116,10 @@ export const features: Feature[] = [
   },
   {
     id: "audits",
-    title: "Audits that write themselves.",
-    body: "Every month Warg assembles a signed report of every action, check and decision, ready for finance and your auditors.",
-    link: "Learn about audits",
-    href: "/product/audits",
+    title: "Month-end, already written.",
+    body: "Every month Warg assembles a signed report of every action, check and decision your agents made, ready for finance and the board.",
+    link: "Learn about reports",
+    href: "/product/reports",
   },
 ];
 
@@ -130,7 +130,7 @@ export const pause = "The record for everything your agents do.";
 export const buy = {
   title: "Built for how you buy",
   cards: [
-    { id: "read-only", title: "Start read-only", line: "Connect Stripe and your helpdesk. Get your first report in ten minutes.", link: "Run a free audit", href: "/sign-up?source=buy" },
+    { id: "read-only", title: "Start in shadow", line: "Connect your agents and Stripe. Warg watches without acting and shows what it would decide.", link: "Run Warg in shadow", href: "/sign-up?source=buy" },
     { id: "vendors", title: "Works with every vendor", line: "One record across Decagon, Sierra, Intercom Fin and your own agents.", link: "See integrations", href: "/product/agents" },
     { id: "code", title: "One call from your code", line: "Check any action before your agent takes it.", link: "Read the docs", href: "/docs" },
   ],
@@ -141,8 +141,8 @@ export const team = { line: "Warg is built by engineers and economists in New Yo
 export const changelogCopy = { title: "Changelog", link: "See what's new in Warg", href: "/changelog" };
 
 export const cta = {
-  title: "Run your free audit.",
-  button: { label: "Run free audit", href: "/sign-up?source=footer-cta" },
+  title: "Run Warg in shadow.",
+  button: { label: "Start in shadow", href: "/sign-up?source=footer-cta" },
   or: "or",
   demo: { label: "book a demo →", href: "/demo" },
 };
@@ -155,7 +155,7 @@ export const footer = {
         { label: "Approvals", href: "/product/approvals" },
         { label: "Agents", href: "/product/agents" },
         { label: "Customers", href: "/product/customers" },
-        { label: "Audits", href: "/product/audits" },
+        { label: "Reports", href: "/product/reports" },
         { label: "Policies", href: "/product/policies" },
         { label: "Slack app", href: "/product/slack" },
         { label: "Developer API", href: "/docs/api" },
@@ -202,8 +202,8 @@ export const labels = {
   audits: "Warg assembling the October report from money, customer and decision checks, and Leah Novak, the controller, signing it.",
   policies: "Priya Raman writing a refund rule as a sentence, Warg turning it into steps and a 30-day forecast, and the new version going live.",
   shadow: "Warg replaying September next to what really happened, the month's totals, and Maya Chen turning Warg on.",
-  readOnly: "Warg connecting Stripe and a helpdesk, reading 90 days of refunds, and the first report ready.",
-  vendors: "A vendor picker cycling through Decagon, Sierra, Intercom Fin, Zendesk AI and an agent built in-house.",
+  readOnly: "Priya Raman connecting Decagon, Intercom and Stripe, then Warg replaying 90 days in shadow and showing what it would have decided.",
+  vendors: "The Connect agent wizard choosing where an agent runs: Decagon, Sierra, Intercom, Zendesk, Salesforce or a custom API.",
   code: "One line of code checking an action with Warg before the agent takes it.",
 };
 
@@ -231,7 +231,7 @@ export const contact = {
   submit: "Send",
   thanks: "Thanks. We will reply within one business day.",
   other: [
-    { title: "Run a free audit", line: "Connect Stripe and your helpdesk and see your first report in ten minutes.", link: "Start the audit", href: "/sign-up?source=contact" },
+    { title: "Run Warg in shadow", line: "Connect your agents and see what Warg would have decided on your last 90 days.", link: "Start in shadow", href: "/sign-up?source=contact" },
     { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Read about security", href: "/security" },
   ],
 };

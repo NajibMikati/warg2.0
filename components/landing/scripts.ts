@@ -201,7 +201,7 @@ export const shadowCues = [
   { id: "pointer.leave", at: 4800 },
 ] as const satisfies readonly Cue[];
 
-/* Feature 8, Audits that write themselves (Leah): the report assembles from the checks, Leah signs it. */
+/* Feature 8, Month-end, already written (Leah): the report assembles from the checks, Leah signs it. */
 export const auditsCues = [
   { id: "head", at: 0 },
   { id: "s1", at: 500 },
@@ -218,14 +218,21 @@ export const auditsCues = [
 ] as const satisfies readonly Cue[];
 
 /* Built for how you buy. */
+/* Start in shadow (Priya): connect three sources on the Integrations screen, then a 90 day shadow replay. */
 export const readOnlyCardCues = [
-  { id: "c1", at: 0 },
-  { id: "c2", at: 500 },
-  { id: "c3", at: 1000 },
-  { id: "c4", at: 1500 },
-  { id: "read", at: 1900 },
-  { id: "read.done", at: 3300 },
-  { id: "ready", at: 3500 },
+  { id: "move1", at: 400 },
+  { id: "click1", at: 1100 },
+  { id: "c1", at: 1280 },
+  { id: "move2", at: 1500 },
+  { id: "click2", at: 2100 },
+  { id: "c2", at: 2280 },
+  { id: "move3", at: 2500 },
+  { id: "click3", at: 3100 },
+  { id: "c3", at: 3280 },
+  { id: "pointer.leave", at: 3500 },
+  { id: "run", at: 3600 },
+  { id: "run.done", at: 5000 },
+  { id: "results", at: 5150 },
 ] as const satisfies readonly Cue[];
 
 export const codeCardCues = [

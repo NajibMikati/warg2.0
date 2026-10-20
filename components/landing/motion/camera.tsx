@@ -39,7 +39,9 @@ export function Camera({
     if (!frame || !stage) return;
 
     let next = "translate(0px, 0px) scale(1)";
-    if (focus && !reduced) {
+    // Below 900px the window is cropped to its focus area already, so the camera holds still.
+    const narrow = window.matchMedia("(max-width: 899px)").matches;
+    if (focus && !reduced && !narrow) {
       const target = stage.querySelector<HTMLElement>(`[data-camera-target="${focus}"]`);
       if (target) {
         const s = Math.min(scale, 1.18);

@@ -44,7 +44,7 @@ function DesktopVisual() {
     <Chrome title="Warg">
       <div className="grid h-full grid-cols-[150px_1fr] text-small">
         <div className="border-r border-border bg-app p-3">
-          {["Approvals", "Decisions", "Customers", "Agents", "Audits"].map((n, i) => (
+          {["Approvals", "Decisions", "Customers", "Agents", "Reports"].map((n, i) => (
             <p key={n} className={`rounded-control px-2 py-1.5 ${i === 0 ? "bg-selected text-ink" : "text-ink-secondary"}`}>
               {n}
             </p>

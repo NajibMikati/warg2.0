@@ -1,15 +1,14 @@
 "use client";
 
-import NumberFlow from "@number-flow/react";
-import { Check, ChevronDown, CircleCheck, FileText } from "lucide-react";
+import { ChevronRight, CircleCheck, Eye } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { WargMark } from "@/components/brand/warg-mark";
 import { labels } from "@/content/landing";
 import { cn } from "@/lib/cn";
-import { CODE_CARD_BADGE, CODE_CARD_RESULT, CODE_CARD_TEXT, readOnlySetup as r, VENDORS } from "@/lib/mock/landing";
+import { agentSources, CODE_CARD_BADGE, CODE_CARD_RESULT, CODE_CARD_TEXT, people, shadowSetup as ss, wizardSteps } from "@/lib/mock/landing";
 import { Panel } from "../motion/panel";
-import { Reveal, Typewriter } from "../motion/primitives";
+import { Reveal, StepLine, stepState, Typewriter } from "../motion/primitives";
+import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
 import { useReducedMotion } from "../motion/use-reduced-motion";
 import { codeCardCues, readOnlyCardCues, VENDOR_CYCLE_MS } from "../scripts";
@@ -43,66 +42,78 @@ function Visual({ label, tone, rootRef, children }: { label: string; tone: "ston
   );
 }
 
-const CONNECT = ["c1", "c2", "c3", "c4"] as const;
+const CONNECT = ["c1", "c2", "c3"] as const;
+const who = people.priya;
 
-/** Start read-only: four systems connect one by one, 90 days are read, and the first report is ready. */
+/**
+ * Start in shadow, built from the app's Integrations screen: Priya connects three sources one by one, then Warg
+ * replays the last 90 days without acting and shows what it would have decided.
+ */
 export function ReadOnlyVisual() {
   const { ref, has } = useCueTimeline(readOnlyCardCues, { trigger: "in-view" });
-  const reading = has("read") && !has("read.done");
+  const target = has("move3") ? "c3" : has("move2") ? "c2" : has("move1") ? "c1" : null;
+  const pressed = (has("click1") && !has("move2")) || (has("click2") && !has("move3")) || (has("click3") && !has("pointer.leave"));
   return (
     <Visual label={labels.readOnly} tone="stone" rootRef={ref}>
-      <MiniWindow title="Warg setup" className="bottom-0">
-        <ul className="divide-y divide-border">
-          {r.systems.map((s, i) => {
+      <MiniWindow title="Warg" className="bottom-0">
+        <div className="px-4 pb-3 pt-3.5">
+          <p className="text-small font-semibold text-ink">{ss.title}</p>
+          <p className="text-label text-ink-secondary">{ss.line}</p>
+        </div>
+        <ul className="flex flex-col gap-2 px-3">
+          {ss.rows.map((row, i) => {
             const on = has(CONNECT[i]!);
             return (
-              <li key={s.name} className="flex items-center gap-3 px-4 py-2.5 text-small">
-                <BrandLogo name={s.name} size={20} />
-                <span className="flex-1 text-ink">{s.name}</span>
-                <span className="text-label text-ink-tertiary">{s.kind}</span>
-                <span className={cn("status-badge flex w-24 items-center justify-center gap-1 rounded-full px-2 py-0.5 text-label", on ? "bg-approved-tint text-approved" : "bg-section text-ink-secondary")}>
-                  {on && <Check className="size-3" aria-hidden />}
-                  {on ? "Connected" : "Connect"}
-                </span>
+              <li key={row.name} className="flex items-center gap-3 rounded-card border border-border px-3 py-2.5">
+                <BrandLogo name={row.name} size={32} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-small font-medium text-ink">{row.name}</p>
+                  <p className="truncate text-label text-ink-secondary">{row.line}</p>
+                </div>
+                {on ? (
+                  <span className="result-in flex shrink-0 items-center gap-1.5 text-label text-approved">
+                    <span aria-hidden className="size-1.5 rounded-full bg-approved-solid" />
+                    Connected
+                    <ChevronRight className="size-3.5 text-ink-tertiary" aria-hidden />
+                  </span>
+                ) : (
+                  <span data-pointer-target={CONNECT[i]} className="shrink-0 rounded-control border border-border-strong bg-panel px-2.5 py-1 text-label text-ink data-[pointer-hover=true]:bg-section">
+                    Connect
+                  </span>
+                )}
               </li>
             );
           })}
         </ul>
-        <div className="border-t border-border px-4 py-3">
-          <p className="flex items-center justify-between text-small">
-            <span className={reading ? "shimmer" : "text-ink"}>{has("read.done") ? "Read 90 days of refunds" : r.days}</span>
-            <span className="tabular text-ink-secondary">
-              <NumberFlow value={has("read.done") ? r.readCount : has("read") ? Math.round(r.readCount * 0.62) : 0} /> actions
-            </span>
+        <div className="mx-3 mt-3 rounded-card border border-border bg-section p-3">
+          <p className="flex items-center gap-1.5 text-label text-ink-secondary">
+            <Eye className="size-3.5" aria-hidden />
+            Shadow mode
           </p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-section">
-            <span className="block h-full origin-left rounded-full bg-accent" style={{ transform: `scaleX(${has("read.done") ? 1 : has("read") ? 0.62 : 0})`, transition: reading ? "transform 1400ms linear" : "transform 300ms ease-out" }} />
+          <div className="mt-1.5">
+            <StepLine state={stepState(has("run"), has("run.done"))} running={ss.running} verb={ss.verb} object={ss.object} duration="1.4s" />
           </div>
-        </div>
-        <Reveal show={has("ready")} variant="result">
-          <div className="m-3 mt-0 rounded-card border border-border bg-section p-3">
-            <p className="flex items-center gap-1.5 text-small font-medium text-ink">
-              <FileText className="size-3.5 text-ink-secondary" aria-hidden />
-              Your first report is ready
-            </p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {r.report.map((x) => (
+          <Reveal show={has("results")} variant="result" className="mt-2.5">
+            <div className="grid grid-cols-3 gap-2 border-t border-border pt-2.5">
+              {ss.results.map((x) => (
                 <div key={x.label}>
                   <p className="tabular text-body font-medium text-ink">{x.value}</p>
                   <p className="text-label text-ink-tertiary">{x.label}</p>
                 </div>
               ))}
             </div>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </MiniWindow>
+      <ScriptedPointer rootRef={ref} target={target} pressed={pressed} leaving={has("pointer.leave")} label={who.first} tone={who.tone} />
     </Visual>
   );
 }
 
-const VENDOR_LOGO: Record<string, string | undefined> = { Decagon: "Decagon", Sierra: "Sierra", "Intercom Fin": "Intercom", "Zendesk AI": "Zendesk" };
-
-/** Works with every vendor: like a model picker, the selection moves every two seconds while it is on screen. */
+/**
+ * Works with every vendor, built from the app's Connect agent wizard: the first step, Choose source. The selection
+ * moves to the next source every two seconds while the card is on screen.
+ */
 export function VendorsVisual() {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -117,7 +128,7 @@ export function VendorsVisual() {
       window.clearTimeout(t);
       if (!visible || document.hidden) return;
       t = window.setTimeout(() => {
-        setI((n) => (n + 1) % VENDORS.length);
+        setI((n) => (n + 1) % agentSources.length);
         tick();
       }, VENDOR_CYCLE_MS);
     };
@@ -128,7 +139,7 @@ export function VendorsVisual() {
       },
       { threshold: [0, 0.4] },
     );
-    io.observe(el);
+    io.observe(el.closest("[data-cue-trigger]") ?? el);
     document.addEventListener("visibilitychange", tick);
     return () => {
       io.disconnect();
@@ -139,31 +150,39 @@ export function VendorsVisual() {
 
   return (
     <Visual label={labels.vendors} tone="mist" rootRef={ref}>
-      <div className="absolute inset-x-6 top-8">
-        <div className="rounded-[10px] border border-border bg-panel p-3 text-ink" style={{ boxShadow: "var(--window-shadow-light)" }}>
-          <p className="text-small text-ink-tertiary">Route every agent through Warg</p>
-          <div className="mt-3 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 rounded-full bg-section px-2.5 py-1 text-label text-ink">
-              <WargMark size={10} />
-              Policy check
-            </span>
-            <span className="flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-label text-ink">
-              {VENDORS[i]}
-              <ChevronDown className="size-3" aria-hidden />
-            </span>
+      <MiniWindow title="Connect agent" className="bottom-0">
+        <div className="grid h-full grid-cols-[104px_1fr]">
+          <ol className="flex flex-col gap-0.5 border-r border-border bg-section p-2">
+            {wizardSteps.map((step, n) => (
+              <li key={step} className={cn("flex items-center gap-1.5 rounded-control px-1.5 py-1.5 text-label", n === 0 ? "bg-selected text-ink" : "text-ink-secondary")}>
+                <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full border", n === 0 ? "border-ink" : "border-border-strong")} />
+                <span className="truncate">{step}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="p-2.5">
+            <p className="text-label font-medium text-ink">Where does this agent run?</p>
+            <p className="mb-2 text-label text-ink-tertiary">Warg works the same way for every vendor.</p>
+            <ul className="flex flex-col gap-1.5">
+              {agentSources.map((src, n) => {
+                const on = n === i;
+                return (
+                  <li key={src.name} className={cn("flex items-center gap-2.5 rounded-card border px-2.5 py-2 transition-colors duration-150", on ? "border-ink bg-panel" : "border-border")}>
+                    <BrandLogo name={src.name} size={20} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-label font-medium text-ink">{src.name}</p>
+                      <p className="truncate text-[11px] leading-4 text-ink-secondary">{src.line}</p>
+                    </div>
+                    <span aria-hidden className={cn("flex size-3.5 shrink-0 items-center justify-center rounded-full border", on ? "border-ink" : "border-border-strong")}>
+                      {on && <span className="size-1.5 rounded-full bg-ink" />}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </div>
-        <div className="ml-auto mt-1.5 w-64 rounded-[10px] border border-border bg-panel p-1.5 shadow-menu">
-          <p className="px-2 pb-1 pt-1 text-label text-ink-tertiary">Agents from</p>
-          {VENDORS.map((v, n) => (
-            <div key={v} className={cn("flex h-9 items-center gap-2.5 rounded-control px-2 text-small", n === i ? "bg-selected text-ink" : "text-ink-secondary")}>
-              {VENDOR_LOGO[v] ? <BrandLogo name={VENDOR_LOGO[v]} size={16} /> : <span className="flex size-4 items-center justify-center rounded-tiny border border-border text-[9px]">{"{}"}</span>}
-              <span className="flex-1">{v}</span>
-              {n === i && <Check className="size-4 text-ink" aria-hidden />}
-            </div>
-          ))}
-        </div>
-      </div>
+      </MiniWindow>
     </Visual>
   );
 }

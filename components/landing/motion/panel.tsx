@@ -29,6 +29,7 @@ export function Panel({
     <div
       className={`relative overflow-hidden rounded-[8px] ${className ?? ""}`}
       data-panel-dark={dark ? "true" : "false"}
+      data-cue-trigger
       style={{ background: `var(--panel-${tone})`, ...style }}
     >
       {image ? (

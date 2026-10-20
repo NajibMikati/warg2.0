@@ -1,7 +1,7 @@
 /**
  * The landing page's story, in one place (docs/landing/05-PAGE-SPEC.md). Every figure a landing mockup shows comes
  * from here, so the page tells one consistent story: Fieldstone, reviewer Priya Raman, support lead Marcus Chen,
- * customer Dana Whitfield, and four agents from four sources. The month-end audit figures come from the dashboard's
+ * customer Dana Whitfield, and four agents from four sources. The month-end report figures come from the dashboard's
  * own record (lib/data.ts) and are passed in by the page, so the landing page and the product agree.
  */
 
@@ -110,7 +110,7 @@ export const heroSidebar = [
   { label: "Decisions" },
   { label: "Customers" },
   { label: "Agents" },
-  { label: "Audits" },
+  { label: "Reports" },
   { label: "Policies" },
 ];
 
@@ -277,6 +277,36 @@ export const readOnlySetup = {
   ],
 };
 export const VENDORS = ["Decagon", "Sierra", "Intercom Fin", "Zendesk AI", "Your own agent (SDK)"] as const;
+
+/** The Connect agent wizard's first step, as the app shows it. */
+export const agentSources = [
+  { name: "Decagon", line: "Support agents built on Decagon." },
+  { name: "Sierra", line: "Voice and chat agents built on Sierra." },
+  { name: "Intercom", line: "Fin agents in your Intercom workspace." },
+  { name: "Zendesk", line: "Zendesk AI agents." },
+  { name: "Salesforce", line: "Agentforce agents." },
+  { name: "Custom API", line: "Any in-house agent, through the Warg API." },
+] as const;
+export const wizardSteps = ["Choose source", "Authorize", "Choose actions", "Set limits", "Review"] as const;
+
+/** The Integrations screen, as the app shows it, for starting in shadow. */
+export const shadowSetup = {
+  title: "Integrations",
+  line: "Connect where your agents run and where money moves.",
+  rows: [
+    { name: "Decagon", line: "Route Decagon support agents through Warg." },
+    { name: "Intercom", line: "Route Intercom Fin agents through Warg." },
+    { name: "Stripe", line: "Match every refund and credit against Stripe." },
+  ],
+  running: "Replaying 90 days without acting",
+  verb: "Replayed",
+  object: "4,212 agent actions",
+  results: [
+    { value: "3,894", label: "Decided on its own" },
+    { value: "318", label: "Would need a person" },
+    { value: "3", label: "Mistakes caught" },
+  ],
+};
 export const CODE_CARD_TEXT = "const d = await warg.check(action);";
 export const CODE_CARD_RESULT = ['{ outcome: "send_to_person",', '  to: "Support leads",', '  decision_id: "dec_8KfQ2" }'] as const;
 export const CODE_CARD_BADGE = "Sent to Support leads";
@@ -320,7 +350,7 @@ export const shadowCopy = {
   running: "Replaying September without acting",
   verb: "Replayed",
   turnOn: "Turn on Warg",
-  live: "Live from Nov 1. The shadow report is saved in Audits.",
+  live: "Live from Nov 1. The shadow report is saved in Reports.",
 };
 
 /* ------------------------------------------------------------------------------------------- Changelog */

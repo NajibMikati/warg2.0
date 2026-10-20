@@ -684,6 +684,15 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | Built for how you buy: three tall cards in Cursor's frontier style, each a small working window on a painted panel (systems connecting and a first report, a vendor picker that moves every two seconds, an agent's code calling Warg with the response streaming). A Changelog row lists real product updates from this build. The team block is words only; the empty photo tile is gone | The owner found the old card pictures weak, and an empty photo slot looked unfinished |
 | Measured on a production build: CLS 0.006, about 255KB of JavaScript gzip in total on `/`, every final state and all text present with JavaScript off. Lint, build, number check and copy check pass | |
 
+## 32. Landing page, third pass: product-faithful cards, replay, mobile, shadow wording (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| "Start in shadow" is built from the app's Integrations screen (same rows: 32px brand tile, name, "Route ... through Warg", Connect button or a green Connected status) with Priya connecting three sources, then a shadow replay of 90 days. "Works with every vendor" is the app's Connect agent wizard, first step: the step rail and the source list with radio buttons, the selection moving every two seconds | The owner asked for the animated cards to look like the product. These are the product's own screens |
+| A demo that leaves the screen completely rewinds while unseen and plays again from the start when it comes back. The hero keeps looping | The owner wants to see a demo again after scrolling past it. Rewinding only when fully off screen means nobody sees it jump |
+| Demos start when their panel is 40% visible, not their frame. The pointer now shows on phones too, and the camera holds still below 900px | On a phone the frame is wider than the screen and cropped, so its visible share never reached 40% and nothing played. Without a pointer, changes on a phone had no visible cause; the camera would have zoomed toward parts that are cropped away |
+| "Audit" is gone from the landing page: Run Warg in shadow, Start in shadow, money checks, Reports, "Month-end, already written." The windows say Reports where the app's sidebar still says Audits | The owner wants it to read as an AI product, not a compliance tool. The app's own nav keeps its name until the owner decides otherwise |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

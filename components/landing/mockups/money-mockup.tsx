@@ -38,7 +38,7 @@ export function MoneyMockup({ side, moneyActions }: { side: Side; moneyActions: 
             <div className="mb-4 flex items-center justify-between gap-6">
               <p className="flex items-center gap-2 text-heading font-medium text-ink">
                 {caseOpen && <ArrowLeft className="size-4 text-ink-tertiary" aria-hidden />}
-                Audits <span className="text-ink-tertiary">/</span> {caseOpen ? "Case" : "Money"}
+                Money <span className="text-ink-tertiary">/</span> {caseOpen ? "Case" : "October"}
               </p>
               <span className="flex items-center gap-3">
                 <span className="tabular text-small text-ink-secondary">

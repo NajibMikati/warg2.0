@@ -152,6 +152,9 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
 
     let io: IntersectionObserver | undefined;
     if (trigger === "in-view") {
+      // Visibility is measured on the mockup's panel, not its frame: on a phone the frame is wider than the screen
+      // and cropped, so its own visible share never reaches the threshold even when the panel is fully in view.
+      const watched = el.closest<HTMLElement>("[data-cue-trigger]") ?? el;
       io = new IntersectionObserver(
         ([entry]) => {
           const ratio = entry?.intersectionRatio ?? 0;
@@ -159,13 +162,21 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
           if (ratio >= threshold) {
             if (!c.started) start();
             else resume();
+          } else if (ratio === 0 && c.started) {
+            // Fully off screen: rewind while nobody is watching, so it plays again from the start on the way back.
+            cancelAnimationFrame(c.raf);
+            c.running = false;
+            c.started = false;
+            c.pausedElapsed = 0;
+            markInstant();
+            commit(0);
           } else if (loop && ratio < 0.1) {
             pause();
           }
         },
         { threshold: [0, 0.1, threshold] },
       );
-      io.observe(el);
+      io.observe(watched);
     } else {
       const fonts = document.fonts?.ready ?? Promise.resolve();
       fonts.then(() => start());
@@ -183,7 +194,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
       cancelAnimationFrame(c.raf);
       c.running = false;
     };
-  }, [reduced, trigger, threshold, loop, start, pause, resume]);
+  }, [reduced, trigger, threshold, loop, start, pause, resume, commit, markInstant]);
 
   const has = useCallback(
     (id: Id) => {

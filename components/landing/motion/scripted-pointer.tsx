@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
-import { useIsWide, useReducedMotion } from "./use-reduced-motion";
+import { useReducedMotion } from "./use-reduced-motion";
 
 type Point = { x: number; y: number };
 
@@ -56,7 +56,8 @@ function arc(a: Point, b: Point, samples = 16): Point[] {
  */
 export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone = "var(--ink)" }: PointerProps) {
   const reduced = useReducedMotion();
-  const wide = useIsWide();
+  // The pointer shows on every screen size: on a phone it is what makes each change read as caused by a person.
+  const wide = true;
   const moverRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const pos = useRef<Point | null>(null);
@@ -76,7 +77,16 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
   useEffect(() => {
     const root = rootRef.current;
     const mover = moverRef.current;
-    if (!armed.current || !root || !mover || !target || reduced || !wide) return;
+    if (!armed.current || !root || !mover || reduced || !wide) return;
+    if (!target) {
+      // The timeline rewound (the mockup left the screen): hide the pointer and start the next run from off screen.
+      if (pos.current) {
+        mover.getAnimations().forEach((a) => a.cancel());
+        mover.style.opacity = "0";
+        pos.current = null;
+      }
+      return;
+    }
     const el = root.querySelector(`[data-pointer-target="${target}"]`);
     if (!el) return;
 
