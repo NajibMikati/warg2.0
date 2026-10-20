@@ -73,10 +73,11 @@ const QueueRow = forwardRef<
     selected: boolean;
     ticked: boolean;
     decided?: LocalDecision;
+    asked?: "waiting" | "replied";
     onSelect: () => void;
     onToggle: () => void;
   }
->(function QueueRow({ action, selected, ticked, decided, onSelect, onToggle }, ref) {
+>(function QueueRow({ action, selected, ticked, decided, asked, onSelect, onToggle }, ref) {
   const agent = getAgent(action.agentId);
   const urgent = isCloseToTimeout(action);
   const markers = queueMarkers(action).filter((m) => m.kind !== "times_out");
@@ -104,8 +105,9 @@ const QueueRow = forwardRef<
           {agent?.name},{" "}
           <span className={cn(urgent && !decided && "text-waiting")}>{urgent && !decided ? `times out in ${timeLeftShort(action.timesOutAt!)}` : waitedFor(action.requestedAt)}</span>
         </span>
-        {markers.length > 0 && !decided && (
+        {(markers.length > 0 || asked) && !decided && (
           <span className="mt-1 flex flex-wrap gap-1">
+            {asked && <span className="rounded-tiny bg-accent-soft px-1.5 py-px text-label text-accent">{asked === "waiting" ? "Waiting for agent" : "Agent replied"}</span>}
             {markers.map((m) => (
               <span key={m.kind} className={cn("rounded-tiny px-1.5 py-px text-label", m.kind === "over_limit" ? "bg-waiting-tint text-waiting" : "bg-accent-soft text-accent")}>
                 {m.label}
@@ -124,6 +126,7 @@ export function QueueColumn({
   selectedId,
   ticked,
   decisions,
+  asked,
   onSelect,
   onToggle,
   onSelectWithinPolicy,
@@ -135,6 +138,7 @@ export function QueueColumn({
   selectedId?: string;
   ticked: Set<string>;
   decisions: Record<string, LocalDecision>;
+  asked?: (id: string) => "waiting" | "replied" | undefined;
   onSelect: (id: string) => void;
   onToggle: (id: string) => void;
   onSelectWithinPolicy: () => void;
@@ -165,6 +169,7 @@ export function QueueColumn({
             selected={a.id === selectedId}
             ticked={ticked.has(a.id)}
             decided={decisions[a.id]}
+                asked={asked?.(a.id)}
             onSelect={() => onSelect(a.id)}
             onToggle={() => onToggle(a.id)}
           />

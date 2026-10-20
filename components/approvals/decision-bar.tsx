@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { Button, IconButton, Tooltip } from "@/components/ui";
 import { cn } from "@/lib/cn";
 
-export type ReasonMode = { kind: "approve" | "reject"; text: string } | null;
+export type ReasonMode = { kind: "approve" | "reject" | "ask"; text: string } | null;
 
 /**
  * Floating pill bar centered 24px above the canvas bottom (Unify 48).
@@ -25,7 +25,7 @@ export function DecisionBar({
   mode: ReasonMode;
   armed: boolean;
   onModeChange: (m: ReasonMode) => void;
-  onStart: (kind: "approve" | "reject") => void;
+  onStart: (kind: "approve" | "reject" | "ask") => void;
   onSkip: () => void;
   onChange: () => void;
   onConfirm: () => void;
@@ -58,10 +58,10 @@ export function DecisionBar({
             <span
               className={cn(
                 "ml-1 flex h-9 items-center rounded-full px-3 text-body font-medium",
-                mode.kind === "approve" ? "bg-approved-tint text-approved" : "bg-rejected-tint text-rejected",
+                mode.kind === "approve" ? "bg-approved-tint text-approved" : mode.kind === "ask" ? "bg-accent-soft text-accent" : "bg-rejected-tint text-rejected",
               )}
             >
-              {mode.kind === "approve" ? "Approve" : "Reject"}
+              {mode.kind === "approve" ? "Approve" : mode.kind === "ask" ? "Ask agent" : "Reject"}
             </span>
             <label className="sr-only" htmlFor="decision-reason">
               Reason
@@ -78,18 +78,18 @@ export function DecisionBar({
                   onModeChange(null);
                 }
               }}
-              placeholder="Why? Every decision needs a reason."
+              placeholder={mode.kind === "ask" ? "What should the agent check?" : "Why? Every decision needs a reason."}
               className="h-9 w-90 max-md:w-40 rounded-full border border-border-strong bg-panel px-4 text-body text-ink outline-none placeholder:text-ink-tertiary focus-visible:border-accent"
             />
             <Button
               type="submit"
-              variant={mode.kind === "approve" ? "primary" : "danger"}
+              variant={mode.kind === "reject" ? "danger" : "primary"}
               shape="pill"
               size="top"
               disabled={!mode.text.trim()}
               shortcut={<CornerDownLeft className="size-3" aria-label="Enter" />}
             >
-              Confirm
+              {mode.kind === "ask" ? "Send" : "Confirm"}
             </Button>
             <IconButton label="Cancel" shape="pill" size="lg" onClick={() => onModeChange(null)}>
               <X />
@@ -102,6 +102,9 @@ export function DecisionBar({
                 <SkipForward />
               </IconButton>
             </Tooltip>
+            <Button variant="outline" shape="pill" size="top" shortcut="Q" aria-keyshortcuts="Q" onClick={() => onStart("ask")}>
+              Ask
+            </Button>
             <Button variant="outline" shape="pill" size="top" shortcut="R" aria-keyshortcuts="R" onClick={() => onStart("reject")}>
               Reject
             </Button>
@@ -115,7 +118,7 @@ export function DecisionBar({
         )}
       </div>
       <span className="sr-only" aria-live="polite">
-        {mode ? `${mode.kind === "approve" ? "Approve" : "Reject"}. Type a reason, then press Enter.` : ""}
+        {mode ? (mode.kind === "ask" ? "Ask the agent. Type a question, then press Enter." : `${mode.kind === "approve" ? "Approve" : "Reject"}. Type a reason, then press Enter.`) : ""}
       </span>
     </div>
   );

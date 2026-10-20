@@ -50,7 +50,12 @@ type Data = {
   account: Account;
   savedViews: { id: string; name: string; filters: Record<string, string[]> }[];
   customPolicies: Policy[];
+  /** Questions sent back to agents from Approvals. `askedMs` is wall-clock time, so the reply arrives a few seconds later (ADDENDUM-02 B1.18). */
+  asks: Record<string, { question: string; by: string; at: string; askedMs: number }>;
 };
+
+/** How long an agent takes to answer in the demo. */
+export const AGENT_REPLY_MS = 6000;
 
 const KEY = "warg-demo-v1";
 
@@ -78,6 +83,7 @@ function initialData(): Data {
     tourSeen: false,
     account: null,
     savedViews: [],
+    asks: {},
     customPolicies: [],
   };
 }
@@ -171,6 +177,13 @@ const actions = {
   setSetupOpen: (v: boolean) => set("setupOpen", v),
   setTourSeen: (v: boolean) => set("tourSeen", v),
   setAccount: (a: Account) => set("account", a),
+  askAgent: (actionId: string, q: { question: string; by: string; at: string }) => set("asks", (p) => ({ ...p, [actionId]: { ...q, askedMs: Date.now() } })),
+  clearAsk: (actionId: string) =>
+    set("asks", (p) => {
+      const n = { ...p };
+      delete n[actionId];
+      return n;
+    }),
 };
 
 type AppState = Omit<Data, "watching" | "dismissedSuggestions"> &

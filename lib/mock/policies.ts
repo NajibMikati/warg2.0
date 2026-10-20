@@ -5,6 +5,7 @@ const v = (version: number, publishedBy: string, publishedAt: string, summary: s
 export const policies: Omit<Policy, "stats">[] = [
   {
     id: "pol_refunds",
+    escalateTo: "usr_priya",
     name: "Refunds over limit",
     type: "action",
     actionTypeIds: ["refund", "store_credit", "goodwill_payment"],
@@ -38,6 +39,7 @@ export const policies: Omit<Policy, "stats">[] = [
   },
   {
     id: "pol_spend",
+    escalateTo: "usr_jonah",
     name: "Spend over limit",
     type: "action",
     actionTypeIds: ["discount", "purchase_order"],
@@ -60,6 +62,7 @@ export const policies: Omit<Policy, "stats">[] = [
   },
   {
     id: "pol_access",
+    escalateTo: "usr_priya",
     name: "Sensitive system access",
     type: "action",
     actionTypeIds: ["access_grant"],
@@ -77,6 +80,7 @@ export const policies: Omit<Policy, "stats">[] = [
   },
   {
     id: "pol_comms",
+    escalateTo: "usr_priya",
     name: "Promises and mass email",
     type: "action",
     actionTypeIds: ["customer_promise", "email_send"],

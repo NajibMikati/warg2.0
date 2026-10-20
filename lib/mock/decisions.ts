@@ -33,7 +33,7 @@ type Template = {
 /** The customer pool. About one in ten customers is "regular" and gets a much richer history (ADDENDUM-02 A1.5). */
 const FIRST = ["Marcus", "Ana", "Lena", "Omar", "Grace", "Priscilla", "Theo", "Mina", "Jorge", "Hannah", "Kwame", "Isla", "Ravi", "Sofia", "Caleb", "Yara", "Felix", "Noor", "Owen", "Beatriz", "Elliot", "Fatima", "Gus", "Ines", "Jules", "Kira", "Luca", "Maeve", "Nadia", "Oscar", "Paloma", "Quinn", "Rosa", "Samir", "Tessa", "Uma", "Victor", "Wren", "Ximena", "Yusuf", "Zoe", "Amara", "Bruno", "Clara", "Dmitri", "Esme", "Farah", "Gideon", "Hugo", "Ivy", "Jonah", "Keiko", "Leon", "Mila", "Nico", "Olivia", "Pedro", "Rhea", "Silas", "Tariq"];
 const LAST = ["Bell", "Ruiz", "Ford", "Haddad", "Liu", "Odum", "Laurent", "Sato", "Alvarez", "Weiss", "Mensah", "Brennan", "Iyer", "Marino", "Hart", "Nasser", "Brandt", "Siddiqui", "Gallagher", "Costa", "Park", "Zahra", "Lindqvist", "Duarte", "Moreau", "Novak", "Romano", "Doyle", "Petrova", "Lindgren", "Reyes", "Albright", "Delgado", "Okoro", "Varga", "Kowalski", "Ferreira", "Nakamura", "Abbott", "Quinlan", "Ashworth", "Bianchi", "Castillo", "Dubois", "Eriksen", "Fontaine", "Grieve", "Halvorsen", "Ibarra", "Jansen", "Kaur", "Lombardi", "Moss", "Nyberg", "Orr", "Pham", "Rahman", "Sorensen", "Tan", "Underwood"];
-const SHOWCASE = ["Marcus Bell", "Ana Ruiz", "Omar Haddad", "Grace Liu", "Alexandria Konstantinidou-Whitfield"];
+const SHOWCASE = ["Marcus Bell", "Ana Ruiz", "Omar Haddad", "Grace Liu", "Sofia Marino", "Hannah Weiss", "Alexandria Konstantinidou-Whitfield"];
 /** Lena Ford is new: her store credit in Approvals is the first thing any agent has done for her. */
 const NEW_CUSTOMERS = new Set(["Lena Ford", "Dana Whitfield"]);
 
@@ -150,7 +150,7 @@ export type DecisionRow = Decision & { action: Action };
 
 const KNOWN_IDS: Record<string, string> = {
   "Dana Whitfield": "cus_7HX2Q", "Marcus Bell": "cus_4MB8L", "Ana Ruiz": "cus_2AR6K", "Lena Ford": "cus_9LF2R",
-  "Omar Haddad": "cus_6OH1D", "Grace Liu": "cus_3GL5Q", "Brightline Hotels": "cus_BRT01",
+  "Omar Haddad": "cus_6OH1D", "Grace Liu": "cus_3GL5Q", "Brightline Hotels": "cus_BRT01", "Sofia Marino": "cus_5SM2A", "Hannah Weiss": "cus_8HW4N",
 };
 const idByName = new Map<string, string>(Object.entries(KNOWN_IDS));
 for (const id of Object.values(KNOWN_IDS)) usedIds.add(id);

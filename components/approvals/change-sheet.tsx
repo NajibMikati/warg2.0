@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Banner, Button, ChoiceCard, Field, Input, RadioGroup, Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetClose, Textarea } from "@/components/ui";
-import { getActionType, getPolicyHeader } from "@/lib/data";
+import { changeEffect, getActionType, getPolicyHeader } from "@/lib/data";
 import type { Action } from "@/lib/types";
 
 /** Change opens a side sheet with Warg's safer versions as numbered choice cards (Unify 29, 111). */
@@ -68,7 +68,19 @@ function ChangeForm({ action, onConfirm }: { action: Action; onConfirm: (change:
             <p className="mb-2 text-label text-ink-secondary">Approve a safer version instead</p>
             <RadioGroup value={choice} onValueChange={setChoice} className="flex flex-col gap-2" aria-label="Safer versions">
               {options.map((o, i) => (
-                <ChoiceCard key={o.label} value={String(i + 1)} indicator="key" keyHint={String(i + 1)} title={o.label} description={o.description} />
+                <ChoiceCard
+                  key={o.label}
+                  value={String(i + 1)}
+                  indicator="key"
+                  keyHint={String(i + 1)}
+                  title={o.label}
+                  description={
+                    <>
+                      {o.description}
+                      {changeEffect(o.effect) && <span className="mt-1 block font-medium text-approved">{changeEffect(o.effect)}</span>}
+                    </>
+                  }
+                />
               ))}
               <ChoiceCard value={otherValue} indicator="key" keyHint={otherValue} title={type?.domain === "money" ? "Other amount" : "Something else"} />
             </RadioGroup>

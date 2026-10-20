@@ -358,6 +358,12 @@ function buildCustomers(): Customer[] {
     if (k.result === "flagged") c.flags++;
     if (k.rule === "repeat_contact" && k.result !== "passed" && NOW.getTime() - new Date(k.at).getTime() < 30 * 86_400_000) c.repeatContacts30++;
   }
+  // When the regulars in Approvals became customers: a stored fact, not a count.
+  const since: Record<string, string> = { cus_4MB8L: "2021-03-02", cus_6OH1D: "2019-11-20", cus_5SM2A: "2022-06-14", cus_8HW4N: "2020-09-08", cus_3GL5Q: "2021-08-30" };
+  for (const [id, day] of Object.entries(since)) {
+    const c = byId.get(id);
+    if (c) c.since = d(`${day}T12:00:00-04:00`);
+  }
   const dana = byId.get(DANA);
   if (dana) {
     dana.since = d("2020-05-11T12:00:00-04:00");

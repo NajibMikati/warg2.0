@@ -6,7 +6,7 @@ import { NOW } from "./clock";
 import { actionTypeById, actionTypes, vendorById, vendors } from "./mock/registry";
 import { agentById, agents } from "./mock/agents";
 import { CURRENT_USER_ID, userById, users, workspace } from "./mock/people";
-import { waitingActions } from "./mock/actions";
+import { agentReplies, defaultAgentReply, waitingActions } from "./mock/actions";
 import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
 import { customerContexts } from "./mock/queue-context";
@@ -257,3 +257,62 @@ export function listAuditPeriods(): AuditPeriod[] {
 
 /** The onboarding carousel's copy and illustrative data. */
 export * as onboarding from "./mock/onboarding-slides";
+
+// ---------------------------------------------------------------- Approvals upgrades (ADDENDUM-02 B1)
+
+/**
+ * Past cases most like this one: same agent and action type, decided, and for money within 40% of the amount.
+ * The summary counts every case in that band over 90 days; the list shows the closest five.
+ */
+export function similarDecisions(a: { id: string; agentId: string; type: string; amount?: number }) {
+  const band = decisionRows.filter((x) => {
+    if (x.action.agentId !== a.agentId || x.action.type !== a.type || x.status === "waiting" || x.id === `dec_${a.id.slice(4)}` || !withinDays(x.decidedAt, 90)) return false;
+    if (a.amount == null || x.action.amount == null) return true;
+    return Math.abs(x.action.amount - a.amount) <= a.amount * 0.4;
+  });
+  const byPeople = band.filter((x) => x.decidedBy?.kind === "user");
+  const approved = byPeople.filter((x) => x.status === "approved" || x.status === "approved_with_changes" || x.status === "reversed");
+  const bad = byPeople.filter((x) => x.outcome?.status === "bad").length;
+  const closest = [...byPeople]
+    .sort((x, y) => (a.amount != null ? Math.abs((x.action.amount ?? 0) - a.amount) - Math.abs((y.action.amount ?? 0) - a.amount) : 0) || (y.decidedAt ?? "").localeCompare(x.decidedAt ?? ""))
+    .slice(0, 5);
+  return { total: byPeople.length, approved: approved.length, bad, closest };
+}
+
+/** Who gets an item if nobody decides before it times out: the policy's escalation, or the next person up. */
+export function escalationFor(a: { policyId: string; assignedTo?: string }) {
+  const to = getPolicy(a.policyId)?.escalateTo;
+  const id = to && to !== a.assignedTo ? to : "usr_jonah";
+  return getUser(id);
+}
+
+/** "Your cash outflow drops 75%." The concrete effect of approving a safer version (ADDENDUM-02 B1.21). */
+export function changeEffect(effect?: { measure: string; before: number; after: number }) {
+  if (!effect || effect.before <= 0) return undefined;
+  if (effect.after === 0 && effect.measure === "cash outflow") return "No cash leaves the business.";
+  const pct = Math.round((1 - effect.after / effect.before) * 100);
+  return `Your ${effect.measure} drops ${pct}%.`;
+}
+
+/** A customer is long-term after a year with the business. */
+export function isLongTermCustomer(customerId?: string) {
+  const c = customerId ? customerById[customerId] : undefined;
+  return !!c && NOW.getTime() - new Date(c.since).getTime() >= 365 * 86_400_000;
+}
+
+/** Other waiting items like this one that a person could approve together (ADDENDUM-02 B1.20). */
+export function similarWaiting(a: { id: string; agentId: string; type: string; amount?: number; customerId?: string }, waiting: { id: string; agentId: string; type: string; amount?: number; customerId?: string }[]) {
+  if (a.amount == null || !isLongTermCustomer(a.customerId)) return { items: [] as typeof waiting, under: 0 };
+  const limit = getLimit(a.agentId, a.type);
+  const cap = limit?.kind === "amount" ? limit.value * 2 : a.amount;
+  if (a.amount > cap) return { items: [] as typeof waiting, under: 0 };
+  const items = waiting.filter((x) => x.id !== a.id && x.agentId === a.agentId && x.type === a.type && x.amount != null && x.amount <= cap && isLongTermCustomer(x.customerId));
+  const top = Math.max(a.amount, ...items.map((x) => x.amount!));
+  const under = Math.ceil(top / 100) * 100;
+  return { items, under };
+}
+
+/** The agent's answer to a question asked from Approvals. */
+export function agentReply(actionId: string) {
+  return agentReplies[actionId] ?? defaultAgentReply;
+}

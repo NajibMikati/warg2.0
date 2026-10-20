@@ -549,6 +549,17 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | Segments are 24 x 3, 6px apart, active solid and others at 30%, with the active slide's name in 13px. The name, not the segment's opacity, carries the state for people who cannot see the difference | The 30% segments are below 3:1 on light slides, so state must not depend on them |
 | Between 1024 and 1279px the headline drops to 28/34 and mockups scale to 85%; below 1024px the carousel is hidden | A6 responsive |
 
+## 22. ADDENDUM-02 B1: approvals (Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Similar past decisions: same agent and type, decided by a person in 90 days, and for money within 40% of the amount. One summary line counts the whole band ("You approved 680 of 784 refunds like this in 90 days. 17 had bad outcomes."), then the five closest cases link to their records | B1.17. The band is wide enough to mean something and narrow enough to be "like this". The line states the real ratio rather than a flattering one |
+| Ask the agent is a fourth decision, Ask (Q). The question is stored, the item shows "Waiting for agent" in the queue and the card, and the reply arrives about 6 seconds later in the demo ("Agent replied"). A person can still decide while it waits | B1.18. Parking must not block a reviewer who already knows the answer |
+| The escalation line sits under the time-out: "If no one decides by 6:24 PM, this goes to Priya Raman." The target is the policy's `escalateTo`, or the operations lead when that is the assignee | B1.19 |
+| Approve similar: when the item is a money action within 2 times the agent's limit for a long-term customer (a year or more), Warg offers the other waiting items that match, with a confirm dialog listing each one and its customer-since year. Three small refunds from long-term customers joined the queue so the case is real (12 waiting) | B1.20. A bulk suggestion has to state its rule, and long-term is a stored fact on the customer |
+| Each safer option states its effect, computed from a stored before and after in the option's own measure: cash outflow, discount, commitment this month, reach today, or credit ("Your cash outflow drops 75%.") | B1.21 |
+| `ConfirmDialog` renders a rich body in a div | A list inside a paragraph is invalid HTML and React flags it |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

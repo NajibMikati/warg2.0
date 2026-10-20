@@ -37,9 +37,12 @@ import {
   listActionTypes,
   listAgents,
   listWaitingActions,
+  agentReply,
+  getCustomer,
+  similarWaiting,
 } from "@/lib/data";
 import { formatMoney, formatWeekday, greetingWord, plural } from "@/lib/format";
-import { useAppState, useIdentity, type LocalDecision } from "@/lib/store";
+import { AGENT_REPLY_MS, useAppState, useIdentity, type LocalDecision } from "@/lib/store";
 import type { Action } from "@/lib/types";
 import { ChangeSheet } from "./change-sheet";
 import { DecisionBar, type ReasonMode } from "./decision-bar";
@@ -89,7 +92,7 @@ export function ApprovalsView() {
   const params = useSearchParams();
   const router = useRouter();
   const demoState = params.get("state"); // loading | error | empty, for reviewing every state
-  const { decisions, decide, undoDecision, delegation, setDelegation } = useAppState();
+  const { decisions, decide, undoDecision, delegation, setDelegation, asks, askAgent } = useAppState();
   const me = getCurrentUser();
 
   const [segment, setSegment] = useState<"mine" | "everyone">("everyone");
@@ -104,6 +107,22 @@ export function ApprovalsView() {
   const [changeOpen, setChangeOpen] = useState(false);
   const [evidence, setEvidence] = useState<number | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [similarOpen, setSimilarOpen] = useState(false);
+  // Re-render when a pending question's reply is due, so "Waiting for agent" turns into the answer.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const due = Object.values(asks)
+      .map((a) => a.askedMs + AGENT_REPLY_MS - Date.now())
+      .filter((ms) => ms > 0);
+    if (!due.length) return;
+    const t = window.setTimeout(() => setTick((n) => n + 1), Math.min(...due) + 50);
+    return () => window.clearTimeout(t);
+  });
+  const askState = (id: string) => {
+    const a = asks[id];
+    if (!a) return undefined;
+    return Date.now() - a.askedMs >= AGENT_REPLY_MS ? ("replied" as const) : ("waiting" as const);
+  };
   const [mobileDetail, setMobileDetail] = useState(false);
   const { setupOpen: setupStored, setSetupOpen, setTourOpen, tourSeen, tourOpen } = useAppState();
   // Never both at once: guided setup waits while the tour is open.
@@ -160,10 +179,10 @@ export function ApprovalsView() {
   );
 
   const startReason = useCallback(
-    (kind: "approve" | "reject") => {
+    (kind: "approve" | "reject" | "ask") => {
       if (!selected || decisions[selected.id]) return;
       const t = getActionType(selected.type);
-      setMode({ kind, text: kind === "approve" ? t?.defaultReasons.approve ?? "" : t?.defaultReasons.reject ?? "" });
+      setMode({ kind, text: kind === "ask" ? "" : kind === "approve" ? t?.defaultReasons.approve ?? "" : t?.defaultReasons.reject ?? "" });
     },
     [selected, decisions],
   );
@@ -204,8 +223,14 @@ export function ApprovalsView() {
 
   const confirmReason = useCallback(() => {
     if (!selected || !mode) return;
+    if (mode.kind === "ask") {
+      askAgent(selected.id, { question: mode.text.trim(), by: me.id, at: NOW.toISOString() });
+      setMode(null);
+      toast("Question sent.", { tone: "info", body: `${getAgent(selected.agentId)?.name} will answer here. The item waits for its reply.` });
+      return;
+    }
     commit(selected, { status: mode.kind === "approve" ? "approved" : "rejected", reason: mode.text.trim() });
-  }, [selected, mode, commit]);
+  }, [selected, mode, commit, askAgent, me.id]);
 
   const toggleTick = useCallback((id: string) => {
     setTicked((t) => {
@@ -233,6 +258,9 @@ export function ApprovalsView() {
       } else if (k === "r") {
         e.preventDefault();
         startReason("reject");
+      } else if (k === "q") {
+        e.preventDefault();
+        startReason("ask");
       } else if (k === "e" && selected && !decisions[selected.id]) {
         e.preventDefault();
         setChangeOpen(true);
@@ -249,6 +277,10 @@ export function ApprovalsView() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [move, startReason, toggleTick, selected, decisions, mode]);
+
+  const similar = selected ? similarWaiting(selected, all.filter((a) => !decisions[a.id])) : { items: [], under: 0 };
+  const similarItems = similar.items as Action[];
+  const formatYear = (iso?: string) => (iso ? new Date(iso).getUTCFullYear() : "");
 
   const agentOptions = listAgents().filter((a) => all.some((x) => x.agentId === a.id));
   const typeOptions = listActionTypes().filter((t) => all.some((x) => x.type === t.id));
@@ -383,6 +415,7 @@ export function ApprovalsView() {
             </section>
           ) : (
             <QueueColumn
+              asked={askState}
               actions={visible}
               selectedId={selected?.id}
               ticked={ticked}
@@ -457,7 +490,19 @@ export function ApprovalsView() {
               )
             ) : selected ? (
               <div className="flex justify-center px-6 pb-32 pt-6">
-                <ReviewCard key={selected.id} action={selected} onOpenEvidence={setEvidence} />
+                <div className="flex w-full max-w-160 flex-col gap-4">
+                  {similarItems.length > 0 && !decisions[selected.id] && (
+                    <Banner tone="info" icon={<Layers aria-hidden />} actions={<Button size="sm" onClick={() => setSimilarOpen(true)}>Review {similarItems.length}</Button>}>
+                      {plural(similarItems.length, `more ${getActionType(selected.type)?.noun ?? "action"}`, `more ${getActionType(selected.type)?.noun ?? "action"}s`)} under {formatMoney(similar.under)} from long-term customers. Approve all {similarItems.length}?
+                    </Banner>
+                  )}
+                  <ReviewCard
+                    key={selected.id}
+                    action={selected}
+                    onOpenEvidence={setEvidence}
+                    ask={asks[selected.id] ? { question: asks[selected.id]!.question, by: asks[selected.id]!.by, reply: askState(selected.id) === "replied" ? agentReply(selected.id) : undefined } : undefined}
+                  />
+                </div>
               </div>
             ) : null}
           </div>
@@ -502,6 +547,32 @@ export function ApprovalsView() {
           <EvidenceSheet action={selected} index={evidence} onOpenChange={(o) => !o && setEvidence(null)} />
         </>
       )}
+
+      <ConfirmDialog
+        open={similarOpen}
+        onOpenChange={setSimilarOpen}
+        title="Approve similar"
+        question={`Approve ${plural(similarItems.length, getActionType(selected?.type ?? "")?.noun ?? "action", `${getActionType(selected?.type ?? "")?.noun ?? "action"}s`)}?`}
+        body={
+          <ul className="mt-1 flex flex-col divide-y divide-border rounded-card border border-border">
+            {similarItems.map((a) => (
+              <li key={a.id} className="flex items-center gap-3 px-3 py-2 text-small">
+                <span className="min-w-0 flex-1 truncate text-ink">{a.summary}</span>
+                <span className="tabular text-ink-secondary">customer since {formatYear(getCustomer(a.customerId ?? "")?.since)}</span>
+              </li>
+            ))}
+          </ul>
+        }
+        confirmLabel={`Approve ${similarItems.length}`}
+        onConfirm={() => {
+          const items = similarItems;
+          items.forEach((a) => decide({ actionId: a.id, status: "approved", reason: "Like other refunds from long-term customers, approved together", at: NOW.toISOString(), userId: me.id }));
+          toast(`Approved ${plural(items.length, "action")}.`, {
+            body: `${formatMoney(items.reduce((s, a) => s + (a.amount ?? 0), 0))} in total.`,
+            action: { label: "Undo", onClick: () => items.forEach((a) => undoDecision(a.id)) },
+          });
+        }}
+      />
 
       <ConfirmDialog
         open={bulkOpen}

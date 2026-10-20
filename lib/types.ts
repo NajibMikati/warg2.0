@@ -109,7 +109,8 @@ export type Action = {
   reasoning: string;
   evidence: { label: string; system: string; ref: string; kind: "order" | "photo" | "conversation" | "account" | "document" | "record" }[];
   reversibility: Reversibility;
-  saferOptions?: { label: string; description: string; amount?: number }[];
+  /** Safer versions a person can approve instead. `effect` states what the change saves, in the option's own measure. */
+  saferOptions?: { label: string; description: string; amount?: number; effect?: { measure: string; before: number; after: number } }[];
   requestedAt: ISODate;
   timesOutAt?: ISODate;
   assignedTo?: Id;
@@ -186,6 +187,8 @@ export type Policy = {
   waitingAffected: number;
   versions: { version: number; publishedBy: Id; publishedAt: ISODate; summary: string; sentence: string }[];
   stats: { decidedAutomatically: number; sentToPeople: number; blocked: number };
+  /** Who gets an item when nobody decides before it times out. */
+  escalateTo?: Id;
 };
 
 export type LimitSuggestion = {

@@ -152,7 +152,7 @@ export function ConfirmDialog({
         <DialogHeader title={title} />
         <div className="flex flex-col gap-2 px-6 py-6">
           <p className="text-body font-medium text-ink">{question}</p>
-          {body && <p className="text-body text-ink-secondary">{body}</p>}
+          {body && (typeof body === "string" ? <p className="text-body text-ink-secondary">{body}</p> : <div className="text-body text-ink-secondary">{body}</div>)}
           {children}
         </div>
         <DialogFooter>

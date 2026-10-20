@@ -7,7 +7,7 @@ import { ActionTypeIcon } from "@/components/icons";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { ActorAvatar } from "@/components/shell/actor";
 import { cn } from "@/lib/cn";
-import { getActionType, getAgent, getCustomerContext, getPolicyHeader, getTrackRecord, queueMarkers } from "@/lib/data";
+import { escalationFor, getActionType, getAgent, getCustomerContext, getPolicyHeader, getTrackRecord, getUser, queueMarkers, similarDecisions } from "@/lib/data";
 import { formatMoney, formatTime, formatWhen, minutesUntil, plural, timeLeft, waitedFor } from "@/lib/format";
 import type { Action } from "@/lib/types";
 import { isCloseToTimeout } from "./queue";
@@ -31,7 +31,22 @@ function Section({ title, children, className }: { title: string; children: Reac
 }
 
 /** The thing being judged, as one card on the canvas (Unify 48's email card, BRIEF 7.3). */
-export function ReviewCard({ action, onOpenEvidence, dimmed, preview, className }: { action: Action; onOpenEvidence?: (index: number) => void; dimmed?: boolean; preview?: boolean; className?: string }) {
+export function ReviewCard({
+  action,
+  onOpenEvidence,
+  dimmed,
+  preview,
+  className,
+  ask,
+}: {
+  action: Action;
+  onOpenEvidence?: (index: number) => void;
+  dimmed?: boolean;
+  preview?: boolean;
+  className?: string;
+  /** A question sent back to the agent, and its reply once it has arrived. */
+  ask?: { question: string; by: string; reply?: string };
+}) {
   const type = getActionType(action.type);
   const agent = getAgent(action.agentId);
   const policy = getPolicyHeader(action.policyId);
@@ -39,6 +54,8 @@ export function ReviewCard({ action, onOpenEvidence, dimmed, preview, className 
   const customer = getCustomerContext(action.customerId);
   const urgent = isCloseToTimeout(action);
   const markers = queueMarkers(action);
+  const similar = preview ? undefined : similarDecisions(action);
+  const escalation = action.timesOutAt ? escalationFor(action) : undefined;
 
   return (
     <article
@@ -70,6 +87,17 @@ export function ReviewCard({ action, onOpenEvidence, dimmed, preview, className 
         )}
       </div>
 
+      {ask && (
+        <div className="border-t border-border bg-accent-soft px-5 py-4">
+          <p className="text-label text-accent">{ask.reply ? `${agent?.name} answered` : "Waiting for agent"}</p>
+          <p className="mt-1 text-body text-ink">
+            <span className="text-ink-secondary">{getUser(ask.by)?.name} asked: </span>
+            {ask.question}
+          </p>
+          {ask.reply ? <p className="mt-2 text-body text-ink">{ask.reply}</p> : <p className="mt-2 text-small text-ink-secondary">The item is parked until the agent replies. You can still decide now.</p>}
+        </div>
+      )}
+
       {/* 3. Why it is here */}
       <Section title="Why this needs you">
         <p className="text-body text-ink">
@@ -93,6 +121,11 @@ export function ReviewCard({ action, onOpenEvidence, dimmed, preview, className 
             </span>
           )}
         </p>
+        {action.timesOutAt && escalation && (
+          <p className="mt-1 text-small text-ink-secondary">
+            If no one decides by {formatTime(action.timesOutAt)}, this goes to {escalation.name}.
+          </p>
+        )}
       </Section>
 
       {/* 5. Details */}
@@ -183,7 +216,30 @@ export function ReviewCard({ action, onOpenEvidence, dimmed, preview, className 
         </ul>
       </Section>
 
-      {/* 9. Track record */}
+      {/* 9. Similar past decisions (ADDENDUM-02 B1.17) */}
+      {similar && similar.total > 0 && (
+        <Section title="Similar past decisions">
+          <p className="text-body text-ink">
+            {similar.approved === similar.total ? "You approved" : `You approved ${similar.approved} of`} {plural(similar.total, type?.noun ?? "action", `${type?.noun ?? "action"}s`)} like this in 90 days.{" "}
+            {similar.bad === 0 ? "None had a bad outcome." : `${plural(similar.bad, "had a bad outcome", "had bad outcomes")}.`}
+          </p>
+          <ul className="-mx-3 mt-2">
+            {similar.closest.map((d) => (
+              <li key={d.id}>
+                <Link href={`/decisions?record=${d.id}`} className="focus-ring flex h-10 items-center gap-3 rounded-control px-3 text-small hover:bg-hover">
+                  <span className="min-w-0 flex-1 truncate text-ink">{d.action.summary}</span>
+                  <span className="shrink-0 text-ink-secondary">{d.decidedBy?.kind === "user" ? getUser(d.decidedBy.userId)?.name : "Policy"}</span>
+                  <span className={cn("w-28 shrink-0 text-right", d.status === "rejected" ? "text-rejected" : d.outcome?.status === "bad" ? "text-rejected" : "text-ink-secondary")}>
+                    {d.status === "rejected" ? "Rejected" : d.outcome?.status === "bad" ? "Bad outcome" : `${d.status === "approved_with_changes" ? "Changed" : "Approved"}, ${d.outcome?.status === "good" ? "good" : "checking"}`}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {/* 10. Track record */}
       <Section title="Track record" className="pb-5">
         <p className="flex items-start gap-2.5 text-body text-ink">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-ink-secondary" aria-hidden strokeWidth={1.5} />

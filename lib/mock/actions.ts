@@ -1,7 +1,7 @@
 import { minutesAgo, minutesFromNow } from "../clock";
 import type { Action } from "../types";
 
-/** The nine actions waiting for a person right now. Two are close to timing out. */
+/** The actions waiting for a person right now. Several are close to timing out. */
 const all: Action[] = [
   {
     id: "act_9F2K1",
@@ -27,8 +27,8 @@ const all: Action[] = [
     ],
     reversibility: { reversible: false, via: "Stripe" },
     saferOptions: [
-      { label: "Give $250.00 as store credit", description: "Reversible, and still makes up for the missed promise.", amount: 250 },
-      { label: "Send $100.00 goodwill payment", description: "The usual amount for one missed delivery date.", amount: 100 },
+      { label: "Give $250.00 as store credit", description: "Reversible, and still makes up for the missed promise.", amount: 250, effect: { measure: "cash outflow", before: 250, after: 0 } },
+      { label: "Send $100.00 goodwill payment", description: "The usual amount for one missed delivery date.", amount: 100, effect: { measure: "cash outflow", before: 250, after: 100 } },
     ],
     requestedAt: minutesAgo(14),
     timesOutAt: minutesFromNow(226),
@@ -61,8 +61,8 @@ const all: Action[] = [
     ],
     reversibility: { reversible: true, windowDays: 7, via: "Salesforce" },
     saferOptions: [
-      { label: "Give 30% discount", description: "Matches the competing quote. Margin is 27%." },
-      { label: "Give 25% discount", description: "Within the automatic limit for this account size." },
+      { label: "Give 30% discount", description: "Matches the competing quote. Margin is 27%.", effect: { measure: "discount", before: 16800, after: 14400 } },
+      { label: "Give 25% discount", description: "Within the automatic limit for this account size.", effect: { measure: "discount", before: 16800, after: 12000 } },
     ],
     requestedAt: minutesAgo(42),
     timesOutAt: minutesFromNow(198),
@@ -94,7 +94,7 @@ const all: Action[] = [
     ],
     reversibility: { reversible: true, windowDays: 2, via: "NetSuite" },
     saferOptions: [
-      { label: "Order $31,200.00 now and the rest in two weeks", description: "Halves the commitment while keeping holiday stock." },
+      { label: "Order $31,200.00 now and the rest in two weeks", description: "Halves the commitment while keeping holiday stock.", effect: { measure: "commitment this month", before: 62400, after: 31200 } },
     ],
     requestedAt: minutesAgo(180),
     timesOutAt: minutesFromNow(20),
@@ -151,7 +151,7 @@ const all: Action[] = [
       { label: "Discount code SPRING20", system: "Shopify", ref: "SPRING20", kind: "record" },
     ],
     reversibility: { reversible: false },
-    saferOptions: [{ label: "Send to 50,000 customers first", description: "A test send, then the rest tomorrow if results hold." }],
+    saferOptions: [{ label: "Send to 50,000 customers first", description: "A test send, then the rest tomorrow if results hold.", effect: { measure: "reach today", before: 1940000, after: 50000 } }],
     requestedAt: minutesAgo(130),
     timesOutAt: minutesFromNow(12),
     assignedTo: "usr_priya",
@@ -184,8 +184,8 @@ const all: Action[] = [
     ],
     reversibility: { reversible: true, windowDays: 30, via: "Stripe" },
     saferOptions: [
-      { label: "Refund $500.00 now and $1,500.00 as store credit", description: "Within the automatic limit. Credit keeps the customer.", amount: 500 },
-      { label: "Refund $1,000.00", description: "Half the order total. Still needs your approval.", amount: 1000 },
+      { label: "Refund $500.00 now and $1,500.00 as store credit", description: "Within the automatic limit. Credit keeps the customer.", amount: 500, effect: { measure: "cash outflow", before: 2000, after: 500 } },
+      { label: "Refund $1,000.00", description: "Half the order total. Still needs your approval.", amount: 1000, effect: { measure: "cash outflow", before: 2000, after: 1000 } },
     ],
     requestedAt: minutesAgo(6),
     timesOutAt: minutesFromNow(234),
@@ -246,7 +246,7 @@ const all: Action[] = [
       { label: "Product photo update", system: "Shopify", ref: "PRD-RUG-WOOL", kind: "record" },
     ],
     reversibility: { reversible: true, windowDays: 90, via: "Shopify" },
-    saferOptions: [{ label: "Issue $300.00 store credit", description: "Within the automatic limit for this agent." }],
+    saferOptions: [{ label: "Issue $300.00 store credit", description: "Within the automatic limit for this agent.", amount: 300, effect: { measure: "credit", before: 420, after: 300 } }],
     requestedAt: minutesAgo(25),
     timesOutAt: minutesFromNow(215),
     assignedTo: "usr_maya",
@@ -277,7 +277,7 @@ const all: Action[] = [
       { label: "Chat with Omar Haddad", system: "Decagon", ref: "conv_88021", kind: "conversation" },
     ],
     reversibility: { reversible: true, windowDays: 30, via: "Stripe" },
-    saferOptions: [{ label: "Refund $790.00 without shipping", description: "Shipping was included in a promotion." }],
+    saferOptions: [{ label: "Refund $790.00 without shipping", description: "Shipping was included in a promotion.", amount: 790, effect: { measure: "cash outflow", before: 860, after: 790 } }],
     requestedAt: minutesAgo(48),
     timesOutAt: minutesFromNow(192),
     assignedTo: "usr_maya",
@@ -286,7 +286,50 @@ const all: Action[] = [
     policyVersion: 4,
     whyNeedsYou: "Above this agent's $500.00 refund limit.",
   },
+  // Three small refunds from long-term customers: with Omar Haddad's, the "Approve similar" case (ADDENDUM-02 B1.20).
+  ...[
+    { id: "act_6MB2R", name: "Marcus Bell", cid: "cus_4MB8L", amount: 612.4, order: "#48022, Brass floor lamp", why: "The lamp arrived with a bent stem. Marcus sent two photos and the courier's damage note.", mins: 33 },
+    { id: "act_3SM7Q", name: "Sofia Marino", cid: "cus_5SM2A", amount: 745, order: "#47781, Wool runner, 8 ft", why: "Sofia returned the runner unused within 30 days. The warehouse marked it resellable this morning.", mins: 21 },
+    { id: "act_8HW4N", name: "Hannah Weiss", cid: "cus_8HW4N", amount: 820.5, order: "#47640, Ceramic dinnerware, set of 12", why: "Four plates arrived broken. Hannah kept the rest and asked for a partial refund instead of a replacement.", mins: 9 },
+  ].map(
+    (r): Action => ({
+      id: r.id,
+      agentId: "agt_support",
+      type: "refund",
+      summary: `Refund ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(r.amount)} to ${r.name}`,
+      amount: r.amount,
+      currency: "USD",
+      subject: { kind: "customer", id: r.cid, name: r.name },
+      customerId: r.cid,
+      fields: [
+        { key: "amount", label: "Amount", value: new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(r.amount) },
+        { key: "customer", label: "Customer", value: r.name },
+        { key: "order", label: "Order", value: r.order },
+      ],
+      reasoning: `${r.why}\n\nThe refund is within 2 times the automatic limit, and this customer has no past disputes.`,
+      evidence: [
+        { label: `Order ${r.order.split(",")[0]}`, system: "Shopify", ref: r.order.split(",")[0]!.slice(1), kind: "order" },
+        { label: `Chat with ${r.name}`, system: "Decagon", ref: `conv_${r.id.slice(4)}`, kind: "conversation" },
+      ],
+      reversibility: { reversible: true, windowDays: 30, via: "Stripe" },
+      requestedAt: minutesAgo(r.mins),
+      timesOutAt: minutesFromNow(240 - r.mins),
+      assignedTo: "usr_maya",
+      team: "Support",
+      policyId: "pol_refunds",
+      policyVersion: 4,
+      whyNeedsYou: "Above this agent's $500.00 refund limit.",
+    }),
+  ),
 ];
+
+/** What the agent says back when someone asks it a question from Approvals (ADDENDUM-02 B1.18). */
+export const agentReplies: Record<string, string> = {
+  act_8NC3T: "I checked the photos again. The seam split is along the left arm, and the order was delivered 3 days ago. Grace has 9 past orders and no disputes.",
+  act_7PZ4D: "Arden confirmed the price holds until Friday, and the lead time is 6 weeks. Ordering after Friday would miss the Black Friday window.",
+  act_9F2K1: "The replacement now ships Monday, Oct 19. Dana has called twice about it. A goodwill payment is what the policy allows for a missed promise.",
+};
+export const defaultAgentReply = "I checked again. The details above are complete and current, and nothing has changed since I asked.";
 
 /** The queue reads oldest first, so whatever has waited longest is on top. */
 export const waitingActions = [...all].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
