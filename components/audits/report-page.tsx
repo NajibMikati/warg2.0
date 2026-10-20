@@ -6,10 +6,11 @@ import { useState } from "react";
 import { Avatar, Button, ConfirmDialog, InlineState, toast } from "@/components/ui";
 import { WargMark } from "@/components/brand/warg-mark";
 import { NOW } from "@/lib/clock";
-import { getCurrentUser, getDecision, getUser, getWorkspace, listAuditPeriods, listCommitments, listCustomerChecks, listDataAccess, listDecisions, listPolicies, listReconciliations, listUsers } from "@/lib/data";
+import { getCurrentUser, getDecision, getUser, getWorkspace, listAuditPeriods, listDecisions, listPolicies, listUsers } from "@/lib/data";
 import { formatCount, formatLongDate, formatMoney, formatPeriod, formatTime } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
-import { openAuditItems } from "@/lib/audit-status";
+import { periodRecords } from "@/lib/audit-status";
+import { periodOf } from "@/lib/metrics";
 import { useAppState } from "@/lib/store";
 import { checkLabels, ruleLabels } from "./tables";
 
@@ -25,8 +26,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
   return (
     <dl className="divide-y divide-border rounded-card border border-border">
-      {rows.map(([k, v]) => (
-        <div key={k} className="flex min-h-10 items-center gap-4 px-4 py-2 text-body">
+      {rows.map(([k, v], i) => (
+        <div key={`${k}-${i}`} className="flex min-h-10 items-center gap-4 px-4 py-2 text-body">
           <dt className="w-64 shrink-0 text-ink-secondary">{k}</dt>
           <dd className="tabular min-w-0 text-ink">{v}</dd>
         </div>
@@ -52,14 +53,12 @@ export function ReportPage({ period }: { period: string }) {
   const p = listAuditPeriods().find((x) => x.period === period);
   if (!p) return <InlineState title="No report for this period." className="h-full" />;
 
-  const current = period === listAuditPeriods()[0]!.period;
   const signed = signedOff[period] ?? p.signedOff;
-  const open = current ? openAuditItems(resolutions) : { total: 0, money: [], flags: [], overdue: [] };
   const label = formatPeriod(period);
-  const recs = current ? listReconciliations() : [];
-  const checks = current ? listCustomerChecks() : [];
-  const commitments = current ? listCommitments() : [];
-  const decisions = listDecisions().filter((d) => (d.decidedAt ?? "").startsWith(period) && d.decidedBy?.kind === "user");
+  // Every number on the report is counted from this period's records, for past periods too.
+  const { recs, checks, sum } = periodRecords(period, resolutions);
+  const open = { total: sum.openItems };
+  const decisions = listDecisions().filter((d) => d.decidedAt && periodOf(d.decidedAt) === period && d.decidedBy?.kind === "user");
   const byPerson = listUsers()
     .map((u) => {
       const mine = decisions.filter((d) => d.decidedBy?.kind === "user" && d.decidedBy.userId === u.id);
@@ -82,7 +81,7 @@ export function ReportPage({ period }: { period: string }) {
         <Button
           icon={<Download />}
           onClick={() => {
-            downloadBlob(buildPdf(`Warg audit report, ${label}`, [`Money moved: ${formatMoney(p.moneyMoved)}`, `Customer actions checked: ${formatCount(p.customerActionsChecked)}`, signed ? `Signed off by ${getUser(signed.by)?.name}. Hash ${signed.hash}` : "Not signed off"]), `warg-audit-${period}.pdf`);
+            downloadBlob(buildPdf(`Warg audit report, ${label}`, [`Money moved: ${formatMoney(sum.money.moved)} across ${formatCount(sum.money.actions)} actions`, `Customer actions checked: ${formatCount(sum.customers.checked)}`, signed ? `Signed off by ${getUser(signed.by)?.name}. Hash ${signed.hash}` : "Not signed off"]), `warg-audit-${period}.pdf`);
             toast("Export ready.", { body: `The ${label} report is in Downloads.` });
           }}
         >
@@ -101,15 +100,15 @@ export function ReportPage({ period }: { period: string }) {
           <Section title="Summary">
             <Rows
               rows={[
-                ["Money moved by agents", formatMoney(p.moneyMoved)],
-                ["Money actions", formatCount(p.moneyActions)],
-                ["Customer actions checked", formatCount(p.customerActionsChecked)],
-                ["Items open", current ? <span className={open.total ? "text-rejected" : undefined}>{open.total}</span> : 0],
-                ["Items resolved", p.resolvedItems + (current ? Object.keys(resolutions).length : 0)],
+                ["Money moved by agents", formatMoney(sum.money.moved)],
+                ["Money actions", formatCount(sum.money.actions)],
+                ["Customer actions checked", formatCount(sum.customers.checked)],
+                ["Items open", <span key="o" className={open.total ? "text-rejected" : undefined}>{open.total}</span>],
+                ["Items resolved", sum.resolvedItems],
               ]}
             />
           </Section>
-          {current && (
+          {(
             <>
               <Section title="Money exceptions and resolutions">
                 <Rows
@@ -127,17 +126,17 @@ export function ReportPage({ period }: { period: string }) {
               <Section title="Commitments kept and broken">
                 <Rows
                   rows={[
-                    ["Kept on time", commitments.filter((c) => c.status === "kept").length],
-                    ["Open", commitments.filter((c) => c.status === "open").length],
-                    ["Overdue", commitments.filter((c) => c.status === "overdue" && !resolutions[c.id]).length],
-                    ["Broken", commitments.filter((c) => c.status === "broken").length],
+                    ["Kept on time", formatCount(sum.commitments.kept)],
+                    ["Open", formatCount(sum.commitments.open - sum.commitments.overdue)],
+                    ["Overdue", sum.commitments.overdue],
+                    ["Broken", sum.commitments.broken],
                   ]}
                 />
               </Section>
             </>
           )}
           <Section title="Approvals by person">
-            <Rows rows={byPerson.length ? byPerson.map((x) => [x.u.name, `${formatMoney(x.money)} approved, ${x.customer} customer actions, ${x.count} decisions`]) : [["Nobody", "No decisions by people in this period"]]} />
+            <Rows rows={byPerson.length ? byPerson.map((x) => [x.u.name, `${formatMoney(x.money)} approved, ${formatCount(x.customer)} customer actions, ${formatCount(x.count)} decisions`]) : [["Nobody", "No decisions by people in this period"]]} />
           </Section>
           <Section title="Policy versions in force">
             <Rows rows={listPolicies().map((pp) => [pp.name, `Version ${pp.publishedVersion}`])} />
@@ -145,9 +144,9 @@ export function ReportPage({ period }: { period: string }) {
           <Section title="Data access summary">
             <Rows
               rows={[
-                ["Reads", current ? listDataAccess().filter((a) => a.access === "read").length : "Recorded"],
-                ["Changes", current ? listDataAccess().filter((a) => a.access === "changed").length : "Recorded"],
-                ["Without a linked action", current ? <span className="text-rejected">{listDataAccess().filter((a) => !a.linkedDecisionId).length}</span> : 0],
+                ["Reads", formatCount(sum.data.reads)],
+                ["Changes", formatCount(sum.data.changes)],
+                ["Without a linked action", <span key="u" className={sum.data.unlinked ? "text-rejected" : undefined}>{sum.data.unlinked}</span>],
               ]}
             />
           </Section>

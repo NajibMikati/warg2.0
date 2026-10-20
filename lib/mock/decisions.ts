@@ -24,17 +24,33 @@ type Template = {
   policyVersion: number;
   approver: string;
   limit?: number;
+  /** For types with no amount limit: the share a policy decides on its own (count limits, approved audiences). */
+  autoShare?: number;
   reasons: { approve: string[]; reject: string[]; changed: string[] };
   system: string;
 };
 
-const customers = [
-  "Marcus Bell", "Ana Ruiz", "Lena Ford", "Omar Haddad", "Grace Liu", "Priscilla Odum", "Theo Laurent",
-  "Mina Sato", "Jorge Alvarez", "Hannah Weiss", "Kwame Mensah", "Isla Brennan", "Ravi Iyer", "Sofia Marino", "Caleb Hart",
-  "Yara Nasser", "Felix Brandt", "Noor Siddiqui", "Owen Gallagher", "Alexandria Konstantinidou-Whitfield", "Beatriz Costa",
-  "Elliot Park", "Fatima Zahra", "Gus Lindqvist", "Ines Duarte", "Jules Moreau", "Kira Novak", "Luca Romano", "Maeve Doyle",
-  "Nadia Petrova", "Oscar Lindgren", "Paloma Reyes", "Quinn Albright", "Rosa Delgado",
-];
+/** The customer pool. About one in ten customers is "regular" and gets a much richer history (ADDENDUM-02 A1.5). */
+const FIRST = ["Marcus", "Ana", "Lena", "Omar", "Grace", "Priscilla", "Theo", "Mina", "Jorge", "Hannah", "Kwame", "Isla", "Ravi", "Sofia", "Caleb", "Yara", "Felix", "Noor", "Owen", "Beatriz", "Elliot", "Fatima", "Gus", "Ines", "Jules", "Kira", "Luca", "Maeve", "Nadia", "Oscar", "Paloma", "Quinn", "Rosa", "Samir", "Tessa", "Uma", "Victor", "Wren", "Ximena", "Yusuf", "Zoe", "Amara", "Bruno", "Clara", "Dmitri", "Esme", "Farah", "Gideon", "Hugo", "Ivy", "Jonah", "Keiko", "Leon", "Mila", "Nico", "Olivia", "Pedro", "Rhea", "Silas", "Tariq"];
+const LAST = ["Bell", "Ruiz", "Ford", "Haddad", "Liu", "Odum", "Laurent", "Sato", "Alvarez", "Weiss", "Mensah", "Brennan", "Iyer", "Marino", "Hart", "Nasser", "Brandt", "Siddiqui", "Gallagher", "Costa", "Park", "Zahra", "Lindqvist", "Duarte", "Moreau", "Novak", "Romano", "Doyle", "Petrova", "Lindgren", "Reyes", "Albright", "Delgado", "Okoro", "Varga", "Kowalski", "Ferreira", "Nakamura", "Abbott", "Quinlan", "Ashworth", "Bianchi", "Castillo", "Dubois", "Eriksen", "Fontaine", "Grieve", "Halvorsen", "Ibarra", "Jansen", "Kaur", "Lombardi", "Moss", "Nyberg", "Orr", "Pham", "Rahman", "Sorensen", "Tan", "Underwood"];
+const SHOWCASE = ["Marcus Bell", "Ana Ruiz", "Lena Ford", "Omar Haddad", "Grace Liu", "Alexandria Konstantinidou-Whitfield"];
+
+function buildPool() {
+  const r = rng(4812);
+  const names = new Set<string>(SHOWCASE);
+  while (names.size < 2600) names.add(`${FIRST[Math.floor(r() * FIRST.length)]} ${LAST[Math.floor(r() * LAST.length)]}`);
+  const list = [...names];
+  // Regulars: the showcase names plus every tenth name. They are picked eight times as often.
+  return list.map((name, i) => ({ name, weight: i < SHOWCASE.length || i % 10 === 0 ? 8 : 1 }));
+}
+const pool = buildPool();
+const poolTotal = pool.reduce((s, p) => s + p.weight, 0);
+function pickCustomer(r: () => number) {
+  let w = r() * poolTotal;
+  for (const p of pool) if ((w -= p.weight) < 0) return p.name;
+  return pool[0]!.name;
+}
+const customers = pool.map((p) => p.name);
 
 const templates: Template[] = [
   {
@@ -58,8 +74,13 @@ const templates: Template[] = [
   },
   {
     agentId: "agt_phone", type: "customer_promise", weight: 12, amount: null, subjects: { kind: "customer", names: customers },
-    summary: (_a, s) => `Promise a callback to ${s} within 24 hours`, policyId: "pol_comms", policyVersion: 3, approver: "usr_maya", system: "Sierra",
+    summary: (_a, s) => `Promise a callback to ${s} within 24 hours`, policyId: "pol_comms", policyVersion: 3, approver: "usr_maya", system: "Sierra", autoShare: 0.62,
     reasons: { approve: ["Team has capacity tomorrow"], reject: ["We cannot confirm this date yet"], changed: ["Promise an email update instead of a call"] },
+  },
+  {
+    agentId: "agt_support", type: "customer_promise", weight: 4, amount: null, subjects: { kind: "customer", names: customers },
+    summary: (_a, s) => `Promise ${s} a delivery update by tomorrow`, policyId: "pol_comms", policyVersion: 3, approver: "usr_maya", system: "Decagon", autoShare: 0.7,
+    reasons: { approve: ["Warehouse confirmed it can update by then"], reject: ["Carrier has not given a date yet"], changed: ["Promise an update within 48 hours instead"] },
   },
   {
     agentId: "agt_support", type: "goodwill_payment", weight: 6, amount: [25, 250], subjects: { kind: "customer", names: customers },
@@ -67,23 +88,28 @@ const templates: Template[] = [
     reasons: { approve: ["Delivery missed twice, gesture is proportionate"], reject: ["No service failure on our side"], changed: ["Give it as store credit instead"] },
   },
   {
-    agentId: "agt_sales", type: "discount", weight: 9, amount: [400, 18000], subjects: { kind: "customer", names: ["Brightline Hotels", "Harbor & Pine Inns", "Oakline Offices", "Cedar Row Hospitality", "Northfield Schools", "Juniper Co-working"] },
+    agentId: "agt_phone", type: "goodwill_payment", weight: 3, amount: [20, 200], subjects: { kind: "customer", names: customers },
+    summary: (a, s) => `Send ${money(a!)} goodwill payment to ${s}`, policyId: "pol_refunds", policyVersion: 4, approver: "usr_maya", limit: 100, system: "Stripe",
+    reasons: { approve: ["Missed callback, a small gesture is fair"], reject: ["Delay was the carrier's, already credited"], changed: ["Send it as store credit instead"] },
+  },
+  {
+    agentId: "agt_sales", type: "discount", weight: 4, amount: [400, 9000], subjects: { kind: "customer", names: ["Brightline Hotels", "Harbor & Pine Inns", "Oakline Offices", "Cedar Row Hospitality", "Northfield Schools", "Juniper Co-working"] },
     summary: (a, s) => `Give ${money(a!)} discount to ${s}`, policyId: "pol_spend", policyVersion: 2, approver: "usr_daniel", limit: 2500, system: "Salesforce",
     reasons: { approve: ["Margin holds and the account is strategic"], reject: ["Discount is above what this deal supports"], changed: ["Match the competing quote, not beat it"] },
   },
   {
-    agentId: "agt_procurement", type: "purchase_order", weight: 7, amount: [3200, 64000], subjects: { kind: "supplier", names: ["Arden Textiles", "Mesa Ceramics", "Northwood Timber", "Kiln & Co", "Loom House"] },
+    agentId: "agt_procurement", type: "purchase_order", weight: 2, amount: [3200, 64000], subjects: { kind: "supplier", names: ["Arden Textiles", "Mesa Ceramics", "Northwood Timber", "Kiln & Co", "Loom House"] },
     summary: (a, s) => `Place purchase order for ${money(a!)} with ${s}`, policyId: "pol_spend", policyVersion: 2, approver: "usr_priya", limit: 25000, system: "NetSuite",
     reasons: { approve: ["Matches the forecast and an approved supplier"], reject: ["Not in the forecast for this quarter"], changed: ["Split the order across two months"] },
   },
   {
     agentId: "agt_it", type: "access_grant", weight: 8, amount: null, subjects: { kind: "employee", names: ["Sam Ortiz", "Lee Morgan", "Rina Patel", "Diego Flores", "Ava Kim", "Ben Carter"] },
-    summary: (_a, s) => `Grant ${["Salesforce", "Gusto payroll", "NetSuite", "Zendesk admin", "Shopify staff"][s.length % 5]} access to ${s}`, policyId: "pol_access", policyVersion: 6, approver: "usr_tom", system: "Okta",
+    summary: (_a, s) => `Grant ${["Salesforce", "Gusto payroll", "NetSuite", "Zendesk admin", "Shopify staff"][s.length % 5]} access to ${s}`, policyId: "pol_access", policyVersion: 6, approver: "usr_tom", system: "Okta", autoShare: 0.7,
     reasons: { approve: ["Role requires this access and the manager confirmed"], reject: ["Access is broader than the role needs"], changed: ["Read-only access first"] },
   },
   {
     agentId: "agt_marketing", type: "email_send", weight: 3, amount: null, subjects: { kind: "audience", names: ["Lapsed buyers", "Outdoor furniture buyers", "Newsletter subscribers", "Rug buyers, 90 days"] },
-    summary: (_a, s) => `Send campaign email to ${s.toLowerCase()}`, policyId: "pol_comms", policyVersion: 3, approver: "usr_priya", system: "Klaviyo",
+    summary: (_a, s) => `Send campaign email to ${s.toLowerCase()}`, policyId: "pol_comms", policyVersion: 3, approver: "usr_priya", system: "Klaviyo", autoShare: 0.35,
     reasons: { approve: ["Copy and audience are approved"], reject: ["Copy needs another legal review"], changed: ["Send to a test segment first"] },
   },
 ];
@@ -96,10 +122,17 @@ function pick<T>(r: () => number, arr: T[]) {
   return arr[Math.floor(r() * arr.length)]!;
 }
 
+const usedIds = new Set<string>(["dec_4Q8M2", "act_D4N4W"]);
 function makeId(r: () => number, prefix: string) {
-  let s = "";
-  for (let i = 0; i < 5; i++) s += ID_CHARS[Math.floor(r() * ID_CHARS.length)];
-  return `${prefix}_${s}`;
+  for (;;) {
+    let s = "";
+    for (let i = 0; i < 5; i++) s += ID_CHARS[Math.floor(r() * ID_CHARS.length)];
+    const id = `${prefix}_${s}`;
+    if (!usedIds.has(id)) {
+      usedIds.add(id);
+      return id;
+    }
+  }
 }
 
 function hashHex(r: () => number) {
@@ -110,20 +143,115 @@ function hashHex(r: () => number) {
 
 export type DecisionRow = Decision & { action: Action };
 
-function customerIdFor(name: string) {
-  const known: Record<string, string> = {
-    "Dana Whitfield": "cus_7HX2Q", "Marcus Bell": "cus_4MB8L", "Ana Ruiz": "cus_2AR6K", "Lena Ford": "cus_9LF2R",
-    "Omar Haddad": "cus_6OH1D", "Grace Liu": "cus_3GL5Q", "Brightline Hotels": "cus_BRT01",
-  };
-  if (known[name]) return known[name]!;
-  let h = 0;
-  for (const c of name) h = (h * 33 + c.charCodeAt(0)) >>> 0;
-  let s = "";
-  for (let i = 0; i < 5; i++) {
-    s += ID_CHARS[h % ID_CHARS.length];
-    h = Math.floor(h / ID_CHARS.length) + 7 * (i + 1);
+const KNOWN_IDS: Record<string, string> = {
+  "Dana Whitfield": "cus_7HX2Q", "Marcus Bell": "cus_4MB8L", "Ana Ruiz": "cus_2AR6K", "Lena Ford": "cus_9LF2R",
+  "Omar Haddad": "cus_6OH1D", "Grace Liu": "cus_3GL5Q", "Brightline Hotels": "cus_BRT01",
+};
+const idByName = new Map<string, string>(Object.entries(KNOWN_IDS));
+for (const id of Object.values(KNOWN_IDS)) usedIds.add(id);
+const idRng = rng(7);
+/** Stable customer ids: the showcase customers keep theirs, everyone else gets a unique seeded id. */
+export function customerIdFor(name: string) {
+  let id = idByName.get(name);
+  if (!id) {
+    id = makeId(idRng, "cus");
+    idByName.set(name, id);
   }
-  return `cus_${s}`;
+  return id;
+}
+
+/**
+ * Months on the record and how many money actions each one executed. October runs to "now" and holds exactly
+ * 1,280 money actions, the number the Audits header shows (ADDENDUM-02 A1.1). Dana Whitfield's refund is one of them.
+ */
+export const RECORD_MONTHS = [
+  { period: "2026-07", start: "2026-07-01T00:00:00-04:00", end: "2026-08-01T00:00:00-04:00", moneyActions: 2046 },
+  { period: "2026-08", start: "2026-08-01T00:00:00-04:00", end: "2026-09-01T00:00:00-04:00", moneyActions: 2187 },
+  { period: "2026-09", start: "2026-09-01T00:00:00-04:00", end: "2026-10-01T00:00:00-04:00", moneyActions: 2241 },
+  { period: "2026-10", start: "2026-10-01T00:00:00-04:00", end: NOW.toISOString(), moneyActions: 1280 },
+] as const;
+
+export const MONEY_TYPES = ["refund", "store_credit", "goodwill_payment", "discount", "purchase_order"];
+export function movedMoney(row: { status: DecisionStatus; action: { amount?: number; type: string } }) {
+  return row.action.amount != null && MONEY_TYPES.includes(row.action.type) && (row.status === "approved" || row.status === "approved_with_changes" || row.status === "reversed");
+}
+
+function makeRow(r: () => number, t: Template, at: Date): DecisionRow {
+  const amount = t.amount ? Math.round((t.amount[0] + Math.pow(r(), 2.2) * (t.amount[1] - t.amount[0])) * 100) / 100 : undefined;
+  const subject = t.subjects.kind === "customer" && t.subjects.names === customers ? pickCustomer(r) : pick(r, t.subjects.names);
+  const actionId = makeId(r, "act");
+  const id = makeId(r, "dec");
+  const auto = t.limit != null ? amount != null && amount <= t.limit : r() < (t.autoShare ?? 0);
+  // How far over the limit: just over is almost always approved, far over is often changed or rejected.
+  const over = t.limit != null && amount != null ? amount / t.limit : 1;
+
+  let status: DecisionStatus;
+  const roll = r();
+  if (auto) status = roll < 0.93 ? "approved" : roll < 0.995 ? "approved_with_changes" : "reversed";
+  else if (over <= 2) status = roll < 0.9 ? "approved" : roll < 0.97 ? "approved_with_changes" : roll < 0.995 ? "rejected" : "reversed";
+  else status = roll < 0.58 ? "approved" : roll < 0.78 ? "approved_with_changes" : roll < 0.9 ? "rejected" : roll < 0.98 ? "blocked" : "reversed";
+
+  const byPolicy = auto && status !== "rejected";
+  const approverPool = t.approver === "usr_maya" ? ["usr_maya", "usr_maya", "usr_maya", "usr_priya"] : [t.approver];
+  const decidedBy: ActorRef =
+    status === "blocked" || byPolicy ? { kind: "policy", policyId: t.policyId, version: t.policyVersion } : { kind: "user", userId: pick(r, approverPool) };
+  const decidedAt = new Date(at.getTime() + (byPolicy || status === "blocked" ? 1000 : Math.floor(2 + r() * 50) * 60_000));
+  const reason =
+    status === "blocked"
+      ? "Blocked by policy"
+      : byPolicy
+        ? "Within the automatic limit"
+        : status === "rejected"
+          ? pick(r, t.reasons.reject)
+          : status === "approved_with_changes"
+            ? pick(r, t.reasons.changed)
+            : pick(r, t.reasons.approve);
+
+  const customerId = t.subjects.kind === "customer" ? customerIdFor(subject) : undefined;
+  const action: Action = {
+    id: actionId,
+    agentId: t.agentId,
+    type: t.type,
+    summary: t.summary(amount, subject),
+    amount,
+    currency: amount != null ? "USD" : undefined,
+    subject: { kind: t.subjects.kind, id: customerId ?? subject.toLowerCase().replace(/\W+/g, "_"), name: subject },
+    customerId,
+    fields: [],
+    reasoning: "",
+    evidence: [],
+    reversibility: { reversible: t.type !== "goodwill_payment" && t.type !== "email_send", windowDays: 30, via: t.system },
+    requestedAt: at.toISOString(),
+    team: "",
+    policyId: t.policyId,
+    policyVersion: t.policyVersion,
+    whyNeedsYou: "",
+  };
+
+  const minutesBack = (NOW.getTime() - at.getTime()) / 60_000;
+  const outcomeRoll = r();
+  const outcome =
+    status === "rejected" || status === "blocked"
+      ? undefined
+      : minutesBack < 60 * 24 * 2
+        ? { status: "pending" as const, note: "Checking for 7 days", checkedAt: NOW.toISOString() }
+        : status === "reversed"
+          ? { status: "bad" as const, note: "Reversed after the customer disputed it", checkedAt: decidedAt.toISOString() }
+          : outcomeRoll < 0.994
+            ? { status: "good" as const, note: t.subjects.kind === "customer" ? "No further contact in 7 days" : "Completed as expected", checkedAt: decidedAt.toISOString() }
+            : { status: "bad" as const, note: "Customer contacted support again", checkedAt: decidedAt.toISOString() };
+
+  return { id, actionId, action, status, decidedBy, policyId: t.policyId, policyVersion: t.policyVersion, reason, decidedAt: decidedAt.toISOString(), customerId, outcome, timeline: [], hash: hashHex(r) };
+}
+
+/** A working-hours time inside [start, end), leaving room for a person to decide before `end`. */
+function timeIn(r: () => number, start: number, end: number) {
+  for (;;) {
+    const day = Math.floor(start / 86_400_000) * 86_400_000 + Math.floor(r() * Math.ceil((end - start) / 86_400_000)) * 86_400_000;
+    // 7:00 to 22:00 in the workspace time zone (UTC-4).
+    const t = day + (11 + r() * 15) * 3_600_000;
+    if (t >= start && t + 60 * 60_000 < end) return new Date(t);
+  }
 }
 
 function build(): DecisionRow[] {
@@ -131,86 +259,19 @@ function build(): DecisionRow[] {
   const total = templates.reduce((s, t) => s + t.weight, 0);
   const rows: DecisionRow[] = [];
 
-  for (let i = 0; i < 403; i++) {
-    let w = r() * total;
-    const t = templates.find((x) => (w -= x.weight) < 0) ?? templates[0]!;
-    const minutesBack = Math.floor(Math.pow(r(), 1.4) * 60 * 24 * 60) + 30;
-    const at = new Date(NOW.getTime() - minutesBack * 60_000);
-    const amount = t.amount ? Math.round((t.amount[0] + Math.pow(r(), 2.2) * (t.amount[1] - t.amount[0])) * 100) / 100 : undefined;
-    const subject = pick(r, t.subjects.names);
-    const actionId = makeId(r, "act");
-    const id = makeId(r, "dec");
-    const overLimit = t.limit != null && amount != null && amount > t.limit;
-
-    let status: DecisionStatus;
-    const roll = r();
-    if (!overLimit && t.limit != null) status = roll < 0.9 ? "approved" : roll < 0.95 ? "approved_with_changes" : "reversed";
-    else status = roll < 0.6 ? "approved" : roll < 0.78 ? "approved_with_changes" : roll < 0.9 ? "rejected" : roll < 0.96 ? "blocked" : "reversed";
-
-    const byPolicy = !overLimit && t.limit != null && status !== "rejected";
-    const approverPool = t.approver === "usr_maya" ? ["usr_maya", "usr_maya", "usr_maya", "usr_priya"] : [t.approver];
-    const decidedBy: ActorRef =
-      status === "blocked" || byPolicy ? { kind: "policy", policyId: t.policyId, version: t.policyVersion } : { kind: "user", userId: pick(r, approverPool) };
-    const decidedAt = new Date(at.getTime() + (byPolicy || status === "blocked" ? 1000 : Math.floor(2 + r() * 50) * 60_000));
-    const reason =
-      status === "blocked"
-        ? "Blocked by policy"
-        : byPolicy
-          ? "Within the automatic limit"
-          : status === "rejected"
-            ? pick(r, t.reasons.reject)
-            : status === "approved_with_changes"
-              ? pick(r, t.reasons.changed)
-              : pick(r, t.reasons.approve);
-
-    const customerId = t.subjects.kind === "customer" ? customerIdFor(subject) : undefined;
-    const action: Action = {
-      id: actionId,
-      agentId: t.agentId,
-      type: t.type,
-      summary: t.summary(amount, subject),
-      amount,
-      currency: amount != null ? "USD" : undefined,
-      subject: { kind: t.subjects.kind, id: customerId ?? subject.toLowerCase().replace(/\W+/g, "_"), name: subject },
-      customerId,
-      fields: [],
-      reasoning: "",
-      evidence: [],
-      reversibility: { reversible: t.type !== "goodwill_payment" && t.type !== "email_send", windowDays: 30, via: t.system },
-      requestedAt: at.toISOString(),
-      team: "",
-      policyId: t.policyId,
-      policyVersion: t.policyVersion,
-      whyNeedsYou: "",
-    };
-
-    const outcomeRoll = r();
-    const outcome =
-      status === "rejected" || status === "blocked"
-        ? undefined
-        : minutesBack < 60 * 24 * 2
-          ? { status: "pending" as const, note: "Checking for 7 days", checkedAt: NOW.toISOString() }
-          : status === "reversed"
-            ? { status: "bad" as const, note: "Reversed after the customer disputed it", checkedAt: decidedAt.toISOString() }
-            : outcomeRoll < 0.97
-              ? { status: "good" as const, note: t.subjects.kind === "customer" ? "No further contact in 7 days" : "Completed as expected", checkedAt: decidedAt.toISOString() }
-              : { status: "bad" as const, note: "Customer contacted support again", checkedAt: decidedAt.toISOString() };
-
-    rows.push({
-      id,
-      actionId,
-      action,
-      status,
-      decidedBy,
-      policyId: t.policyId,
-      policyVersion: t.policyVersion,
-      reason,
-      decidedAt: decidedAt.toISOString(),
-      customerId,
-      outcome,
-      timeline: [],
-      hash: hashHex(r),
-    });
+  for (const m of RECORD_MONTHS) {
+    const start = new Date(m.start).getTime();
+    const end = new Date(m.end).getTime();
+    // Dana Whitfield's refund is a fixed October record, so October generates one fewer.
+    const target = m.period === "2026-10" ? m.moneyActions - 1 : m.moneyActions;
+    let moved = 0;
+    while (moved < target) {
+      let w = r() * total;
+      const t = templates.find((x) => (w -= x.weight) < 0) ?? templates[0]!;
+      const row = makeRow(r, t, timeIn(r, start, end));
+      if (movedMoney(row)) moved++;
+      rows.push(row);
+    }
   }
 
   // The showcase record: Dana Whitfield's refund, approved by Maya Chen (ADDENDUM-01 C2 and G).

@@ -2,7 +2,7 @@ import type { Policy } from "../types";
 
 const v = (version: number, publishedBy: string, publishedAt: string, summary: string, sentence: string) => ({ version, publishedBy, publishedAt, summary, sentence });
 
-export const policies: Policy[] = [
+export const policies: Omit<Policy, "stats">[] = [
   {
     id: "pol_refunds",
     name: "Refunds over limit",
@@ -35,7 +35,6 @@ export const policies: Policy[] = [
       v(2, "usr_maya", "2026-06-04T15:10:00.000Z", "Lowered the approval threshold to $500.00", "Refunds over $750.00 need approval from Support leads. Refunds over $2,500.00 are blocked."),
       v(1, "usr_priya", "2026-03-02T15:10:00.000Z", "First version", "Refunds over $750.00 need approval from Support leads."),
     ],
-    stats: { decidedAutomatically: 0.84, sentToPeople: 212, blocked: 4 },
   },
   {
     id: "pol_spend",
@@ -58,7 +57,6 @@ export const policies: Policy[] = [
       v(2, "usr_priya", "2026-09-15T15:10:00.000Z", "Discounts over 20% need a sales manager", "Purchase orders over $25,000.00 need approval from Controller. Discounts over 20% need approval from Sales managers."),
       v(1, "usr_priya", "2026-04-07T15:10:00.000Z", "First version", "Purchase orders over $25,000.00 need approval from Controller."),
     ],
-    stats: { decidedAutomatically: 0.57, sentToPeople: 67, blocked: 0 },
   },
   {
     id: "pol_access",
@@ -76,7 +74,6 @@ export const policies: Policy[] = [
     hasDraft: false,
     waitingAffected: 0,
     versions: [v(6, "usr_tom", "2026-09-28T15:10:00.000Z", "Added Gusto to sensitive systems", "Access grants where system contains payroll need approval from IT admins.")],
-    stats: { decidedAutomatically: 0.7, sentToPeople: 64, blocked: 1 },
   },
   {
     id: "pol_comms",
@@ -94,7 +91,6 @@ export const policies: Policy[] = [
     hasDraft: false,
     waitingAffected: 0,
     versions: [v(3, "usr_jonah", "2026-09-01T15:10:00.000Z", "Lowered the audience threshold to 50,000", "Email campaigns where audience is over 50,000 need approval from Controller.")],
-    stats: { decidedAutomatically: 0.62, sentToPeople: 31, blocked: 0 },
   },
   {
     id: "pol_return_terms",
@@ -112,7 +108,6 @@ export const policies: Policy[] = [
     hasDraft: false,
     waitingAffected: 0,
     versions: [v(2, "usr_leah", "2026-09-10T15:10:00.000Z", "Applies to phone calls too", "Every refund message must include our 30-day return terms.")],
-    stats: { decidedAutomatically: 0.998, sentToPeople: 0, blocked: 0 },
   },
   {
     id: "pol_delivery_dates",
@@ -130,8 +125,7 @@ export const policies: Policy[] = [
     hasDraft: false,
     waitingAffected: 0,
     versions: [v(1, "usr_leah", "2026-08-20T15:10:00.000Z", "First version", "Never promise delivery dates the order system has not confirmed.")],
-    stats: { decidedAutomatically: 0.97, sentToPeople: 4, blocked: 11 },
   },
 ];
 
-export const policyById = Object.fromEntries(policies.map((p) => [p.id, p])) as Record<string, Policy>;
+export const policyById = Object.fromEntries(policies.map((p) => [p.id, p])) as Record<string, Omit<Policy, "stats">>;

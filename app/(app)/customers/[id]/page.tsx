@@ -1,8 +1,11 @@
 import { CustomerPage } from "@/components/customers/customer-page";
 import { getCustomer, listCustomers } from "@/lib/data";
 
+/** The 50 most recent customers are prerendered. Everyone else renders on first visit. */
 export function generateStaticParams() {
-  return listCustomers().map((c) => ({ id: c.id }));
+  return listCustomers()
+    .slice(0, 50)
+    .map((c) => ({ id: c.id }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {

@@ -46,10 +46,10 @@ import {
 } from "@/components/ui";
 import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { NOW } from "@/lib/clock";
-import { auditTotals, getAgent, getCurrentUser, getCustomer, getDecision, getUser, listAuditPeriods, listCommitments, listCustomerChecks, listDataAccess, listReconciliations, listUsers } from "@/lib/data";
+import { currentPeriod, getAgent, getCurrentUser, getCustomer, getDecision, getUser, listAuditPeriods, listUsers } from "@/lib/data";
 import { formatCount, formatLongDate, formatMoney, formatPeriod } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
-import { openAuditItems } from "@/lib/audit-status";
+import { openAuditItems, periodRecords } from "@/lib/audit-status";
 import { useAppState, useIdentity } from "@/lib/store";
 import type { Commitment, CustomerCheck, Reconciliation } from "@/lib/types";
 import { ChecksTable, CommitmentsTable, DataAccessTable, MoneyTable, ResultChip, checkLabels, ruleLabels } from "./tables";
@@ -70,14 +70,12 @@ export function AuditsView() {
   const [commitFilter, setCommitFilter] = useState<Commitment["status"] | "all">("all");
   const [unlinkedOnly, setUnlinkedOnly] = useState(false);
 
+  const period = currentPeriod();
   const open = openAuditItems(resolutions);
-  const p = listAuditPeriods()[0]!;
+  const p = listAuditPeriods().find((x) => x.period === period)!;
   const periodLabel = formatPeriod(p.period);
-  const recs = listReconciliations().map((r) => (resolutions[r.id] ? { ...r, status: "explained" as const, explanation: { note: resolutions[r.id]!.note, by: resolutions[r.id]!.by, at: resolutions[r.id]!.at } } : r));
-  const checks = listCustomerChecks().map((c) => (resolutions[c.id] ? { ...c, result: "explained" as const } : c));
-  const commitments = listCommitments().map((c) => (resolutions[c.id] ? { ...c, status: "kept" as const } : c));
-  const totals = auditTotals();
-  const matched = recs.filter((r) => r.status === "matched").length;
+  // Counted after this viewer's explanations are applied, so explained items leave the exception counts everywhere.
+  const { recs, checks, commitments, access, sum } = periodRecords(period, resolutions);
   const signed = signedOff[p.period];
 
   const startExplain = (id: string, label: string) => {
@@ -101,9 +99,9 @@ export function AuditsView() {
         `Workspace: ${ident.company}`,
         `Generated ${formatLongDate(NOW.toISOString())}`,
         "",
-        `Money moved by agents: ${formatMoney(p.moneyMoved)} across ${formatCount(totals.moneyActions)} actions`,
-        `Matched ${matched}, exceptions ${open.money.length} open, pending ${recs.filter((r) => r.status === "pending").length}`,
-        `Customer actions checked: ${formatCount(totals.customerActionsChecked)}, flagged ${open.flags.length} open`,
+        `Money moved by agents: ${formatMoney(sum.money.moved)} across ${formatCount(sum.money.actions)} actions`,
+        `Matched ${formatCount(sum.money.matched)}, exceptions ${sum.money.exceptions} open, explained ${sum.money.explained}, pending ${sum.money.pending}`,
+        `Customer actions checked: ${formatCount(sum.customers.checked)}, flagged ${sum.customers.flagged} open`,
         `Commitments overdue: ${open.overdue.length}`,
         "",
         ...recs.filter((r) => r.status === "exception" || r.status === "explained").map((r) => `${checkLabels[r.check]}: ${getDecision(r.decisionId)?.action.summary} (${r.decisionId}) ${r.explanation ? `Explained: ${r.explanation.note}` : "Open"}`),
@@ -159,41 +157,44 @@ export function AuditsView() {
         )}
         </div>
         <div className="grid grid-cols-3 gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-1 max-md:px-4">
-          <MetricCard stack label="Money" icon={<CircleDollarSign />} help="Every action that moved money, matched against the system that moved it." value={p.moneyMoved} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail={<>moved by agents in <b>{formatCount(totals.moneyActions)}</b> actions</>}>
-            <MetricCard nested label="Matched" value={totals.moneyActions - open.money.length - recs.filter((r) => r.status === "pending").length} />
-            <MetricCard nested dotClassName="bg-rejected-solid" label="Exceptions" value={open.money.length} />
-            <MetricCard nested label="Pending" value={recs.filter((r) => r.status === "pending").length} />
+          <MetricCard stack label="Money" icon={<CircleDollarSign />} help="Every action that moved money, matched against the system that moved it." value={sum.money.moved} format={{ style: "currency", currency: "USD", maximumFractionDigits: 0 }} detail={<>moved by agents in <b>{formatCount(sum.money.actions)}</b> actions</>}>
+            <MetricCard nested label="Matched" value={sum.money.matched} />
+            <MetricCard nested dotClassName="bg-rejected-solid" label="Exceptions" value={sum.money.exceptions} />
+            <MetricCard nested label="Explained" value={sum.money.explained} />
+            <MetricCard nested label="Pending" value={sum.money.pending} />
           </MetricCard>
-          <MetricCard stack label="Customers" icon={<MessageSquareWarning />} help="Every customer-facing action and message, checked against your customer checks." value={totals.customerActionsChecked} detail="actions checked">
-            <MetricCard nested label="Passed" value={totals.customerActionsChecked - checks.filter((c) => c.result !== "passed").length} />
-            <MetricCard nested dotClassName="bg-rejected-solid" label="Flagged" value={open.flags.length} />
+          <MetricCard stack label="Customers" icon={<MessageSquareWarning />} help="Every customer-facing action and message, checked against your customer checks." value={sum.customers.checked} detail="actions checked">
+            <MetricCard nested label="Passed" value={sum.customers.passed} />
+            <MetricCard nested dotClassName="bg-rejected-solid" label="Flagged" value={sum.customers.flagged} />
+            <MetricCard nested label="Explained" value={sum.customers.explained} />
+            <MetricCard nested label="Pending" value={sum.customers.pending} />
           </MetricCard>
-          <MetricCard stack label="Commitments" icon={<Handshake />} help="Promises agents made to customers." value={commitments.filter((c) => c.status === "open" || c.status === "overdue").length} detail="open">
-            <MetricCard nested label="Kept on time" value={commitments.filter((c) => c.status === "kept").length} />
-            <MetricCard nested dotClassName="bg-waiting-solid" label="Overdue" value={open.overdue.length} />
-            <MetricCard nested label="Broken" value={commitments.filter((c) => c.status === "broken").length} />
+          <MetricCard stack label="Commitments" icon={<Handshake />} help="Promises agents made to customers this month." value={sum.commitments.open} detail="open">
+            <MetricCard nested label="Kept on time" value={sum.commitments.kept} />
+            <MetricCard nested dotClassName="bg-waiting-solid" label="Overdue" value={sum.commitments.overdue} />
+            <MetricCard nested label="Broken" value={sum.commitments.broken} />
           </MetricCard>
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList data-tour="audit-tabs" className="px-8 max-md:px-4">
-            <TabsTrigger value="money" count={open.money.length || undefined}>
+            <TabsTrigger value="money" count={sum.money.exceptions || undefined}>
               Money
             </TabsTrigger>
-            <TabsTrigger value="customer" count={open.flags.length || undefined}>
+            <TabsTrigger value="customer" count={sum.customers.flagged || undefined}>
               Customer service
             </TabsTrigger>
-            <TabsTrigger value="commitments" count={open.overdue.length || undefined}>
+            <TabsTrigger value="commitments" count={sum.commitments.overdue || undefined}>
               Commitments
             </TabsTrigger>
             <TabsTrigger value="data">Data access</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
           <TabsContent value="money" className="pb-8">
-            <MoneyTable rows={recs} onOpen={setRec} groupByCheck />
+            <MoneyTable rows={recs} onOpen={setRec} grouped />
           </TabsContent>
           <TabsContent value="customer" className="pb-8">
-            <ChecksTable rows={checks} onOpen={setCheck} />
+            <ChecksTable rows={checks} onOpen={setCheck} grouped />
           </TabsContent>
           <TabsContent value="commitments" className="pb-8">
             <Toolbar className="border-b-0">
@@ -216,7 +217,7 @@ export function AuditsView() {
                 No linked action
               </FilterPill>
             </Toolbar>
-            <DataAccessTable rows={listDataAccess().filter((a) => !unlinkedOnly || !a.linkedDecisionId)} />
+            <DataAccessTable rows={access.filter((a) => !unlinkedOnly || !a.linkedDecisionId)} />
           </TabsContent>
           <TabsContent value="reports" className="pb-8">
             <ReportsTable />

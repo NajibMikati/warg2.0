@@ -1,5 +1,7 @@
 "use client";
 
+import { Children } from "react";
+
 import NumberFlow, { type Format } from "@number-flow/react";
 import { CircleHelp } from "lucide-react";
 import { useMounted } from "@/lib/use-mounted";
@@ -74,7 +76,7 @@ export function MetricCard({
         </div>
         {detail && <div className="mt-1.5 text-small text-ink-secondary [&_b]:font-medium [&_b]:text-ink">{detail}</div>}
       </div>
-      {children && <div className={cn("flex gap-2", stack && "mt-2 [&>*]:flex-1")}>{children}</div>}
+      {children && <div className={cn("flex gap-2", stack && "mt-2 [&>*]:flex-1", stack && Children.count(children) > 3 && "grid grid-cols-2")}>{children}</div>}
     </div>
   );
 }

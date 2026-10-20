@@ -225,7 +225,8 @@ export function AgentDetail({ id }: { id: string }) {
               }
             >
               Raise the {getActionType(suggestion.actionTypeId)?.noun} limit from {formatMoney(suggestion.from.value)} to {formatMoney(suggestion.to.value)}? You approved {suggestion.evidence.approved} of{" "}
-              {suggestion.evidence.total} {getActionType(suggestion.actionTypeId)?.noun}s in that range in the last {suggestion.evidence.days} days without changes, and none had a bad outcome.
+              {suggestion.evidence.total} {getActionType(suggestion.actionTypeId)?.noun}s in that range in the last {suggestion.evidence.days} days without changes, and{" "}
+              {suggestion.evidence.badOutcomes === 0 ? "none had a bad outcome." : `${suggestion.evidence.badOutcomes} had a bad outcome.`}
             </Banner>
           )}
           <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 max-xl:grid-cols-2">

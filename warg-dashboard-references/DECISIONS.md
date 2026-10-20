@@ -479,6 +479,27 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 - Onboarding is now "Create your profile": a labeled three-part stepper, a live avatar, the workspace address, agent count as one-tap choices, and Back on every step. A live preview of the new workspace on the right redraws with the name, role, company, connected agent, and invited approvers.
 - New accounts no longer see the seeded Priya name, and finishing setup keeps the email from sign up.
 
+## 17. ADDENDUM-02 A1: honest numbers (Oct 19, 2026)
+
+| Decision | Reason |
+|---|---|
+| One seeded generator writes the whole record from Jul 1 to now: 11,288 decisions, 7,754 money checks, 21,116 customer checks, 3,058 commitments, 5,435 data access events, 2,331 customers. Each month generates decisions until its money volume is reached, so October holds exactly 1,280 money actions | A1.1. Generating to a target keeps the October headline exact while every amount, system, customer, and time varies |
+| A "money action" is an executed decision that moved money: refund, store credit, goodwill payment, discount, or purchase order, approved, approved with changes, or later reversed | Reversed actions still moved money, so they are on the money audit |
+| A "checked customer action" is one customer-facing decision or one agent conversation, each with one check record. Conversations are their own records (support and phone agents answering questions), which is how October reaches 3,577 | A1.1 asks for 3,000 or more. Agents answer far more customers than they act for, so most checks come from conversations |
+| Commitments come from real decisions: every approved promise, plus about 1 in 6 approved refunds and credits. Six kinds (replacement, refund timing, callback, credit, delivery window, account fix), due 1 to 7 days later, kept or broken by their due date | A1.1 asks for varied types, dates across the month, and linked decisions |
+| Money checks are pending for the first two hours after execution, until the system confirms. Each month has four exceptions and one explained item; past months have all five explained, because they are signed off | Pending comes from time, not from picking "the newest nine". Signed-off months must have nothing open |
+| Every number is counted in `lib/metrics.ts` and served by `lib/data.ts`: audit summaries for every period, agent stats, per-type limits and track records, limit suggestion evidence, policy stats, customer totals, review card context, and the sidebar Audits count. The old typed tables (`agentStats`, `limitRows`, `trackRecords`, `auditPeriods`, policy `stats`, `CUSTOMER_TOTAL`, the 6,900 and 1,280 constants) are deleted | A1.2. If a number cannot be counted, it does not exist |
+| Only stored facts remain authored: sign-offs with their hashes, the showcase stories (Dana Whitfield's timeline and the nine waiting actions), and narrative lines such as "Grace Liu placed her 9th order" | These are records, not metrics |
+| `scripts/check-numbers.ts` runs before `next build`. It recounts every headline from the raw records with its own code, not `lib/metrics.ts`, and compares it with what the screens get: 7,133 checks. It also fails on dollar amounts or comma-grouped counts typed into component copy | A1.3. Verified by injecting the A1.4 bug (pending counted as matched): the build failed and named both wrong numbers |
+| Money and customer check tables group by status: Exceptions, Pending, Explained, Matched; and Flagged, Pending, Explained, Passed. The status chip and the group always agree. Explained items carry their check name but never the red check color | A1.4. The old table grouped by check type, which put pending items under Matched |
+| Exception counts in the banner, the tab counts, and the metric cards come from one `summarizeAudit` call after the viewer's explanations are applied | A1.4. One count, so the three places can never disagree |
+| Long groups show 50 rows, then "Show 200 more of N" | 1,271 matched rows in one table would slow the page. Grouping keeps exceptions first, where they matter |
+| The customer pool has 2,600 names; one in ten is a regular picked eight times as often. 570 customers (24%) have rich histories: four or more decisions, two or more agents, conversations, and commitments | A1.5 asks for about 10%. Regulars arise from the weighting, not from hand-written stories |
+| The limit suggestion copy is built from its evidence: "You approved 380 of 390 refunds in that range ... without changes, and 4 had a bad outcome." The old copy said "none had a bad outcome" as a fixed string | Typed claims are numbers too |
+| Generated activity happens between 7:00 and 22:00 workspace time | A 3 AM support conversation reads as fake |
+| The 50 most recent customers are prerendered and the rest render on first visit. The command menu shows five recent customers until you type, then the best 20 matches | Prerendering 2,331 pages would slow every deploy, and cmdk slows with thousands of items |
+| Cost: the record builds on load in about 150ms. Production loads stay under 1 second (Approvals 476ms, Decisions 404ms, Audits 564ms, a cold customer page 980ms then 76ms) | Within the BRIEF bar. If it grows, the generator moves to build time as static JSON |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

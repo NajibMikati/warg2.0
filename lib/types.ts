@@ -223,6 +223,8 @@ export type Commitment = {
   madeAt: ISODate;
   dueAt: ISODate;
   status: "open" | "kept" | "overdue" | "broken";
+  kind?: "replacement" | "refund_timing" | "callback" | "credit" | "delivery_window" | "account_fix";
+  resolvedAt?: ISODate;
   linkedDecisionId?: Id;
 };
 

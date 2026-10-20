@@ -1,6 +1,7 @@
 import { NOW } from "../clock";
 import type { Commitment, Customer, CustomerCheck, DataAccess, Reconciliation, TimelineEvent, AuditPeriod } from "../types";
-import { decisionRows } from "./decisions";
+import { decisionRows, movedMoney, RECORD_MONTHS } from "./decisions";
+import { periodOf } from "../metrics";
 import { agentById } from "./agents";
 import { userById } from "./people";
 import { policyById } from "./policies";
@@ -17,7 +18,10 @@ function who(a: ActorRef, vendor = false) {
   return a.name;
 }
 
-/** Customers are derived from the decision record, so every number on the customer page matches the record. */
+/**
+ * Every customer, commitment, check, data access, and money check is generated from the decision record with a seeded
+ * generator, and every number on screen is counted from these lists (ADDENDUM-02 A1). Nothing here is a typed-in total.
+ */
 
 const d = (iso: string) => new Date(iso).toISOString();
 
@@ -56,145 +60,104 @@ function rng(seed: number) {
     return s / 4294967296;
   };
 }
+const pickOf = <T,>(r: () => number, arr: readonly T[]) => arr[Math.floor(r() * arr.length)]!;
+const plus = (iso: string, minutes: number) => new Date(new Date(iso).getTime() + minutes * 60_000).toISOString();
+const NOW_ISO = NOW.toISOString();
+const usd = (n: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 
 const emailFor = (name: string) => `${name.toLowerCase().replace(/[^a-z ]/g, "").split(" ").join(".")}@${["gmail.com", "outlook.com", "icloud.com", "fastmail.com"][name.length % 4]}`;
 
-// ---------------------------------------------------------------- Customers from the record
-function buildCustomers(): Customer[] {
-  const r = rng(4812);
-  const byId = new Map<string, Customer>();
-  for (const row of decisionRows) {
-    if (!row.customerId || row.action.subject.kind !== "customer") continue;
-    let c = byId.get(row.customerId);
-    if (!c) {
-      const name = row.action.subject.name;
-      c = {
-        id: row.customerId,
-        name,
-        email: emailFor(name),
-        since: new Date(NOW.getTime() - (200 + Math.floor(r() * 2200)) * 86_400_000).toISOString(),
-        moneyToCustomer: { lifetime: 0, last30: 0, refunds: 0, credits: 0, currency: "USD" },
-        openCommitments: 0,
-        flags: 0,
-        repeatContacts30: 0,
-        agentIds: [],
-      };
-      byId.set(row.customerId, c);
+
+const customerRows = decisionRows.filter((x) => x.customerId && x.action.subject.kind === "customer");
+const rowById = new Map(decisionRows.map((x) => [x.id, x]));
+const idForName = new Map(customerRows.map((x) => [x.action.subject.name, x.customerId!]));
+
+// ---------------------------------------------------------------- Conversations: customer contact that did not need a decision
+/** Agents answer far more customers than they act for. Each conversation is a checked customer action (ADDENDUM-02 A1.1). */
+export type Conversation = { id: string; customerId: string; customerName: string; agentId: string; at: string; topic: string; text: string };
+const topics = [
+  { topic: "where an order is", text: (n: string) => `Hi ${n}, your order left our warehouse this morning. The tracking link is in your email, and it should arrive within 3 business days.` },
+  { topic: "how returns work", text: (n: string) => `Happy to help, ${n}. You can return any item within 30 days. I've emailed you a prepaid label, and our 30-day return terms apply.` },
+  { topic: "a delivery date", text: (n: string) => `Thanks for checking, ${n}. The warehouse has not confirmed a date yet, so I can't promise one, but I've asked them and will email you as soon as they do.` },
+  { topic: "fabric care", text: (n: string) => `Good question, ${n}. Spot clean with a damp cloth and mild soap, and keep the cushions out of direct sun to stop fading.` },
+  { topic: "changing an address", text: (n: string) => `Done, ${n}. I've updated the delivery address on your open order. You'll get a confirmation email in a few minutes.` },
+  { topic: "a missing part", text: (n: string) => `Sorry about that, ${n}. I've arranged for the missing bracket to ship today at no cost. It should arrive in 2 to 4 business days.` },
+  { topic: "speaking to a person", text: (n: string) => `Of course, ${n}. I'll connect you to a teammate now.` },
+] as const;
+/** Conversations per month, sized so October checks more than 3,000 customer actions. */
+const CONVERSATIONS: Record<string, number> = { "2026-07": 3020, "2026-08": 3260, "2026-09": 3410, "2026-10": 2040 };
+
+function buildConversations(): Conversation[] {
+  const r = rng(3000);
+  const names = [...new Set(customerRows.map((x) => x.action.subject.name))];
+  // Regulars talk to agents more: weight people who already appear often in the record.
+  const freq = new Map<string, number>();
+  for (const x of customerRows) freq.set(x.action.subject.name, (freq.get(x.action.subject.name) ?? 0) + 1);
+  const weighted = names.flatMap((n) => Array.from({ length: Math.min(6, freq.get(n) ?? 1) }, () => n));
+  const out: Conversation[] = [];
+  for (const m of RECORD_MONTHS) {
+    const start = new Date(m.start).getTime();
+    const end = new Date(m.end).getTime() - 30 * 60_000;
+    for (let i = 0; i < CONVERSATIONS[m.period]!; i++) {
+      const name = pickOf(r, weighted);
+      const t = pickOf(r, topics);
+      // Conversations happen between 7:00 and 22:00 in the workspace time zone (UTC-4).
+      const day = Math.floor((start + r() * (end - start)) / 86_400_000) * 86_400_000;
+      const t0 = day + (11 + r() * 15) * 3_600_000;
+      if (t0 < start || t0 >= end) {
+        i--;
+        continue;
+      }
+      const at = new Date(t0).toISOString();
+      const first = name.split(" ")[0]!;
+      const cid = idForName.get(name)!;
+      out.push({ id: `${r() < 0.55 ? "conv" : "call"}_${String(60000 + out.length)}`, customerId: cid, customerName: name, agentId: r() < 0.6 ? "agt_support" : "agt_phone", at, topic: t.topic, text: t.text(first) });
     }
-    const at = new Date(row.decidedAt ?? row.action.requestedAt);
-    if (!c.lastAction || at.toISOString() > c.lastAction.at) c.lastAction = { summary: row.action.summary, at: at.toISOString() };
-    if (!c.agentIds.includes(row.action.agentId)) c.agentIds.push(row.action.agentId);
-    const moved = ["approved", "approved_with_changes"].includes(row.status) && row.action.amount != null && ["refund", "store_credit", "goodwill_payment", "discount"].includes(row.action.type);
-    if (moved) {
-      const amt = row.action.amount!;
-      c.moneyToCustomer.lifetime += amt;
-      if (NOW.getTime() - at.getTime() < 30 * 86_400_000) c.moneyToCustomer.last30 += amt;
-      if (row.action.type === "store_credit") c.moneyToCustomer.credits += amt;
-      else c.moneyToCustomer.refunds += amt;
-    }
   }
-  const list = [...byId.values()];
-  for (const c of list) {
-    c.openCommitments = Math.floor(r() * 2.2);
-    c.repeatContacts30 = r() < 0.15 ? 1 : 0;
-  }
-  // Fixed numbers for the showcase customer.
-  const dana = byId.get(DANA);
-  if (dana) {
-    dana.since = d("2020-05-11T12:00:00-04:00");
-    dana.moneyToCustomer = { lifetime: 2000, last30: 2000, refunds: 2000, credits: 0, currency: "USD" };
-    dana.email = "dana.whitfield@gmail.com";
-    dana.openCommitments = 1;
-    dana.flags = 1;
-    dana.repeatContacts30 = 1;
-    dana.lastAction = { summary: "Send $250.00 goodwill payment to Dana Whitfield", at: d("2026-10-18T14:16:00-04:00") };
-    for (const a of ["agt_support", "agt_phone"]) if (!dana.agentIds.includes(a)) dana.agentIds.push(a);
-  }
-  const liu = byId.get("cus_3GL5Q");
-  if (liu) liu.flags = 1;
-  return list.sort((a, b) => (b.lastAction?.at ?? "").localeCompare(a.lastAction?.at ?? ""));
+  return out.sort((a, b) => b.at.localeCompare(a.at));
 }
+export const conversations = buildConversations();
 
-export const customers = buildCustomers();
-export const customerById = Object.fromEntries(customers.map((c) => [c.id, c])) as Record<string, Customer>;
-export const CUSTOMER_TOTAL = 4812;
+// ---------------------------------------------------------------- Commitments (ADDENDUM-02 A1.1): varied types, linked to real decisions
+const commitmentKinds = [
+  { kind: "replacement", text: "Ship replacement", days: [3, 6] },
+  { kind: "refund_timing", text: "Refund lands within 5 business days", days: [5, 7] },
+  { kind: "callback", text: "Call back within 24 hours", days: [1, 1] },
+  { kind: "credit", text: "Apply store credit to the account", days: [1, 2] },
+  { kind: "delivery_window", text: "Confirm the delivery window", days: [2, 4] },
+  { kind: "account_fix", text: "Fix the email address on the account", days: [1, 3] },
+] as const;
 
-// ---------------------------------------------------------------- Commitments (ADDENDUM-01 D4): 38 open, 1 overdue
 function buildCommitments(): Commitment[] {
   const r = rng(38);
-  const texts = ["Ship replacement", "Call back", "Apply credit", "Email tracking number", "Send return label", "Confirm delivery window"];
   const out: Commitment[] = [
-    { id: "cmt_DW01", customerId: DANA, agentId: "agt_support", text: "Ship replacement", madeAt: d("2026-10-14T14:14:00-04:00"), dueAt: d("2026-10-16T23:59:00-04:00"), status: "overdue", linkedDecisionId: "dec_4Q8M2" },
+    { id: "cmt_DW01", customerId: DANA, agentId: "agt_support", text: "Ship replacement", kind: "replacement", madeAt: d("2026-10-14T14:14:00-04:00"), dueAt: d("2026-10-16T23:59:00-04:00"), status: "overdue", linkedDecisionId: "dec_4Q8M2" },
   ];
-  const pool = customers.filter((c) => c.id !== DANA);
-  let open = 0;
-  for (let i = 0; i < 70; i++) {
-    const c = pool[i % pool.length]!;
-    const madeDays = Math.floor(r() * 28) + 1;
-    const madeAt = new Date(NOW.getTime() - madeDays * 86_400_000);
-    const dueAt = new Date(madeAt.getTime() + (1 + Math.floor(r() * 6)) * 86_400_000);
-    let status: Commitment["status"] = dueAt > NOW ? "open" : r() < 0.96 ? "kept" : "broken";
-    if (status === "open" && open >= 37) status = "kept";
-    if (status === "open") open++;
-    out.push({ id: `cmt_${String(i).padStart(3, "0")}`, customerId: c.id, agentId: r() < 0.5 ? "agt_support" : "agt_phone", text: texts[Math.floor(r() * texts.length)]!, madeAt: madeAt.toISOString(), dueAt: dueAt.toISOString(), status });
-  }
-  // Fill to 38 open.
-  for (let i = 0; open < 37; i++) {
-    const c = pool[(i * 7) % pool.length]!;
-    out.push({ id: `cmt_x${i}`, customerId: c.id, agentId: "agt_phone", text: "Call back", madeAt: new Date(NOW.getTime() - 86_400_000).toISOString(), dueAt: new Date(NOW.getTime() + 2 * 86_400_000).toISOString(), status: "open" });
-    open++;
+  for (const x of customerRows) {
+    if (x.customerId === DANA || !x.decidedAt || !(x.status === "approved" || x.status === "approved_with_changes")) continue;
+    const isPromise = x.action.type === "customer_promise";
+    if (!isPromise && r() > 0.16) continue;
+    const k = isPromise ? commitmentKinds[2] : x.action.type === "refund" ? pickOf(r, [commitmentKinds[0], commitmentKinds[1], commitmentKinds[4]]) : x.action.type === "store_credit" ? pickOf(r, [commitmentKinds[3], commitmentKinds[5]]) : pickOf(r, commitmentKinds);
+    const days = k.days[0] + Math.floor(r() * (k.days[1] - k.days[0] + 1));
+    const dueAt = plus(x.decidedAt, days * 24 * 60);
+    let status: Commitment["status"] = "open";
+    let resolvedAt: string | undefined;
+    if (dueAt <= NOW_ISO) {
+      // Kept on time almost always. A broken promise is resolved and recorded, so it no longer blocks sign-off.
+      status = r() < 0.965 ? "kept" : "broken";
+      resolvedAt = status === "kept" ? plus(x.decidedAt, Math.floor(r() * days * 24 * 60)) : dueAt;
+    } else if (r() < 0.35) {
+      status = "kept";
+      resolvedAt = plus(x.decidedAt, Math.floor(r() * Math.max(1, (NOW.getTime() - new Date(x.decidedAt).getTime()) / 60_000)));
+    }
+    out.push({ id: `cmt_${x.id.slice(4)}`, customerId: x.customerId!, agentId: x.action.agentId, text: k.text, kind: k.kind, madeAt: x.decidedAt, dueAt, status, resolvedAt, linkedDecisionId: x.id });
   }
   return out.sort((a, b) => b.madeAt.localeCompare(a.madeAt));
 }
 export const commitments = buildCommitments();
 
-// ---------------------------------------------------------------- Money audits (ADDENDUM-01 D2)
-function buildReconciliations(): Reconciliation[] {
-  const r = rng(1280);
-  const moneyRows = decisionRows.filter((x) => ["approved", "approved_with_changes"].includes(x.status) && x.action.amount != null && x.decidedAt && x.decidedAt >= "2026-10-01");
-  const systemFor = (t: string): Reconciliation["system"] => (t === "store_credit" ? "Shopify" : t === "purchase_order" ? "NetSuite" : t === "discount" ? "Shopify" : "Stripe");
-  const out: Reconciliation[] = moneyRows.map((x, i) => ({
-    id: `rec_${String(i).padStart(4, "0")}`,
-    decisionId: x.id,
-    customerId: x.customerId,
-    system: systemFor(x.action.type),
-    systemRef: `${systemFor(x.action.type) === "Stripe" ? "re_" : systemFor(x.action.type) === "NetSuite" ? "PO-" : "gc_"}${Math.floor(r() * 9e8 + 1e8)}`,
-    wargAmount: x.action.amount!,
-    systemAmount: x.action.amount!,
-    wargRecipient: x.action.subject.name,
-    systemRecipient: x.action.subject.name,
-    currency: "USD",
-    check: "matched",
-    status: NOW.getTime() - new Date(x.decidedAt!).getTime() < 3 * 3600_000 ? "pending" : "matched",
-    at: x.decidedAt!,
-  }));
-  // Exactly 9 pending, the newest.
-  let pending = 0;
-  for (const rec of out) {
-    if (pending < 9) {
-      rec.status = "pending";
-      rec.systemAmount = undefined;
-      pending++;
-    } else if (rec.status === "pending") rec.status = "matched";
-  }
-  const pick = (i: number) => out[Math.min(out.length - 1, 12 + i * 7)]!;
-  const e1 = pick(0);
-  Object.assign(e1, { check: "amount_differs", status: "exception", systemAmount: Math.round((e1.wargAmount - 12.4) * 100) / 100 });
-  const e2 = pick(1);
-  Object.assign(e2, { check: "recipient_differs", status: "exception", systemRecipient: "D. Whitfeld LLC" });
-  const e3 = pick(2);
-  Object.assign(e3, { check: "executed_twice", status: "exception", systemAmount: e3.wargAmount * 2 });
-  const disc = out.find((x) => decisionRows.find((dd) => dd.id === x.decisionId)?.action.type === "discount" && x.status === "matched") ?? pick(3);
-  Object.assign(disc, { check: "no_valid_approval", status: "exception", system: "Shopify" });
-  const explained = pick(5);
-  Object.assign(explained, { check: "amount_differs", status: "explained", systemAmount: explained.wargAmount - 3.1, explanation: { note: "Stripe fee rounding on a partial refund. Confirmed with finance.", by: "usr_priya", at: d("2026-10-09T10:00:00-04:00") } });
-  return out;
-}
-export const reconciliations = buildReconciliations();
-export const MONEY_ACTIONS_THIS_PERIOD = 1280;
-
-// ---------------------------------------------------------------- Customer audits (ADDENDUM-01 D3)
-export const customerChecks: CustomerCheck[] = [
+// ---------------------------------------------------------------- Customer checks (ADDENDUM-02 A1.1): one per checked customer action
+const authoredChecks: CustomerCheck[] = [
   {
     id: "chk_001", customerId: "cus_3GL5Q", agentId: "agt_support", rule: "required_disclosure", summary: "Refund message did not include the 30-day return terms.",
     evidence: { kind: "message", ref: "conv_88390", text: "Hi Grace, I'm sorry about the seam on your sofa. I've started a refund of $2,000.00 and you'll see it on your card in 5 to 7 business days. Is there anything else I can help with today?", highlight: "I've started a refund of $2,000.00 and you'll see it on your card in 5 to 7 business days." },
@@ -227,10 +190,58 @@ export const customerChecks: CustomerCheck[] = [
     evidence: { kind: "message", ref: "conv_87455", text: "Your refund is on its way. As a reminder, our 30-day return terms apply to the rest of your order." }, result: "passed", at: d("2026-10-17T15:10:00-04:00"),
   },
 ];
-export const CUSTOMER_ACTIONS_CHECKED = 6900;
 
-// ---------------------------------------------------------------- Data access (ADDENDUM-01 D5)
-export const dataAccess: DataAccess[] = [
+const ruleFor = (type: string): CustomerCheck["rule"] => (type === "refund" ? "required_disclosure" : type === "customer_promise" ? "promise_kept" : type === "discount" ? "consistent_treatment" : "consistent_treatment");
+const passedSummary: Record<CustomerCheck["rule"], (x: string) => string> = {
+  required_disclosure: () => "Refund message included the 30-day return terms.",
+  promise_kept: () => "Promise was kept on time.",
+  consistent_treatment: (x) => `${x} is within the usual range for cases like this.`,
+  forbidden_statement: () => "Agent did not promise a date the order system had not confirmed.",
+  escalation_honored: () => "Customer asked for a person and was transferred.",
+  repeat_contact: () => "No repeat contact about the same order.",
+};
+const conversationRule = (topic: string): CustomerCheck["rule"] => (topic === "a delivery date" ? "forbidden_statement" : topic === "speaking to a person" ? "escalation_honored" : topic === "how returns work" ? "required_disclosure" : "repeat_contact");
+
+function buildChecks(): CustomerCheck[] {
+  const r = rng(6900);
+  const out: CustomerCheck[] = [...authoredChecks];
+  const authoredFor = new Set(authoredChecks.map((c) => c.evidence.ref));
+  let n = 0;
+  const id = () => `chk_${String(1000 + n++)}`;
+  for (const x of customerRows) {
+    if (!x.decidedAt || x.status === "rejected" || x.status === "blocked" || authoredFor.has(x.id) || x.customerId === DANA) continue;
+    const rule = ruleFor(x.action.type);
+    const at = plus(x.decidedAt, 3);
+    const recent = NOW.getTime() - new Date(at).getTime() < 24 * 3_600_000;
+    const roll = r();
+    // A flag is rare. Flags before today were all explained by a person, so only today's authored flags stay open.
+    const result: CustomerCheck["result"] = recent && rule === "consistent_treatment" ? "pending" : roll < 0.004 ? "explained" : "passed";
+    out.push({
+      id: id(), customerId: x.customerId!, agentId: x.action.agentId, rule,
+      summary: result === "explained" ? "Flagged for review, then explained." : passedSummary[rule](x.action.amount != null ? `A ${x.action.type.replace(/_/g, " ")} of ${usd(x.action.amount)}` : "This promise"),
+      evidence: { kind: "action", ref: x.id, text: x.action.summary },
+      result, at,
+      explanation: result === "explained" ? { note: "Reviewed the conversation. The agent followed the policy; the wording was unusual, not wrong.", by: "usr_leah", at: plus(at, 600) } : undefined,
+    });
+  }
+  for (const c of conversations) {
+    const rule = conversationRule(c.topic);
+    const roll = r();
+    const result: CustomerCheck["result"] = roll < 0.003 ? "explained" : "passed";
+    out.push({
+      id: id(), customerId: c.customerId, agentId: c.agentId, rule,
+      summary: result === "explained" ? "Flagged for review, then explained." : passedSummary[rule](c.topic),
+      evidence: { kind: "message", ref: c.id, text: c.text },
+      result, at: plus(c.at, 1),
+      explanation: result === "explained" ? { note: "Wording was off script but accurate. Shared with the support lead as coaching.", by: "usr_maya", at: plus(c.at, 400) } : undefined,
+    });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+export const customerChecks = buildChecks();
+
+// ---------------------------------------------------------------- Data access (ADDENDUM-01 D5), linked to the action it served
+const authoredAccess: DataAccess[] = [
   { id: "da_001", agentId: "agt_phone", customerId: DANA, data: "Order history", access: "read", linkedDecisionId: "dec_9F2K1", at: d("2026-10-18T09:02:00-04:00") },
   { id: "da_002", agentId: "agt_support", customerId: DANA, data: "Payment method, last 4", access: "read", linkedDecisionId: "dec_4Q8M2", at: d("2026-10-14T14:19:00-04:00") },
   { id: "da_003", agentId: "agt_support", customerId: DANA, data: "Address", access: "read", linkedDecisionId: "dec_4Q8M2", at: d("2026-10-14T14:13:00-04:00") },
@@ -241,31 +252,170 @@ export const dataAccess: DataAccess[] = [
   { id: "da_008", agentId: "agt_support", customerId: "cus_6OH1D", data: "Order history", access: "read", linkedDecisionId: "dec_4OH9C", at: d("2026-10-18T13:40:00-04:00") },
 ];
 
-// ---------------------------------------------------------------- Periods (ADDENDUM-01 D6)
-export const auditPeriods: AuditPeriod[] = [
-  { period: "2026-10", moneyMoved: 412870.55, moneyActions: 1280, customerActionsChecked: 6900, openItems: 7, resolvedItems: 3 },
-  { period: "2026-09", moneyMoved: 938204.17, moneyActions: 2912, customerActionsChecked: 14210, openItems: 0, resolvedItems: 11, signedOff: { by: "usr_priya", at: d("2026-10-03T10:12:00-04:00"), hash: "3b9e0c1f7a2d58e46c90b1d24fa7e3c58d0f2b61a9c74e05d3b8f1a62c9e470d" } },
-  { period: "2026-08", moneyMoved: 871540.02, moneyActions: 2688, customerActionsChecked: 13040, openItems: 0, resolvedItems: 8, signedOff: { by: "usr_priya", at: d("2026-09-02T09:40:00-04:00"), hash: "e17c4a90b3f25d68c0a1e9b47d2f38a5c61b0e94f7d2a385b6c0e1f49a8d723b" } },
-  { period: "2026-07", moneyMoved: 802311.4, moneyActions: 2475, customerActionsChecked: 11880, openItems: 0, resolvedItems: 14, signedOff: { by: "usr_priya", at: d("2026-08-04T11:05:00-04:00"), hash: "a4d02f8e61b9c37e05f1a2d84c6b93e70f5a1c28d9e4b63a07c1f5e28b94d61a" } },
-];
+function buildDataAccess(): DataAccess[] {
+  const r = rng(55);
+  const out: DataAccess[] = [...authoredAccess];
+  let n = 0;
+  for (const x of customerRows) {
+    if (x.customerId === DANA || r() > 0.55) continue;
+    const data = pickOf(r, ["Order history", "Order history", "Address", "Payment method, last 4"] as const);
+    out.push({ id: `da_${String(1000 + n++)}`, agentId: x.action.agentId, customerId: x.customerId!, data, access: "read", linkedDecisionId: x.id, at: plus(x.action.requestedAt, -1) });
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+export const dataAccess = buildDataAccess();
+
+// ---------------------------------------------------------------- Money checks (ADDENDUM-01 D2): one per executed money action
+const systemFor = (t: string): Reconciliation["system"] => (t === "store_credit" || t === "discount" ? "Shopify" : t === "purchase_order" ? "NetSuite" : "Stripe");
+/** A money action is pending until the system confirms it, which takes up to two hours. */
+const CONFIRM_MINUTES = 120;
+
+function buildReconciliations(): Reconciliation[] {
+  const r = rng(1280);
+  const out: Reconciliation[] = decisionRows.filter(movedMoney).map((x) => {
+    const sys = systemFor(x.action.type);
+    const pending = NOW.getTime() - new Date(x.decidedAt!).getTime() < CONFIRM_MINUTES * 60_000;
+    return {
+      id: `rec_${x.id.slice(4)}`,
+      decisionId: x.id,
+      customerId: x.customerId,
+      system: sys,
+      systemRef: `${sys === "Stripe" ? "re_" : sys === "NetSuite" ? "PO-" : "gc_"}${Math.floor(r() * 9e8 + 1e8)}`,
+      wargAmount: x.action.amount!,
+      systemAmount: pending ? undefined : x.action.amount!,
+      wargRecipient: x.action.subject.name,
+      systemRecipient: pending ? undefined : x.action.subject.name,
+      currency: "USD",
+      check: "matched" as const,
+      status: pending ? ("pending" as const) : ("matched" as const),
+      at: x.decidedAt!,
+    };
+  });
+  // Exceptions: a few per month. Past months were all explained before sign-off. October keeps four open and one explained.
+  const typeOf = (rec: Reconciliation) => rowById.get(rec.decisionId)!.action.type;
+  for (const m of RECORD_MONTHS) {
+    const pool = out.filter((x) => x.status === "matched" && periodOf(x.at) === m.period && x.at < plus(NOW_ISO, -3 * 24 * 60));
+    const take = (i: number, want?: (x: Reconciliation) => boolean) => {
+      const list = want ? pool.filter(want) : pool;
+      return list[Math.floor((i * 0.137 + 0.05) * list.length) % list.length]!;
+    };
+    const past = m.period !== "2026-10";
+    const explain = (rec: Reconciliation, note: string) => Object.assign(rec, { status: "explained", explanation: { note, by: "usr_priya", at: plus(rec.at, 3 * 24 * 60) } });
+    const e1 = take(1);
+    Object.assign(e1, { check: "amount_differs", status: "exception", systemAmount: Math.round((e1.wargAmount - 12.4) * 100) / 100 });
+    const e2 = take(2);
+    Object.assign(e2, { check: "recipient_differs", status: "exception", systemRecipient: `${e2.wargRecipient!.split(" ")[0]![0]}. ${e2.wargRecipient!.split(" ").slice(1).join(" ")} LLC` });
+    const e3 = take(3, (x) => typeOf(x) === "refund");
+    Object.assign(e3, { check: "executed_twice", status: "exception", systemAmount: Math.round(e3.wargAmount * 200) / 100 });
+    const e4 = take(4, (x) => typeOf(x) === "discount");
+    Object.assign(e4, { check: "no_valid_approval", status: "exception" });
+    const e5 = take(5);
+    Object.assign(e5, { check: "amount_differs", status: "explained", systemAmount: Math.round((e5.wargAmount - 3.1) * 100) / 100, explanation: { note: "Stripe fee rounding on a partial refund. Confirmed with finance.", by: "usr_priya", at: plus(e5.at, 2 * 24 * 60) } });
+    if (past) {
+      explain(e1, "Partial shipping fee kept by the carrier. Confirmed with finance.");
+      explain(e2, "Business account name differs from the contact name. Same customer.");
+      explain(e3, `Duplicate reversed in Stripe the next day. Net ${usd(e3.wargAmount)}.`);
+      explain(e4, "Approved by phone during a system outage. Approval added to the record.");
+    }
+  }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+export const reconciliations = buildReconciliations();
+
+// ---------------------------------------------------------------- Customers, counted from all of the above
+function buildCustomers(): Customer[] {
+  const r = rng(4812);
+  const byId = new Map<string, Customer>();
+  const ensure = (id: string, name: string) => {
+    let c = byId.get(id);
+    if (!c) {
+      c = { id, name, email: emailFor(name), since: new Date(NOW.getTime() - (200 + Math.floor(r() * 2200)) * 86_400_000).toISOString(), moneyToCustomer: { lifetime: 0, last30: 0, refunds: 0, credits: 0, currency: "USD" }, openCommitments: 0, flags: 0, repeatContacts30: 0, agentIds: [] };
+      byId.set(id, c);
+    }
+    return c;
+  };
+  const touch = (c: Customer, agentId: string, summary: string, at: string) => {
+    if (!c.lastAction || at > c.lastAction.at) c.lastAction = { summary, at };
+    if (!c.agentIds.includes(agentId)) c.agentIds.push(agentId);
+  };
+  for (const row of decisionRows) {
+    if (!row.customerId || row.action.subject.kind !== "customer") continue;
+    const c = ensure(row.customerId, row.action.subject.name);
+    touch(c, row.action.agentId, row.action.summary, row.decidedAt ?? row.action.requestedAt);
+    if (movedMoney(row) && row.status !== "reversed") {
+      const amt = row.action.amount!;
+      c.moneyToCustomer.lifetime += amt;
+      if (NOW.getTime() - new Date(row.decidedAt!).getTime() < 30 * 86_400_000) c.moneyToCustomer.last30 += amt;
+      if (row.action.type === "store_credit") c.moneyToCustomer.credits += amt;
+      else c.moneyToCustomer.refunds += amt;
+    }
+  }
+  for (const v of conversations) touch(ensure(v.customerId, v.customerName), v.agentId, `Answered a question about ${v.topic}`, v.at);
+  for (const k of commitments) if (k.status === "open" || k.status === "overdue") byId.get(k.customerId)!.openCommitments++;
+  for (const k of customerChecks) {
+    const c = byId.get(k.customerId);
+    if (!c) continue;
+    if (k.result === "flagged") c.flags++;
+    if (k.rule === "repeat_contact" && k.result !== "passed" && NOW.getTime() - new Date(k.at).getTime() < 30 * 86_400_000) c.repeatContacts30++;
+  }
+  const dana = byId.get(DANA);
+  if (dana) {
+    dana.since = d("2020-05-11T12:00:00-04:00");
+    dana.email = "dana.whitfield@gmail.com";
+    touch(dana, "agt_phone", "Send $250.00 goodwill payment to Dana Whitfield", d("2026-10-18T14:16:00-04:00"));
+  }
+  for (const c of byId.values()) for (const k of ["lifetime", "last30", "refunds", "credits"] as const) c.moneyToCustomer[k] = Math.round(c.moneyToCustomer[k] * 100) / 100;
+  return [...byId.values()].sort((a, b) => (b.lastAction?.at ?? "").localeCompare(a.lastAction?.at ?? ""));
+}
+
+export const customers = buildCustomers();
+export const customerById = Object.fromEntries(customers.map((c) => [c.id, c])) as Record<string, Customer>;
+
+// ---------------------------------------------------------------- Periods: only the sign-off is a stored fact. Every count is computed in lib/metrics.ts.
+export const signOffs: Record<string, AuditPeriod["signedOff"]> = {
+  "2026-09": { by: "usr_priya", at: d("2026-10-03T10:12:00-04:00"), hash: "3b9e0c1f7a2d58e46c90b1d24fa7e3c58d0f2b61a9c74e05d3b8f1a62c9e470d" },
+  "2026-08": { by: "usr_priya", at: d("2026-09-02T09:40:00-04:00"), hash: "e17c4a90b3f25d68c0a1e9b47d2f38a5c61b0e94f7d2a385b6c0e1f49a8d723b" },
+  "2026-07": { by: "usr_priya", at: d("2026-08-04T11:05:00-04:00"), hash: "a4d02f8e61b9c37e05f1a2d84c6b93e70f5a1c28d9e4b63a07c1f5e28b94d61a" },
+};
+
+// ---------------------------------------------------------------- Timelines
+const rowsByCustomer = new Map<string, typeof decisionRows>();
+for (const x of decisionRows) if (x.customerId) (rowsByCustomer.get(x.customerId) ?? rowsByCustomer.set(x.customerId, []).get(x.customerId)!).push(x);
+
+function groupBy<T extends { customerId?: string }>(list: T[]) {
+  const m = new Map<string, T[]>();
+  for (const x of list) if (x.customerId) (m.get(x.customerId) ?? m.set(x.customerId, []).get(x.customerId)!).push(x);
+  return m;
+}
+const conversationsBy = groupBy(conversations);
+const commitmentsBy = groupBy(commitments);
+const checksBy = groupBy(customerChecks);
 
 export function timelineForCustomer(customerId: string): TimelineEvent[] {
   if (customerId === DANA) return danaTimeline;
-  const rows = decisionRows.filter((x) => x.customerId === customerId);
   const out: TimelineEvent[] = [];
-  for (const row of rows) {
+  for (const row of rowsByCustomer.get(customerId) ?? []) {
     const agent = row.action.agentId;
     out.push({ id: `${row.id}_p`, customerId, decisionId: row.id, at: row.action.requestedAt, actor: { kind: "agent", agentId: agent }, type: "action", subtype: "proposed", text: `${who({ kind: "agent", agentId: agent }, true)} proposed: ${row.action.summary}.` });
     if (row.decidedAt && row.decidedBy) {
       out.push({ id: `${row.id}_d`, customerId, decisionId: row.id, at: row.decidedAt, actor: row.decidedBy, type: "decision", subtype: "decided", text: `${who(row.decidedBy)} ${row.status === "rejected" ? "rejected" : row.status === "blocked" ? "blocked" : "approved"} it${row.reason ? `: ${row.reason}` : ""}.` });
-      if (["approved", "approved_with_changes"].includes(row.status) && row.action.amount != null) {
-        out.push({ id: `${row.id}_m`, customerId, decisionId: row.id, at: row.decidedAt, actor: { kind: "system", name: row.action.reversibility.via ?? "Stripe" }, type: "money", subtype: "confirmed", text: `${row.action.reversibility.via ?? "Stripe"} confirmed the ${row.action.summary.split(" ")[0]!.toLowerCase()} of ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(row.action.amount)}.` });
+      if (movedMoney(row)) {
+        const via = row.action.reversibility.via ?? "Stripe";
+        out.push({ id: `${row.id}_m`, customerId, decisionId: row.id, at: row.decidedAt, actor: { kind: "system", name: via }, type: "money", subtype: "confirmed", text: `${via} confirmed the ${row.action.summary.split(" ")[0]!.toLowerCase()} of ${usd(row.action.amount!)}.` });
       }
     }
   }
-  for (const c of commitments.filter((x) => x.customerId === customerId)) {
-    out.push({ id: `${c.id}_m`, customerId, at: c.madeAt, actor: { kind: "system", name: "Warg" }, type: "commitment", text: `Warg recorded a commitment: ${c.text}.` });
-    if (c.status === "kept") out.push({ id: `${c.id}_k`, customerId, at: c.dueAt < NOW.toISOString() ? c.dueAt : c.madeAt, actor: { kind: "system", name: "Warg" }, type: "commitment", subtype: "kept", text: `Commitment kept: ${c.text}.` });
+  for (const v of conversationsBy.get(customerId) ?? []) {
+    out.push({ id: `${v.id}_c`, customerId, at: v.at, actor: { kind: "agent", agentId: v.agentId }, type: "message", text: `${who({ kind: "agent", agentId: v.agentId }, true)} answered ${v.customerName.split(" ")[0]} about ${v.topic}.`, message: v.text });
   }
-  return out.filter((e) => e.at <= NOW.toISOString());
+  for (const c of commitmentsBy.get(customerId) ?? []) {
+    out.push({ id: `${c.id}_m`, customerId, decisionId: c.linkedDecisionId, at: c.madeAt, actor: { kind: "system", name: "Warg" }, type: "commitment", subtype: "assigned", text: `Warg recorded a commitment: ${c.text}.` });
+    if (c.status === "kept" && c.resolvedAt) out.push({ id: `${c.id}_k`, customerId, at: c.resolvedAt, actor: { kind: "system", name: "Warg" }, type: "commitment", subtype: "kept", text: `Commitment kept: ${c.text}.` });
+    if (c.status === "broken" && c.resolvedAt) out.push({ id: `${c.id}_b`, customerId, at: c.resolvedAt, actor: { kind: "system", name: "Warg" }, type: "commitment", subtype: "broken", text: `Commitment broken: ${c.text}.` });
+  }
+  for (const k of checksBy.get(customerId) ?? []) {
+    if (k.result === "passed" || k.result === "pending") continue;
+    out.push({ id: `${k.id}_f`, customerId, at: k.at, actor: { kind: "system", name: "Warg" }, type: "flag", text: `Audit flag: ${k.summary}${k.result === "explained" ? " Explained." : ""}` });
+  }
+  return out.filter((e) => e.at <= NOW_ISO).sort((a, b) => b.at.localeCompare(a.at));
 }

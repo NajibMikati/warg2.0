@@ -4,6 +4,7 @@ import { Command } from "cmdk";
 import { Dialog as D } from "radix-ui";
 import { CornerDownLeft, Scale, Search, Settings, UserRoundCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { AgentAvatar, Avatar, Dialog, DialogContent, Kbd } from "@/components/ui";
 import { getAgent, getVendor, listCustomers, listPolicies, listWaitingActions } from "@/lib/data";
 import { useAgents } from "@/lib/store";
@@ -35,6 +36,9 @@ function rank(value: string, search: string, keywords?: string[]) {
 export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; onOpenChange: (o: boolean) => void; instant: boolean }) {
   const router = useRouter();
   const agents = useAgents();
+  const [q, setQ] = useState("");
+  // Thousands of customers: show the five most recent until there is a query, then the best 20 matches.
+  const people = q.trim().length < 2 ? listCustomers().slice(0, 5) : listCustomers().filter((c) => rank(`${c.name} ${c.email} ${c.id} customer`, q) > 0).slice(0, 20);
   const go = (href: string) => {
     onOpenChange(false);
     router.push(href);
@@ -48,6 +52,8 @@ export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; 
             <Search className="size-4 shrink-0 text-ink-secondary" aria-hidden />
             <Command.Input
               autoFocus
+              value={q}
+              onValueChange={setQ}
               placeholder="Search actions, customers, agents, and policies"
               className="h-full w-full bg-transparent text-body text-ink outline-none placeholder:text-ink-tertiary"
             />
@@ -83,7 +89,7 @@ export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; 
               ))}
             </Command.Group>
             <Command.Group heading="Customers" className={groupCls}>
-              {listCustomers().map((c) => (
+              {people.map((c) => (
                 <Command.Item key={c.id} value={`${c.name} ${c.email} ${c.id} customer`} onSelect={() => go(`/customers/${c.id}`)} className={itemCls}>
                   <Avatar name={c.name} size={20} />
                   <span className="min-w-0 flex-1 truncate">{c.name}</span>

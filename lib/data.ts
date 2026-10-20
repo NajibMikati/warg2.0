@@ -8,13 +8,14 @@ import { CURRENT_USER_ID, userById, users, workspace } from "./mock/people";
 import { waitingActions } from "./mock/actions";
 import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
-import { customerContexts, trackRecords } from "./mock/queue-context";
-import { agentStats, limitRows, limitSuggestions } from "./mock/agent-stats";
-import { auditPeriods, commitments, customerById, customerChecks, customers, CUSTOMER_ACTIONS_CHECKED, CUSTOMER_TOTAL, dataAccess, MONEY_ACTIONS_THIS_PERIOD, reconciliations, timelineForCustomer } from "./mock/customers";
-import { decisionRows, timelineFor, type DecisionRow } from "./mock/decisions";
+import { customerContexts } from "./mock/queue-context";
+import { limitSuggestions } from "./mock/agent-stats";
+import { commitments, customerById, customerChecks, customers, dataAccess, reconciliations, signOffs, timelineForCustomer } from "./mock/customers";
+import { decisionRows, movedMoney, RECORD_MONTHS, timelineFor, type DecisionRow } from "./mock/decisions";
+import { agentStatsFrom, limitEvidenceFrom, periodOf, policyStatsFrom, summarizeAudit, typeRecordsFrom, withinDays, type AuditSummary } from "./metrics";
 
 export type { DecisionRow };
-import type { ActionTypeId, Agent, User, VendorId } from "./types";
+import type { ActionTypeId, Agent, AuditPeriod, CustomerCheck, Policy, User, VendorId } from "./types";
 
 export function getWorkspace() {
   return workspace;
@@ -60,17 +61,30 @@ export function listWaitingActions() {
   return waitingActions;
 }
 
+/** Customer check policies and the rule each one checks. */
+const ruleOfPolicy: Record<string, CustomerCheck["rule"]> = { pol_return_terms: "required_disclosure", pol_delivery_dates: "forbidden_statement" };
+const policyCache = new Map<string, Policy>();
+function withStats(p: Omit<Policy, "stats">): Policy {
+  let out = policyCache.get(p.id);
+  if (!out) {
+    out = { ...p, stats: policyStatsFrom(decisionRows, customerChecks, p, ruleOfPolicy[p.id]) };
+    policyCache.set(p.id, out);
+  }
+  return out;
+}
+
 export function listPolicies() {
-  return policies;
+  return policies.map(withStats);
 }
 
 export function getPolicy(id: string) {
-  return policyById[id];
+  const p = policyById[id];
+  return p ? withStats(p) : undefined;
 }
 
 /** Kept for call sites that only need the name and version. */
 export function getPolicyHeader(id: string) {
-  return policyById[id];
+  return getPolicy(id);
 }
 
 export function listNotifications() {
@@ -81,18 +95,33 @@ export function listNotifications() {
 export function getNavCounts() {
   return {
     approvals: waitingActions.length,
-    audits: 4 + 2 + 1,
+    audits: auditSummary(currentPeriod()).openItems,
     notifications: notifications.filter((n) => !n.read).length,
   };
 }
 
 
+/** What a reviewer needs about the customer: the numbers are counted from the record, the recent lines are authored events. */
 export function getCustomerContext(customerId?: string) {
-  return customerId ? customerContexts[customerId] : undefined;
+  if (!customerId) return undefined;
+  const recent = customerContexts[customerId]?.recent;
+  const c = customerById[customerId];
+  if (!c && !recent) return undefined;
+  const mine = commitments.filter((k) => k.customerId === customerId);
+  return {
+    customerId,
+    money90: Math.round(decisionRows.filter((x) => x.customerId === customerId && movedMoney(x) && x.status !== "reversed" && withinDays(x.decidedAt, 90)).reduce((s, x) => s + x.action.amount!, 0) * 100) / 100,
+    openCommitments: mine.filter((k) => k.status === "open" || k.status === "overdue").length,
+    overdueCommitments: mine.filter((k) => k.status === "overdue").length,
+    flags: customerChecks.filter((k) => k.customerId === customerId && k.result === "flagged").length,
+    recent: recent ?? [],
+  };
 }
 
+/** An agent's 30-day track record for one action type, as the review card shows it. */
 export function getTrackRecord(agentId: string, actionTypeId: string) {
-  return trackRecords[`${agentId}:${actionTypeId}`] ?? { proposed: 0, unchanged: 0, changed: 0, rejected: 0, bad: 0 };
+  const r = getLimitRows(agentId)[actionTypeId];
+  return r ? { proposed: r.decided, unchanged: r.approved, changed: r.changed, rejected: r.rejected, bad: r.bad } : { proposed: 0, unchanged: 0, changed: 0, rejected: 0, bad: 0 };
 }
 
 export function getLimit(agentId: string, actionTypeId: string) {
@@ -114,8 +143,9 @@ export function listDecisions(): DecisionRow[] {
   return decisionRows;
 }
 
+const decisionById = new Map(decisionRows.map((d) => [d.id, d]));
 export function getDecision(id: string) {
-  return decisionRows.find((d) => d.id === id);
+  return decisionById.get(id);
 }
 
 export function getDecisionTimeline(row: DecisionRow) {
@@ -123,18 +153,19 @@ export function getDecisionTimeline(row: DecisionRow) {
 }
 
 
-export function getAgentStats(agentId: string) {
-  return agentStats[agentId] ?? { actions: 0, byPolicy: 0, byPeople: 0, approvedUnchanged: 0, decided: 0, bad: 0, reversed: 0 };
-}
+const memo = <T,>(f: (k: string) => T) => {
+  const m = new Map<string, T>();
+  return (k: string) => (m.has(k) ? m.get(k)! : (m.set(k, f(k)), m.get(k)!));
+};
 
-export function getLimitRows(agentId: string) {
-  return limitRows[agentId] ?? {};
-}
+export const getAgentStats = memo((agentId) => agentStatsFrom(decisionRows, agentId));
+export const getLimitRows = memo((agentId) => typeRecordsFrom(decisionRows, agentId));
 
-
-export function getLimitSuggestion(agentId: string) {
-  return limitSuggestions.find((s) => s.agentId === agentId);
-}
+/** A suggestion's evidence is counted from the record, so "You approved 94 of 96" is always true. */
+export const getLimitSuggestion = memo((agentId) => {
+  const s = limitSuggestions.find((x) => x.agentId === agentId);
+  return s ? { ...s, evidence: limitEvidenceFrom(decisionRows, s.agentId, s.actionTypeId, s.from.value, s.to.value, s.evidence.days) } : undefined;
+});
 
 export function formatLimit(l: { kind: "amount" | "count"; value: number; currency?: string; period?: string }, noun = "action") {
   if (l.kind === "amount") return `${new Intl.NumberFormat("en-US", { style: "currency", currency: l.currency ?? "USD" }).format(l.value)} per ${noun}`;
@@ -145,7 +176,7 @@ export function listCustomers() {
   return customers;
 }
 export function customerTotal() {
-  return CUSTOMER_TOTAL;
+  return customers.length;
 }
 export function getCustomer(id: string) {
   return customerById[id];
@@ -153,21 +184,40 @@ export function getCustomer(id: string) {
 export function getCustomerTimeline(id: string) {
   return timelineForCustomer(id);
 }
-export function listCommitments(customerId?: string) {
-  return customerId ? commitments.filter((c) => c.customerId === customerId) : commitments;
+type Scope = { customerId?: string; period?: string };
+const scoped = <T extends { customerId?: string }>(list: T[], at: (x: T) => string, scope?: string | Scope) => {
+  const sc: Scope = typeof scope === "string" ? { customerId: scope } : scope ?? {};
+  return list.filter((x) => (!sc.customerId || x.customerId === sc.customerId) && (!sc.period || periodOf(at(x)) === sc.period));
+};
+
+/** Commitments belong to the period they were made in. */
+export function listCommitments(scope?: string | Scope) {
+  return scoped(commitments, (x) => x.madeAt, scope);
 }
-export function listReconciliations(customerId?: string) {
-  return customerId ? reconciliations.filter((r) => r.customerId === customerId) : reconciliations;
+export function listReconciliations(scope?: string | Scope) {
+  return scoped(reconciliations, (x) => x.at, scope);
 }
-export function listCustomerChecks(customerId?: string) {
-  return customerId ? customerChecks.filter((c) => c.customerId === customerId) : customerChecks;
+export function listCustomerChecks(scope?: string | Scope) {
+  return scoped(customerChecks, (x) => x.at, scope);
 }
-export function listDataAccess(customerId?: string) {
-  return customerId ? dataAccess.filter((c) => c.customerId === customerId) : dataAccess;
+export function listDataAccess(scope?: string | Scope) {
+  return scoped(dataAccess, (x) => x.at, scope);
 }
-export function listAuditPeriods() {
-  return auditPeriods;
+
+/** The open audit period: the month of "now". */
+export function currentPeriod() {
+  return RECORD_MONTHS[RECORD_MONTHS.length - 1]!.period;
 }
-export function auditTotals() {
-  return { moneyActions: MONEY_ACTIONS_THIS_PERIOD, customerActionsChecked: CUSTOMER_ACTIONS_CHECKED };
+
+const summaries = memo((period) => summarizeAudit(period, listReconciliations({ period }), listCustomerChecks({ period }), listCommitments({ period }), listDataAccess({ period })));
+export function auditSummary(period: string): AuditSummary {
+  return summaries(period);
+}
+
+/** Every period on record, newest first, with its numbers counted and its sign-off if any. */
+export function listAuditPeriods(): AuditPeriod[] {
+  return [...RECORD_MONTHS].reverse().map((m) => {
+    const s = auditSummary(m.period);
+    return { period: m.period, moneyMoved: s.money.moved, moneyActions: s.money.actions, customerActionsChecked: s.customers.checked, openItems: s.openItems, resolvedItems: s.resolvedItems, signedOff: signOffs[m.period] };
+  });
 }

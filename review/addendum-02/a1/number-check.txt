@@ -1,0 +1,2 @@
+Number check: 7133 checks passed against 11,288 decisions, 7,754 money checks, 21,116 customer checks, 3,058 commitments, 5,435 data access events, and 2,331 customers.
+October 2026: 1,280 money actions, $1,564,185.50 moved, 1271 matched, 4 pending, 4 exceptions, 1 explained. 3,577 customer actions checked. 7 items block sign-off. 570 customers (24%) have rich histories.
