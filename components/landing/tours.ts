@@ -25,6 +25,8 @@ export const smallest = (doc: Document, selector: string, text: RegExp) =>
   [...doc.querySelectorAll(selector)].filter((e) => text.test((e.textContent ?? "").replace(/\s+/g, " ")) && (e as HTMLElement).getClientRects().length > 0).sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0];
 
 
+import { POLICY_RULE } from "@/lib/mock/landing";
+
 const navLink = (d: Document, href: string) => d.querySelector(`a[href="${href}"]`);
 const button = (d: Document, text: RegExp) => byText(d, "button", text);
 
@@ -57,8 +59,8 @@ const agentsTour: TourStep[] = [
 
 /** Money that matches (Daniel): an exception that ran twice, opened to its reconciliation. */
 const moneyTour: TourStep[] = [
-  { find: (d) => smallest(d, "tr", /Refund \$2,855\.80 to Ines Moreau/), act: "hover", scroll: true, zoom: 1.18, wait: 1000 },
-  { find: (d) => smallest(d, "tr", /Refund \$2,855\.80 to Ines Moreau/), act: "click", wait: 1200, out: true },
+  { find: (d) => smallest(d, "tr", /to Ines Moreau.*Executed twice|Ines Moreau/), act: "hover", scroll: true, zoom: 1.18, wait: 1000 },
+  { find: (d) => smallest(d, "tr", /to Ines Moreau.*Executed twice|Ines Moreau/), act: "click", wait: 1200, out: true },
   { find: (d) => smallest(d, "td, div", /^Twice$/), act: "hover", zoom: 1.2, wait: 1800, out: true },
 ];
 
@@ -70,7 +72,7 @@ const customersTour: TourStep[] = [
 
 /** Rules in plain English (Priya): a sentence becomes steps in the policy editor. */
 const policiesTour: TourStep[] = [
-  { find: (d) => d.querySelector("textarea"), act: { type: "Refunds over $250 to new customers go to Support leads" }, scroll: true, zoom: 1.18, wait: 1300 },
+  { find: (d) => d.querySelector("textarea"), act: { type: POLICY_RULE }, scroll: true, zoom: 1.18, wait: 1300 },
   { find: (d) => button(d, /^Add \d+ steps?$/), act: "click", wait: 1600, out: true },
   { find: (d) => button(d, /^Publish$/), act: "hover", wait: 900 },
 ];
