@@ -140,7 +140,9 @@ export function ApprovalsView() {
   const rows = useRef(new Map<string, HTMLLIElement>());
   const armed = useArmed(mode != null);
 
-  const all = useMemo(() => (demoState === "empty" ? [] : listWaitingActions()), [demoState]);
+  const { workspaceMode } = useAppState();
+  const fresh = workspaceMode === "new";
+  const all = useMemo(() => (demoState === "empty" || fresh ? [] : listWaitingActions()), [demoState, fresh]);
   const teams = useMemo(() => [...new Set(all.map((a) => a.team))].sort(), [all]);
 
   const filtered = all.filter(
@@ -324,12 +326,12 @@ export function ApprovalsView() {
           ) : (
             <span className="flex items-center gap-3">
               {waiting.length} waiting
-              <span aria-hidden className="h-4.5 w-px bg-border max-md:hidden" />
-              <Tooltip content={`${saved.actions.toLocaleString("en-US")} actions decided by policy in 7 days, at about ${MINUTES_PER_REVIEW} minutes of review each.`}>
+              {!fresh && <span aria-hidden className="h-4.5 w-px bg-border max-md:hidden" />}
+              {!fresh && <Tooltip content={`${saved.actions.toLocaleString("en-US")} actions decided by policy in 7 days, at about ${MINUTES_PER_REVIEW} minutes of review each.`}>
                 <button type="button" className="focus-ring rounded-tiny max-md:hidden">
                   {formatEffort(saved.minutes)} saved this week
                 </button>
-              </Tooltip>
+              </Tooltip>}
             </span>
           )
         }
@@ -509,7 +511,20 @@ export function ApprovalsView() {
               filtersActive ? (
                 <InlineState icon={<ListFilter />} title="No actions match these filters." action={<Button onClick={clearFilters}>Clear filters</Button>} className="h-full" />
               ) : (
-                <Greeting />
+                fresh ? (
+                  <InlineState
+                    title="Nothing waits for a person yet."
+                    description="When your support agent proposes something a policy sends to a person, it waits here with the agent's case. Write a policy to decide what needs you."
+                    action={
+                      <Button asChild variant="primary">
+                        <Link href="/policies/pol_new_action">Write your first policy</Link>
+                      </Button>
+                    }
+                    className="h-full"
+                  />
+                ) : (
+                  <Greeting />
+                )
               )
             ) : selected ? (
               <div className="flex justify-center px-6 pb-32 pt-6">

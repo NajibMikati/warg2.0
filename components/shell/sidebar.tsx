@@ -109,9 +109,11 @@ export function Sidebar({
   const router = useRouter();
   const allAgents = useAgents();
   const stillWaiting = listWaitingActions().filter((a) => !decisions[a.id]);
-  const counts = { ...baseCounts, approvals: stillWaiting.length, audits: openAuditItems(resolutions).total, notifications: inbox.unread };
-  const waitingByAgent = new Set(stillWaiting.map((a) => a.agentId));
-  const watched = allAgents.filter((a) => watching.has(a.id)).slice(0, 5);
+  const { workspaceMode } = useAppState();
+  const fresh = workspaceMode === "new";
+  const counts = { ...baseCounts, approvals: fresh ? 0 : stillWaiting.length, audits: fresh ? 0 : openAuditItems(resolutions).total, notifications: inbox.unread };
+  const waitingByAgent = new Set(fresh ? [] : stillWaiting.map((a) => a.agentId));
+  const watched = allAgents.filter((a) => watching.has(a.id) && (!fresh || a.id === "agt_support")).slice(0, 5);
   const delegate = delegation ? getUser(delegation.userId) : undefined;
 
   return (

@@ -29,8 +29,8 @@ export function PoliciesList() {
   const router = useRouter();
   const { policyVersions } = useAppState();
   const [kind, setKind] = useState<"all" | "action" | "customer_check">("all");
-  const { customPolicies } = useAppState();
-  const all = params.get("state") === "empty" ? [] : [...listPolicies(), ...customPolicies];
+  const { customPolicies, workspaceMode } = useAppState();
+  const all = params.get("state") === "empty" ? [] : workspaceMode === "new" ? customPolicies : [...listPolicies(), ...customPolicies];
   const rows = all.filter((p) => kind === "all" || p.type === kind);
 
   return (

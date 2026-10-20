@@ -222,9 +222,9 @@ function readFilters(params: URLSearchParams): Filters {
 export function DecisionsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const { decisions: local, savedViews, saveView } = useAppState();
+  const { decisions: local, savedViews, saveView, workspaceMode } = useAppState();
   const all = useMemo(() => {
-    if (params.get("state") === "empty") return [];
+    if (params.get("state") === "empty" || workspaceMode === "new") return [];
     // Decisions made in Approvals in this demo update their record here, in every tab.
     return listDecisions().map((r) => {
       const d = local[r.actionId];
@@ -232,7 +232,7 @@ export function DecisionsView() {
         ? { ...r, status: d.status, reason: d.change ? `${d.reason}. Changed to: ${d.change}` : d.reason, decidedAt: d.at, decidedBy: { kind: "user" as const, userId: d.userId } }
         : r;
     });
-  }, [params, local]);
+  }, [params, local, workspaceMode]);
 
   const [tab, setTab] = useState<TabId>((params.get("tab") as TabId) ?? "all");
   const [filters, setFilters] = useState<Filters>(() => readFilters(params));

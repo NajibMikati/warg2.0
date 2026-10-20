@@ -1,26 +1,12 @@
 "use client";
 
-import {
-  Bell,
-  BookOpen,
-  Bot,
-  Building2,
-  Clock,
-  Globe,
-  MapPin,
-  Plug,
-  Search,
-  Trash2,
-  UserRound,
-  UserRoundCheck,
-  Users,
-  Briefcase,
-  ChevronRight, ShieldCheck, Activity } from "lucide-react";
+import { Bell, BookOpen, Bot, Building2, Clock, Globe, MapPin, Plug, Search, Trash2, UserRound, UserRoundCheck, Users, Briefcase, ChevronRight, ShieldCheck, Activity, Scale, History } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import {
   Avatar,
+  Toggle,
   DateRangePicker,
   Banner,
   Button,
@@ -50,8 +36,11 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { ControlsSection } from "./controls-section";
+import { ValueReport } from "./value-report";
 import { SlackPreview } from "@/components/approvals/slack-preview";
 import { HealthSection } from "./health-section";
+import { AuthoritySection } from "./authority-section";
+import { ActivitySection } from "./activity-section";
 import { TODAY } from "@/lib/clock";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { getCurrentUser, getUser, getWorkspace, listUsers, listWaitingActions } from "@/lib/data";
@@ -61,7 +50,7 @@ import type { Role } from "@/lib/types";
 
 const nav = [
   { group: "Personal", items: [["profile", "Profile", UserRound], ["notifications", "Notifications", Bell], ["delegation", "Delegation", UserRoundCheck]] },
-  { group: "Workspace", items: [["general", "General", Building2], ["team", "Team", Users], ["controls", "Controls", ShieldCheck]] },
+  { group: "Workspace", items: [["general", "General", Building2], ["team", "Team", Users], ["authority", "Approval authority", Scale], ["controls", "Controls", ShieldCheck], ["activity", "Activity", History]] },
   { group: "Connections", items: [["agents", "Agents", Bot], ["integrations", "Integrations", Plug], ["health", "Health", Activity]] },
 ] as const;
 
@@ -104,6 +93,8 @@ export function SettingsView({ section }: { section: string }) {
           {section === "integrations" && <Integrations />}
           {section === "controls" && <ControlsSection />}
           {section === "health" && <HealthSection />}
+          {section === "authority" && <AuthoritySection />}
+          {section === "activity" && <ActivitySection />}
           {!["profile", "notifications", "delegation", "general", "team", "integrations"].includes(section) && <InlineState title="This settings page does not exist." />}
         </div>
       </div>
@@ -450,7 +441,7 @@ function Delegation() {
 
 function General() {
   const ident = useIdentity();
-  const { updateAccount } = useAppState();
+  const { updateAccount, shadow, setShadow } = useAppState();
   const ws = { ...getWorkspace(), name: ident.company };
   const [name, setName] = useState(ws.name);
   return (
@@ -480,6 +471,27 @@ function General() {
           </Button>
         </div>
       </form>
+      <section aria-label="Watch only" className="mt-12 flex items-start gap-4 border-t border-border pt-8">
+        <div className="flex-1">
+          <h2 className="text-heading font-medium text-ink">Watch only</h2>
+          <p className="mt-1 text-small text-ink-secondary">
+            Warg records what it would decide for every action but lets everything through. New workspaces start here, and the{" "}
+            <Link href="/shadow" className="text-ink underline decoration-1 underline-offset-3">
+              shadow report
+            </Link>{" "}
+            shows what it would have done.
+          </p>
+        </div>
+        <Toggle
+          aria-label="Watch only for the whole workspace"
+          checked={shadow.workspace}
+          onCheckedChange={(v) => {
+            setShadow({ ...shadow, workspace: v });
+            toast(v ? "Watch only is on." : "Warg is deciding again.", { tone: "neutral", body: v ? "Every action runs. Warg records what it would have done." : "Policies decide and hold actions as before." });
+          }}
+        />
+      </section>
+      <ValueReport />
     </>
   );
 }

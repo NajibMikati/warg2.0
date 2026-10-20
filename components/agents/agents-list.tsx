@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreHorizontal, Pause, Pencil, Play, Plus, Search, Star, Trash2, Users } from "lucide-react";
+import { Eye, MoreHorizontal, Pause, Pencil, Play, Plus, Search, Star, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -37,8 +37,8 @@ import type { Agent } from "@/lib/types";
 import { ConnectWizard } from "./connect-wizard";
 
 
-function AgentRow({ agent, onPause }: { agent: Agent; onPause: (a: Agent) => void }) {
-  const { watching, toggleWatching, dismissedSuggestions, setAgentStatus } = useAppState();
+function AgentRow({ agent, onPause, fresh }: { agent: Agent; onPause: (a: Agent) => void; fresh?: boolean }) {
+  const { watching, toggleWatching, dismissedSuggestions, setAgentStatus, shadow } = useAppState();
   const { agentOverrides } = useAppState();
   const status = agentOverrides[agent.id]?.status ?? agent.status;
   const s = getAgentStats(agent.id);
@@ -59,7 +59,8 @@ function AgentRow({ agent, onPause }: { agent: Agent; onPause: (a: Agent) => voi
               {agent.name}
             </Link>
             <Badge>{getVendor(agent.vendorId)?.name}</Badge>
-            {suggestion && !dismissedSuggestions.has(suggestion.id) && <Badge>Limit suggestion</Badge>}
+            {suggestion && !fresh && !dismissedSuggestions.has(suggestion.id) && <Badge>Limit suggestion</Badge>}
+            {(shadow.workspace || shadow.agents.includes(agent.id)) && <Badge tone="accent">Watching only</Badge>}
             <span
               role="img"
               aria-label={status === "active" ? "Active" : "Paused"}
@@ -73,6 +74,9 @@ function AgentRow({ agent, onPause }: { agent: Agent; onPause: (a: Agent) => voi
           </div>
         </div>
       </div>
+      {fresh ? (
+        <p className="shrink-0 text-small text-ink-secondary max-lg:hidden">Connected just now. No actions yet; the first one shows up in Decisions.</p>
+      ) : (
       <div className="flex shrink-0 items-center gap-5 max-lg:hidden">
         <InlineMetric value={formatCount(s.actions)} label="Actions (30 days)" />
         <VDivider className="h-10" />
@@ -96,6 +100,7 @@ function AgentRow({ agent, onPause }: { agent: Agent; onPause: (a: Agent) => voi
           <InlineMetric value="0" label="Waiting" />
         )}
       </div>
+      )}
       <div className="relative z-1 flex shrink-0 items-center gap-1">
         <Tooltip content={starred ? "Remove from Watching" : "Add to Watching"}>
           <IconButton label={starred ? `Remove ${agent.name} from Watching` : `Add ${agent.name} to Watching`} aria-pressed={starred} onClick={() => toggleWatching(agent.id)}>
@@ -162,6 +167,7 @@ export function PauseDialog({ agent, onOpenChange }: { agent: Agent | null; onOp
 
 export function AgentsList() {
   const params = useSearchParams();
+  const router = useRouter();
   const { watching, agentOverrides } = useAppState();
   const [watchOnly, setWatchOnly] = useState(false);
   const [activeOnly, setActiveOnly] = useState(false);
@@ -171,7 +177,10 @@ export function AgentsList() {
   const [connectOpen, setConnectOpen] = useState(params.get("connect") === "1");
 
   const agents = useAgents();
-  const all = params.get("state") === "empty" ? [] : agents;
+  const { workspaceMode } = useAppState();
+  const fresh = workspaceMode === "new";
+  // A brand new workspace has one connected agent and no history (ADDENDUM-02 C4).
+  const all = params.get("state") === "empty" ? [] : fresh ? agents.filter((a) => a.id === "agt_support") : agents;
   const rows = all.filter(
     (a) =>
       (!watchOnly || watching.has(a.id)) &&
@@ -187,9 +196,14 @@ export function AgentsList() {
         title="Agents"
         count={`${all.length} ${all.length === 1 ? "agent" : "agents"}`}
         actions={
-          <Button variant="primary" icon={<Plus />} onClick={() => setConnectOpen(true)}>
-            Connect agent
-          </Button>
+          <>
+            <Button icon={<Eye />} onClick={() => router.push("/shadow")}>
+              Shadow report
+            </Button>
+            <Button variant="primary" icon={<Plus />} onClick={() => setConnectOpen(true)}>
+              Connect agent
+            </Button>
+          </>
         }
       />
       {all.length === 0 ? (
@@ -264,7 +278,7 @@ export function AgentsList() {
             ) : (
               <ul className="flex flex-col gap-3">
                 {rows.map((a) => (
-                  <AgentRow key={a.id} agent={a} onPause={setPausing} />
+                  <AgentRow key={a.id} agent={a} onPause={setPausing} fresh={fresh} />
                 ))}
               </ul>
             )}

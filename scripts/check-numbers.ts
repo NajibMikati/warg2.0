@@ -12,6 +12,7 @@ import { decisionRows, RECORD_MONTHS } from "../lib/mock/decisions";
 import { commitments, conversations, customerChecks, customers, dataAccess, reconciliations } from "../lib/mock/customers";
 import { agents } from "../lib/mock/agents";
 import { policies } from "../lib/mock/policies";
+import { defaultAuthority } from "../lib/mock/authority";
 
 const failures: string[] = [];
 let passed = 0;
@@ -100,6 +101,14 @@ for (const p of policies.filter((x) => x.type === "action")) {
   expect(`${p.name} sent to people`, s.sentToPeople, mine.filter((x) => x.decidedBy?.kind === "user" && x.status !== "blocked").length);
   expect(`${p.name} blocked`, s.blocked, mine.filter((x) => x.status === "blocked").length);
 }
+
+// ---------------------------------------------------------------- Approval authority (C2)
+const overAuthority = decisionRows.filter((x) => {
+  if (x.decidedBy?.kind !== "user" || x.status === "rejected") return false;
+  const a = defaultAuthority[x.decidedBy.userId];
+  return !a || !a.types.includes(x.action.type) || (a.max != null && x.action.amount != null && x.action.amount > a.max);
+});
+ensure("Nobody approved beyond their authority", overAuthority.length === 0, overAuthority.slice(0, 3).map((x) => `${x.id} ${x.action.summary} by ${x.decidedBy?.kind === "user" ? x.decidedBy.userId : ""}`).join("; "));
 
 // ---------------------------------------------------------------- The learning loop (B2)
 for (const a of agents) {

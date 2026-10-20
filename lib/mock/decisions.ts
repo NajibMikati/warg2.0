@@ -1,6 +1,8 @@
 import { NOW } from "../clock";
 import type { Action, ActorRef, Decision, DecisionStatus, TimelineEvent } from "../types";
 import { waitingActions } from "./actions";
+import { authorityChain, defaultAuthority } from "./authority";
+import { userById } from "./people";
 
 /** Seeded generator so the record is identical on every load, server and client. */
 function rng(seed: number) {
@@ -216,7 +218,14 @@ function makeRow(r: () => number, t: Template, at: Date): DecisionRow {
   else status = roll < 0.58 ? "approved" : roll < 0.78 ? "approved_with_changes" : roll < 0.9 ? "rejected" : roll < 0.98 ? "blocked" : "reversed";
 
   const byPolicy = auto && status !== "rejected";
-  const approverPool = t.approver === "usr_maya" ? ["usr_maya", "usr_maya", "usr_maya", "usr_priya"] : [t.approver];
+  // Only someone with enough authority approves (ADDENDUM-02 C2): above it, the item went up the chain.
+  const allowed = (u: string) => {
+    const a = defaultAuthority[u];
+    return !!a && a.types.includes(t.type) && (a.max == null || amount == null || amount <= a.max);
+  };
+  const preferred = t.approver === "usr_maya" ? ["usr_maya", "usr_maya", "usr_maya", "usr_priya"] : [t.approver];
+  const within = preferred.filter(allowed);
+  const approverPool = within.length ? within : [authorityChain.find(allowed) ?? "usr_priya"];
   const decidedBy: ActorRef =
     status === "blocked" || byPolicy ? { kind: "policy", policyId: t.policyId, version: t.policyVersion } : { kind: "user", userId: pick(r, approverPool) };
   const decidedAt = new Date(at.getTime() + (byPolicy || status === "blocked" ? 1000 : Math.floor(2 + r() * 50) * 60_000));
@@ -400,6 +409,12 @@ export function timelineFor(row: DecisionRow): TimelineEvent[] {
   }
   if (row.decidedBy?.kind === "user") {
     events.push({ id: `${row.id}_2`, decisionId: row.id, at: a.requestedAt, actor: { kind: "policy", policyId: row.policyId, version: row.policyVersion }, type: "decision", subtype: "routed", text: "routed" });
+  }
+  if (row.decidedBy?.kind === "user" && row.status !== "rejected") {
+    const who = row.decidedBy.userId;
+    const a = defaultAuthority[who];
+    const limit = a?.max == null ? "any amount" : `up to ${money(a.max)}`;
+    events.push({ id: `${row.id}_auth`, decisionId: row.id, at: row.decidedAt!, actor: { kind: "system", name: "Warg" }, type: "decision", subtype: "authority", text: `Authority check passed: ${userById[who]?.name ?? who} can approve ${row.action.type.replace(/_/g, " ")}s of ${limit}.` });
   }
   events.push({ id: `${row.id}_3`, decisionId: row.id, at: row.decidedAt!, actor: row.decidedBy!, type: "decision", subtype: "decided", text: "decided" });
   if (row.status === "approved" || row.status === "approved_with_changes" || row.status === "reversed") {

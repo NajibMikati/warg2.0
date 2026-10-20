@@ -37,5 +37,7 @@ export function useInbox() {
   const seen = new Set<string>();
   const list = items.filter((i) => (seen.has(i.id) ? false : (seen.add(i.id), true))).sort((a, b) => b.at.localeCompare(a.at));
   const read = new Set(state.readNotifications);
+  // A brand new workspace has nothing in its inbox yet.
+  if (state.workspaceMode === "new") return { items: [] as InboxItem[], read, unread: 0, markRead: state.markNotificationsRead };
   return { items: list, read, unread: list.filter((i) => !read.has(i.id)).length, markRead: state.markNotificationsRead };
 }

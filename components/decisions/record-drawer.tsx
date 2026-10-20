@@ -77,6 +77,7 @@ function sentence(e: TimelineEvent, row: DecisionRow) {
         </>
       );
     case "outcome":
+    case "authority":
       return <>{e.text}</>;
     default:
       return <>{e.text}</>;

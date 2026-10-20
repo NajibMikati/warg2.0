@@ -1,6 +1,8 @@
 "use client";
 
 import { Bot, Building2, Calendar, CircleDollarSign, Flag, Handshake, ListFilter, RotateCcw, Search } from "lucide-react";
+import Link from "next/link";
+import { useAppState } from "@/lib/store";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { TableVirtuoso } from "react-virtuoso";
@@ -36,7 +38,8 @@ export function CustomersList() {
   const params = useSearchParams();
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filters>({});
-  const all = useMemo(() => (params.get("state") === "empty" ? [] : listCustomers()), [params]);
+  const { workspaceMode } = useAppState();
+  const all = useMemo(() => (params.get("state") === "empty" || workspaceMode === "new" ? [] : listCustomers()), [params, workspaceMode]);
 
   const rows = all.filter((c) => {
     if (q && !`${c.name} ${c.email} ${c.id}`.toLowerCase().includes(q.toLowerCase())) return false;
@@ -63,7 +66,7 @@ export function CustomersList() {
 
   return (
     <>
-      <PageHeader title="Customers" count={`${formatCount(customerTotal())} customers`} />
+      <PageHeader title="Customers" count={`${formatCount(all.length ? customerTotal() : 0)} customers`} />
       <Toolbar>
         <Menu>
           <MenuTrigger asChild>
@@ -134,7 +137,16 @@ export function CustomersList() {
       </Toolbar>
       <div className="relative min-h-0 flex-1">
         {all.length === 0 ? (
-          <InlineState title="Customers will appear here." description="Every customer your agents act on, across every vendor, gets one page with their full story." className="h-full" />
+          <InlineState
+            title="Customers will appear here."
+            description="Every customer your agents act on, across every vendor, gets one page with their full story. The first one appears the moment your support agent acts."
+            action={
+              <Button asChild>
+                <Link href="/agents">See your agent</Link>
+              </Button>
+            }
+            className="h-full"
+          />
         ) : rows.length === 0 ? (
           <InlineState
             icon={<ListFilter />}

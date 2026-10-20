@@ -131,7 +131,7 @@ export type TimelineEvent = {
   at: ISODate;
   actor: ActorRef;
   type: TimelineEventType;
-  subtype?: "proposed" | "routed" | "assigned" | "decided" | "changed" | "executed" | "confirmed" | "kept" | "broken" | "overdue" | "outcome" | "reversed";
+  subtype?: "proposed" | "routed" | "assigned" | "decided" | "changed" | "executed" | "confirmed" | "kept" | "broken" | "overdue" | "outcome" | "reversed" | "authority";
   text: string;
   message?: string;
   links?: { label: string; href: string }[];

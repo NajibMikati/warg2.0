@@ -23,6 +23,7 @@ import {
   FieldRows,
   FilterPill,
   Highlight,
+  InlineState,
   IconButton,
   Menu,
   MenuContent,
@@ -65,6 +66,28 @@ import { ChecksTable, CommitmentsTable, DataAccessTable, MoneyTable, ResultChip,
 type Explaining = { id: string; label: string } | null;
 
 export function AuditsView() {
+  const { workspaceMode } = useAppState();
+  // A brand new workspace has nothing to audit yet (ADDENDUM-02 C4).
+  if (workspaceMode === "new")
+    return (
+      <>
+        <PageHeader title="Audits" count={formatPeriod(currentPeriod())} />
+        <InlineState
+          title="Your first audit starts with your agent's first action."
+          description="Warg matches every payment to the system that made it and checks every customer message against your customer checks. October's numbers appear here as soon as your support agent acts."
+          action={
+            <Button asChild>
+              <Link href="/settings/integrations">Connect Stripe and Shopify</Link>
+            </Button>
+          }
+          className="h-full"
+        />
+      </>
+    );
+  return <AuditsWorkspace />;
+}
+
+function AuditsWorkspace() {
   const params = useSearchParams();
   const router = useRouter();
   const me = getCurrentUser();

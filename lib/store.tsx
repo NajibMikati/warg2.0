@@ -67,7 +67,7 @@ type Data = {
   /** Watch only: record what Warg would decide but let everything through (ADDENDUM-02 C1). */
   shadow: { workspace: boolean; agents: string[] };
   /** Approval authority per person, overriding the defaults (ADDENDUM-02 C2). */
-  authority: Record<string, { max: number; types: string[] }>;
+  authority: Record<string, { max: number | null; types: string[] }>;
   /** Demo: Fieldstone's full record, or a brand new workspace with one agent and no history (ADDENDUM-02 C4). */
   workspaceMode: "fieldstone" | "new";
   /** Test actions sent from an agent page. Labeled Test, never counted in audits or metrics (ADDENDUM-02 C5). */
@@ -246,7 +246,7 @@ const actions = {
     update((d) => logged({ ...d, incident: { scope, reason, by: getCurrentUser().id, at: nowIso() } }, "Agents paused", scope === "all" ? "Every agent" : `Every ${scope.replace(/_/g, " ")}`, "Running", `Paused: ${reason}`)),
   endIncident: (reason: string) => update((d) => logged({ ...d, incident: null }, "Agents resumed", d.incident?.scope === "all" ? "Every agent" : `Every ${(d.incident?.scope ?? "").replace(/_/g, " ")}`, "Paused", `Running: ${reason}`)),
   setShadow: (v: Data["shadow"]) => update((d) => logged({ ...d, shadow: v }, "Watch only changed", v.workspace ? "Workspace" : "Agents", d.shadow.workspace ? "Watch only" : `${d.shadow.agents.length} agents watching`, v.workspace ? "Watch only" : `${v.agents.length} agents watching`)),
-  setAuthority: (userId: string, v: { max: number; types: string[] }) => update((d) => logged({ ...d, authority: { ...d.authority, [userId]: v } }, "Approval authority changed", userName(userId), undefined, `Up to ${money(v.max)}`)),
+  setAuthority: (userId: string, v: { max: number | null; types: string[] }) => update((d) => logged({ ...d, authority: { ...d.authority, [userId]: v } }, "Approval authority changed", userName(userId), undefined, v.max == null ? "No amount limit" : `Up to ${money(v.max)}`)),
   setWorkspaceMode: (m: Data["workspaceMode"]) => set("workspaceMode", m),
   addTestAction: (t: TestAction) => set("testActions", (p) => [...p, t]),
   clearAsk: (actionId: string) =>
@@ -293,6 +293,11 @@ export function useAppState() {
   const v = useContext(Ctx);
   if (!v) throw new Error("useAppState must be used inside AppStateProvider");
   return v;
+}
+
+/** The app state when a provider is present, such as in the app shell; undefined on sign in, where previews render without one. */
+export function useMaybeAppState() {
+  return useContext(Ctx) ?? undefined;
 }
 
 /** For pages outside the app shell (sign up, onboarding) that still write to the demo. */

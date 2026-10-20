@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CheckCircle2, Cpu, Gauge, Layers, MoreHorizontal, Pencil, ShieldAlert, Star, TrendingUp, Undo2, X } from "lucide-react";
+import { Check, CheckCircle2, Cpu, FlaskConical, Gauge, Layers, MoreHorizontal, Pencil, ShieldAlert, Star, TrendingUp, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -40,6 +40,7 @@ import {
 import { DetailHeader, Toolbar } from "@/components/shell/page-header";
 import { ActionTypeIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import { TestActionSheet } from "./test-action-sheet";
 import { useMounted } from "@/lib/use-mounted";
 import {
   formatLimit,
@@ -76,7 +77,8 @@ export function AgentDetail({ id }: { id: string }) {
   const agent = getAgent(id) ?? agents.find((a) => a.id === id);
   const params = useSearchParams();
   const router = useRouter();
-  const { watching, toggleWatching, dismissedSuggestions, setSuggestionDismissed, agentOverrides, setAgentLimit, setAgentStatus, bumpPolicyVersion, policyVersions } = useAppState();
+  const { watching, toggleWatching, dismissedSuggestions, setSuggestionDismissed, agentOverrides, setAgentLimit, setAgentStatus, bumpPolicyVersion, policyVersions, shadow, setShadow, testActions } = useAppState();
+  const [testing, setTesting] = useState(false);
   const [tab, setTab] = useState(params.get("tab") ?? "limits");
   const [period, setPeriod] = useState("30");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -103,6 +105,7 @@ export function AgentDetail({ id }: { id: string }) {
   const policies = listPolicies().filter((p) => p.actionTypeIds.some((t) => agent.limits.some((l) => l.actionTypeId === t)));
   const autonomy = s.actions ? s.byPolicy / s.actions : 0;
   const model = getModelChange(agent.id);
+  const shadowed = shadow.workspace || shadow.agents.includes(agent.id);
   const weekly = getWeeklyAutonomy(agent.id);
   const changes = getLimitChanges(agent.id);
   const saved = timeSavedThisWeek(agent.id);
@@ -130,6 +133,7 @@ export function AgentDetail({ id }: { id: string }) {
         chips={
           <>
             <Badge>{vendor?.name}</Badge>
+            {shadowed && <Badge tone="accent">Watching only</Badge>}
             <Tooltip content={starred ? "Remove from Watching" : "Add to Watching"}>
               <IconButton size="sm" label={starred ? `Remove ${agent.name} from Watching` : `Add ${agent.name} to Watching`} aria-pressed={starred} onClick={() => toggleWatching(agent.id)}>
                 <Star fill={starred ? "currentColor" : "none"} className={starred ? "text-ink" : undefined} />
@@ -164,6 +168,9 @@ export function AgentDetail({ id }: { id: string }) {
                 }}
               />
             </label>
+            <Button icon={<FlaskConical />} onClick={() => setTesting(true)}>
+              Send a test action
+            </Button>
             <Button icon={<Pencil />} onClick={() => setTab("settings")}>
               Edit
             </Button>
@@ -388,6 +395,25 @@ export function AgentDetail({ id }: { id: string }) {
                 </tr>
               </thead>
               <tbody>
+                {testActions
+                  .filter((t) => t.agentId === agent.id)
+                  .reverse()
+                  .map((t) => (
+                    <tr key={t.id} className="h-11">
+                      <td className="max-w-0 truncate border-b border-border pl-8 text-ink">
+                        <span className="mr-2">
+                          <Badge tone="accent">Test</Badge>
+                        </span>
+                        {getActionType(t.type)?.label}
+                        {t.amount != null ? ` of ${formatMoney(t.amount)}` : ""} for {t.customer}
+                      </td>
+                      <td className="w-52 border-b border-border px-4 text-small text-ink-secondary">Not sent</td>
+                      <td className="max-w-0 truncate border-b border-border px-4 text-ink-secondary" title={t.why.join(". ")}>
+                        Warg would: {t.verdict}
+                      </td>
+                      <td className="tabular w-28 border-b border-border pr-8 text-right text-ink-secondary">{formatWhen(t.at)}</td>
+                    </tr>
+                  ))}
                 {decisions.slice(0, 25).map((d) => (
                   <tr key={d.id} className="h-11 hover:bg-hover">
                     <td className="max-w-0 truncate border-b border-border pl-8">
@@ -398,7 +424,7 @@ export function AgentDetail({ id }: { id: string }) {
                     <td className="w-52 border-b border-border px-4">
                       <StatusChip status={d.status} />
                     </td>
-                    <td className="max-w-0 truncate border-b border-border px-4 text-ink-secondary">{d.reason ?? "None yet"}</td>
+                    <td className="max-w-0 truncate border-b border-border px-4 text-ink-secondary">{d.reason ?? <span className="text-ink-tertiary">-</span>}</td>
                     <td className="tabular w-28 border-b border-border pr-8 text-right text-ink-secondary">{formatWhen(d.decidedAt ?? d.action.requestedAt)}</td>
                   </tr>
                 ))}
@@ -435,6 +461,18 @@ export function AgentDetail({ id }: { id: string }) {
                 {(f) => <Select id={f.id} aria-describedby={f.describedBy} defaultValue={agent.ownerId} options={listUsers().map((u) => ({ value: u.id, label: u.name }))} />}
               </Field>
               <Field label="Description">{(f) => <Input id={f.id} defaultValue={agent.description} />}</Field>
+              <div className="flex items-start gap-4 rounded-card border border-border p-4">
+                <div className="flex-1">
+                  <p className="text-body font-medium text-ink">Watch only</p>
+                  <p className="text-small text-ink-secondary">Record what Warg would decide for this agent, and let every action through.</p>
+                </div>
+                <Toggle
+                  aria-label={`Watch only for ${agent.name}`}
+                  checked={shadowed}
+                  disabled={shadow.workspace}
+                  onCheckedChange={(v) => setShadow({ ...shadow, agents: v ? [...shadow.agents, agent.id] : shadow.agents.filter((x) => x !== agent.id) })}
+                />
+              </div>
               <FieldRows bordered>
                 <FieldRow label="Vendor">{vendor?.name}</FieldRow>
                 <FieldRow label="Model version">{agent.modelVersion}</FieldRow>
@@ -453,6 +491,7 @@ export function AgentDetail({ id }: { id: string }) {
       </div>
 
       <PauseDialog agent={pausing ? agent : null} onOpenChange={(o) => !o && setPausing(false)} />
+      <TestActionSheet agent={agent} open={testing} onOpenChange={setTesting} />
       {suggestion && (
         <ConfirmDialog
           open={raising}

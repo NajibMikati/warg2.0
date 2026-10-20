@@ -7,10 +7,11 @@ import { ActionTypeIcon } from "@/components/icons";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { ActorAvatar } from "@/components/shell/actor";
 import { cn } from "@/lib/cn";
-import { escalationFor, getActionType, getAgent, getCustomerContext, getPolicyHeader, getTrackRecord, getUser, queueMarkers, similarDecisions } from "@/lib/data";
+import { authorityCheck, escalationFor, getActionType, getAgent, getCustomerContext, getPolicyHeader, getTrackRecord, getUser, queueMarkers, similarDecisions } from "@/lib/data";
 import { formatMoney, formatTime, formatWhen, minutesUntil, plural, timeLeft, waitedFor } from "@/lib/format";
 import type { Action } from "@/lib/types";
 import { isCloseToTimeout } from "./queue";
+import { useMaybeAppState } from "@/lib/store";
 import { SlackPreview } from "./slack-preview";
 
 const evidenceIcons = {
@@ -57,6 +58,8 @@ export function ReviewCard({
   const markers = queueMarkers(action);
   const similar = preview ? undefined : similarDecisions(action);
   const escalation = action.timesOutAt ? escalationFor(action) : undefined;
+  const authorityOverrides = useMaybeAppState()?.authority ?? {};
+  const auth = authorityCheck(action, authorityOverrides);
 
   return (
     <article
@@ -108,6 +111,11 @@ export function ReviewCard({
           </Link>
           .
         </p>
+        {!auth.ok && (
+          <p className="mt-2 rounded-control bg-waiting-tint px-3 py-2 text-small text-ink">
+            Needs someone with authority over {formatMoney(auth.over)}. {auth.from?.name} can approve up to that, so it routes up to <b className="font-medium">{auth.routedTo?.name}</b>.
+          </p>
+        )}
       </Section>
 
       {/* 4. What happens if approved */}

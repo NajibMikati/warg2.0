@@ -12,6 +12,7 @@ import { notifications } from "./mock/notifications";
 import { customerContexts } from "./mock/queue-context";
 import { defaultControls } from "./mock/controls";
 import { seededActivity } from "./mock/activity";
+import { authorityChain, defaultAuthority } from "./mock/authority";
 import type { ActivityEntry } from "./store";
 import { limitSuggestions } from "./mock/agent-stats";
 import { commitments, conversations, customerById, customerChecks, customers, dataAccess, reconciliations, signOffs, timelineForCustomer } from "./mock/customers";
@@ -20,7 +21,7 @@ import { agentStatsFrom, limitEvidenceFrom, periodOf, policyStatsFrom, summarize
 
 export type { DecisionRow };
 import type { ActionTypeId, Agent, AuditPeriod, CustomerCheck, Policy, PolicyNode, User, VendorId } from "./types";
-import { impactOf, type Facts } from "./policy-eval";
+import { evaluate, impactOf, type Facts } from "./policy-eval";
 
 export function getWorkspace() {
   return workspace;
@@ -510,4 +511,84 @@ export function integrationHealth(slackConnected: boolean) {
     return { name: s.name, kind: s.kind, status: errors.length ? ("degraded" as "healthy" | "degraded" | "off") : ("healthy" as "healthy" | "degraded" | "off"), lastEvent: past[past.length - 1], today: past.filter((e) => day(e) === today).length, errors };
   });
   return [...rows, { name: "Slack", kind: "Chat" as const, status: slackConnected ? ("healthy" as const) : ("off" as const), lastEvent: undefined as string | undefined, today: 0, errors: [] as typeof rows[number]["errors"] }];
+}
+
+// ---------------------------------------------------------------- Approval authority (ADDENDUM-02 C2)
+
+/** A person's approval authority, with any change made in Settings. `max` null means no amount limit. */
+export function authorityFor(userId: string, overrides: Record<string, { max: number | null; types: string[] }> = {}) {
+  const o = overrides[userId];
+  return o ? { max: o.max, types: o.types } : defaultAuthority[userId] ?? { max: 0, types: [] };
+}
+
+/** Whether the assignee can approve this item, and if not, who it routes up to. */
+export function authorityCheck(a: { type: string; amount?: number; assignedTo?: string }, overrides: Record<string, { max: number | null; types: string[] }> = {}) {
+  if (!a.assignedTo) return { ok: true as const };
+  const can = (u: string) => {
+    const x = authorityFor(u, overrides);
+    return x.types.includes(a.type) && (x.max == null || a.amount == null || a.amount <= x.max);
+  };
+  if (can(a.assignedTo)) return { ok: true as const };
+  const mine = authorityFor(a.assignedTo, overrides);
+  const to = authorityChain.find((u) => u !== a.assignedTo && can(u)) ?? "usr_priya";
+  return { ok: false as const, over: mine.types.includes(a.type) ? mine.max ?? 0 : 0, routedTo: getUser(to), from: getUser(a.assignedTo) };
+}
+
+// ---------------------------------------------------------------- Shadow mode (ADDENDUM-02 C1)
+
+/**
+ * What Warg would have done over a range of days if it had been deciding: each action runs through the policy that
+ * covers its type and agent, exactly as published. Actions no policy covers would have run on their own.
+ */
+export function shadowReport(from: string, to: string, agentIds?: string[]) {
+  const dayOf = (iso: string) => new Date(new Date(iso).getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
+  const rows = decisionRows.filter((x) => x.status !== "waiting" && x.decidedAt && dayOf(x.decidedAt) >= from && dayOf(x.decidedAt) <= to && (!agentIds || agentIds.includes(x.action.agentId)));
+  const byAgent = new Map<string, { automatic: number; people: number; blocked: number; held: number }>();
+  const total = { actions: rows.length, automatic: 0, people: 0, blocked: 0, held: 0 };
+  for (const x of rows) {
+    const p = policies.find((q) => q.type === "action" && q.actionTypeIds.includes(x.action.type) && q.appliesTo.includes(x.action.agentId));
+    const v = p ? evaluate(p.nodes, factsFor(x)).outcome : "approve";
+    const a = byAgent.get(x.action.agentId) ?? { automatic: 0, people: 0, blocked: 0, held: 0 };
+    if (v === "approve" || v === "safer") {
+      a.automatic++;
+      total.automatic++;
+    } else if (v === "block" || v === "block_message") {
+      a.blocked++;
+      total.blocked++;
+    } else {
+      a.people++;
+      total.people++;
+    }
+    // Money Warg would have held for a person or stopped.
+    if (v !== "approve" && v !== "safer" && x.action.amount != null && ["refund", "store_credit", "goodwill_payment", "discount", "purchase_order"].includes(x.action.type)) {
+      a.held += x.action.amount;
+      total.held += x.action.amount;
+    }
+    byAgent.set(x.action.agentId, a);
+  }
+  return { ...total, held: Math.round(total.held * 100) / 100, minutesSaved: total.automatic * MINUTES_PER_REVIEW, byAgent: [...byAgent.entries()].map(([agentId, v]) => ({ agentId, ...v, held: Math.round(v.held * 100) / 100 })) };
+}
+
+// ---------------------------------------------------------------- Value report (ADDENDUM-02 C6)
+
+/** One page for the buyer's CFO: last full month and since joining, counted from the record. */
+export function valueReport() {
+  const months = RECORD_MONTHS.map((m) => m.period);
+  const last = months[months.length - 2]!;
+  const scope = (inScope: (iso: string) => boolean) => {
+    const rows = decisionRows.filter((x) => x.status !== "waiting" && x.decidedAt && inScope(x.decidedAt));
+    const auto = rows.filter((x) => x.decidedBy?.kind === "policy" && x.status !== "blocked").length;
+    const recs = reconciliations.filter((r) => inScope(r.at));
+    const kept = commitments.filter((k) => inScope(k.madeAt) && k.status === "kept").length;
+    const broken = commitments.filter((k) => inScope(k.madeAt) && k.status === "broken").length;
+    return {
+      actions: rows.length,
+      automaticShare: rows.length ? auto / rows.length : 0,
+      hoursSaved: Math.round((auto * MINUTES_PER_REVIEW) / 60),
+      moneyMatched: Math.round(recs.filter((r) => r.status === "matched").reduce((s, r) => s + r.wargAmount, 0) * 100) / 100,
+      exceptionsCaught: recs.filter((r) => r.status === "exception" || r.status === "explained").length + customerChecks.filter((c) => inScope(c.at) && (c.result === "flagged" || c.result === "explained")).length,
+      promisesKept: kept + broken ? kept / (kept + broken) : 1,
+    };
+  };
+  return { lastPeriod: last, last: scope((iso) => periodOf(iso) === last), since: scope(() => true), joined: RECORD_MONTHS[0]!.start };
 }

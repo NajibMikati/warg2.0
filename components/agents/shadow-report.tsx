@@ -1,0 +1,118 @@
+"use client";
+
+import { Ban, Bot, Clock, Download, Eye, Hand, Users } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { AgentAvatar, Banner, Button, DateRangePicker, MetricCard, toast, type DateRange } from "@/components/ui";
+import { PageHeader } from "@/components/shell/page-header";
+import { TODAY } from "@/lib/clock";
+import { getAgent, listAgents, MINUTES_PER_REVIEW, shadowReport } from "@/lib/data";
+import { formatCount, formatEffort, formatMoney, formatMoneyShort, SHORT_MONEY } from "@/lib/format";
+import { formatRange } from "@/components/ui/date-picker";
+import { buildPdf, downloadBlob } from "@/lib/pdf";
+import { useAppState } from "@/lib/store";
+
+const minus = (days: number) => new Date(new Date(`${TODAY}T12:00:00Z`).getTime() - days * 86_400_000).toISOString().slice(0, 10);
+
+/** What Warg would have done while only watching: the proof every new customer starts with (ADDENDUM-02 C1). */
+export function ShadowReport() {
+  const { shadow } = useAppState();
+  const [range, setRange] = useState<DateRange>({ start: minus(29), end: TODAY });
+  const r = shadowReport(range.start, range.end);
+  const label = formatRange(range);
+  const watching = shadow.workspace ? listAgents() : listAgents().filter((a) => shadow.agents.includes(a.id));
+  return (
+    <>
+      <PageHeader
+        title="Shadow report"
+        count={label}
+        actions={
+          <>
+            <div className="w-60">
+              <DateRangePicker
+                value={range}
+                onChange={setRange}
+                max={TODAY}
+                min="2026-07-01"
+                presets={[
+                  { label: "Last 7 days", range: { start: minus(6), end: TODAY } },
+                  { label: "Last 30 days", range: { start: minus(29), end: TODAY } },
+                  { label: "This month", range: { start: `${TODAY.slice(0, 7)}-01`, end: TODAY } },
+                  { label: "September 2026", range: { start: "2026-09-01", end: "2026-09-30" } },
+                ]}
+              />
+            </div>
+            <Button
+              icon={<Download />}
+              onClick={() => {
+                downloadBlob(
+                  buildPdf(`Warg shadow report, ${label}`, [
+                    `Actions watched: ${formatCount(r.actions)}`,
+                    `Warg would have decided automatically: ${formatCount(r.automatic)}`,
+                    `Warg would have sent to people: ${formatCount(r.people)}`,
+                    `Warg would have blocked: ${formatCount(r.blocked)}`,
+                    `Money Warg would have held for review: ${formatMoney(r.held)}`,
+                    `Estimated approver time saved: ${formatEffort(r.minutesSaved)}, at ${MINUTES_PER_REVIEW} minutes per review`,
+                    "",
+                    ...r.byAgent.map((a) => `${getAgent(a.agentId)?.name}: ${a.automatic} automatic, ${a.people} to people, ${a.blocked} blocked, ${formatMoney(a.held)} held`),
+                  ]),
+                  "warg-shadow-report.pdf",
+                );
+                toast("Export ready.", { body: "warg-shadow-report.pdf is in Downloads." });
+              }}
+            >
+              Export PDF
+            </Button>
+          </>
+        }
+      />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <Banner tone="info" bleed icon={<Eye aria-hidden />}>
+          {watching.length
+            ? `${shadow.workspace ? "Watch only is on for the whole workspace." : `Watching only: ${watching.map((a) => a.name).join(", ")}.`} Warg records what it would decide and lets every action through.`
+            : "Every agent is live. This report shows what Warg's policies would have done over the same actions."}{" "}
+          <Link href="/settings/general" className="underline decoration-1 underline-offset-3">
+            Watch only settings
+          </Link>
+        </Banner>
+        <div className="grid grid-cols-5 gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-3 max-md:grid-cols-1 max-md:px-4">
+          <MetricCard label="Would decide automatically" icon={<Bot />} value={r.automatic} detail={<>of <b>{formatCount(r.actions)}</b> actions watched</>} />
+          <MetricCard label="Would send to people" icon={<Users />} value={r.people} detail="held for a decision" />
+          <MetricCard label="Would block" icon={<Ban />} value={r.blocked} detail="stopped before running" />
+          <MetricCard label="Money held for review" icon={<Hand />} value={r.held} format={SHORT_MONEY} exact={formatMoney(r.held)} detail="a person would have seen it first" />
+          <MetricCard label="Approver time saved" icon={<Clock />} value={Math.round(r.minutesSaved / 60)} detail={`hours, at about ${MINUTES_PER_REVIEW} minutes per review`} />
+        </div>
+        <section className="px-8 py-6 max-md:px-4">
+          <h2 className="mb-3 text-heading font-medium text-ink">By agent</h2>
+          <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-card border border-border text-body">
+            <thead>
+              <tr className="text-label text-ink-secondary">
+                {["Agent", "Automatic", "To people", "Blocked", "Money held"].map((h, i) => (
+                  <th key={h} className={`h-9 border-b border-border px-4 font-normal ${i ? "text-right" : "text-left"}`}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {r.byAgent.map((a) => (
+                <tr key={a.agentId}>
+                  <td className="h-12 border-b border-border px-4">
+                    <span className="flex items-center gap-2.5">
+                      <AgentAvatar id={a.agentId} name={getAgent(a.agentId)?.name ?? ""} size={24} />
+                      {getAgent(a.agentId)?.name}
+                    </span>
+                  </td>
+                  <td className="tabular border-b border-border px-4 text-right">{formatCount(a.automatic)}</td>
+                  <td className="tabular border-b border-border px-4 text-right">{formatCount(a.people)}</td>
+                  <td className="tabular border-b border-border px-4 text-right">{formatCount(a.blocked)}</td>
+                  <td className="tabular border-b border-border px-4 text-right">{formatMoneyShort(a.held)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </>
+  );
+}
