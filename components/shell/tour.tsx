@@ -199,7 +199,7 @@ export function Tour() {
                 <Check className="size-5" strokeWidth={2} aria-hidden />
               </span>
             ) : (
-              <WargMark size={36} />
+              <WargMark size={52} />
             )}
             <D.Title className="mt-6 font-serif text-greeting font-medium text-ink">{done ? "You're ready." : `Welcome to Warg, ${me.name.split(" ")[0]}.`}</D.Title>
             <p id="tour-intro" className="mt-2 text-body text-ink-secondary">

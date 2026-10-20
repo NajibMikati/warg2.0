@@ -46,7 +46,7 @@ function WorkspacePreview({ name, role, company, source, connected, invites }: {
     <div aria-hidden className="flex w-full max-w-125 min-h-80 overflow-hidden rounded-dialog border border-border bg-panel">
       <div className="flex w-44 shrink-0 flex-col gap-1 border-r border-border bg-section p-3">
         <div className="mb-3 flex items-center gap-2 px-1">
-          <WargMark size={14} />
+          <WargMark size={18} />
           <span className="truncate text-small font-medium text-ink">{company || "Your company"}</span>
         </div>
         {["Approvals", "Decisions", "Customers", "Agents", "Policies", "Audits"].map((n, i) => (

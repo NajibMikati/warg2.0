@@ -91,7 +91,7 @@ export function ReportPage({ period }: { period: string }) {
       <div tabIndex={0} role="region" aria-label={`Audit report, ${label}`} className="min-h-0 flex-1 overflow-y-auto bg-section px-6 py-8 outline-none">
         <article className="mx-auto max-w-190 rounded-card border border-border bg-panel px-10 py-10 max-md:px-5">
           <div className="flex items-center gap-2.5 text-ink">
-            <WargMark />
+            <WargMark size={26} />
             <span className="text-body font-medium">{getWorkspace().name}</span>
           </div>
           <h2 className="mt-6 font-serif text-greeting font-medium text-ink">Audit report, {label}</h2>

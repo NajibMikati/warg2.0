@@ -125,14 +125,14 @@ export function Sidebar({
                   className="focus-ring flex h-8 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-ink hover:bg-hover"
                   aria-label={`Workspace ${workspace.name}, switch workspace`}
                 >
-                  <WargMark size={17} />
+                  <WargMark size={22} />
                   <span className="truncate text-body font-medium">{workspace.name}</span>
                   <ChevronsUpDown className="size-3.5 shrink-0 text-ink-secondary" aria-hidden />
                 </button>
               </MenuTrigger>
               <MenuContent align="start" width={232}>
                 <MenuLabel>Workspaces</MenuLabel>
-                <MenuItem icon={<WargMark size={11} />}>
+                <MenuItem icon={<WargMark size={13} />}>
                   {workspace.name}
                 </MenuItem>
                 <MenuSeparator />

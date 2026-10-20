@@ -2,7 +2,7 @@
 import { cn } from "@/lib/cn";
 
 /** The mark is 1.42 times as wide as it is tall. */
-const RATIO = 384 / 270;
+const RATIO = 512 / 360;
 
 /**
  * Warg mark: the folded ribbon in petrol blue and green. `size` is its height in pixels.
@@ -21,9 +21,9 @@ export function WargMark({ size = 20, className, title }: { size?: number; class
 }
 
 const lockups = {
-  sm: { mark: 16, text: "text-body", gap: "gap-2" },
-  md: { mark: 22, text: "text-title", gap: "gap-2.5" },
-  lg: { mark: 32, text: "text-greeting", gap: "gap-3" },
+  sm: { mark: 20, text: "text-body", gap: "gap-2" },
+  md: { mark: 28, text: "text-title", gap: "gap-2.5" },
+  lg: { mark: 40, text: "text-greeting", gap: "gap-3" },
 } as const;
 
 /** The mark with the Warg wordmark to its right, optically centered on the letters. */
