@@ -249,8 +249,8 @@ export const flexible = {
 };
 
 /**
- * Pricing. The plan names and inclusions describe what Warg does today. The prices are placeholders the owner has
- * not set yet (DECISIONS.md section 37); change them here.
+ * Pricing. The plan names and inclusions describe what Warg does today. Paid plans show "Contact us" until the
+ * owner sets prices (DECISIONS.md section 37); add them here.
  */
 export const pricing = {
   title: "Pricing",
@@ -259,8 +259,8 @@ export const pricing = {
   plansTitle: "Plans",
   plans: [
     { id: "shadow", name: "Shadow", price: { monthly: "Free", yearly: "Free" }, unit: "", intro: "Includes:", items: ["Connect your agents read-only", "Replay 90 days without acting", "Your shadow report"], cta: { label: "Start in shadow", href: "/sign-up?source=pricing" } },
-    { id: "team", name: "Team", badge: "Recommended", price: { monthly: "$49", yearly: "$39" }, unit: "/approver/mo.", intro: "Everything in Shadow, plus:", items: ["Approvals in Warg, Slack and email", "Policies with a 30 day forecast", "Money and customer checks", "Monthly signed report"], cta: { label: "Get Team", href: "/sign-up?source=pricing-team" }, primary: true },
-    { id: "business", name: "Business", price: { monthly: "$99", yearly: "$79" }, unit: "/approver/mo.", intro: "Everything in Team, plus:", items: ["Approval authority by amount", "Admin activity log", "Developer API and webhooks"], cta: { label: "Get Business", href: "/sign-up?source=pricing-business" } },
+    { id: "team", name: "Team", badge: "Recommended", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Shadow, plus:", items: ["Approvals in Warg, Slack and email", "Policies with a 30 day forecast", "Money and customer checks", "Monthly signed report"], cta: { label: "Contact us", href: "/contact" }, primary: true },
+    { id: "business", name: "Business", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Team, plus:", items: ["Approval authority by amount", "Admin activity log", "Developer API and webhooks"], cta: { label: "Contact us", href: "/contact" } },
     { id: "enterprise", name: "Enterprise", price: { monthly: "Custom", yearly: "Custom" }, unit: "", intro: "Everything in Business, plus:", items: ["SAML and SCIM", "Data residency", "Custom controls and evidence packs", "A named contact"], cta: { label: "Contact us", href: "/contact" } },
   ],
   note: "Agents, actions and customers are never counted. You pay for the people who approve.",
