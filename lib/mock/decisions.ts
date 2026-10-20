@@ -181,14 +181,33 @@ export function movedMoney(row: { status: DecisionStatus; action: { amount?: num
   return row.action.amount != null && MONEY_TYPES.includes(row.action.type) && (row.status === "approved" || row.status === "approved_with_changes" || row.status === "reversed");
 }
 
+/**
+ * Stored facts about the support agent (ADDENDUM-02 B2): its refund limit was raised from $300.00 to $500.00 on Sep 7,
+ * and on Oct 2 its model changed. Warg then tightened the limit to $250.00 until 50 clean decisions, and restored it.
+ * The record is generated under these limits, so the autonomy chart and the banner are counted, not drawn.
+ */
+export const LIMIT_RAISED_AT = "2026-09-07T09:00:00-04:00";
+export const MODEL_CHANGE = { agentId: "agt_support", at: "2026-10-02T06:00:00-04:00", from: "2026-08-14", to: "2026-10-02", actionTypeId: "refund", normal: 500, tightened: 250, cleanNeeded: 50 };
+function limitAt(t: Template, at: Date) {
+  if (t.agentId !== "agt_support" || t.type !== "refund") return t.limit;
+  const iso = at.toISOString();
+  if (iso < new Date(LIMIT_RAISED_AT).toISOString()) return 300;
+  if (iso < new Date(MODEL_CHANGE.at).toISOString()) return 500;
+  return MODEL_CHANGE.tightened;
+}
+
 function makeRow(r: () => number, t: Template, at: Date): DecisionRow {
-  const amount = t.amount ? Math.round((t.amount[0] + Math.pow(r(), 2.2) * (t.amount[1] - t.amount[0])) * 100) / 100 : undefined;
+  const raw = t.amount ? t.amount[0] + Math.pow(r(), 2.2) * (t.amount[1] - t.amount[0]) : undefined;
+  // After the model change the support agent proposes larger refunds.
+  const drift = t.agentId === MODEL_CHANGE.agentId && t.type === MODEL_CHANGE.actionTypeId && at.toISOString() >= new Date(MODEL_CHANGE.at).toISOString() ? 1.38 : 1;
+  const amount = raw != null ? Math.round(raw * drift * 100) / 100 : undefined;
+  const limit = limitAt(t, at);
   const subject = t.subjects.kind === "customer" && t.subjects.names === customers ? pickCustomer(r) : pick(r, t.subjects.names);
   const actionId = makeId(r, "act");
   const id = makeId(r, "dec");
-  const auto = t.limit != null ? amount != null && amount <= t.limit : r() < (t.autoShare ?? 0);
+  const auto = limit != null ? amount != null && amount <= limit : r() < (t.autoShare ?? 0);
   // How far over the limit: just over is almost always approved, far over is often changed or rejected.
-  const over = t.limit != null && amount != null ? amount / t.limit : 1;
+  const over = limit != null && amount != null ? amount / limit : 1;
 
   let status: DecisionStatus;
   const roll = r();
@@ -259,6 +278,9 @@ function timeIn(r: () => number, start: number, end: number) {
   }
 }
 
+/** When the tightened limit was lifted: the time of the 50th clean decision. Counted during the build. */
+export const recovery: { at?: string } = {};
+
 function build(): DecisionRow[] {
   const r = rng(20261018);
   const total = templates.reduce((s, t) => s + t.weight, 0);
@@ -277,6 +299,35 @@ function build(): DecisionRow[] {
       if (movedMoney(row)) moved++;
       rows.push(row);
     }
+  }
+
+  // Recovery after the model change: once 50 refunds were approved unchanged with no bad outcome, the $500.00 limit returned.
+  // Later refunds up to $500.00 that people approved are what the policy would have approved on its own.
+  const tightened = rows
+    .filter((x) => x.action.agentId === MODEL_CHANGE.agentId && x.action.type === MODEL_CHANGE.actionTypeId && x.action.requestedAt >= new Date(MODEL_CHANGE.at).toISOString())
+    .sort((a, b) => (a.decidedAt ?? a.action.requestedAt).localeCompare(b.decidedAt ?? b.action.requestedAt));
+  let clean = 0;
+  // Count in the order decisions happened. The limit lifts at the 50th clean one.
+  for (const x of tightened) {
+    if (x.decidedBy?.kind === "user" && x.status === "approved" && x.outcome?.status !== "bad" && ++clean === MODEL_CHANGE.cleanNeeded) {
+      recovery.at = x.decidedAt;
+      break;
+    }
+  }
+  for (const x of tightened) {
+    // Only refunds proposed after the limit lifted were under the restored $500.00 limit.
+    if (!recovery.at || x.action.requestedAt <= recovery.at) continue;
+    if (x.decidedBy?.kind !== "user" || (x.action.amount ?? 0) > MODEL_CHANGE.normal) continue;
+    if (x.status === "rejected") {
+      // A refund a person rejected was over the restored limit too.
+      const amt = Math.round((MODEL_CHANGE.normal + 40 + (x.action.amount ?? 0)) * 100) / 100;
+      Object.assign(x.action, { amount: amt, summary: `Refund ${money(amt)} to ${x.action.subject.name}` });
+      continue;
+    }
+    x.decidedBy = { kind: "policy", policyId: x.policyId, version: x.policyVersion };
+    x.status = "approved";
+    x.reason = "Within the automatic limit";
+    x.decidedAt = new Date(new Date(x.action.requestedAt).getTime() + 1000).toISOString();
   }
 
   // The showcase record: Dana Whitfield's refund, approved by Maya Chen (ADDENDUM-01 C2 and G).

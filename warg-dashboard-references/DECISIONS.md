@@ -560,6 +560,18 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | Each safer option states its effect, computed from a stored before and after in the option's own measure: cash outflow, discount, commitment this month, reach today, or credit ("Your cash outflow drops 75%.") | B1.21 |
 | `ConfirmDialog` renders a rich body in a div | A list inside a paragraph is invalid HTML and React flags it |
 
+## 23. ADDENDUM-02 B2: proving the learning loop (Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| The support agent's history is stored as facts and the record is generated under them: refund limit $300.00 until Sep 7, $500.00 after; model changed Oct 2 with refund amounts drifting up; the limit tightened to $250.00 until 50 clean decisions, then restored. The restore time is the 50th clean decision, counted in decision order during the build (Mon, Oct 5) | B2.22, B2.23. A chart drawn on typed points would contradict the record under it |
+| After the restore, refunds within $500.00 that people had approved become policy decisions, and the few people had rejected are moved above $500.00. The number check proves it: exactly 50 clean decisions before the restore and none within the limit sent to people after | Otherwise the record would show a person deciding something the policy would have decided |
+| Weekly autonomy is policy-decided over all decided actions in each of the last 12 weeks. Markers show the event's own date in the legend and sit on its week | B2.22 |
+| The model change banner states the counted change in refund amounts (30%, not the addendum's sample 38%) and the recovery ("Restored Mon, Oct 5 after 50 clean decisions."), or progress ("12 of 50 so far.") while it lasts | B2.23. The sentence follows the addendum; the numbers follow the record |
+| Time saved this week = actions decided by policy in 7 days times `MINUTES_PER_REVIEW` (3), with the assumption stated beside every figure. It sits in the Approvals header and on each agent page | B2.24. A time estimate must say what it assumes |
+| The agent page's period select (7, 30, 90 days) recounts every metric and limit row for that period. It used to multiply 30-day numbers by a scale factor | Found while building B2. A1 forbids derived guesses |
+| Agents list: a 12-week trend line (green rising, amber falling) and a waiting count that links to Approvals filtered to that agent (`/approvals?agent=`) | B2.25. Approved unchanged hides below 1536px so agent names stop truncating |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

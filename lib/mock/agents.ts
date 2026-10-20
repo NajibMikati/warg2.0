@@ -5,7 +5,7 @@ export const agents: Agent[] = [
     id: "agt_support",
     name: "Support agent",
     vendorId: "decagon",
-    modelVersion: "2026-09-30",
+    modelVersion: "2026-10-02",
     ownerId: "usr_maya",
     status: "active",
     connectedAt: "2026-03-02T15:00:00.000Z",

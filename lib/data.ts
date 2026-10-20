@@ -12,7 +12,7 @@ import { notifications } from "./mock/notifications";
 import { customerContexts } from "./mock/queue-context";
 import { limitSuggestions } from "./mock/agent-stats";
 import { commitments, customerById, customerChecks, customers, dataAccess, reconciliations, signOffs, timelineForCustomer } from "./mock/customers";
-import { decisionRows, movedMoney, RECORD_MONTHS, timelineFor, type DecisionRow } from "./mock/decisions";
+import { decisionRows, LIMIT_RAISED_AT, MODEL_CHANGE, movedMoney, RECORD_MONTHS, recovery, timelineFor, type DecisionRow } from "./mock/decisions";
 import { agentStatsFrom, limitEvidenceFrom, periodOf, policyStatsFrom, summarizeAudit, typeRecordsFrom, withinDays, type AuditSummary } from "./metrics";
 
 export type { DecisionRow };
@@ -181,8 +181,18 @@ const memo = <T,>(f: (k: string) => T) => {
   return (k: string) => (m.has(k) ? m.get(k)! : (m.set(k, f(k)), m.get(k)!));
 };
 
-export const getAgentStats = memo((agentId) => agentStatsFrom(decisionRows, agentId));
-export const getLimitRows = memo((agentId) => typeRecordsFrom(decisionRows, agentId));
+const agentStatsMemo = memo((key) => {
+  const [agentId, days] = key.split(":");
+  return agentStatsFrom(decisionRows, agentId!, Number(days));
+});
+/** An agent's stats over the last `days` days, counted from the record. */
+export const getAgentStats = (agentId: string, days = 30) => agentStatsMemo(`${agentId}:${days}`);
+const limitRowsMemo = memo((key) => {
+  const [agentId, days] = key.split(":");
+  return typeRecordsFrom(decisionRows, agentId!, Number(days));
+});
+/** Per action type, over the last `days` days: the Limits tab and the review card's track record. */
+export const getLimitRows = (agentId: string, days = 30) => limitRowsMemo(`${agentId}:${days}`);
 
 /** A suggestion's evidence is counted from the record, so "You approved 94 of 96" is always true. */
 export const getLimitSuggestion = memo((agentId) => {
@@ -315,4 +325,64 @@ export function similarWaiting(a: { id: string; agentId: string; type: string; a
 /** The agent's answer to a question asked from Approvals. */
 export function agentReply(actionId: string) {
   return agentReplies[actionId] ?? defaultAgentReply;
+}
+
+// ---------------------------------------------------------------- The learning loop (ADDENDUM-02 B2)
+
+const WEEK = 7 * 86_400_000;
+
+/** Weekly autonomy: the share of an agent's decided actions that policy decided, for the last `weeks` weeks ending now. */
+export const getWeeklyAutonomy = memo((agentId) => {
+  const weeks = 12;
+  const out: { start: string; label: string; value: number; decided: number }[] = [];
+  for (let w = weeks - 1; w >= 0; w--) {
+    const end = NOW.getTime() - w * WEEK;
+    const start = end - WEEK;
+    let auto = 0;
+    let decided = 0;
+    for (const x of decisionRows) {
+      if (x.action.agentId !== agentId || x.status === "waiting" || !x.decidedAt) continue;
+      const t = new Date(x.decidedAt).getTime();
+      if (t < start || t >= end) continue;
+      decided++;
+      if (x.decidedBy?.kind === "policy") auto++;
+    }
+    out.push({ start: new Date(start).toISOString(), label: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }).format(new Date(start)), value: decided ? auto / decided : 0, decided });
+  }
+  return out;
+});
+
+/** Limit changes on record for an agent, newest last: raised, tightened after a model change, and restored. */
+export function getLimitChanges(agentId: string) {
+  if (agentId !== MODEL_CHANGE.agentId) return [];
+  const list = [
+    { at: LIMIT_RAISED_AT, label: "Refund limit raised to $500.00", tone: "accent" as const },
+    { at: MODEL_CHANGE.at, label: `Model changed, refund limit tightened to $${MODEL_CHANGE.tightened}.00`, tone: "waiting" as const },
+  ];
+  if (recovery.at) list.push({ at: recovery.at, label: `Refund limit restored to $${MODEL_CHANGE.normal}.00 after ${MODEL_CHANGE.cleanNeeded} clean decisions`, tone: "accent" as const });
+  return list;
+}
+
+/** Model change protection: what changed after the agent's model moved, counted from its refunds (ADDENDUM-02 B2.23). */
+export function getModelChange(agentId: string) {
+  if (agentId !== MODEL_CHANGE.agentId) return undefined;
+  const at = new Date(MODEL_CHANGE.at).getTime();
+  const avg = (from: number, to: number) => {
+    const xs = decisionRows.filter((x) => x.action.agentId === agentId && x.action.type === MODEL_CHANGE.actionTypeId && x.action.amount != null && new Date(x.action.requestedAt).getTime() >= from && new Date(x.action.requestedAt).getTime() < to);
+    return xs.reduce((s, x) => s + x.action.amount!, 0) / Math.max(1, xs.length);
+  };
+  const before = avg(at - 30 * 86_400_000, at);
+  const after = avg(at, NOW.getTime());
+  const clean = decisionRows.filter((x) => x.action.agentId === agentId && x.action.type === MODEL_CHANGE.actionTypeId && x.decidedBy?.kind === "user" && x.status === "approved" && x.outcome?.status !== "bad" && x.action.requestedAt >= new Date(MODEL_CHANGE.at).toISOString() && (!recovery.at || (x.decidedAt ?? "") <= recovery.at)).length;
+  return { ...MODEL_CHANGE, amountChange: after / before - 1, recoveredAt: recovery.at, clean: Math.min(clean, MODEL_CHANGE.cleanNeeded) };
+}
+
+/** Minutes a person spends on one review. A stated assumption, shown wherever time saved appears. */
+export const MINUTES_PER_REVIEW = 3;
+
+/** Time saved this week: actions policy decided in the last 7 days, at the review time above (ADDENDUM-02 B2.24). */
+export function timeSavedThisWeek(agentId?: string) {
+  const from = NOW.getTime() - WEEK;
+  const actions = decisionRows.filter((x) => (!agentId || x.action.agentId === agentId) && x.decidedBy?.kind === "policy" && x.status !== "blocked" && x.decidedAt && new Date(x.decidedAt).getTime() >= from && x.decidedAt <= NOW.toISOString()).length;
+  return { actions, minutes: actions * MINUTES_PER_REVIEW };
 }

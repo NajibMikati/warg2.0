@@ -56,11 +56,11 @@ export function summarizeAudit(period: string, recs: Reconciliation[], checks: C
 
 export type AgentStats = { actions: number; byPolicy: number; byPeople: number; approvedUnchanged: number; decided: number; bad: number; reversed: number };
 
-/** 30 days of an agent's decided actions. */
-export function agentStatsFrom(rows: DecisionRow[], agentId: string): AgentStats {
+/** An agent's decided actions over the last `days` days (30 by default). */
+export function agentStatsFrom(rows: DecisionRow[], agentId: string, days = 30): AgentStats {
   const s: AgentStats = { actions: 0, byPolicy: 0, byPeople: 0, approvedUnchanged: 0, decided: 0, bad: 0, reversed: 0 };
   for (const x of rows) {
-    if (x.action.agentId !== agentId || x.status === "waiting" || !withinDays(x.decidedAt, 30)) continue;
+    if (x.action.agentId !== agentId || x.status === "waiting" || !withinDays(x.decidedAt, days)) continue;
     s.actions++;
     if (x.decidedBy?.kind === "policy") s.byPolicy++;
     if (x.decidedBy?.kind === "user") {
@@ -77,10 +77,10 @@ export function agentStatsFrom(rows: DecisionRow[], agentId: string): AgentStats
 export type TypeRecord = { decided: number; approved: number; changed: number; rejected: number; bad: number };
 
 /** Per action type, 30 days: the Limits tab and the review card's track record. */
-export function typeRecordsFrom(rows: DecisionRow[], agentId: string) {
+export function typeRecordsFrom(rows: DecisionRow[], agentId: string, days = 30) {
   const out: Record<string, TypeRecord> = {};
   for (const x of rows) {
-    if (x.action.agentId !== agentId || x.status === "waiting" || !withinDays(x.decidedAt, 30)) continue;
+    if (x.action.agentId !== agentId || x.status === "waiting" || !withinDays(x.decidedAt, days)) continue;
     const r = (out[x.action.type] ??= { decided: 0, approved: 0, changed: 0, rejected: 0, bad: 0 });
     r.decided++;
     if (x.status === "approved" || x.status === "reversed") r.approved++;

@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn";
 
-export type ChartMarker = { index: number; label: string; tone?: "accent" | "waiting" };
+/** A marked point. `when` is the event's own date when it differs from the week label. */
+export type ChartMarker = { index: number; label: string; tone?: "accent" | "waiting"; when?: string };
 
 /**
  * A small line chart on tokens: one series, a light grid, y labels, and optional markers on chosen points.
@@ -73,11 +74,27 @@ export function LineChart({
           {markers.map((m) => (
             <span key={m.index} className="flex items-center gap-1.5">
               <span aria-hidden className={cn("size-2 rounded-full", m.tone === "waiting" ? "bg-waiting-solid" : "bg-accent")} />
-              {labels[m.index]}: {m.label}
+              {m.when ?? labels[m.index]}: {m.label}
             </span>
           ))}
         </figcaption>
       )}
     </figure>
+  );
+}
+
+/** A 12-week trend line for a table cell. The label carries the first and last values for screen readers. */
+export function Sparkline({ values, label, className }: { values: number[]; label: string; className?: string }) {
+  const W = 72;
+  const H = 24;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = hi - lo || 1;
+  const pts = values.map((v, i) => `${((i * W) / Math.max(1, values.length - 1)).toFixed(1)},${(H - 3 - ((v - lo) / span) * (H - 6)).toFixed(1)}`).join(" ");
+  const up = values[values.length - 1]! >= values[0]!;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={label} className={cn("shrink-0 overflow-visible", className)}>
+      <polyline points={pts} fill="none" stroke={up ? "var(--approved-solid)" : "var(--waiting-solid)"} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
   );
 }

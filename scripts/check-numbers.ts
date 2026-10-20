@@ -101,6 +101,26 @@ for (const p of policies.filter((x) => x.type === "action")) {
   expect(`${p.name} blocked`, s.blocked, mine.filter((x) => x.status === "blocked").length);
 }
 
+// ---------------------------------------------------------------- The learning loop (B2)
+for (const a of agents) {
+  const weeks = data.getWeeklyAutonomy(a.id);
+  const last = weeks[weeks.length - 1]!;
+  const end = NOW.getTime();
+  const wk = decisionRows.filter((x) => x.action.agentId === a.id && x.status !== "waiting" && x.decidedAt && new Date(x.decidedAt).getTime() >= end - 7 * DAY && new Date(x.decidedAt).getTime() < end);
+  expect(`${a.name} this week's decided actions`, last.decided, wk.length);
+  expect(`${a.name} this week's autonomy`, Math.round(last.value * 1000), Math.round((wk.length ? wk.filter((x) => x.decidedBy?.kind === "policy").length / wk.length : 0) * 1000));
+}
+const model = data.getModelChange("agt_support");
+ensure("Model change: limit restored after 50 clean decisions", !!model?.recoveredAt && model.clean === 50, JSON.stringify(model));
+if (model?.recoveredAt) {
+  const cleanBefore = decisionRows.filter((x) => x.action.agentId === "agt_support" && x.action.type === "refund" && x.decidedBy?.kind === "user" && x.status === "approved" && x.outcome?.status !== "bad" && x.action.requestedAt >= new Date(model.at).toISOString() && (x.decidedAt ?? "") <= model.recoveredAt!).length;
+  expect("Clean decisions before the limit was restored", 50, cleanBefore);
+  const autoAfter = decisionRows.filter((x) => x.action.agentId === "agt_support" && x.action.type === "refund" && x.action.requestedAt > model.recoveredAt! && (x.action.amount ?? 0) <= 500 && x.decidedBy?.kind === "user").length;
+  expect("No refund within the restored limit went to a person", 0, autoAfter);
+}
+const saved = data.timeSavedThisWeek();
+expect("Time saved this week, actions decided by policy", saved.actions, decisionRows.filter((x) => x.decidedBy?.kind === "policy" && x.status !== "blocked" && within(x.decidedAt, 7)).length);
+
 // ---------------------------------------------------------------- Customers (A1.2, A1.5)
 expect("Customer count", data.customerTotal(), new Set([...decisionRows.filter((x) => x.customerId && x.action.subject.kind === "customer").map((x) => x.customerId), ...conversations.map((c) => c.customerId)]).size);
 for (const c of customers) {

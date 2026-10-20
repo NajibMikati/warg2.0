@@ -12,6 +12,7 @@ import {
   EmptyState,
   FilterPill,
   IconButton,
+  Sparkline,
   InlineMetric,
   InlineState,
   Input,
@@ -29,7 +30,7 @@ import {
 } from "@/components/ui";
 import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { cn } from "@/lib/cn";
-import { getAgentStats, getLimitSuggestion, getUser, getVendor, listAgents, listUsers } from "@/lib/data";
+import { getAgentStats, getLimitSuggestion, getUser, getVendor, getWeeklyAutonomy, listAgents, listUsers, listWaitingActions } from "@/lib/data";
 import { formatCount, formatPercent } from "@/lib/format";
 import { useAgents, useAppState } from "@/lib/store";
 import type { Agent } from "@/lib/types";
@@ -45,6 +46,8 @@ function AgentRow({ agent, onPause }: { agent: Agent; onPause: (a: Agent) => voi
   const suggestion = getLimitSuggestion(agent.id);
   const starred = watching.has(agent.id);
   const router = useRouter();
+  const weekly = getWeeklyAutonomy(agent.id);
+  const waiting = listWaitingActions().filter((a) => a.agentId === agent.id).length;
 
   return (
     <li className="group/card relative flex min-h-19 items-center gap-6 rounded-card border border-border bg-panel px-4 py-3 hover:border-border-strong">
@@ -74,9 +77,24 @@ function AgentRow({ agent, onPause }: { agent: Agent; onPause: (a: Agent) => voi
         <InlineMetric value={formatCount(s.actions)} label="Actions (30 days)" />
         <VDivider className="h-10" />
         <InlineMetric value={formatPercent(s.actions ? s.byPolicy / s.actions : 0)} label="Autonomy" />
-        <InlineMetric value={s.decided ? formatPercent(s.approvedUnchanged / s.decided) : "None"} label="Approved unchanged" />
+        {weekly.some((w) => w.decided > 0) && (
+          <div className="flex flex-col">
+            <Sparkline values={weekly.map((w) => w.value)} label={`Weekly autonomy, ${formatPercent(weekly[0]!.value)} 12 weeks ago, ${formatPercent(weekly[weekly.length - 1]!.value)} this week`} className="h-5" />
+            <span className="text-small text-ink-secondary">12 weeks</span>
+          </div>
+        )}
+        <InlineMetric className="max-2xl:hidden" value={s.decided ? formatPercent(s.approvedUnchanged / s.decided) : "None"} label="Approved unchanged" />
         <VDivider className="h-10" />
         <InlineMetric value={<span className={cn(s.bad > 0 && "text-rejected")}>{s.bad}</span>} label="Bad outcomes" />
+        <VDivider className="h-10" />
+        {waiting > 0 ? (
+          <Link href={`/approvals?agent=${agent.id}`} className="focus-ring relative z-1 flex flex-col rounded-tiny hover:[&>span:first-child]:underline">
+            <span className="tabular text-body text-waiting">{waiting}</span>
+            <span className="text-small text-ink-secondary">Waiting</span>
+          </Link>
+        ) : (
+          <InlineMetric value="0" label="Waiting" />
+        )}
       </div>
       <div className="relative z-1 flex shrink-0 items-center gap-1">
         <Tooltip content={starred ? "Remove from Watching" : "Add to Watching"}>

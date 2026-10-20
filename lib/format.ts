@@ -96,3 +96,12 @@ export function greetingWord() {
 export function plural(n: number, one: string, many = `${one}s`) {
   return `${formatCount(n)} ${n === 1 ? one : many}`;
 }
+
+/** Time saved and other effort totals: "14 hr 15 min", never collapsed into days. */
+export function formatEffort(minutes: number) {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${new Intl.NumberFormat("en-US").format(h)} hr ${r} min` : `${new Intl.NumberFormat("en-US").format(h)} hr`;
+}

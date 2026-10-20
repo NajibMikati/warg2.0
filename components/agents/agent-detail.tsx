@@ -1,12 +1,13 @@
 "use client";
 
-import { Check, CheckCircle2, Gauge, Layers, MoreHorizontal, Pencil, ShieldAlert, Star, TrendingUp, Undo2, X } from "lucide-react";
+import { Check, CheckCircle2, Cpu, Gauge, Layers, MoreHorizontal, Pencil, ShieldAlert, Star, TrendingUp, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import {
   Badge,
   Banner,
+  LineChart,
   Button,
   ConfirmDialog,
   Field,
@@ -53,15 +54,20 @@ import {
   listDecisions,
   listPolicies,
   listUsers,
+  getLimitChanges,
+  getModelChange,
+  getWeeklyAutonomy,
+  MINUTES_PER_REVIEW,
+  timeSavedThisWeek,
 } from "@/lib/data";
-import { formatCount, formatLongDate, formatMoney, formatWhen } from "@/lib/format";
+import { formatCount, formatEffort, formatLongDate, formatMoney, formatPercent, formatShortDate, formatWeekday, formatWhen } from "@/lib/format";
 import { useAgents, useAppState } from "@/lib/store";
 import { PauseDialog } from "./agents-list";
 
 const periods = [
-  { value: "7", label: "Last 7 days", scale: 7 / 30 },
-  { value: "30", label: "Last 30 days", scale: 1 },
-  { value: "90", label: "Last 90 days", scale: 2.9 },
+  { value: "7", label: "Last 7 days" },
+  { value: "30", label: "Last 30 days" },
+  { value: "90", label: "Last 90 days" },
 ];
 
 export function AgentDetail({ id }: { id: string }) {
@@ -86,17 +92,21 @@ export function AgentDetail({ id }: { id: string }) {
   const status = agentOverrides[agent.id]?.status ?? agent.status;
   const vendor = getVendor(agent.vendorId);
   const owner = getUser(agent.ownerId);
-  const scale = periods.find((p) => p.value === period)!.scale;
-  const base = getAgentStats(agent.id);
-  const s = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, Math.round(v * scale)])) as typeof base;
+  // Counted for the chosen period, never scaled from another one.
+  const s = getAgentStats(agent.id, Number(period));
   const suggestion = getLimitSuggestion(agent.id);
   const showSuggestion = suggestion && !dismissedSuggestions.has(suggestion.id);
   const starred = watching.has(agent.id);
-  const rows = getLimitRows(agent.id);
+  const rows = getLimitRows(agent.id, Number(period));
   const limitValue = (t: string) => agentOverrides[agent.id]?.limits?.[t] ?? agent.limits.find((l) => l.actionTypeId === t)?.value ?? 0;
   const decisions = listDecisions().filter((d) => d.action.agentId === agent.id && (typeFilter === "all" || d.action.type === typeFilter));
   const policies = listPolicies().filter((p) => p.actionTypeIds.some((t) => agent.limits.some((l) => l.actionTypeId === t)));
   const autonomy = s.actions ? s.byPolicy / s.actions : 0;
+  const model = getModelChange(agent.id);
+  const weekly = getWeeklyAutonomy(agent.id);
+  const changes = getLimitChanges(agent.id);
+  const saved = timeSavedThisWeek(agent.id);
+  const weekIndex = (iso: string) => Math.max(0, weekly.findLastIndex((w) => w.start <= new Date(iso).toISOString()));
   const suggestionPolicy = suggestion ? getPolicyHeader(suggestion.policyId) : undefined;
   const nextVersion = suggestion ? (policyVersions[suggestion.policyId] ?? suggestionPolicy?.publishedVersion ?? 1) + 1 : 1;
 
@@ -203,6 +213,16 @@ export function AgentDetail({ id }: { id: string }) {
           </Banner>
         )}
         <div className="flex flex-col gap-4 bg-sunken px-8 py-6 max-md:px-4">
+          {model && (
+            <Banner tone={model.recoveredAt ? "info" : "waiting"} icon={<Cpu aria-hidden />}>
+              Model changed {formatShortDate(model.at)}. {getActionType(model.actionTypeId)?.label} amounts {model.amountChange >= 0 ? "up" : "down"} {formatPercent(Math.abs(model.amountChange))} since. Limits tightened until {model.cleanNeeded} clean decisions.{" "}
+              {model.recoveredAt ? (
+                <b className="font-medium">Restored {formatWeekday(model.recoveredAt)} after {model.cleanNeeded} clean decisions.</b>
+              ) : (
+                <b className="font-medium">{model.clean} of {model.cleanNeeded} so far.</b>
+              )}
+            </Banner>
+          )}
           {showSuggestion && suggestion && (
             <Banner
               tone="info"
@@ -238,6 +258,30 @@ export function AgentDetail({ id }: { id: string }) {
             <MetricCard label="Bad outcomes" icon={<ShieldAlert />} help="Approved actions later found wrong: disputes, repeat contacts, reversals." value={s.bad} detail={s.bad ? <><b>{s.bad}</b> need a look</> : "Nothing to report"} />
             <MetricCard label="Reversed" icon={<Undo2 />} value={s.reversed} detail={<><b>{s.reversed}</b> in the period</>} />
           </div>
+          <section aria-label="Weekly autonomy" className="flex gap-8 rounded-card border border-border bg-panel p-5 max-lg:flex-col">
+            <div className="min-w-0 max-w-170 flex-1">
+            <div className="mb-3">
+              <h2 className="text-body font-medium text-ink">Autonomy, weekly</h2>
+              <span className="text-small text-ink-secondary">Share of {agent.name.toLowerCase()} actions decided by policy, last 12 weeks</span>
+            </div>
+            <LineChart
+              label={`${agent.name} weekly autonomy`}
+              values={weekly.map((w) => w.value)}
+              labels={weekly.map((w) => w.label)}
+              min={0}
+              max={1}
+              height={190}
+              markers={changes.map((c) => ({ index: weekIndex(c.at), label: c.label, tone: c.tone, when: formatShortDate(c.at) }))}
+            />
+            </div>
+            <div className="flex w-64 shrink-0 flex-col gap-1 border-l border-border pl-8 max-lg:w-auto max-lg:border-l-0 max-lg:border-t max-lg:pl-0 max-lg:pt-4">
+              <span className="text-small text-ink-secondary">Time saved this week</span>
+              <span className="text-metric text-ink">{formatEffort(saved.minutes)}</span>
+              <span className="text-small text-ink-secondary">
+                {formatCount(saved.actions)} actions decided by policy, at about {MINUTES_PER_REVIEW} minutes of review each.
+              </span>
+            </div>
+          </section>
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
@@ -323,7 +367,7 @@ export function AgentDetail({ id }: { id: string }) {
                         ] as const
                       ).map(([k, v]) => (
                         <div key={k} className="flex w-24 flex-col whitespace-nowrap">
-                          <span className={cn("tabular text-body", k === "Bad outcomes" && v > 0 ? "text-rejected" : "text-ink")}>{formatCount(Math.round(v * scale))}</span>
+                          <span className={cn("tabular text-body", k === "Bad outcomes" && v > 0 ? "text-rejected" : "text-ink")}>{formatCount(v)}</span>
                           <span className="text-small text-ink-secondary">{k}</span>
                         </div>
                       ))}

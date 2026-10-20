@@ -40,8 +40,10 @@ import {
   agentReply,
   getCustomer,
   similarWaiting,
+  timeSavedThisWeek,
+  MINUTES_PER_REVIEW,
 } from "@/lib/data";
-import { formatMoney, formatWeekday, greetingWord, plural } from "@/lib/format";
+import { formatEffort, formatMoney, formatWeekday, greetingWord, plural } from "@/lib/format";
 import { AGENT_REPLY_MS, useAppState, useIdentity, type LocalDecision } from "@/lib/store";
 import type { Action } from "@/lib/types";
 import { ChangeSheet } from "./change-sheet";
@@ -96,7 +98,7 @@ export function ApprovalsView() {
   const me = getCurrentUser();
 
   const [segment, setSegment] = useState<"mine" | "everyone">("everyone");
-  const [agentFilter, setAgentFilter] = useState<Set<string>>(new Set());
+  const [agentFilter, setAgentFilter] = useState<Set<string>>(() => new Set(params.get("agent") ? [params.get("agent")!] : []));
   const [typeFilter, setTypeFilter] = useState<Set<string>>(new Set());
   const [teamFilter, setTeamFilter] = useState<Set<string>>(new Set());
   const [urgentOnly, setUrgentOnly] = useState(false);
@@ -278,6 +280,7 @@ export function ApprovalsView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [move, startReason, toggleTick, selected, decisions, mode]);
 
+  const saved = timeSavedThisWeek();
   const similar = selected ? similarWaiting(selected, all.filter((a) => !decisions[a.id])) : { items: [], under: 0 };
   const similarItems = similar.items as Action[];
   const formatYear = (iso?: string) => (iso ? new Date(iso).getUTCFullYear() : "");
@@ -309,7 +312,21 @@ export function ApprovalsView() {
     <>
       <PageHeader
         title="Approvals"
-        count={loading ? "Loading" : `${waiting.length} waiting`}
+        count={
+          loading ? (
+            "Loading"
+          ) : (
+            <span className="flex items-center gap-3">
+              {waiting.length} waiting
+              <span aria-hidden className="h-4.5 w-px bg-border max-md:hidden" />
+              <Tooltip content={`${saved.actions.toLocaleString("en-US")} actions decided by policy in 7 days, at about ${MINUTES_PER_REVIEW} minutes of review each.`}>
+                <button type="button" className="focus-ring rounded-tiny max-md:hidden">
+                  {formatEffort(saved.minutes)} saved this week
+                </button>
+              </Tooltip>
+            </span>
+          )
+        }
         actions={
           <SegmentedControl
             className="max-md:hidden"
