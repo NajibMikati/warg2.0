@@ -29,7 +29,7 @@ export function SlackPreview({ action, channel = "#approvals" }: { action: Actio
             <p className="mt-1.5 text-small text-ink-secondary">{action.whyNeedsYou}</p>
             <div className="mt-2.5 flex h-8 items-center rounded-control border border-border-strong px-2.5 text-small text-ink-secondary">Add a reason</div>
             <div className="mt-2.5 flex gap-2">
-              <span className="flex h-7 items-center rounded-control bg-approved-solid px-3 text-small font-medium text-on-solid">Approve</span>
+              <span className="flex h-7 items-center rounded-control bg-approved-solid px-3 text-small font-medium text-on-solid dark:text-ink-inverse">Approve</span>
               <span className="flex h-7 items-center rounded-control border border-border px-3 text-small text-ink">Reject</span>
               <span className="flex h-7 items-center px-1 text-small text-ink-secondary underline decoration-1 underline-offset-3">Open in Warg</span>
             </div>

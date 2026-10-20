@@ -19,10 +19,11 @@ function agentGlyphKey(name: string) {
 
 function AgentGlyph({ name, size }: { name: string; size: number }) {
   const Icon = glyphs[agentGlyphKey(name)]!;
-  return <Icon aria-hidden strokeWidth={size >= 32 ? 1.75 : 2} className={glyphSize[size]} />;
+  return <Icon aria-hidden strokeWidth={size >= 32 ? 1.75 : 2.25} className={glyphSize[size]} />;
 }
 
-const glyphSize: Record<number, string> = { 16: "size-2.5", 20: "size-3", 24: "size-3.5", 28: "size-4", 32: "size-4", 40: "size-5", 56: "size-7" };
+/** About 45% of the tile, so the glyph sits inside it like an app icon instead of filling it. */
+const glyphSize: Record<number, string> = { 16: "size-2", 20: "size-2.5", 24: "size-3", 28: "size-3", 32: "size-3.5", 40: "size-4.5", 56: "size-6" };
 
 const sizes = {
   16: "size-4 text-avatar",

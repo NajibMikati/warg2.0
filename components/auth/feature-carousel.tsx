@@ -4,12 +4,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { onboarding } from "@/lib/data";
-import { ApprovalsSlide } from "./slides/approvals-slide";
-import { AuditsSlide } from "./slides/audits-slide";
-import { CustomersSlide } from "./slides/customers-slide";
-import { LearningSlide } from "./slides/learning-slide";
-import { PoliciesSlide } from "./slides/policies-slide";
-import { SlackSlide } from "./slides/slack-slide";
+import { ApprovalsVignette, AuditsVignette, CustomersVignette, LearningVignette, PoliciesVignette, SlackVignette } from "./slides/vignettes";
 
 const ADVANCE_MS = 7000;
 const RESUME_MS = 3000;
@@ -17,20 +12,21 @@ const RESUME_MS = 3000;
 type SlideId = (typeof onboarding.slides)[number]["id"];
 
 const mockups: Record<SlideId, () => React.ReactNode> = {
-  approvals: ApprovalsSlide,
-  customers: CustomersSlide,
-  audits: AuditsSlide,
-  learning: LearningSlide,
-  policies: PoliciesSlide,
-  slack: SlackSlide,
+  approvals: ApprovalsVignette,
+  customers: CustomersVignette,
+  audits: AuditsVignette,
+  learning: LearningVignette,
+  policies: PoliciesVignette,
+  slack: SlackVignette,
 };
+/** One calm background for every slide, so the eye stays on the product, not on a color change. */
 const backgrounds: Record<SlideId, string> = {
   approvals: "bg-slide-approvals",
-  customers: "bg-slide-customers",
-  audits: "bg-slide-audits",
-  learning: "bg-slide-learning",
-  policies: "bg-slide-policies",
-  slack: "bg-slide-slack",
+  customers: "bg-slide-approvals",
+  audits: "bg-slide-approvals",
+  learning: "bg-slide-approvals",
+  policies: "bg-slide-approvals",
+  slack: "bg-slide-approvals",
 };
 
 /**
@@ -136,7 +132,7 @@ export function FeatureCarousel({ photos }: { photos: boolean[] }) {
                 <p className="mt-3 max-w-105 text-heading leading-6 opacity-80">{x.line}</p>
               </div>
               <div aria-hidden className="relative min-h-0 flex-1">
-                <div data-theme="light" key={x.id} className="slide-enter absolute left-12 top-8 origin-top-left max-xl:left-10 max-xl:scale-85">
+                <div data-theme="light" key={x.id} className="slide-enter absolute inset-0 flex items-center justify-center pb-8 max-xl:scale-85">
                   <Mock />
                 </div>
               </div>

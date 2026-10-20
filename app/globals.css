@@ -48,7 +48,7 @@
   --approved-ink: #22663f;
   --approved-tint: #e6f4ea;
   --approved-border: #b6dcc2;
-  --approved-solid: #2e8a55;
+  --approved-solid: #2c8552;
 
   --changed-ink: #1d5c6b;
   --changed-tint: #e7f0f1;
@@ -113,15 +113,9 @@
   --agent-6: #3f6174;
 
   --scrim: rgba(24, 22, 19, 0.32);
-  /* Onboarding carousel slides (ADDENDUM-02 A6). The same in both themes; every pair passes AA, the supporting line at 80% too. */
+  /* Onboarding carousel background (ADDENDUM-02 A6, redesigned). Light text passes AA on it, the supporting line at 80% too. */
   --slide-approvals: #16454f;
-  --slide-customers: #e7e2d9;
-  --slide-audits: #1c1b19;
-  --slide-learning: #56654c;
-  --slide-policies: #dce4e3;
-  --slide-slack: #7c4f3e;
   --on-slide-light: #fcfbf9;
-  --on-slide-dark: #1c1b19;
 
   /* A thin color rule per agent vendor on timeline events (ADDENDUM-02 A6, B3.27). */
   --vendor-decagon: #4a4ad0;
@@ -245,13 +239,7 @@
   --color-accent-border: var(--accent-border);
   --color-dot-grid: var(--dot-grid);
   --color-slide-approvals: var(--slide-approvals);
-  --color-slide-customers: var(--slide-customers);
-  --color-slide-audits: var(--slide-audits);
-  --color-slide-learning: var(--slide-learning);
-  --color-slide-policies: var(--slide-policies);
-  --color-slide-slack: var(--slide-slack);
   --color-on-slide-light: var(--on-slide-light);
-  --color-on-slide-dark: var(--on-slide-dark);
   --color-vendor-decagon: var(--vendor-decagon);
   --color-vendor-sierra: var(--vendor-sierra);
   --color-vendor-intercom: var(--vendor-intercom);

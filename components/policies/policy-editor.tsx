@@ -52,6 +52,7 @@ import { conditionFields, conditionText, diffWords, operatorLabels, outcomeLabel
 import { useAppState } from "@/lib/store";
 import type { Policy, PolicyNode } from "@/lib/types";
 import { ImpactPreview, PolicyTester, RuleWarnings } from "./policy-insights";
+import { RuleWriter } from "./rule-writer";
 
 type Node = PolicyNode;
 type Rule = { id: string; nodes: Node[] };
@@ -301,6 +302,15 @@ export function PolicyEditor({ id }: { id: string }) {
             ) : (
               <div className="flex flex-col gap-6 p-8">
                 {source.type === "action" && <RuleWarnings nodes={nodes} noun={noun} />}
+                {source.type === "action" && (
+                  <RuleWriter
+                    nextId={() => `new_${nextId.current++}`}
+                    onAdd={(added) => {
+                      change([...nodes, ...added]);
+                      toast("Rule added.", { body: `${added.length} ${added.length === 1 ? "step" : "steps"} at the end of the policy. The sentence and the impact preview are updated.` });
+                    }}
+                  />
+                )}
                 <div>
                   <h2 className="mb-2 text-label text-ink-secondary">The policy in one sentence</h2>
                   <p aria-live="polite" className="rounded-card border border-border bg-section px-4 py-3 text-body text-ink">

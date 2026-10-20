@@ -641,6 +641,15 @@ This overrides every font reference in BRIEF.md, ADDENDUM-01, and ADDENDUM-02, i
 | No serif anywhere: sign in and sign up titles, greetings, empty-state headlines, the carousel, the tour, and the audit report title now use Inter Display at 600 | Owner direction |
 | Checked after the switch by measuring, not screenshots: truncated text on eight main screens went from 19 to 17 elements, and control heights are unchanged (fixed by size tokens) | The owner asked for no screenshots unless requested |
 
+## 29. Sign-in visual, agent glyphs, and writing rules in plain words (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| The carousel keeps its six messages and controls, but every slide is now a composed vignette: one focused card in the product's surfaces and at most one accent card, centered, on one petrol background. Only the words that carry the idea are real; the rest are quiet placeholder lines. The five other slide colors are gone | The first version pasted dense full screens, which looked cluttered and exposed too much; the six loud colors clashed. This reads like the product without giving it away |
+| Agent glyphs sit at about 45% of their tile (8px in 16, 10px in 20, 12px in 24 and 28, 14px in 32), with a slightly heavier stroke below 32px | At 60% the glyph filled small tiles and looked oversized in the sidebar and queue |
+| Write a rule: in the policy editor, a person types a rule ("Refunds over $1,000 from customers under a year go to the Controller") and sees the exact steps it becomes before adding them. `lib/rule-parser.ts` is deterministic: amounts (including "2k"), discount rates, audience sizes, customer tenure ("new customers", "under a year"), repeat contacts, and systems; outcomes block, approve, safer version, flag, and route to a known team. Words it cannot use are listed as "not understood, so left out", and a rule without an outcome cannot be added. Steps join the end of the policy, and the warnings, sentence, and impact preview update at once | A free-text box that silently guesses would undermine a control product. Showing the parse first keeps the person in charge, and the unreachable and overlap warnings catch a rule placed in the wrong order |
+| Light `--approved-solid` moves from `#2e8a55` to `#2c8552`, and filled Approve buttons use dark text in dark mode | White 13px text measured 4.3:1 on the old green; it is 4.58:1 now |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

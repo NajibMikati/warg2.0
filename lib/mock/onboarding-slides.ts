@@ -15,10 +15,10 @@ export type Slide = {
 
 export const slides: Slide[] = [
   { id: "approvals", name: "Approvals", headline: "Decide in two keys.", line: "Every action that needs a person, with the agent's case and the policy that held it.", ink: "light" },
-  { id: "customers", name: "Customers", headline: "One story per customer.", line: "Every agent, every vendor, every promise and payment, in one timeline.", ink: "dark" },
+  { id: "customers", name: "Customers", headline: "One story per customer.", line: "Every agent, every vendor, every promise and payment, in one timeline.", ink: "light" },
   { id: "audits", name: "Audits", headline: "Close the month with proof.", line: "Money and customer checks run on their own. You review the exceptions.", ink: "light" },
   { id: "learning", name: "Learning", headline: "Approve less every week.", line: "Warg learns from your decisions and suggests safer, higher limits with the evidence.", ink: "light" },
-  { id: "policies", name: "Policies", headline: "Rules in plain English.", line: "Write the policy as a sentence. See its effect on last month before you publish.", ink: "dark" },
+  { id: "policies", name: "Policies", headline: "Rules in plain English.", line: "Write the policy as a sentence. See its effect on last month before you publish.", ink: "light" },
   { id: "slack", name: "Slack", headline: "Approve from where you work.", line: "Decide from Slack or email. Every decision lands on the record.", ink: "light" },
 ];
 

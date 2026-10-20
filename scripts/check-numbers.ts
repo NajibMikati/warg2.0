@@ -159,7 +159,8 @@ function walk(dir: string): string[] {
     return statSync(p).isDirectory() ? (f === "dev" ? [] : walk(p)) : /\.tsx?$/.test(f) ? [p] : [];
   });
 }
-const SCREEN_EXCEPTIONS = new Set(["components/auth/auth-layout.tsx"]); // A static marketing card, not a metric.
+// Example sentences a person might type into the rule writer: inputs, not figures from the record.
+const SCREEN_EXCEPTIONS = new Set(["components/policies/rule-writer.tsx"]);
 for (const file of [...walk("components"), ...walk("app")]) {
   if (SCREEN_EXCEPTIONS.has(file)) continue;
   readFileSync(file, "utf8")
