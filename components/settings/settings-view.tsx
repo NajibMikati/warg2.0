@@ -15,7 +15,7 @@ import {
   UserRoundCheck,
   Users,
   Briefcase,
-  ChevronRight, ShieldCheck } from "lucide-react";
+  ChevronRight, ShieldCheck, Activity } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -50,9 +50,11 @@ import {
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { ControlsSection } from "./controls-section";
+import { SlackPreview } from "@/components/approvals/slack-preview";
+import { HealthSection } from "./health-section";
 import { TODAY } from "@/lib/clock";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { getCurrentUser, getUser, getWorkspace, listUsers } from "@/lib/data";
+import { getCurrentUser, getUser, getWorkspace, listUsers, listWaitingActions } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
 import { useAppState, useIdentity } from "@/lib/store";
 import type { Role } from "@/lib/types";
@@ -60,7 +62,7 @@ import type { Role } from "@/lib/types";
 const nav = [
   { group: "Personal", items: [["profile", "Profile", UserRound], ["notifications", "Notifications", Bell], ["delegation", "Delegation", UserRoundCheck]] },
   { group: "Workspace", items: [["general", "General", Building2], ["team", "Team", Users], ["controls", "Controls", ShieldCheck]] },
-  { group: "Connections", items: [["agents", "Agents", Bot], ["integrations", "Integrations", Plug]] },
+  { group: "Connections", items: [["agents", "Agents", Bot], ["integrations", "Integrations", Plug], ["health", "Health", Activity]] },
 ] as const;
 
 export function SettingsView({ section }: { section: string }) {
@@ -101,6 +103,7 @@ export function SettingsView({ section }: { section: string }) {
           {section === "team" && <Team />}
           {section === "integrations" && <Integrations />}
           {section === "controls" && <ControlsSection />}
+          {section === "health" && <HealthSection />}
           {!["profile", "notifications", "delegation", "general", "team", "integrations"].includes(section) && <InlineState title="This settings page does not exist." />}
         </div>
       </div>
@@ -333,6 +336,10 @@ function Notifications() {
           <Button onClick={() => { setSlack(true); toast("Slack connected.", { body: "You can now turn on Slack notifications." }); }}>Connect</Button>
         )}
       </div>
+      <section aria-label="Slack preview" className="mb-6">
+        <h2 className="mb-2 text-label text-ink-secondary">What an approval looks like in Slack</h2>
+        <SlackPreview action={listWaitingActions().find((a) => a.amount != null && a.type === "refund") ?? listWaitingActions()[0]!} channel={`@${handle}`} />
+      </section>
       <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-card border border-border text-body">
         <thead>
           <tr className="h-11 text-label text-ink-secondary">

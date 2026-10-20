@@ -11,6 +11,7 @@ import { escalationFor, getActionType, getAgent, getCustomerContext, getPolicyHe
 import { formatMoney, formatTime, formatWhen, minutesUntil, plural, timeLeft, waitedFor } from "@/lib/format";
 import type { Action } from "@/lib/types";
 import { isCloseToTimeout } from "./queue";
+import { SlackPreview } from "./slack-preview";
 
 const evidenceIcons = {
   order: Package,
@@ -237,6 +238,18 @@ export function ReviewCard({
             ))}
           </ul>
         </Section>
+      )}
+
+      {/* 11. In Slack (ADDENDUM-02 B5.36) */}
+      {!preview && (
+        <details className="group/slack border-t border-border px-5 py-4">
+          <summary className="focus-ring cursor-pointer list-none rounded-tiny text-label text-ink-secondary marker:hidden hover:text-ink">
+            <span className="underline decoration-1 underline-offset-3">How this looks in Slack</span>
+          </summary>
+          <div className="mt-3">
+            <SlackPreview action={action} />
+          </div>
+        </details>
       )}
 
       {/* 10. Track record */}

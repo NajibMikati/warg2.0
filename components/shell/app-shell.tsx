@@ -6,6 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { IconButton, PortalContainerProvider, Sheet, SheetContent, Toaster } from "@/components/ui";
 import { Dialog as D } from "radix-ui";
 import { AppStateProvider, useAppState } from "@/lib/store";
+import { IncidentBanner } from "./incident";
+import { DemoMode } from "./demo-mode";
 import { cn } from "@/lib/cn";
 import { isTyping, overlayOpen } from "@/lib/keyboard";
 import { CommandDialog } from "./command-dialog";
@@ -136,11 +138,13 @@ function Shell({ children }: { children: React.ReactNode }) {
           </IconButton>
         </div>
         <PortalContainerProvider value={panel}>
+          <IncidentBanner />
           {children}
           <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} instant={commandInstant} />
           <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
           <Toaster inPanel />
           <Tour />
+          <DemoMode />
         </PortalContainerProvider>
       </div>
     </div>

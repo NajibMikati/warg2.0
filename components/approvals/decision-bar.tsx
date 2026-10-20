@@ -20,7 +20,9 @@ export function DecisionBar({
   onSkip,
   onChange,
   onConfirm,
+  held,
 }: {
+  held?: boolean;
   label: string;
   mode: ReasonMode;
   armed: boolean;
@@ -108,11 +110,11 @@ export function DecisionBar({
             <Button variant="outline" shape="pill" size="top" shortcut="R" aria-keyshortcuts="R" onClick={() => onStart("reject")}>
               Reject
             </Button>
-            <Button variant="outline" shape="pill" size="top" shortcut="E" aria-keyshortcuts="E" onClick={onChange}>
+            <Button variant="outline" shape="pill" size="top" shortcut="E" aria-keyshortcuts="E" onClick={onChange} disabled={held}>
               Change
             </Button>
-            <Button variant="primary" shape="pill" size="top" shortcut="A" aria-keyshortcuts="A" onClick={() => onStart("approve")}>
-              Approve
+            <Button variant="primary" shape="pill" size="top" shortcut="A" aria-keyshortcuts="A" onClick={() => onStart("approve")} disabled={held}>
+              {held ? "Held" : "Approve"}
             </Button>
           </>
         )}

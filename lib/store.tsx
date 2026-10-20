@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
-import { getCurrentUser, getWorkspace, listAgents } from "./data";
+import { NOW } from "./clock";
+import { getCurrentUser, getWorkspace, listAgents, listUsers } from "./data";
 import type { Agent, Policy, Role } from "./types";
 
 /**
@@ -59,7 +60,22 @@ type Data = {
   signPrep: Record<string, { by: string; at: string; signer: string; requestedMs: number }>;
   /** Internal controls each check satisfies, as edited in Settings (B4.32). */
   controlMap: Record<string, { id: string; name: string }>;
+  /** Pause all or incident mode: every agent, or one action type, held until someone resumes (ADDENDUM-02 B5.34). */
+  incident: { scope: "all" | string; by: string; at: string; reason: string } | null;
+  /** Changes people made to Warg itself, newest last (ADDENDUM-02 C3). Seeded history lives in lib/mock/activity.ts. */
+  activity: ActivityEntry[];
+  /** Watch only: record what Warg would decide but let everything through (ADDENDUM-02 C1). */
+  shadow: { workspace: boolean; agents: string[] };
+  /** Approval authority per person, overriding the defaults (ADDENDUM-02 C2). */
+  authority: Record<string, { max: number; types: string[] }>;
+  /** Demo: Fieldstone's full record, or a brand new workspace with one agent and no history (ADDENDUM-02 C4). */
+  workspaceMode: "fieldstone" | "new";
+  /** Test actions sent from an agent page. Labeled Test, never counted in audits or metrics (ADDENDUM-02 C5). */
+  testActions: TestAction[];
 };
+
+export type ActivityEntry = { id: string; at: string; by: string; kind: string; target: string; before?: string; after?: string; from: string };
+export type TestAction = { id: string; at: string; by: string; agentId: string; type: string; amount?: number; customer: string; verdict: string; why: string[] };
 
 export type AuditorLink = { token: string; email: string; period: string; createdBy: string; createdAt: string; expiresOn: string; revoked?: boolean };
 
@@ -97,6 +113,12 @@ function initialData(): Data {
     auditorViews: [],
     signPrep: {},
     controlMap: {},
+    incident: null,
+    activity: [],
+    shadow: { workspace: false, agents: [] },
+    authority: {},
+    workspaceMode: "fieldstone",
+    testActions: [],
     customPolicies: [],
   };
 }
@@ -159,6 +181,19 @@ export function resetDemo() {
 const set = <K extends keyof Data>(k: K, v: Data[K] | ((prev: Data[K]) => Data[K])) =>
   update((d) => ({ ...d, [k]: typeof v === "function" ? (v as (p: Data[K]) => Data[K])(d[k]) : v }));
 
+const agentName = (id: string) => listAgents().find((a) => a.id === id)?.name ?? id;
+const userName = (id: string) => listUsers().find((u) => u.id === id)?.name ?? id;
+const money = (n?: number) => (n == null ? undefined : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n));
+
+let activitySeq = 0;
+/** The product's clock: changes made in this session read as "now", a second apart so their order holds. */
+const nowIso = () => new Date(NOW.getTime() + activitySeq * 1000).toISOString();
+/** Every change to Warg itself lands on the activity log: who, when, what changed, and from where. */
+const logged = (d: Data, kind: string, target: string, before?: string, after?: string): Data => ({
+  ...d,
+  activity: [...d.activity, { id: `act_log_${Date.now().toString(36)}_${activitySeq++}`, at: nowIso(), by: getCurrentUser().id, kind, target, before, after, from: "Web app, Brooklyn, NY" }],
+});
+
 const actions = {
   decide: (d: LocalDecision) => set("decisions", (p) => ({ ...p, [d.actionId]: d })),
   undoDecision: (id: string) =>
@@ -168,12 +203,17 @@ const actions = {
       return n;
     }),
   toggleWatching: (id: string) => set("watching", (p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])),
-  setDelegation: (d: Data["delegation"]) => set("delegation", d),
-  setAgentStatus: (id: string, status: "active" | "paused") => set("agentOverrides", (o) => ({ ...o, [id]: { ...o[id], status } })),
-  setAgentLimit: (id: string, t: string, value: number) => set("agentOverrides", (o) => ({ ...o, [id]: { ...o[id], limits: { ...o[id]?.limits, [t]: value } } })),
+  setDelegation: (v: Data["delegation"]) => update((d) => logged({ ...d, delegation: v }, v ? "Delegation set" : "Delegation ended", "Approvals", d.delegation ? `To ${userName(d.delegation.userId)}` : "None", v ? `To ${userName(v.userId)} until ${v.until.slice(0, 10)}` : "None")),
+  setAgentStatus: (id: string, status: "active" | "paused") =>
+    update((d) => logged({ ...d, agentOverrides: { ...d.agentOverrides, [id]: { ...d.agentOverrides[id], status } } }, status === "paused" ? "Agent paused" : "Agent resumed", agentName(id), status === "paused" ? "Active" : "Paused", status === "paused" ? "Paused" : "Active")),
+  setAgentLimit: (id: string, t: string, value: number) =>
+    update((d) => {
+      const before = d.agentOverrides[id]?.limits?.[t] ?? listAgents().find((a) => a.id === id)?.limits.find((l) => l.actionTypeId === t)?.value;
+      return logged({ ...d, agentOverrides: { ...d.agentOverrides, [id]: { ...d.agentOverrides[id], limits: { ...d.agentOverrides[id]?.limits, [t]: value } } } }, "Limit changed", `${agentName(id)}, ${t.replace(/_/g, " ")}`, money(before), money(value));
+    }),
   setSuggestionDismissed: (id: string, d: boolean) => set("dismissedSuggestions", (p) => (d ? [...new Set([...p, id])] : p.filter((x) => x !== id))),
-  bumpPolicyVersion: (id: string, v: number) =>
-    update((d) => ({ ...d, policyVersions: { ...d.policyVersions, [id]: v }, publishedPolicies: [...new Set([...d.publishedPolicies, id])] })),
+  bumpPolicyVersion: (id: string, v: number, name = id) =>
+    update((d) => logged({ ...d, policyVersions: { ...d.policyVersions, [id]: v }, publishedPolicies: [...new Set([...d.publishedPolicies, id])] }, "Policy published", name, `Version ${v - 1}`, `Version ${v}`)),
   saveView: (v: { id: string; name: string; filters: Record<string, string[]> }) => set("savedViews", (p) => [...p.filter((x) => x.id !== v.id), v]),
   savePolicy: (p: Policy) => set("customPolicies", (list) => [...list.filter((x) => x.id !== p.id), p]),
   updateAccount: (patch: Partial<NonNullable<Account>>) =>
@@ -181,8 +221,14 @@ const actions = {
   resolve: (id: string, r: Resolution) => set("resolutions", (p) => ({ ...p, [id]: r })),
   assign: (id: string, userId: string) => set("assignments", (p) => ({ ...p, [id]: userId })),
   signOff: (period: string, v: { by: string; at: string; hash: string; preparedBy?: string; preparedAt?: string }) => set("signedOff", (p) => ({ ...p, [period]: v })),
-  connectAgent: (a: Agent) => set("connectedAgents", (p) => [...p.filter((x) => x.id !== a.id), a]),
-  addInvites: (inv: { email: string; role: Role }[]) => set("invites", (p) => [...p, ...inv.filter((i) => !p.some((x) => x.email === i.email))]),
+  connectAgent: (a: Agent) => update((d) => logged({ ...d, connectedAgents: [...d.connectedAgents.filter((x) => x.id !== a.id), a] }, "Agent connected", a.name, undefined, `Model ${a.modelVersion}`)),
+  addInvites: (inv: { email: string; role: Role }[]) =>
+    update((d) => {
+      const fresh = inv.filter((i) => !d.invites.some((x) => x.email === i.email));
+      let n: Data = { ...d, invites: [...d.invites, ...fresh] };
+      for (const i of fresh) n = logged(n, "Member invited", i.email, undefined, i.role.charAt(0).toUpperCase() + i.role.slice(1));
+      return n;
+    }),
   cancelInvite: (email: string) => set("invites", (p) => p.filter((x) => x.email !== email)),
   setSlackConnected: (v: boolean) => set("slackConnected", v),
   markNotificationsRead: (ids: string[]) => set("readNotifications", (p) => [...new Set([...p, ...ids])]),
@@ -191,11 +237,18 @@ const actions = {
   setTourSeen: (v: boolean) => set("tourSeen", v),
   setAccount: (a: Account) => set("account", a),
   askAgent: (actionId: string, q: { question: string; by: string; at: string }) => set("asks", (p) => ({ ...p, [actionId]: { ...q, askedMs: Date.now() } })),
-  createAuditorLink: (l: AuditorLink) => set("auditorLinks", (p) => [...p, l]),
-  revokeAuditorLink: (token: string) => set("auditorLinks", (p) => p.map((l) => (l.token === token ? { ...l, revoked: true } : l))),
+  createAuditorLink: (l: AuditorLink) => update((d) => logged({ ...d, auditorLinks: [...d.auditorLinks, l] }, "Auditor link created", `${l.email}, ${l.period}`, undefined, `Until ${l.expiresOn}`)),
+  revokeAuditorLink: (token: string) => update((d) => logged({ ...d, auditorLinks: d.auditorLinks.map((l) => (l.token === token ? { ...l, revoked: true } : l)) }, "Auditor link revoked", d.auditorLinks.find((l) => l.token === token)?.email ?? token, "Active", "Revoked")),
   logAuditorView: (token: string, path: string, at: string) => set("auditorViews", (p) => [...p, { token, path, at }]),
   prepareSignOff: (period: string, v: { by: string; at: string; signer: string }) => set("signPrep", (p) => ({ ...p, [period]: { ...v, requestedMs: Date.now() } })),
-  setControl: (key: string, v: { id: string; name: string }) => set("controlMap", (p) => ({ ...p, [key]: v })),
+  setControl: (key: string, v: { id: string; name: string }) => update((d) => logged({ ...d, controlMap: { ...d.controlMap, [key]: v } }, "Control mapping changed", key.replace(/_/g, " "), d.controlMap[key]?.id, `${v.id}, ${v.name}`)),
+  startIncident: (scope: "all" | string, reason: string) =>
+    update((d) => logged({ ...d, incident: { scope, reason, by: getCurrentUser().id, at: nowIso() } }, "Agents paused", scope === "all" ? "Every agent" : `Every ${scope.replace(/_/g, " ")}`, "Running", `Paused: ${reason}`)),
+  endIncident: (reason: string) => update((d) => logged({ ...d, incident: null }, "Agents resumed", d.incident?.scope === "all" ? "Every agent" : `Every ${(d.incident?.scope ?? "").replace(/_/g, " ")}`, "Paused", `Running: ${reason}`)),
+  setShadow: (v: Data["shadow"]) => update((d) => logged({ ...d, shadow: v }, "Watch only changed", v.workspace ? "Workspace" : "Agents", d.shadow.workspace ? "Watch only" : `${d.shadow.agents.length} agents watching`, v.workspace ? "Watch only" : `${v.agents.length} agents watching`)),
+  setAuthority: (userId: string, v: { max: number; types: string[] }) => update((d) => logged({ ...d, authority: { ...d.authority, [userId]: v } }, "Approval authority changed", userName(userId), undefined, `Up to ${money(v.max)}`)),
+  setWorkspaceMode: (m: Data["workspaceMode"]) => set("workspaceMode", m),
+  addTestAction: (t: TestAction) => set("testActions", (p) => [...p, t]),
   clearAsk: (actionId: string) =>
     set("asks", (p) => {
       const n = { ...p };

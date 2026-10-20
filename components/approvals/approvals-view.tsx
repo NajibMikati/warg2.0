@@ -47,6 +47,7 @@ import { formatEffort, formatMoney, formatWeekday, greetingWord, plural } from "
 import { AGENT_REPLY_MS, useAppState, useIdentity, type LocalDecision } from "@/lib/store";
 import type { Action } from "@/lib/types";
 import { ChangeSheet } from "./change-sheet";
+import { isHeld } from "@/components/shell/incident";
 import { DecisionBar, type ReasonMode } from "./decision-bar";
 import { EvidenceSheet } from "./evidence-sheet";
 import { QueueColumn, isCloseToTimeout } from "./queue";
@@ -94,7 +95,7 @@ export function ApprovalsView() {
   const params = useSearchParams();
   const router = useRouter();
   const demoState = params.get("state"); // loading | error | empty, for reviewing every state
-  const { decisions, decide, undoDecision, delegation, setDelegation, asks, askAgent } = useAppState();
+  const { decisions, decide, undoDecision, delegation, setDelegation, asks, askAgent, incident } = useAppState();
   const me = getCurrentUser();
 
   const [segment, setSegment] = useState<"mine" | "everyone">("everyone");
@@ -183,10 +184,14 @@ export function ApprovalsView() {
   const startReason = useCallback(
     (kind: "approve" | "reject" | "ask") => {
       if (!selected || decisions[selected.id]) return;
+      if (kind === "approve" && isHeld(incident, selected.type)) {
+        toast("Held while agents are paused.", { tone: "neutral", body: "Nothing runs until someone resumes. You can still reject or ask the agent." });
+        return;
+      }
       const t = getActionType(selected.type);
       setMode({ kind, text: kind === "ask" ? "" : kind === "approve" ? t?.defaultReasons.approve ?? "" : t?.defaultReasons.reject ?? "" });
     },
-    [selected, decisions],
+    [selected, decisions, incident],
   );
 
   const commit = useCallback(
@@ -265,7 +270,8 @@ export function ApprovalsView() {
         startReason("ask");
       } else if (k === "e" && selected && !decisions[selected.id]) {
         e.preventDefault();
-        setChangeOpen(true);
+        if (isHeld(incident, selected.type)) toast("Held while agents are paused.", { tone: "neutral", body: "Nothing runs until someone resumes." });
+        else setChangeOpen(true);
       } else if (k === "x" && selected && !decisions[selected.id]) {
         e.preventDefault();
         toggleTick(selected.id);
@@ -278,7 +284,7 @@ export function ApprovalsView() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [move, startReason, toggleTick, selected, decisions, mode]);
+  }, [move, startReason, toggleTick, selected, decisions, mode, incident]);
 
   const saved = timeSavedThisWeek();
   const similar = selected ? similarWaiting(selected, all.filter((a) => !decisions[a.id])) : { items: [], under: 0 };
@@ -532,7 +538,8 @@ export function ApprovalsView() {
               onModeChange={setMode}
               onStart={startReason}
               onSkip={() => move(1)}
-              onChange={() => setChangeOpen(true)}
+              onChange={() => (isHeld(incident, selected.type) ? toast("Held while agents are paused.", { tone: "neutral", body: "Nothing runs until someone resumes." }) : setChangeOpen(true))}
+              held={isHeld(incident, selected.type)}
               onConfirm={confirmReason}
             />
           )}

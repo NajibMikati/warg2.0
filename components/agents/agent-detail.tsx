@@ -464,7 +464,7 @@ export function AgentDetail({ id }: { id: string }) {
           onConfirm={() => {
             setAgentLimit(agent.id, suggestion.actionTypeId, suggestion.to.value);
             setSuggestionDismissed(suggestion.id, true);
-            bumpPolicyVersion(suggestion.policyId, nextVersion);
+            bumpPolicyVersion(suggestion.policyId, nextVersion, suggestionPolicy?.name);
             toast("Limit raised.", { body: `${suggestionPolicy?.name} is now version ${nextVersion}.` });
           }}
         />

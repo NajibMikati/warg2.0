@@ -1,10 +1,10 @@
 "use client";
 
-import { BookOpen, ChevronsUpDown, Compass, Keyboard, LifeBuoy, PanelLeft, Plus, Search } from "lucide-react";
+import { BookOpen, ChevronsUpDown, Compass, Keyboard, LifeBuoy, OctagonPause, PanelLeft, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ProgressRing, setupItems } from "@/components/approvals/setup-checklist";
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
 import {
   AgentAvatar,
   Avatar,
@@ -22,13 +22,15 @@ import {
 } from "@/components/ui";
 import { WargMark } from "@/components/brand/warg-mark";
 import { cn } from "@/lib/cn";
-import { getNavCounts, getUser, listNotifications, listWaitingActions } from "@/lib/data";
+import { getNavCounts, getUser, listWaitingActions } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
 import { useAgents, useAppState, useIdentity } from "@/lib/store";
 import { openAuditItems } from "@/lib/audit-status";
 import { AvatarMenu } from "./avatar-menu";
 import { footerIcons, mainNav } from "./nav-config";
 import { NotificationsPopover } from "./notifications";
+import { useInbox } from "./inbox-items";
+import { PauseDialog } from "./incident";
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -100,11 +102,14 @@ export function Sidebar({
   const id = useIdentity();
   const workspace = { name: id.company };
   const me = { name: id.name, title: id.title };
-  const { watching, delegation, setShortcutsOpen, decisions, resolutions, readNotifications, setupDone, setSetupOpen, setTourOpen } = useAppState();
+  const { watching, delegation, setShortcutsOpen, decisions, resolutions, setupDone, setSetupOpen, setTourOpen } = useAppState();
+  const inbox = useInbox();
+  const { incident } = useAppState();
+  const [pauseOpen, setPauseOpen] = useState(false);
   const router = useRouter();
   const allAgents = useAgents();
   const stillWaiting = listWaitingActions().filter((a) => !decisions[a.id]);
-  const counts = { ...baseCounts, approvals: stillWaiting.length, audits: openAuditItems(resolutions).total, notifications: listNotifications().filter((n) => !readNotifications.includes(n.id)).length };
+  const counts = { ...baseCounts, approvals: stillWaiting.length, audits: openAuditItems(resolutions).total, notifications: inbox.unread };
   const waitingByAgent = new Set(stillWaiting.map((a) => a.agentId));
   const watched = allAgents.filter((a) => watching.has(a.id)).slice(0, 5);
   const delegate = delegation ? getUser(delegation.userId) : undefined;
@@ -135,6 +140,16 @@ export function Sidebar({
                 <MenuItem icon={<WargMark size={13} />}>
                   {workspace.name}
                 </MenuItem>
+                <MenuSeparator />
+                {incident ? (
+                  <MenuItem icon={<OctagonPause />} disabled>
+                    Agents are paused
+                  </MenuItem>
+                ) : (
+                  <MenuItem icon={<OctagonPause />} onSelect={() => setPauseOpen(true)}>
+                    Pause agents
+                  </MenuItem>
+                )}
                 <MenuSeparator />
                 <MenuItem icon={<Plus />} disabled>
                   Add workspace
@@ -314,6 +329,7 @@ export function Sidebar({
           </button>
         </AvatarMenu>
       </div>
+      <PauseDialog open={pauseOpen} onOpenChange={setPauseOpen} />
     </nav>
   );
 }

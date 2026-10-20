@@ -593,6 +593,17 @@ Audit findings that drove this pass: state lived in one tab only (approving in o
 | Two-person sign-off: the preparer chooses who signs (anyone but themselves and auditors) and prepares the report; that person signs it, and in the demo they do so 5 seconds later. Past months record Leah Novak as preparer and Priya Raman as signer; both appear on the report | B4.31. The preparer can never be the signer, so the button names the other person |
 | Controls: every money check type and customer rule maps to an internal control (FIN-01 to FIN-06, CX-01 to CX-06). The id shows in a Control column on both check tables (full name on hover), in the money check drawer, and in evidence packs. Settings, Workspace, Controls edits the ids and names | B4.32 |
 
+## 26. ADDENDUM-02 B5: platform (Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| Notifications inbox at `/notifications`: built from the record and the session, newest first: approvals assigned to you, items timing out within 30 minutes, agent replies, the audit items blocking sign-off, auditor views, and stored updates. An older notification about the same item is dropped. Each row links and marks itself read; each can be marked read alone; Mark all as read clears the rest. The sidebar count and popover use the same list | B5.33. One list, so the count, popover, and page agree |
+| Pause agents lives in the workspace menu: every agent, or one action type, with a required reason. A rejected-tone banner shows on every screen with who, when, and why. Held items cannot be approved or changed (the bar says "Held"); reject and ask still work. Resume asks why it is safe. Both land on the activity log | B5.34 |
+| Settings, Connections, Health: each connection with its status, last event, and events today, counted from the record (agent vendors from their agents' actions and conversations, payment and commerce systems from money checks). The one error is a stored fact (NetSuite's expired token) with a plain explanation and the fix | B5.35 |
+| `SlackPreview` shows how an approval reads in Slack, with the agent, the action, why it waits, a reason field, Approve, Reject, and Open in Warg. It is in Notification settings and in a "How this looks in Slack" disclosure on every approval | B5.36 |
+| Demo mode: Shift+D three times within 1.5 seconds opens a hidden menu to reset all data, play a three-minute story (a waiting refund, a decision, the customer page, an audit exception resolved, a limit raised, then a closing line), or switch to a brand new workspace. The story navigates and acts on its own, with a caption at the top, pause, next, and stop | B5.38. The caption sits at the top so it never covers the decision bar |
+| A small clock hook (`useNow`) drives demo timers such as agent replies, so nothing reads the time during render | React's purity rule, and no hydration mismatch |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

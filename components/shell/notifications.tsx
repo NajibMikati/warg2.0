@@ -2,23 +2,21 @@
 
 import Link from "next/link";
 import { Popover, PopoverContent, PopoverTrigger, TextButton } from "@/components/ui";
-import { useAppState } from "@/lib/store";
-import { listNotifications } from "@/lib/data";
+import { useInbox } from "./inbox-items";
 import { formatWhen } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { ActorAvatar } from "./actor";
 
 export function NotificationsPopover({ children }: { children: React.ReactElement }) {
-  const { readNotifications, markNotificationsRead } = useAppState();
-  const read = new Set(readNotifications);
-  const items = listNotifications();
+  const { items: all, read, markRead: markNotificationsRead } = useInbox();
+  const items = all.slice(0, 6);
   return (
     <Popover>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent side="right" align="end" sideOffset={8} width={360}>
         <div className="flex h-11 items-center justify-between border-b border-border px-4">
           <p className="text-body font-medium">Notifications</p>
-          <TextButton tone="secondary" className="text-small" onClick={() => markNotificationsRead(items.map((n) => n.id))}>
+          <TextButton tone="secondary" className="text-small" onClick={() => markNotificationsRead(all.map((n) => n.id))}>
             Mark all as read
           </TextButton>
         </div>
@@ -40,6 +38,11 @@ export function NotificationsPopover({ children }: { children: React.ReactElemen
             </li>
           ))}
         </ul>
+        <div className="border-t border-border p-1">
+          <Link href="/notifications" className="focus-ring flex h-9 items-center justify-center rounded-control text-small text-ink hover:bg-hover">
+            Open the inbox, {all.length} {all.length === 1 ? "item" : "items"}
+          </Link>
+        </div>
       </PopoverContent>
     </Popover>
   );

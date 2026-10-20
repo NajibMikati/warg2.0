@@ -186,7 +186,7 @@ export function CustomersList() {
       </div>
       {all.length > 0 && (
         <p className="shrink-0 border-t border-border px-8 py-2 text-label text-ink-secondary">
-          Showing {rows.length} of {formatCount(customerTotal())} customers. Search to find anyone else.
+          Showing {formatCount(rows.length)} of {formatCount(customerTotal())} customers. Search to find anyone else.
         </p>
       )}
     </>

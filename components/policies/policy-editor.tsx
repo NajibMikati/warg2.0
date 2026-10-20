@@ -467,14 +467,14 @@ export function PolicyEditor({ id }: { id: string }) {
           if (source.id.startsWith("pol_new") || custom) {
             const newId = custom ? source.id : `pol_custom_${Date.now().toString(36)}`;
             savePolicy({ ...source, id: newId, name, nodes, draftNodes: undefined, appliesTo, hasDraft: false, publishedVersion: published + 1, sentence, versions: [{ version: published + 1, publishedBy: "usr_priya", publishedAt: new Date().toISOString(), summary: published ? "Updated" : "First version", sentence }, ...source.versions] });
-            bumpPolicyVersion(newId, published + 1);
+            bumpPolicyVersion(newId, published + 1, name);
             setHasDraft(false);
             setSaving("idle");
             toast("Published.", { body: `${name} is now version ${published + 1}.` });
             if (!custom) router.replace(`/policies/${newId}`);
             return;
           }
-          bumpPolicyVersion(source.id, published + 1);
+          bumpPolicyVersion(source.id, published + 1, name);
           setHasDraft(false);
           setSaving("idle");
           toast("Published.", { body: `${name} is now version ${published + 1}.` });

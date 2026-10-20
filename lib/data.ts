@@ -11,8 +11,10 @@ import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
 import { customerContexts } from "./mock/queue-context";
 import { defaultControls } from "./mock/controls";
+import { seededActivity } from "./mock/activity";
+import type { ActivityEntry } from "./store";
 import { limitSuggestions } from "./mock/agent-stats";
-import { commitments, customerById, customerChecks, customers, dataAccess, reconciliations, signOffs, timelineForCustomer } from "./mock/customers";
+import { commitments, conversations, customerById, customerChecks, customers, dataAccess, reconciliations, signOffs, timelineForCustomer } from "./mock/customers";
 import { decisionRows, LIMIT_RAISED_AT, MODEL_CHANGE, movedMoney, RECORD_MONTHS, recovery, timelineFor, type DecisionRow } from "./mock/decisions";
 import { agentStatsFrom, limitEvidenceFrom, periodOf, policyStatsFrom, summarizeAudit, typeRecordsFrom, withinDays, type AuditSummary } from "./metrics";
 
@@ -463,4 +465,49 @@ export function listControls() {
 export function controlFor(key: string, overrides: Record<string, { id: string; name: string }> = {}) {
   const d = defaultControls[key];
   return overrides[key] ?? (d ? { id: d.id, name: d.name } : undefined);
+}
+
+// ---------------------------------------------------------------- Admin activity (ADDENDUM-02 C3)
+/** Changes to Warg itself: the stored history plus this session's changes, newest first. The 50-clean restore is counted, not typed. */
+export function listActivity(session: ActivityEntry[] = []) {
+  const restored: ActivityEntry[] = recovery.at
+    ? [{ id: "log_restore", at: recovery.at, by: "system", kind: "Limit changed", target: "Support agent, refund", before: "$250.00", after: `$500.00 after ${MODEL_CHANGE.cleanNeeded} clean decisions`, from: "Warg, model change protection" }]
+    : [];
+  return [...seededActivity, ...restored, ...session].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+// ---------------------------------------------------------------- Integration health (ADDENDUM-02 B5.35)
+
+/** Known problems on a connection, as stored facts. Everything else on the page is counted from the record. */
+const connectionErrors: Record<string, { at: string; code: string; text: string; fix: string }[]> = {
+  NetSuite: [
+    { at: "2026-10-18T09:12:00-04:00", code: "401 Unauthorized", text: "NetSuite rejected the webhook because the API token expired.", fix: "Warg retries every 5 minutes. Reconnect NetSuite with a new token to clear it." },
+    { at: "2026-10-18T09:17:00-04:00", code: "401 Unauthorized", text: "Retry rejected for the same reason.", fix: "Reconnect NetSuite." },
+  ],
+};
+
+/** Each connection: status, last event received, events today, and errors with a plain explanation. */
+export function integrationHealth(slackConnected: boolean) {
+  const today = new Date(NOW.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
+  const day = (iso: string) => new Date(new Date(iso).getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
+  const vendorEvents = (vendorId: string) => [
+    ...decisionRows.filter((x) => agentById[x.action.agentId]?.vendorId === vendorId).map((x) => x.action.requestedAt),
+    ...conversations.filter((c) => agentById[c.agentId]?.vendorId === vendorId).map((c) => c.at),
+  ];
+  const systemEvents = (system: string) => reconciliations.filter((r) => r.system === system).map((r) => r.at);
+  const sources: { name: string; kind: "Agent vendor" | "Payments" | "Commerce" | "Finance" | "Identity" | "Marketing" | "Chat"; events: string[] }[] = [
+    { name: "Decagon", kind: "Agent vendor", events: vendorEvents("decagon") },
+    { name: "Sierra", kind: "Agent vendor", events: vendorEvents("sierra") },
+    { name: "Stripe", kind: "Payments", events: systemEvents("Stripe") },
+    { name: "Shopify", kind: "Commerce", events: systemEvents("Shopify") },
+    { name: "NetSuite", kind: "Finance", events: systemEvents("NetSuite") },
+    { name: "Okta", kind: "Identity", events: decisionRows.filter((x) => x.action.type === "access_grant").map((x) => x.decidedAt ?? x.action.requestedAt) },
+    { name: "Klaviyo", kind: "Marketing", events: decisionRows.filter((x) => x.action.type === "email_send").map((x) => x.decidedAt ?? x.action.requestedAt) },
+  ];
+  const rows = sources.map((s) => {
+    const past = s.events.filter((e) => e <= NOW.toISOString()).sort();
+    const errors = (connectionErrors[s.name] ?? []).map((e) => ({ ...e, at: new Date(e.at).toISOString() }));
+    return { name: s.name, kind: s.kind, status: errors.length ? ("degraded" as "healthy" | "degraded" | "off") : ("healthy" as "healthy" | "degraded" | "off"), lastEvent: past[past.length - 1], today: past.filter((e) => day(e) === today).length, errors };
+  });
+  return [...rows, { name: "Slack", kind: "Chat" as const, status: slackConnected ? ("healthy" as const) : ("off" as const), lastEvent: undefined as string | undefined, today: 0, errors: [] as typeof rows[number]["errors"] }];
 }
