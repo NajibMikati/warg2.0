@@ -1302,32 +1302,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* The header's ribbon (site-header/logo-moment.tsx): one body that moves, and a light band clipped to its shape. */
+/* The header's ribbon (site-header/logo-moment.tsx): the still mark at rest, a WebGL mesh while it flows. */
 .ribbon {
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
 }
-.ribbon__body {
-  position: relative;
-  display: inline-flex;
-  transform-origin: 50% 55%;
-  will-change: transform;
-}
-.ribbon__mask {
+.ribbon__canvas {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
   pointer-events: none;
-  -webkit-mask: url("/brand/warg-mark.png") center / contain no-repeat;
-  mask: url("/brand/warg-mark.png") center / contain no-repeat;
-}
-.ribbon__shine {
-  position: absolute;
-  inset: 0 -30%;
   opacity: 0;
-  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
-  mix-blend-mode: soft-light;
+}
+.ribbon[data-flowing] .ribbon__canvas {
+  opacity: 1;
+}
+.ribbon[data-flowing] .ribbon__still {
+  opacity: 0;
 }
 
 /* The product's screens, shown as the platform itself: a rounded panel, a hairline, a soft lift. */
