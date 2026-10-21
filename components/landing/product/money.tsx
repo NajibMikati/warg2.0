@@ -1,7 +1,7 @@
-import { auditSummary, currentPeriod, listReconciliations, valueReport } from "@/lib/data";
-import { formatCount, formatMoney, formatMoneyShort, formatPeriod } from "@/lib/format";
+import { currentPeriod, listReconciliations } from "@/lib/data";
+import { formatCount, formatMoney, formatPeriod } from "@/lib/format";
 import type { Reconciliation } from "@/lib/types";
-import { Figures, Section, Shot, VendorMark } from "./kit";
+import { Section, Shot, VendorMark } from "./kit";
 
 /**
  * A refund paid at a different amount than the one approved, opened in the app's own money check and given to
@@ -85,8 +85,6 @@ function Systems() {
 
 export function MoneySections() {
   const period = currentPeriod();
-  const s = auditSummary(period);
-  const v = valueReport();
   return (
     <>
       <Section id="catch" title="Paid, but not what was approved." sub="What Warg approved, beside what the payment system really did, and who is fixing it.">
@@ -97,16 +95,6 @@ export function MoneySections() {
       </Section>
       <Section id="systems" title="Matched where the money moved." sub="Warg reads the systems your agents pay through. It never moves money itself.">
         <Systems />
-        <div className="mt-14">
-          <Figures
-            items={[
-              { value: formatMoneyShort(s.money.moved), label: `moved by agents in ${formatPeriod(period)}` },
-              { value: formatCount(s.money.actions), label: "money actions" },
-              { value: formatCount(s.money.exceptions), label: "exceptions caught" },
-              { value: formatMoneyShort(v.since.moneyMatched), label: "matched since joining" },
-            ]}
-          />
-        </div>
       </Section>
     </>
   );
