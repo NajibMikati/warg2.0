@@ -777,6 +777,12 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | Feature tours: camera moves 850ms (was 950ms), no pause longer than 1.5s; the hero keeps its own pace | Some demos felt slow and others fast; this sets one middle pace |
 | The ribbon flies: on top of the travelling wave, the whole ribbon lifts, glides forward and banks with its tail trailing the head, then lands back into the exact mark (2.3s, on load and on hover) | The owner liked the flowing ribbon as a first version and asked for a flying ribbon |
 
+## 41. The ribbon, rebuilt as a real ribbon (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| The header ribbon is now real geometry, not a warped picture. Its spine, width and turn-over were fitted to the mark's own silhouette (94% overlap), and it is drawn in WebGL as a 3D strip carrying the mark's colours. When it plays, the shape itself changes: it unfurls into a long streamer, twists roll along it so it turns edge on and over, it stretches and narrows, its edges glow blue to green as they come round, and it curls back into the exact mark. 2.6s, on page load and on hover; the still mark and the ribbon hand over in the first and last moments, where they are the same shape. Without WebGL or under reduced motion it is the still mark. The wordmark never moves | The owner asked for the shape to change, not just move |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.
