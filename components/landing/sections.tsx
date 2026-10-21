@@ -30,14 +30,14 @@ export function Hero({ children }: { children: React.ReactNode }) {
   );
 }
 
-/* Each company's own mark, from its site or press kit, turned black on transparent (public/logos/mono). Sized to an
+/* Each company's own mark, from logo.dev, turned black on transparent (public/logos/mono). Sized to an
    even visual weight, not an even height: a square mark sits taller than a long wordmark. */
 const marks: Record<string, [w: number, h: number]> = {
-  Decagon: [86, 17],
-  Sierra: [69, 22],
+  Decagon: [92, 20],
+  Sierra: [76, 24],
   Intercom: [96, 16],
   Zendesk: [46, 33],
-  Salesforce: [46, 32],
+  Salesforce: [81, 18],
   Stripe: [60, 25],
   Shopify: [72, 21],
   Slack: [77, 20],
