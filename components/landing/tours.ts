@@ -28,7 +28,7 @@ export const smallest = (doc: ParentNode, selector: string, text: RegExp) =>
   [...doc.querySelectorAll(selector)].filter((e) => text.test((e.textContent ?? "").replace(/\s+/g, " ")) && (e as HTMLElement).getClientRects().length > 0).sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0];
 
 
-import { MONEY_REASON, POLICY_RULE } from "@/lib/mock/landing";
+import { AUDITOR_EMAIL, MONEY_REASON, POLICY_RULE } from "@/lib/mock/landing";
 
 const firstIn = (d: Document, sel: string, n = 0) => [...d.querySelectorAll(sel)].filter((e) => (e as HTMLElement).getClientRects().length)[n];
 const navLink = (d: Document, href: string) => d.querySelector(`a[href="${href}"]`);
@@ -78,6 +78,10 @@ const approvalsTour: TourStep[] = [
   { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly/), act: "hover", shot: "wide", wait: 1400 },
 ];
 
+/** The app's confirmation toast, and the shot that frames it: every story ends on its result. */
+const toast = (d: Document) => d.querySelector("[data-sonner-toast]");
+const toastShot = { zoom: 1.5, find: toast } as const;
+
 /**
  * Money that matches (Daniel). Problem: a refund ran twice. Action: open it, see Stripe paid double, explain it.
  * Result: the exception is marked explained, with who and why, on the record.
@@ -106,7 +110,7 @@ const customersTour: TourStep[] = [
   { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", shot: { zoom: 1.35, find: (d) => region(smallest(d, "h2, h3, p, div", /^Why this needs you$/)) }, wait: 1400 },
   { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
   { find: (d) => button(d, /^Confirm/), act: "click", shot: { zoom: 1.4, find: (d) => region(button(d, /^Confirm/)) }, wait: 600 },
-  { find: (d) => d.querySelector("[data-sonner-toast]"), act: "hover", shot: { zoom: 1.5, find: (d) => d.querySelector("[data-sonner-toast]") }, wait: 1800 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1800 },
   { find: (d) => smallest(d, "span, div, h1", /^Approvals$/), act: "hover", shot: "wide", wait: 900 },
 ];
 
@@ -119,30 +123,65 @@ const shadowTour: TourStep[] = [
   { find: (d) => smallest(d, "div", /^Money held for review/), act: "hover", shot: { zoom: 1.6, find: (d) => region(smallest(d, "div", /^Money held for review/)) }, wait: 1300 },
   { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.5, find: (d) => smallest(d, "tr", /Support agent/) }, wait: 1400 },
   { find: (d) => button(d, /Export PDF/), act: "click", shot: "wide", wait: 600 },
-  { find: (d) => d.querySelector("[data-sonner-toast]"), act: "hover", shot: { zoom: 1.5, find: (d) => d.querySelector("[data-sonner-toast]") }, wait: 1700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1700 },
   { find: (d) => smallest(d, "h1, h2", /^Shadow report$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-/** Agents (Maya), used by the card section's page when shown as a window. */
+
+/**
+ * Agents (Maya). Problem: a new Sierra agent is about to act with no rules around it. Action: connect it through
+ * Warg, map its actions, set its limits. Result: every action it takes now routes through Warg.
+ */
 const agentsTour: TourStep[] = [
-  { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", shot: { zoom: 1.45, find: (d) => region(smallest(d, "span, div", /^Limit suggestion$/)) }, wait: 1300 },
-  { find: (d) => button(d, /Shadow report/), act: "hover", shot: "wide", wait: 1000 },
+  { find: (d) => button(d, /Connect agent/), act: "click", shot: { zoom: 1.45, find: (d) => region(button(d, /Connect agent/)) }, wait: 900 },
+  { find: (d) => inDialogButton(d, /^Sierra/), act: "click", shot: { zoom: 1.35, find: dialog }, wait: 700 },
+  { find: (d) => inDialogButton(d, /^Next$/), act: "click", wait: 800 },
+  { find: (d) => inDialogButton(d, /^Connect Sierra/), act: "click", wait: 1000 },
+  { find: (d) => inDialogButton(d, /^Next$/), act: "click", wait: 1300 },
+  { find: (d) => inDialogButton(d, /^Next$/), act: "click", wait: 1300 },
+  { find: (d) => inDialogButton(d, /^Next$/), act: "click", wait: 1300 },
+  { find: (d) => inDialogButton(d, /^Connect agent$/), act: "click", wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => smallest(d, "h1, span, div", /^Agents$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-/** Policies (Priya). */
+/**
+ * Policies (Priya). Problem: refunds to new customers need a person. Action: write it as a sentence, add the steps
+ * Warg drafts, publish. Result: the new version is live.
+ */
 const policiesTour: TourStep[] = [
-  { find: (d) => d.querySelector("textarea"), act: { type: POLICY_RULE }, shot: { zoom: 1.4, find: (d) => region(d.querySelector("textarea")) }, wait: 1000 },
+  { find: (d) => d.querySelector("textarea"), act: { type: POLICY_RULE }, shot: { zoom: 1.4, find: (d) => region(d.querySelector("textarea")) }, wait: 900 },
   { find: (d) => button(d, /^Add \d+ steps?$/), act: "click", wait: 1300 },
-  { find: (d) => button(d, /^Publish$/), act: "hover", shot: "wide", wait: 1000 },
+  { find: (d) => button(d, /^Publish$/), act: "click", shot: "wide", wait: 800 },
+  { find: (d) => inDialogButton(d, /^Publish$/), act: "click", shot: { zoom: 1.4, find: dialog }, wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => button(d, /^Publish$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-/** Reports (Leah). */
+/**
+ * Reports (Leah). Problem: the auditor needs October, and seven items are still open. Action: share a read-only
+ * link to the report. Result: the auditor can read it, and every view is logged.
+ */
 const reportTour: TourStep[] = [
-  { find: (d) => smallest(d, "tr, div", /^Items open\s*7$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div", /^Money moved by agents/)) }, wait: 1500 },
-  { find: (d) => button(d, /Share with an auditor/), act: "hover", shot: "wide", wait: 900 },
+  { find: (d) => smallest(d, "tr, div", /^Items open\s*\d+$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div", /^Money moved by agents/)) }, wait: 1500 },
+  { find: (d) => button(d, /Share with an auditor/), act: "click", shot: "wide", wait: 900 },
+  { find: (d) => d.querySelector("[role=dialog] input[type=email]"), act: { type: AUDITOR_EMAIL }, shot: { zoom: 1.45, find: dialog }, wait: 500 },
+  { find: (d) => inDialogButton(d, /^Create link$/), act: "click", wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => button(d, /Share with an auditor/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-export const tours = { hero: heroTour, approvals: approvalsTour, agents: agentsTour, money: moneyTour, customers: customersTour, policies: policiesTour, shadow: shadowTour, report: reportTour };
+/** Approvals queue (Priya), for the approvals product page: the case, the reason, approved, on the record. */
+const queueTour: TourStep[] = [
+  { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", shot: { zoom: 1.35, find: (d) => byText(d, "li", /^Refund to Omar/) }, wait: 900 },
+  { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", shot: { zoom: 1.35, find: (d) => region(smallest(d, "h2, h3, p, div", /^Why this needs you$/)) }, wait: 1500 },
+  { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
+  { find: (d) => button(d, /^Confirm/), act: "click", shot: { zoom: 1.4, find: (d) => region(button(d, /^Confirm/)) }, wait: 600 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => smallest(d, "span, div, h1", /^Approvals$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+export const tours = { hero: heroTour, approvals: approvalsTour, queue: queueTour, agents: agentsTour, money: moneyTour, customers: customersTour, policies: policiesTour, shadow: shadowTour, report: reportTour };
 export type TourName = keyof typeof tours;
 
 /**

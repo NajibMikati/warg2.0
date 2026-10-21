@@ -94,6 +94,8 @@ export type LiveWindowProps = {
   viewport?: number;
   /** Which tour from tours.ts walks this window. */
   tour: TourName;
+  /** The still shown while the app loads (public/landing/screens/<poster>-light|dark.webp). Defaults to the tour's. */
+  poster?: string;
   person: PersonKey;
   label: string;
   /** The window's size and place inside its frame, and the frame's size. */
@@ -119,6 +121,7 @@ export type LiveWindowProps = {
 export function LiveWindow({
   src,
   tour: tourName,
+  poster = tourName,
   person,
   label,
   frame = { width: 840, height: 680 },
@@ -588,9 +591,9 @@ export function LiveWindow({
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: viewport * k, height: vh * k }}>
                 {/* The same screen as a picture, so the window is never blank while the app loads. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${tourName}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: viewport * k }} />
+                <img src={`/landing/screens/${poster}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: viewport * k }} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${tourName}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: viewport * k }} />
+                <img src={`/landing/screens/${poster}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: viewport * k }} />
                 <iframe
                   key={visit}
                   ref={iframeRef}

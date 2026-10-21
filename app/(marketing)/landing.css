@@ -1404,3 +1404,126 @@
     display: none;
   }
 }
+
+/* Product pages (content/product.ts), in the shape of Cursor's: the product's name, then a title that runs on
+   into a grey line, as one heading. */
+.product-eyebrow {
+  margin-bottom: 12px;
+  font-size: 16px;
+  color: var(--ink-secondary);
+}
+.product-title {
+  max-width: 880px;
+  font-size: 36px;
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+@media (max-width: 767px) {
+  .product-title {
+    font-size: 28px;
+  }
+}
+.product-slack {
+  position: absolute;
+  inset: 20px 0 0;
+  display: flex;
+  justify-content: center;
+}
+.product-slack__frame {
+  position: relative;
+  width: 840px;
+  height: 680px;
+}
+@media (max-width: 899px) {
+  .product-slack {
+    inset: 0;
+  }
+  .product-slack__frame {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* Questions and answers: the heading on the left, the questions on the right, each opening in place. */
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.faq__item {
+  border-bottom: 1px solid var(--landing-hairline);
+}
+.faq__item:first-child {
+  border-top: 1px solid var(--landing-hairline);
+}
+.faq__q {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  font-size: 17px;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.faq__q::-webkit-details-marker {
+  display: none;
+}
+.faq__chevron {
+  flex-shrink: 0;
+  color: var(--ink-secondary);
+  transition: transform 200ms var(--ease-ui);
+}
+.faq__item[open] .faq__chevron {
+  transform: rotate(180deg);
+}
+.faq__a {
+  padding-bottom: 18px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+@media (max-width: 899px) {
+  .faq {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
+/* The product overview: a card per product, its screen on its panel. */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px 10px;
+  margin-top: 48px;
+}
+.product-card {
+  display: block;
+}
+.product-card__panel {
+  height: 360px;
+}
+.product-card__shot {
+  position: absolute;
+  left: 40px;
+  top: 40px;
+  width: 760px;
+  max-width: none;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, var(--ink) 7%, transparent);
+  box-shadow: var(--window-shadow-dark);
+}
+.product-card:hover .learn-link {
+  color: var(--ink);
+}
+@media (max-width: 899px) {
+  .product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .product-card__panel {
+    height: 280px;
+  }
+}
