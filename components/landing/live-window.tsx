@@ -91,7 +91,10 @@ export type LiveWindowProps = {
   compact?: boolean;
   /** Loop the tour (the hero); otherwise it plays once per visit to the section. */
   loop?: boolean;
-  /** Use the camera (features). The hero never zooms. */
+  /**
+   * Zoom the camera to each step. Off everywhere: a zoomed window shows half a page and cuts what opens beside the
+   * pointer (a dialog, a drawer). The whole screen stays in view and the pointer does the work, as on cursor.com.
+   */
   camera?: boolean;
   /**
    * A small card: the app is drawn at this fixed scale and the card is a window onto it that follows the action,
@@ -119,7 +122,7 @@ export function LiveWindow({
   focus,
   compact = true,
   loop = false,
-  camera = true,
+  camera = false,
   crop,
   dark = false,
 }: LiveWindowProps) {
