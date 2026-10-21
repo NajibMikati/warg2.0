@@ -168,10 +168,10 @@ export function RibbonMark({ size = 22 }: { size?: number }) {
       }
     });
 
-    const attr = (data: Float32Array, name: string, n: number, dynamic: boolean) => {
+    const attr = (data: Float32Array, name: string, n: number, changes: boolean) => {
       const b = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, b);
-      gl.bufferData(gl.ARRAY_BUFFER, data, dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, data, changes ? gl["DYNAMIC_DRAW"] : gl.STATIC_DRAW);
       const loc = gl.getAttribLocation(prog, name);
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 0, 0);
