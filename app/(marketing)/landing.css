@@ -789,7 +789,7 @@
 
 .landing-hero {
   padding-top: 112px;
-  padding-bottom: 64px;
+  padding-bottom: var(--landing-section-y);
 }
 .landing-hero h1 {
   max-width: 640px;
@@ -927,9 +927,9 @@
   }
 }
 
+/* Every section sits on the same rhythm: one --landing-section-y above and below, so the gap between any two is equal. */
 .pause {
-  padding-top: 96px;
-  padding-bottom: 64px;
+  padding-block: var(--landing-section-y);
   text-align: center;
 }
 
@@ -1198,8 +1198,7 @@
 
 /* Final call to action */
 .final-cta {
-  padding-top: 96px;
-  padding-bottom: 128px;
+  padding-block: var(--landing-section-y);
   text-align: center;
 }
 .final-cta__or {
@@ -1314,24 +1313,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* The header's ribbon (site-header/logo-moment.tsx): the still mark at rest, a WebGL mesh while it flows. */
-.ribbon {
-  position: relative;
-  display: inline-flex;
-  flex-shrink: 0;
-}
-.ribbon__canvas {
-  position: absolute;
-  pointer-events: none;
-  opacity: 0;
-}
-.ribbon[data-flowing] .ribbon__canvas {
-  opacity: 1;
-}
-.ribbon[data-flowing] .ribbon__still {
-  opacity: 0;
-}
-
 /* The product's screens, shown as the platform itself: a rounded panel, a hairline, a soft lift. */
 .screen {
   border-radius: 12px;
@@ -1405,7 +1386,6 @@
   }
   .landing-hero {
     padding-top: 56px;
-    padding-bottom: 32px;
   }
   .hero-panel {
     margin-top: 32px;

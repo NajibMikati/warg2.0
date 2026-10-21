@@ -1,16 +1,26 @@
 import Link from "next/link";
 import { WargLogo } from "@/components/brand/warg-mark";
-import { valueReport } from "@/lib/data";
-import { RecordFeed } from "./record-feed";
+import { Panel } from "@/components/landing/motion/panel";
+import { hero } from "@/content/landing";
 
-/** The side panel: right half, inset, 16px radius. The record, live, with last month's real totals. */
-function CarouselPanel() {
-  const v = valueReport();
-  const [y, m] = v.lastPeriod.split("-").map(Number);
-  const month = new Date(Date.UTC(y!, m! - 1, 15)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+/**
+ * The side panel: the landing hero's painted panel with the product's own Approvals screen at true scale, running
+ * off the edge, and the one-line promise. Nothing moves; the page is for signing up.
+ */
+function ProductPanel() {
   return (
     <aside aria-label="About Warg" className="sticky top-0 h-dvh w-1/2 shrink-0 p-3 max-lg:hidden">
-      <RecordFeed totals={{ actions: v.last.actions, automaticShare: v.last.automaticShare, exceptions: v.last.exceptionsCaught, hours: v.last.hoursSaved, month }} />
+      <Panel tone="petrol" className="size-full rounded-dialog">
+        <p className="max-w-120 px-12 pt-12 text-auth font-semibold max-xl:px-10 max-xl:text-greeting" style={{ color: "var(--on-solid)" }}>
+          {hero.title}
+        </p>
+        <div className="screen absolute -bottom-12 left-12 w-[1200px] overflow-hidden max-xl:left-10" style={{ boxShadow: "var(--window-shadow-dark)" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/landing/screens/hero-light.webp" alt="Warg's approvals queue" width={1200} height={620} className="block dark:hidden" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/landing/screens/hero-dark.webp" alt="" aria-hidden width={1200} height={620} className="hidden dark:block" />
+        </div>
+      </Panel>
     </aside>
   );
 }
@@ -38,7 +48,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
           </Link>
         </footer>
       </main>
-      <CarouselPanel />
+      <ProductPanel />
     </div>
   );
 }

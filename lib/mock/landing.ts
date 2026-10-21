@@ -458,27 +458,3 @@ export const notificationsCard = {
     { text: "Warg suggests raising Support's refund limit to $1,000.00.", tag: "Update", tone: "neutral", time: "11:20 AM", read: true },
   ],
 };
-
-/* ------------------------------------------------------------------- Sign-up panel: the record, live */
-
-export type RecordOutcome = "approved" | "person" | "safer" | "blocked";
-/** Agent actions arriving on the record while a visitor signs up. One story with the landing page. */
-export const recordStream: { agentId: string; agent: string; text: string; outcome: RecordOutcome; detail: string }[] = [
-  { agentId: "agt_chat", agent: "Chat agent", text: "Refund $32.00 to Ines Moreau", outcome: "approved", detail: "Approved automatically" },
-  { agentId: "agt_support", agent: "Support agent", text: "Refund $860.00 to Omar Haddad", outcome: "person", detail: "Sent to Maya Chen" },
-  { agentId: "agt_phone", agent: "Phone agent", text: "Store credit $60.00 to Omar Haddad", outcome: "approved", detail: "Approved automatically" },
-  { agentId: "agt_returns", agent: "Returns agent", text: "Refund $1,200.00 to Lena Park", outcome: "blocked", detail: "Blocked: already refunded Oct 3" },
-  { agentId: "agt_sales", agent: "Sales agent", text: "Discount 35% to Brightline Hotels", outcome: "safer", detail: "Changed to 20%" },
-  { agentId: "agt_support", agent: "Support agent", text: "Goodwill payment $40.00 to Grace Liu", outcome: "approved", detail: "Approved automatically" },
-  { agentId: "agt_procurement", agent: "Procurement agent", text: "Purchase order $62,400.00 with Arden Textiles", outcome: "person", detail: "Sent to Priya Raman" },
-  { agentId: "agt_chat", agent: "Chat agent", text: "Refund $18.40 to Caleb Park", outcome: "approved", detail: "Approved automatically" },
-  { agentId: "agt_it", agent: "IT agent", text: "Payroll access for Sam Ortiz", outcome: "person", detail: "Sent to Tom Becker" },
-  { agentId: "agt_marketing", agent: "Marketing agent", text: "Email to 1,940,000 customers", outcome: "safer", detail: "Held for the 3:00 PM send window" },
-];
-
-export const recordCopy = {
-  headline: "Every action your agents take, decided and on the record.",
-  live: "The record, live",
-  whileYou: "Decided while you sign up",
-  checking: "Checking policy",
-};

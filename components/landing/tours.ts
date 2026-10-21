@@ -21,10 +21,10 @@ export type TourStep = {
 };
 
 /** Text helpers for tours: find the visible element whose text matches. */
-export const byText = (doc: Document, selector: string, text: RegExp) =>
+export const byText = (doc: ParentNode, selector: string, text: RegExp) =>
   [...doc.querySelectorAll(selector)].filter((e) => text.test((e.textContent ?? "").replace(/\s+/g, " ").trim()) && (e as HTMLElement).getClientRects().length > 0).pop();
 /** The smallest visible element containing the text. */
-export const smallest = (doc: Document, selector: string, text: RegExp) =>
+export const smallest = (doc: ParentNode, selector: string, text: RegExp) =>
   [...doc.querySelectorAll(selector)].filter((e) => text.test((e.textContent ?? "").replace(/\s+/g, " ")) && (e as HTMLElement).getClientRects().length > 0).sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0];
 
 
@@ -37,8 +37,8 @@ const button = (d: Document, text: RegExp) => byText(d, "button", text);
 /** Hero (Priya), looping, no camera: approve a refund with its reason, then walk Decisions, a customer, Agents. */
 const heroTour: TourStep[] = [
   { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", wait: 800 },
-  { find: (d) => smallest(d, "p, div", /^Why this needs you$/), act: "hover", wait: 1100 },
-  { find: (d) => smallest(d, "p, div", /^If approved$/), act: "hover", wait: 900 },
+  { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", wait: 1100 },
+  { find: (d) => smallest(d, "h2, h3, p, div", /^If approved$/), act: "hover", wait: 900 },
   { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
   { find: (d) => button(d, /^Confirm/), act: "click", wait: 1300 },
   { find: (d) => navLink(d, "/customers"), act: "click", wait: 900 },
@@ -130,68 +130,76 @@ export const tours = { hero: heroTour, approvals: approvalsTour, agents: agentsT
 export type TourName = keyof typeof tours;
 
 /**
- * Hero, after the visitor takes over: each page has a short walk-through that plays when the visitor arrives on it
- * and rests for a moment, and again whenever they come back to it. Any movement from the visitor stops it at once.
- * Walk-throughs point and hover; the only clicks stay on the same page (a row, a tab).
+ * Hero, after the visitor takes over: each page has a short walk-through that plays when the visitor arrives on it,
+ * and again whenever they come back to it. Any click, scroll or key from the visitor stops it at once. Walk-throughs
+ * click through the page itself (its tabs, rows and drawers); a list page ends by opening one of its items, and that
+ * page's own walk-through carries on from there.
  */
+/** A tab by its label; a real tab wins over a filter chip with the same word. */
+const tab = (d: ParentNode, text: RegExp) => byText(d, "[role=tab]", text) ?? byText(d, "button", text);
+const inDialog = (d: Document, text: RegExp) => {
+  const g = dialog(d);
+  return g ? tab(g, text) : null;
+};
 export const heroPageTours: { match: RegExp; steps: TourStep[] }[] = [
   { match: /^\/approvals/, steps: [
-    { find: (d) => firstIn(d, "#main li", 1), act: "click", wait: 700 },
-    { find: (d) => smallest(d, "p, div", /^Why this needs you$/), act: "hover", wait: 800 },
-    { find: (d) => smallest(d, "p, div", /^If approved$/), act: "hover", wait: 700 },
-    { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "hover", wait: 800 },
+    { find: (d) => firstIn(d, "#main li", 1), act: "click", wait: 800 },
+    { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", wait: 900 },
+    { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
+    { find: (d) => button(d, /^Confirm/), act: "click", wait: 1200 },
   ] },
   { match: /^\/decisions/, steps: [
-    { find: (d) => smallest(d, "div, span, p", /^Decided by policy/), act: "hover", wait: 700 },
-    { find: (d) => byText(d, "button, [role=tab]", /^Waiting/), act: "click", wait: 800 },
-    { find: (d) => firstIn(d, "#main tbody tr"), act: "hover", wait: 700 },
-    { find: (d) => button(d, /^Export/), act: "hover", wait: 600 },
+    { find: (d) => tab(d, /^Waiting/), act: "click", wait: 800 },
+    { find: (d) => firstIn(d, "#main tbody tr"), act: "click", wait: 1000 },
+    { find: (d) => inDialog(d, /^Timeline$/), act: "click", wait: 900 },
+    { find: (d) => inDialog(d, /^Evidence$/), act: "click", wait: 1100 },
+    { find: (d) => dialog(d)?.querySelector('button[aria-label="Next record"]'), act: "click", wait: 1000 },
+    { find: (d) => dialog(d)?.querySelector('button[aria-label="Close"]'), act: "click", wait: 600 },
   ] },
   { match: /^\/customers\/cus_/, steps: [
-    { find: (d) => smallest(d, "div", /promise to this customer is overdue/), act: "hover", wait: 800 },
-    { find: (d) => smallest(d, "div", /^Net money to customer/), act: "hover", wait: 700 },
-    { find: (d) => smallest(d, "div", /^Open items/), act: "hover", wait: 700 },
-    { find: (d) => byText(d, "button, [role=tab]", /^Commitments/), act: "click", wait: 800 },
+    { find: (d) => tab(d, /^Commitments/), act: "click", wait: 1000 },
+    { find: (d) => tab(d, /^Money$/), act: "click", wait: 1000 },
+    { find: (d) => tab(d, /^Data access$/), act: "click", wait: 900 },
+    { find: (d) => tab(d, /^Timeline$/), act: "click", wait: 900 },
   ] },
   { match: /^\/customers/, steps: [
-    { find: (d) => firstIn(d, "#main tbody tr"), act: "hover", wait: 600 },
-    { find: (d) => firstIn(d, "#main tbody tr", 3), act: "hover", wait: 600 },
-    { find: (d) => firstIn(d, "#main input"), act: "hover", wait: 600 },
+    { find: (d) => firstIn(d, "#main tbody tr", 2), act: "hover", wait: 500 },
+    { find: (d) => firstIn(d, "#main tbody tr"), act: "click", wait: 900 },
   ] },
   { match: /^\/agents\/agt_/, steps: [
     { find: (d) => button(d, /^Raise limit$/), act: "hover", wait: 800 },
-    { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly$/), act: "hover", wait: 800 },
-    { find: (d) => byText(d, "button, [role=tab]", /^Limits/), act: "hover", wait: 600 },
+    { find: (d) => tab(d, /^Decisions$/), act: "click", wait: 1000 },
+    { find: (d) => tab(d, /^Policies$/), act: "click", wait: 1000 },
+    { find: (d) => tab(d, /^Limits$/), act: "click", wait: 900 },
   ] },
   { match: /^\/agents/, steps: [
-    { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 700 },
-    { find: (d) => firstIn(d, "#main svg polyline"), act: "hover", wait: 600 },
-    { find: (d) => button(d, /Shadow report/), act: "hover", wait: 600 },
-    { find: (d) => button(d, /Connect agent/), act: "hover", wait: 700 },
+    { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 800 },
+    { find: (d) => firstIn(d, "#main a[href^='/agents/agt_']"), act: "click", wait: 900 },
   ] },
   { match: /^\/policies\/pol_/, steps: [
-    { find: (d) => d.querySelector("textarea"), act: "hover", wait: 700 },
-    { find: (d) => smallest(d, "div, button", /^When\s*A support agent proposes a refund/), act: "hover", wait: 700 },
-    { find: (d) => button(d, /^Publish$/), act: "hover", wait: 700 },
+    { find: (d) => smallest(d, "div, button", /^When\s*A support agent proposes a refund/), act: "hover", wait: 800 },
+    { find: (d) => tab(d, /^Versions$/), act: "click", wait: 1000 },
+    { find: (d) => tab(d, /^Settings$/), act: "click", wait: 900 },
+    { find: (d) => tab(d, /^Editor$/), act: "click", wait: 900 },
   ] },
   { match: /^\/policies/, steps: [
-    { find: (d) => firstIn(d, "#main a[href^='/policies/pol_']"), act: "hover", wait: 700 },
-    { find: (d) => firstIn(d, "#main a[href^='/policies/pol_']", 1), act: "hover", wait: 600 },
-    { find: (d) => button(d, /New policy/), act: "hover", wait: 700 },
+    { find: (d) => button(d, /^Action policies$/), act: "click", wait: 700 },
+    { find: (d) => button(d, /^All$/), act: "click", wait: 600 },
+    { find: (d) => firstIn(d, "#main a[href^='/policies/pol_']"), act: "click", wait: 900 },
   ] },
   { match: /^\/audits/, steps: [
-    { find: (d) => smallest(d, "div", /^Money\s/), act: "hover", wait: 700 },
-    { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "hover", wait: 800 },
-    { find: (d) => button(d, /Export report/), act: "hover", wait: 600 },
+    { find: (d) => tab(d, /^Customer service/), act: "click", wait: 1000 },
+    { find: (d) => tab(d, /^Commitments/), act: "click", wait: 1000 },
+    { find: (d) => tab(d, /^Money/), act: "click", wait: 900 },
+    { find: (d) => button(d, /Export report/), act: "hover", wait: 700 },
   ] },
   { match: /^\/shadow/, steps: [
-    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 700 },
-    { find: (d) => smallest(d, "div", /^Money held for review/), act: "hover", wait: 700 },
-    { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", wait: 700 },
+    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 800 },
+    { find: (d) => smallest(d, "div", /^Money held for review/), act: "hover", wait: 800 },
+    { find: (d) => smallest(d, "tr", /Support agent/), act: "click", wait: 900 },
   ] },
   { match: /./, steps: [
     { find: (d) => firstIn(d, "#main button"), act: "hover", wait: 700 },
-    { find: (d) => firstIn(d, "#main button", 1), act: "hover", wait: 700 },
     { find: (d) => firstIn(d, "#main a", 0), act: "hover", wait: 700 },
   ] },
 ];

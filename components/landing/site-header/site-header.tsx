@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { header, NAV, type NavItem } from "@/content/landing";
-import { RibbonMark } from "./logo-moment";
+import { WargMark } from "@/components/brand/warg-mark";
 
 
 const OPEN_DELAY = 60;
@@ -94,9 +94,8 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
       <header className="site-header">
         <div className="site-header__inner landing-container">
           <Link href="/" className="site-header__brand" aria-label="Warg home">
-            {/* Only the ribbon moves; the wordmark stays still. */}
             <span className="inline-flex items-center gap-2 text-ink">
-              <RibbonMark size={22} />
+              <WargMark size={22} />
               <span className="font-wordmark font-semibold leading-none" style={{ fontSize: 21, letterSpacing: "-0.035em" }}>
                 Warg
               </span>

@@ -59,6 +59,22 @@ async function panTo(pan: HTMLElement | null, state: { x: number; y: number }, r
   await a.finished.catch(() => undefined);
 }
 
+/**
+ * Presses an element the way a hand does: pointer and mouse down, up, then click. The app's tabs and menus act on
+ * the press, not only the click. These events are not trusted, so they never count as the visitor taking over.
+ */
+function press(el: Element) {
+  const w = el.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+  if (!w) return;
+  const r = el.getBoundingClientRect();
+  const at = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, view: w };
+  el.dispatchEvent(new w.PointerEvent("pointerdown", { ...at, pointerType: "mouse", isPrimary: true, buttons: 1 }));
+  el.dispatchEvent(new w.MouseEvent("mousedown", { ...at, buttons: 1 }));
+  el.dispatchEvent(new w.PointerEvent("pointerup", { ...at, pointerType: "mouse", isPrimary: true }));
+  el.dispatchEvent(new w.MouseEvent("mouseup", at));
+  (el as HTMLElement).click();
+}
+
 /** Background preloading runs through one queue, starting a little after the page has loaded. */
 let bootQueue: Promise<void> =
   typeof window === "undefined"
@@ -265,8 +281,8 @@ export function LiveWindow({
     };
 
 
-    const takeOver = () => {
-      if (stopped) return;
+    const takeOver = (e: Event) => {
+      if (stopped || !e.isTrusted) return;
       stopped = true;
       window.clearTimeout(timer);
       m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
@@ -277,7 +293,7 @@ export function LiveWindow({
       const w = iframe.contentWindow;
       // Only the hero can be taken over; feature windows play their tour and take no input.
       if (!w || !loop) return;
-      for (const type of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.addEventListener(type, takeOver, { once: true, passive: true });
+      for (const type of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.addEventListener(type, takeOver, { passive: true });
     };
 
     const type = async (el: Element, text: string) => {
@@ -358,7 +374,7 @@ export function LiveWindow({
         }
         // Something the layout hides (a sidebar link on a phone): act on it without a pointer to show.
         if (el.getClientRects().length === 0) {
-          if (s.act === "click") (el as HTMLElement).click();
+          if (s.act === "click") press(el);
           await sleep(s.wait ?? 900);
           continue;
         }
@@ -388,7 +404,7 @@ export function LiveWindow({
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
           await sleep(90);
           if (stopped) return;
-          (el as HTMLElement).click();
+          press(el);
         }
         if (typeof s.act === "object" && s.act) await type(el, s.act.type);
         await sleep(s.wait ?? 900);
@@ -420,6 +436,8 @@ export function LiveWindow({
       window.clearTimeout(timer);
       io.disconnect();
       iframe.removeEventListener("load", onLoad);
+      const w = iframe.contentWindow;
+      if (w) for (const type of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.removeEventListener(type, takeOver);
       st.getAnimations().forEach((a) => a.cancel());
       m.getAnimations().forEach((a) => a.cancel());
       m.style.opacity = "0";
@@ -449,7 +467,8 @@ export function LiveWindow({
       m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
       pos = null;
     };
-    const onInput = () => {
+    const onInput = (e: Event) => {
+      if (!e.isTrusted) return;
       lastInput = performance.now();
       playing++;
       hide();
@@ -464,10 +483,17 @@ export function LiveWindow({
       const run = ++playing;
       const doc = iframe.contentDocument;
       const steps = heroPageTours.find((t) => t.match.test(p))?.steps ?? [];
+      const here = () => run === playing && iframe.contentWindow?.location.pathname === p;
       for (const s of steps) {
-        if (run !== playing || !doc) return;
-        const el = s.find(doc);
-        if (!el) continue;
+        if (!here() || !doc) return;
+        // The page may still be drawing its data: wait for the step's element rather than skip it.
+        let el = s.find(doc);
+        for (let t = 0; !el && t < 25 && here(); t++) {
+          await sleep(100);
+          el = s.find(doc);
+        }
+        if ((window as { __tourDebug?: boolean }).__tourDebug) console.log(`hero page ${p}: ${el ? "found" : "NOT FOUND"}`);
+        if (!el || !here()) continue;
         // A section below the fold is brought into view first, the way a person would scroll to it.
         const vr = el.getBoundingClientRect();
         if (vr.top < 0 || vr.bottom > (iframe.contentWindow?.innerHeight ?? 0)) {
@@ -484,10 +510,10 @@ export function LiveWindow({
         if (run !== playing) return;
         pos = to;
         await sleep(160);
-        if (s.act === "click" && run === playing) {
+        if (s.act === "click" && here()) {
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
           await sleep(90);
-          if (run === playing) (el as HTMLElement).click();
+          if (here()) press(el);
         }
         await sleep(s.wait ?? 1000);
       }
