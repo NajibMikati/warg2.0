@@ -16,7 +16,7 @@ export default function LandingPage() {
     approvals: { tone: "stone", window: <LiveWindow src="/agents/agt_support" tour="approvals" person="marcus" label={labels.approvals} focus={{ x: 300, y: 120 }} /> },
     money: { tone: "sage", window: <LiveWindow src="/audits" tour="money" person="daniel" label={labels.money} focus={{ x: 90, y: 40 }} dark /> },
     customers: { tone: "clay", window: <LiveWindow src="/customers/cus_7HX2Q" tour="customers" person="marcus" label={labels.customers} focus={{ x: 90, y: 40 }} dark /> },
-    shadow: { tone: "petrol", window: <LiveWindow src="/shadow" tour="shadow" person="maya" label={labels.shadow} focus={{ x: 90, y: 40 }} dark /> },
+    policies: { tone: "petrol", window: <LiveWindow src="/policies/pol_refunds" tour="policies" person="priya" label={labels.policies} focus={{ x: 90, y: 40 }} dark /> },
     slack: { tone: "ink", window: <SlackMockup />, extra: <InstallLine /> },
   };
   return (

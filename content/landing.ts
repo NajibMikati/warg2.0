@@ -75,6 +75,13 @@ export const features: Feature[] = [
     href: "/product/approvals",
   },
   {
+    id: "policies",
+    title: "Rules in plain English.",
+    body: "Write a policy as a sentence. Warg turns it into steps and shows what it would have done last month before you publish.",
+    link: "Learn about policies",
+    href: "/product/policies",
+  },
+  {
     id: "agents",
     title: "Every agent, one place.",
     body: "Decagon, Sierra, Intercom Fin and the agents you build yourself report to one place and follow one set of rules.",
@@ -94,13 +101,6 @@ export const features: Feature[] = [
     body: "One history for each customer across every agent and channel, with every promise tracked until it is kept.",
     link: "Learn about customers",
     href: "/product/customers",
-  },
-  {
-    id: "policies",
-    title: "Rules in plain English.",
-    body: "Write a policy as a sentence. Warg turns it into steps and shows what it would have done last month before you publish.",
-    link: "Learn about policies",
-    href: "/product/policies",
   },
   {
     id: "shadow",
@@ -126,7 +126,7 @@ export const features: Feature[] = [
 ];
 
 /** The features shown as full windows on the landing page, in order. The rest live in the card section. */
-export const featuresShown = ["approvals", "money", "customers", "shadow", "slack"];
+export const featuresShown = ["approvals", "policies", "money", "customers", "slack"];
 
 export const installLine = "npm install @warg/sdk";
 
@@ -206,7 +206,7 @@ export const labels = {
   customers: "Dana Whitfield's history in Warg with an overdue promise, and Marcus Chen approving the goodwill payment waiting for her.",
   slack: "A refund approved from Slack in one click by Maya Chen, then an in-house agent checking an action with one call to Warg's API.",
   audits: "Warg assembling the October report from money, customer and decision checks, and Leah Novak, the controller, signing it.",
-  policies: "Priya Raman writing a refund rule as a sentence, Warg turning it into steps and a 30-day forecast, and the new version going live.",
+  policies: "Priya Raman typing a refund rule as a sentence, adding the steps Warg drafts from it, and publishing the new version.",
   shadow: "Warg's shadow report: what it would have decided, the money it would have held, by agent, exported as a PDF.",
   readOnly: "Priya Raman connecting Decagon, Intercom and Stripe, then Warg replaying 90 days in shadow and showing what it would have decided.",
   vendors: "The Connect agent wizard choosing where an agent runs: Decagon, Sierra, Intercom, Zendesk, Salesforce or a custom API.",
@@ -254,12 +254,12 @@ export const flexible = {
   title: "Set it up once.",
   line: "Then let Warg run the way your team already works.",
   cards: [
-    { id: "agents", title: "Every agent, one place", line: "Decagon, Sierra and the agents you build, with their autonomy and limits side by side.", link: "Learn about agents", href: "/product/agents" },
-    { id: "rule", title: "Rules in plain English", line: "Write a policy as a sentence. Warg turns it into steps you can check before adding.", link: "Learn about policies", href: "/product/policies" },
+{ id: "agents", title: "Every agent, one place", line: "Decagon, Sierra and the agents you build, with their autonomy and limits side by side.", link: "Learn about agents", href: "/product/agents" },
+    { id: "shadow", title: "Try it on last month first", line: "Warg replays your agents' recent actions without acting, so you see every decision before you turn it on.", link: "Learn about shadow mode", href: "/product/shadow" },
     { id: "authority", title: "Approval authority", line: "Decide who can approve which actions, and up to how much.", link: "Learn about approvals", href: "/product/approvals" },
+    { id: "notify", title: "Never miss a decision", line: "The right person hears when an action needs them, and before it times out.", link: "Learn about notifications", href: "/product/approvals" },
     { id: "report", title: "Month-end, already written", line: "Every check runs on its own. People review only the exceptions, then sign.", link: "Learn about reports", href: "/product/reports" },
     { id: "activity", title: "A record of every change", line: "Every change people make to Warg itself: who, when, what changed and from where.", link: "Learn about security", href: "/security" },
-    { id: "notify", title: "Never miss a decision", line: "The right person hears when an action needs them, and before it times out.", link: "Learn about notifications", href: "/product/approvals" },
   ],
 };
 

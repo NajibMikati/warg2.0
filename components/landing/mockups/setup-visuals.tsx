@@ -45,7 +45,7 @@ export function AgentsVisual() {
   const { ref, has } = useCueTimeline(agentsCardCues, { trigger: "in-view", ...T });
   return (
     <Visual label={labels.agentsCard} tone="mist" rootRef={ref}>
-      <div className={PIECE} style={{ width: "min(380px, calc(100% - 28px))" }}>
+      <div className={PIECE}>
         <p className="border-b border-border px-3.5 py-2.5 text-[13px] font-medium">Agents</p>
         <ul>
           {agentRowsCard.map((a, i) => (
@@ -91,7 +91,7 @@ export function RuleVisual() {
   const added = has("added");
   return (
     <Visual label={labels.rule} tone="clay" rootRef={ref}>
-      <div className={cn(PIECE, "p-3.5")} style={{ width: "min(380px, calc(100% - 28px))" }}>
+      <div className={cn(PIECE, "p-3.5")}>
         <p className="text-[12px] text-ink-secondary">Write a rule</p>
         <div className={cn("mt-1.5 min-h-[56px] rounded-[8px] border bg-panel px-3 py-2 text-[13px] leading-5", has("type") && !added ? "border-accent" : "border-border-strong")}>
           <Typewriter text={rule.typed} state={has("r1") ? "done" : has("type") ? "typing" : "idle"} />
@@ -142,7 +142,7 @@ export function AuthorityVisual() {
   const { ref, has } = useCueTimeline(authority2Cues, { trigger: "in-view", ...T });
   return (
     <Visual label={labels.authority} tone="petrol" rootRef={ref}>
-      <div className={cn(PIECE, "p-3.5")} style={{ width: "min(380px, calc(100% - 28px))" }}>
+      <div className={cn(PIECE, "p-3.5")}>
         <div className="flex items-center gap-2.5">
           <Avatar name={auth.name} size={32} />
           <div className="min-w-0 flex-1">
@@ -186,7 +186,7 @@ export function ReportVisual() {
   const resolved = has("zero") ? rep.resolved + rep.open : has("count") ? rep.resolved + 4 : rep.resolved;
   return (
     <Visual label={labels.report} tone="sage" rootRef={ref}>
-      <div className={cn(PIECE, "p-4")} style={{ width: "min(380px, calc(100% - 28px))" }}>
+      <div className={cn(PIECE, "p-4")}>
         <p className="flex items-center gap-2 text-[12px] font-medium">
           <WargMark size={11} /> Fieldstone
         </p>
@@ -259,7 +259,7 @@ export function ActivityVisual() {
   const { ref, has } = useCueTimeline(activityCardCues, { trigger: "in-view", ...T });
   return (
     <Visual label={labels.activity} tone="stone" rootRef={ref}>
-      <div className={PIECE} style={{ width: "min(380px, calc(100% - 28px))" }}>
+      <div className={PIECE}>
         <p className="border-b border-border px-3.5 py-2.5 text-[13px] font-medium">Activity</p>
         {/* A fixed window of three rows: the new entry slides in at the top and the oldest slides out below. */}
         <div className="h-[228px] overflow-hidden">
@@ -305,7 +305,7 @@ export function NotifyVisual() {
   const { ref, has } = useCueTimeline(notifyCardCues, { trigger: "in-view", ...T });
   return (
     <Visual label={labels.notify} tone="ink" rootRef={ref}>
-      <div className={PIECE} style={{ width: "min(380px, calc(100% - 28px))" }}>
+      <div className={PIECE}>
         <p className="flex items-center justify-between border-b border-border px-3.5 py-2.5 text-[13px] font-medium">
           Notifications
           <span className="text-[12px] font-normal text-ink-secondary">

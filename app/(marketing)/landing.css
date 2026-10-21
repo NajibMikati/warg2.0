@@ -951,9 +951,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* Each card spans two rows of the grid and shares them (subgrid), so in a row of cards every text block takes the
+   tallest one's height and every picture starts at the same line. */
 .buy-card {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
   padding: 10px;
   border-radius: var(--radius-landing);
   background: var(--landing-card);
@@ -969,14 +973,15 @@
   border-radius: 6px;
   overflow: hidden;
 }
-/* The one product piece on each card's panel: real size, centered, lifted. */
-/* Pinned to the top of its panel with a fixed height, so nothing inside can change the card's size. */
+/* The one product piece on each card's panel: real size, centered, lifted. Every piece is the same window: one
+   width, 30px from the top, running off the bottom of its panel, so the cards line up whatever each one holds. */
 .buy-piece {
   position: absolute;
   left: 50%;
   top: 30px;
+  bottom: -16px;
   transform: translateX(-50%);
-  width: min(320px, calc(100% - 40px));
+  width: min(380px, calc(100% - 28px));
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--bg-panel);

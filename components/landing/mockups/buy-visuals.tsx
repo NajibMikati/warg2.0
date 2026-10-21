@@ -159,7 +159,7 @@ export function CodeVisual() {
   const { ref, has } = useCueTimeline(codeCardCues, { trigger: "in-view", threshold: 0.25 });
   return (
     <Visual label={labels.code} tone="ink" rootRef={ref}>
-      <div className="buy-piece overflow-hidden" style={{ width: "min(360px, calc(100% - 32px))" }}>
+      <div className="buy-piece overflow-hidden">
         <div className="flex items-center gap-2 border-b border-border bg-section px-3.5 py-2.5">
           <span className="flex gap-1.5" aria-hidden>
             <i className="browser__light" />
