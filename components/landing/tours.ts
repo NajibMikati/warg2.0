@@ -36,69 +36,94 @@ const button = (d: Document, text: RegExp) => byText(d, "button", text);
 
 /** Hero (Priya), looping, no camera: approve a refund with its reason, then walk Decisions, a customer, Agents. */
 const heroTour: TourStep[] = [
-  { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", wait: 900 },
+  { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", wait: 800 },
+  { find: (d) => smallest(d, "p, div", /^Why this needs you$/), act: "hover", wait: 1100 },
+  { find: (d) => smallest(d, "p, div", /^If approved$/), act: "hover", wait: 900 },
   { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
   { find: (d) => button(d, /^Confirm/), act: "click", wait: 1300 },
-  { find: (d) => navLink(d, "/decisions"), act: "click", wait: 1500 },
-  { find: (d) => navLink(d, "/customers"), act: "click", wait: 1000 },
-  { find: (d) => firstIn(d, "#main tbody tr"), act: "click", wait: 1700 },
-  { find: (d) => navLink(d, "/agents"), act: "click", wait: 1500 },
-  { find: (d) => navLink(d, "/approvals"), act: "click", wait: 1500 },
+  { find: (d) => navLink(d, "/customers"), act: "click", wait: 900 },
+  { find: (d) => firstIn(d, "#main tbody tr"), act: "click", wait: 1200 },
+  { find: (d) => smallest(d, "div", /promise to this customer is overdue/), act: "hover", wait: 1200 },
+  { find: (d) => navLink(d, "/agents"), act: "click", wait: 900 },
+  { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 1100 },
+  { find: (d) => navLink(d, "/approvals"), act: "click", wait: 1200 },
 ];
 
-/** The nearest bordered card or row around an element, so the camera frames a whole thing, not a word. */
-const region = (el: Element | null | undefined) => (el?.closest("[class*='rounded-card'], [class*='rounded-dialog'], tr") as Element | null) ?? el;
+/**
+ * The card or row around an element, so the camera frames a whole thing a person would read, not a word. Climbs
+ * until it reaches something card-sized (in the app's own pixels).
+ */
+const region = (el: Element | null | undefined) => {
+  let n = el;
+  while (n && n.parentElement) {
+    const r = n.getBoundingClientRect();
+    const cls = typeof n.className === "string" ? n.className : "";
+    if (r.width >= 220 && /rounded-(card|panel|dialog|control)|border/.test(cls)) return n;
+    if (n.tagName === "TR" || n.getAttribute("role") === "dialog") return n;
+    n = n.parentElement;
+  }
+  return el ?? null;
+};
+const dialog = (d: Document) => d.querySelector('[role="dialog"]');
 
-/** Approvals that learn (Marcus): the case for a higher limit, raised, then the autonomy that follows. */
+/**
+ * Approvals that learn (Marcus). The point: Warg proposes a safer limit with its evidence, a person accepts in two
+ * clicks, and the limit changes on the spot. Camera: the proposal, the confirmation, the new limit, then wide.
+ */
 const approvalsTour: TourStep[] = [
-  { find: (d) => byText(d, "a, button", /^Review evidence$/), act: "hover", shot: { zoom: 1.5, find: (d) => region(smallest(d, "div", /Raise the refund limit from/)) }, wait: 1200 },
-  { find: (d) => button(d, /^Raise limit$/), act: "click", shot: "wide", wait: 1000 },
-  { find: (d) => [...d.querySelectorAll('[role="dialog"] button')].filter((b) => /^Raise limit$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 1500 },
-  { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly$/), act: "hover", shot: { zoom: 1.32, find: (d) => region(smallest(d, "div", /^Autonomy, weekly/)) }, wait: 1500 },
+  { find: (d) => byText(d, "a, button", /^Review evidence$/), act: "hover", shot: { zoom: 1.6 }, wait: 1500 },
+  { find: (d) => button(d, /^Raise limit$/), act: "click", wait: 900 },
+  { find: (d) => [...(dialog(d)?.querySelectorAll("button") ?? [])].filter((b) => /^Raise limit$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", shot: { zoom: 1.5, find: dialog }, wait: 1300 },
+  { find: (d) => smallest(d, "span, div, p", /per refund$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "span, div, p", /per refund$/)) }, wait: 1800 },
+  { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly/), act: "hover", shot: "wide", wait: 1400 },
 ];
 
-/** Every agent, one place (Maya): agents from every vendor in one list; she watches one. */
+/** Money that matches (Daniel). The point: every payment is matched, and the one that ran twice is caught and explained. */
+const moneyTour: TourStep[] = [
+  { find: (d) => smallest(d, "div, span", /^Exceptions$/), act: "hover", shot: { zoom: 1.45, find: (d) => region(smallest(d, "div, span", /^Exceptions$/)) }, wait: 1400 },
+  { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "hover", shot: { zoom: 1.4, find: (d) => smallest(d, "tr", /Ines Moreau/) }, wait: 1100 },
+  { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "click", wait: 1000 },
+  { find: (d) => smallest(d, "span, td, div", /^Twice$/), act: "hover", shot: { zoom: 1.45, find: dialog }, wait: 1700 },
+  { find: (d) => button(d, /^Mark as explained$/), act: "hover", wait: 1100 },
+  { find: (d) => smallest(d, "div, span", /^Matched$/), act: "hover", shot: "wide", wait: 1200 },
+];
+
+/** Every customer, every promise (Marcus). The point: one history across vendors, and the promise that slipped. */
+const customersTour: TourStep[] = [
+  { find: (d) => byText(d, "a, button", /^View commitment$/), act: "hover", shot: { zoom: 1.55 }, wait: 1500 },
+  { find: (d) => smallest(d, "div, span", /^Open commitments$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div, span", /^Open commitments$/)) }, wait: 1200 },
+  { find: (d) => smallest(d, "li, div", /^Ship replacement was due/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div", /^Open items/)) }, wait: 1500 },
+  { find: (d) => byText(d, "button", /^View promise$/), act: "hover", wait: 1000 },
+  { find: (d) => byText(d, "button, [role=tab]", /^Timeline/), act: "hover", shot: "wide", wait: 1200 },
+];
+
+/** Try it on last month first (Maya). The point: what Warg would have done, before anything is turned on. */
+const shadowTour: TourStep[] = [
+  { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.6, find: (d) => region(smallest(d, "div", /^Would decide automatically/)) }, wait: 1400 },
+  { find: (d) => smallest(d, "div", /^Would send to people/), act: "hover", wait: 1100 },
+  { find: (d) => smallest(d, "div", /^Approver time saved/), act: "hover", shot: { zoom: 1.6, find: (d) => region(smallest(d, "div", /^Approver time saved/)) }, wait: 1200 },
+  { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.5, find: (d) => smallest(d, "tr", /Support agent/) }, wait: 1500 },
+  { find: (d) => smallest(d, "tr", /Procurement agent/), act: "hover", wait: 1100 },
+  { find: (d) => smallest(d, "a, button", /Watch only settings/), act: "hover", shot: "wide", wait: 1100 },
+];
+
+/** Agents (Maya), used by the card section's page when shown as a window. */
 const agentsTour: TourStep[] = [
-  { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", shot: { zoom: 1.5 }, wait: 1300 },
-  { find: (d) => [...d.querySelectorAll('button[aria-label*="atch"]')][1], act: "click", shot: { zoom: 1.5 }, wait: 1300 },
+  { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", shot: { zoom: 1.45, find: (d) => region(smallest(d, "span, div", /^Limit suggestion$/)) }, wait: 1300 },
   { find: (d) => button(d, /Shadow report/), act: "hover", shot: "wide", wait: 1000 },
 ];
 
-/** Money that matches (Daniel): a refund executed twice, opened to its reconciliation. */
-const moneyTour: TourStep[] = [
-  { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "scroll", wait: 500 },
-  { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "hover", shot: { zoom: 1.45 }, wait: 900 },
-  { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "click", wait: 1100 },
-  { find: (d) => smallest(d, "td, div", /^Twice$/), act: "hover", shot: { zoom: 1.45, find: (d) => d.querySelector('[role="dialog"]') }, wait: 1500 },
-];
-
-/** Every customer, every promise (Marcus): the overdue promise, from the banner to the commitment. */
-const customersTour: TourStep[] = [
-  { find: (d) => byText(d, "a, button", /^View commitment$/), act: "hover", shot: { zoom: 1.45, find: (d) => smallest(d, "div", /promise to this customer is overdue/) }, wait: 1100 },
-  { find: (d) => byText(d, "a, button", /^View commitment$/), act: "click", wait: 1300 },
-  { find: (d) => smallest(d, "td, div", /^Ship replacement$/) ?? smallest(d, "tr", /Ship replacement/), act: "hover", shot: "wide", wait: 1500 },
-];
-
-/** Rules in plain English (Priya): a sentence becomes steps in the policy editor. */
+/** Policies (Priya). */
 const policiesTour: TourStep[] = [
-  { find: (d) => d.querySelector("textarea"), act: "scroll", wait: 500 },
-  { find: (d) => d.querySelector("textarea"), act: { type: POLICY_RULE }, shot: { zoom: 1.45, find: (d) => region(d.querySelector("textarea")) }, wait: 1000 },
-  { find: (d) => button(d, /^Add \d+ steps?$/), act: "click", wait: 1500 },
+  { find: (d) => d.querySelector("textarea"), act: { type: POLICY_RULE }, shot: { zoom: 1.4, find: (d) => region(d.querySelector("textarea")) }, wait: 1000 },
+  { find: (d) => button(d, /^Add \d+ steps?$/), act: "click", wait: 1300 },
   { find: (d) => button(d, /^Publish$/), act: "hover", shot: "wide", wait: 1000 },
 ];
 
-/** Shadow mode (Maya): what Warg's policies would have done, before turning it on. */
-const shadowTour: TourStep[] = [
-  { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.35 }, wait: 1300 },
-  { find: (d) => smallest(d, "div", /^Approver time saved/), act: "hover", shot: { zoom: 1.35 }, wait: 1300 },
-  { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.35, find: (d) => d.querySelector("table") }, wait: 1500 },
-];
-
-/** Month-end, already written (Leah): the month's report, then sharing it. */
+/** Reports (Leah). */
 const reportTour: TourStep[] = [
   { find: (d) => smallest(d, "tr, div", /^Items open\s*7$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div", /^Money moved by agents/)) }, wait: 1500 },
-  { find: (d) => smallest(d, "tr, div", /^Items resolved\s*16$/), act: "hover", wait: 1200 },
-  { find: (d) => button(d, /Share with an auditor/), act: "hover", shot: "wide", wait: 1000 },
+  { find: (d) => button(d, /Share with an auditor/), act: "hover", shot: "wide", wait: 900 },
 ];
 
 export const tours = { hero: heroTour, approvals: approvalsTour, agents: agentsTour, money: moneyTour, customers: customersTour, policies: policiesTour, shadow: shadowTour, report: reportTour };

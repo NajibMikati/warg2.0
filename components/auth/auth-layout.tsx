@@ -1,15 +1,16 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { FeatureCarousel } from "./feature-carousel";
 import Link from "next/link";
 import { WargLogo } from "@/components/brand/warg-mark";
+import { valueReport } from "@/lib/data";
+import { RecordFeed } from "./record-feed";
 
-/** The carousel frame: right half, inset, 16px radius. A slide photo is used when public/onboarding/slide-N.jpg exists. */
+/** The side panel: right half, inset, 16px radius. The record, live, with last month's real totals. */
 function CarouselPanel() {
-  const photos = [1, 2, 3, 4, 5, 6].map((n) => existsSync(join(process.cwd(), "public", "onboarding", `slide-${n}.jpg`)));
+  const v = valueReport();
+  const [y, m] = v.lastPeriod.split("-").map(Number);
+  const month = new Date(Date.UTC(y!, m! - 1, 15)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
   return (
     <aside aria-label="About Warg" className="sticky top-0 h-dvh w-1/2 shrink-0 p-3 max-lg:hidden">
-      <FeatureCarousel photos={photos} />
+      <RecordFeed totals={{ actions: v.last.actions, automaticShare: v.last.automaticShare, exceptions: v.last.exceptionsCaught, hours: v.last.hoursSaved, month }} />
     </aside>
   );
 }

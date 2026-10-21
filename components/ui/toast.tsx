@@ -22,18 +22,18 @@ export type ToastOptions = {
 };
 
 /**
- * A slim pill, bottom centre: the outcome's mark, the title, the detail in a quieter tone on the same line, and an
- * optional action. It leaves on its own after a few seconds; there is no close button to manage. `preview` is a
- * static copy for mockups.
+ * The toast most products use (Sonner's default, as on Vercel and Linear): a light card with a hairline border and a
+ * soft shadow, a small coloured icon, the title, the detail under it, and an optional action. Bottom right, stacked,
+ * and it leaves on its own after a few seconds. `preview` is a static copy for mockups.
  */
 export function ToastView({ id, title, tone = "approved", body, action, preview, className }: ToastOptions & { id: string | number; title: React.ReactNode; preview?: boolean; className?: string }) {
   return (
-    <div className={cn("toast-pill flex max-w-[min(520px,calc(100vw-32px))] items-center gap-2.5 rounded-full bg-ink py-2 pl-3 pr-4 text-ink-inverse shadow-menu", className)}>
-      <span className="flex shrink-0 rounded-full bg-panel p-0.5 [&_svg]:size-3.5">{toneIcon[tone]}</span>
-      <p className="min-w-0 truncate text-small">
-        <span className="font-medium">{title}</span>
-        {body && <span className="ml-1.5 opacity-70">{body}</span>}
-      </p>
+    <div className={cn("flex w-[356px] max-w-[calc(100vw-32px)] items-start gap-2.5 rounded-[10px] border border-border bg-panel px-3.5 py-3 text-ink shadow-menu", className)}>
+      <span className="mt-0.5 flex shrink-0 [&_svg]:size-4">{toneIcon[tone]}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-small font-medium leading-5">{title}</p>
+        {body && <p className="mt-0.5 line-clamp-2 text-small leading-5 text-ink-secondary">{body}</p>}
+      </div>
       {action && (
         <button
           type="button"
@@ -42,7 +42,7 @@ export function ToastView({ id, title, tone = "approved", body, action, preview,
             action.onClick();
             sonner.dismiss(id);
           }}
-          className="focus-ring shrink-0 rounded-control text-small font-medium underline decoration-1 underline-offset-3 opacity-90 hover:opacity-100"
+          className="focus-ring mt-px h-6 shrink-0 rounded-[6px] border border-border bg-section px-2 text-label font-medium text-ink hover:bg-selected"
         >
           {action.label}
         </button>
@@ -53,7 +53,7 @@ export function ToastView({ id, title, tone = "approved", body, action, preview,
 
 export function toast(title: React.ReactNode, options: ToastOptions = {}) {
   return sonner.custom((id) => <ToastView id={id} title={title} {...options} />, {
-    duration: options.duration ?? (options.action ? 5000 : 3000),
+    duration: options.duration ?? (options.action ? 6000 : 4000),
   });
 }
 
@@ -61,12 +61,12 @@ export function toast(title: React.ReactNode, options: ToastOptions = {}) {
 export function Toaster({ inPanel = false }: { inPanel?: boolean }) {
   return (
     <SonnerToaster
-      position="bottom-center"
+      position="bottom-right"
       gap={8}
       offset={20}
       visibleToasts={3}
       style={inPanel ? { position: "absolute" } : undefined}
-      toastOptions={{ unstyled: true, className: "flex w-full justify-center" }}
+      toastOptions={{ unstyled: true }}
     />
   );
 }

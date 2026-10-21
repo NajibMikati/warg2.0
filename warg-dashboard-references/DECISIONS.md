@@ -792,6 +792,17 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | The six "Set it up once" cards loop: each rests on its finished state for 3 seconds, then plays again; paused while off screen | The owner asked for them to keep playing |
 | On phones every live window runs the app at the phone's own width, full size, inset 10px in a taller panel (580px hero, 560px features), so the visitor sees Warg's real mobile layout instead of a shrunken desktop. Tighter section spacing on phones. The Slack drawing, which has no phone layout, still scales to fit | Cursor shows its product legibly on phones; a scaled desktop was unreadable |
 
+## 43. Toast, true-scale phones, smart tours, the ribbon lay-in, the record (owner direction, Oct 21, 2026)
+
+| Decision | Reason |
+|---|---|
+| Toasts use the convention most products ship (Sonner's default, as on Vercel and Linear): a light card with a hairline border and a soft shadow, a small coloured icon, the title, the detail under it, and an optional action button; bottom right, stacked, gone after 4 seconds (6 with an action) | The tinted green card and the dark pill both read as off |
+| Phones show the desktop screens at true scale, cropped, and the crop pans to follow each action (the way Cursor shows its product on a phone); nothing is shrunk | A scaled-down desktop was unreadable and the mobile app layout was not what the owner wanted |
+| After a visitor takes over the hero, each page's tour starts as soon as the page has drawn, and only a click, scroll or key interrupts it; moving the mouse does not | The owner wanted the cursor to carry on immediately inside the page they opened |
+| Tours tell one story each and the camera frames what is being read: the limit proposal, its confirmation and the new $1,000.00 limit; the exceptions count, the row that ran twice and its reconciliation; the overdue promise, open commitments and the item that slipped; the shadow totals and the by-agent table. Zooms reach 1.45 to 1.6; a region too wide to fit is framed around the element being acted on instead of being cut at an arbitrary edge. Every step was verified to find its element | Zooms that barely moved or cut cards in half read as broken |
+| The ribbon is drawn from a spine fitted to the mark (94%, now including its inner tip), with the mark's own pixels on it so its rest pose is exactly the mark. On page load it lays itself down from tail to head, each stretch turning in the air and settling; on hover a turn runs along the whole ribbon like a gust. The turn is capped short of edge on, so the ribbon narrows and catches the light but never breaks. Audited frame by frame at 6x | The earlier versions tore, thinned to a worm, or did not change shape |
+| The sign-up panel is no longer a carousel. It is the record, live: one headline, agent actions arriving and resolving to their outcomes (approved automatically, sent to a named person, changed to a safer version, blocked), a count of what was decided during this visit, and last month's real totals from the product's data. One quiet motion, no slides or controls. The old carousel and its slides were removed | The sign-up page should make one promise and prove it, not repeat the landing page |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.
