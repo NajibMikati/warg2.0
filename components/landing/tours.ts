@@ -28,7 +28,7 @@ export const smallest = (doc: ParentNode, selector: string, text: RegExp) =>
   [...doc.querySelectorAll(selector)].filter((e) => text.test((e.textContent ?? "").replace(/\s+/g, " ")) && (e as HTMLElement).getClientRects().length > 0).sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0];
 
 
-import { POLICY_RULE } from "@/lib/mock/landing";
+import { MONEY_REASON, POLICY_RULE } from "@/lib/mock/landing";
 
 const firstIn = (d: Document, sel: string, n = 0) => [...d.querySelectorAll(sel)].filter((e) => (e as HTMLElement).getClientRects().length)[n];
 const navLink = (d: Document, href: string) => d.querySelector(`a[href="${href}"]`);
@@ -78,33 +78,49 @@ const approvalsTour: TourStep[] = [
   { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly/), act: "hover", shot: "wide", wait: 1400 },
 ];
 
-/** Money that matches (Daniel). The point: every payment is matched, and the one that ran twice is caught and explained. */
+/**
+ * Money that matches (Daniel). Problem: a refund ran twice. Action: open it, see Stripe paid double, explain it.
+ * Result: the exception is marked explained, with who and why, on the record.
+ */
+/** A button in the drawer or in a popover opened from it (popovers render outside the drawer). */
+const inDialogButton = (d: Document, text: RegExp) => byText(d, "[role=dialog] button", text);
 const moneyTour: TourStep[] = [
-  { find: (d) => smallest(d, "div, span", /^Exceptions$/), act: "hover", shot: { zoom: 1.45, find: (d) => region(smallest(d, "div, span", /^Exceptions$/)) }, wait: 1400 },
-  { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "hover", shot: { zoom: 1.4, find: (d) => smallest(d, "tr", /Ines Moreau/) }, wait: 1100 },
-  { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "click", wait: 1000 },
-  { find: (d) => smallest(d, "span, td, div", /^Twice$/), act: "hover", shot: { zoom: 1.45, find: dialog }, wait: 1700 },
-  { find: (d) => button(d, /^Mark as explained$/), act: "hover", wait: 1100 },
-  { find: (d) => smallest(d, "div, span", /^Matched$/), act: "hover", shot: "wide", wait: 1200 },
+  { find: (d) => smallest(d, "div, span", /^Exceptions$/), act: "hover", shot: { zoom: 1.45, find: (d) => region(smallest(d, "div, span", /^Exceptions$/)) }, wait: 1300 },
+  { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "click", shot: { zoom: 1.4, find: (d) => smallest(d, "tr", /Ines Moreau/) }, wait: 1000 },
+  { find: (d) => smallest(d, "span, td, div", /^Twice$/), act: "hover", shot: { zoom: 1.45, find: dialog }, wait: 1500 },
+  { find: (d) => inDialogButton(d, /^Mark as explained$/), act: "click", wait: 700 },
+  { find: (d) => d.querySelector("[role=dialog] textarea"), act: { type: MONEY_REASON }, wait: 400 },
+  { find: (d) => inDialogButton(d, /^Mark as explained$/), act: "click", wait: 900 },
+  { find: (d) => dialog(d) && smallest(dialog(d)!, "span, div", /^Explained$/), act: "hover", wait: 1600 },
+  { find: (d) => dialog(d) && smallest(dialog(d)!, "div, p", /^Explained by/), act: "hover", shot: "wide", wait: 1200 },
 ];
 
-/** Every customer, every promise (Marcus). The point: one history across vendors, and the promise that slipped. */
+/**
+ * Every customer, every promise (Marcus). Problem: a promise to Dana slipped, and a goodwill payment waits. Action:
+ * open it from her page and approve it. Result: the payment is sent, on the record.
+ */
 const customersTour: TourStep[] = [
-  { find: (d) => byText(d, "a, button", /^View commitment$/), act: "hover", shot: { zoom: 1.55 }, wait: 1500 },
-  { find: (d) => smallest(d, "div, span", /^Open commitments$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div, span", /^Open commitments$/)) }, wait: 1200 },
-  { find: (d) => smallest(d, "li, div", /^Ship replacement was due/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div", /^Open items/)) }, wait: 1500 },
-  { find: (d) => byText(d, "button", /^View promise$/), act: "hover", wait: 1000 },
-  { find: (d) => byText(d, "button, [role=tab]", /^Timeline/), act: "hover", shot: "wide", wait: 1200 },
+  { find: (d) => smallest(d, "div, p", /promise to this customer is overdue/), act: "hover", shot: { zoom: 1.5 }, wait: 1500 },
+  { find: (d) => smallest(d, "li, div", /^Ship replacement was due/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div", /^Open items/)) }, wait: 1300 },
+  { find: (d) => button(d, /^Decide$/), act: "click", wait: 1300 },
+  { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", shot: { zoom: 1.35, find: (d) => region(smallest(d, "h2, h3, p, div", /^Why this needs you$/)) }, wait: 1400 },
+  { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
+  { find: (d) => button(d, /^Confirm/), act: "click", shot: { zoom: 1.4, find: (d) => region(button(d, /^Confirm/)) }, wait: 600 },
+  { find: (d) => d.querySelector("[data-sonner-toast]"), act: "hover", shot: { zoom: 1.5, find: (d) => d.querySelector("[data-sonner-toast]") }, wait: 1800 },
+  { find: (d) => smallest(d, "span, div, h1", /^Approvals$/), act: "hover", shot: "wide", wait: 900 },
 ];
 
-/** Try it on last month first (Maya). The point: what Warg would have done, before anything is turned on. */
+/**
+ * Try it on last month first (Maya). A report, so mostly reading: what Warg would have decided, where money would
+ * have waited, by agent. It ends on the action the report is for: the PDF to forward.
+ */
 const shadowTour: TourStep[] = [
   { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.6, find: (d) => region(smallest(d, "div", /^Would decide automatically/)) }, wait: 1400 },
-  { find: (d) => smallest(d, "div", /^Would send to people/), act: "hover", wait: 1100 },
-  { find: (d) => smallest(d, "div", /^Approver time saved/), act: "hover", shot: { zoom: 1.6, find: (d) => region(smallest(d, "div", /^Approver time saved/)) }, wait: 1200 },
-  { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.5, find: (d) => smallest(d, "tr", /Support agent/) }, wait: 1500 },
-  { find: (d) => smallest(d, "tr", /Procurement agent/), act: "hover", wait: 1100 },
-  { find: (d) => smallest(d, "a, button", /Watch only settings/), act: "hover", shot: "wide", wait: 1100 },
+  { find: (d) => smallest(d, "div", /^Money held for review/), act: "hover", shot: { zoom: 1.6, find: (d) => region(smallest(d, "div", /^Money held for review/)) }, wait: 1300 },
+  { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.5, find: (d) => smallest(d, "tr", /Support agent/) }, wait: 1400 },
+  { find: (d) => button(d, /Export PDF/), act: "click", shot: "wide", wait: 600 },
+  { find: (d) => d.querySelector("[data-sonner-toast]"), act: "hover", shot: { zoom: 1.5, find: (d) => d.querySelector("[data-sonner-toast]") }, wait: 1700 },
+  { find: (d) => smallest(d, "h1, h2", /^Shadow report$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
 /** Agents (Maya), used by the card section's page when shown as a window. */

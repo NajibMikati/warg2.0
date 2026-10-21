@@ -317,6 +317,8 @@ export const integrationsRow = ["Decagon", "Sierra", "Intercom", "Zendesk", "Sal
 
 /* ------------------------------------------------------------------------------ Rules in plain English */
 
+/** Daniel's reason when he marks the double refund as explained on the landing page. */
+export const MONEY_REASON = "Stripe retried after a timeout. The duplicate was returned on Oct 17.";
 export const POLICY_RULE = "Refunds over $250.00 to new customers go to Support leads.";
 export const policyFeature = {
   name: "Refunds over limit",
