@@ -57,7 +57,8 @@
   --landing-container: 1300px;
   --landing-gutter: 20px;
   --landing-header-h: 56px;
-  --landing-section-y: 88px;
+  /* Cursor's rhythm, measured on cursor.com: 4.2rem above and below every section. */
+  --landing-section-y: 67.2px;
 
   --radius-landing: 8px;
   --radius-window: 12px;
@@ -809,6 +810,11 @@
 }
 
 /* Integrations */
+/* The logo row sits right under the hero, with half a section below it, as on cursor.com. */
+.integrations {
+  padding-top: 0;
+  padding-bottom: calc(var(--landing-section-y) / 2);
+}
 .integrations__label {
   font-size: 14px;
   color: var(--ink-secondary);
@@ -858,7 +864,7 @@
   background: var(--landing-card);
 }
 .feature-wrap + .feature-wrap {
-  margin-top: 96px;
+  margin-top: 90px;
 }
 .feature-card[data-flip="true"] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -1198,7 +1204,8 @@
 
 /* Final call to action */
 .final-cta {
-  padding-block: var(--landing-section-y);
+  padding-top: var(--landing-section-y);
+  padding-bottom: calc(var(--landing-section-y) * 2);
   text-align: center;
 }
 .final-cta__or {
@@ -1379,7 +1386,7 @@
 }
 @media (max-width: 767px) {
   :root {
-    --landing-section-y: 56px;
+    --landing-section-y: 63px;
   }
   .feature-wrap + .feature-wrap {
     margin-top: 40px;

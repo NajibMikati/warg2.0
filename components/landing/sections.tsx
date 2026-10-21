@@ -46,7 +46,7 @@ const marks: Record<string, [w: number, h: number]> = {
 /** Integrations, never customers. Each tile is the company's mark in ink, so it follows the theme. */
 export function Integrations() {
   return (
-    <section className="landing-section landing-container" aria-labelledby="integrations-title">
+    <section className="landing-section integrations landing-container" aria-labelledby="integrations-title">
       <h2 id="integrations-title" className="integrations__label">
         {integrations.label}
       </h2>
