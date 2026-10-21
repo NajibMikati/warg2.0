@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductPageView } from "@/components/landing/product-page";
-import { FinalCta, Footer } from "@/components/landing/sections";
+import { Footer } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { productPages } from "@/content/product";
 
@@ -24,7 +24,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <SiteHeader />
       <main>
         <ProductPageView page={page} />
-        <FinalCta />
       </main>
       <Footer />
     </>

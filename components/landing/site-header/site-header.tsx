@@ -117,20 +117,20 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
                 >
                   {item.menu ? (
                     <>
-                      {/* Like Cursor: the label is a real link to the section's page; the caret is its own button for the menu. */}
-                      <Link href={item.href} className="site-nav__btn site-nav__btn--menu" onKeyDown={(e) => e.key === "ArrowDown" && onButtonKey(e, item)}>
-                        {item.label}
-                      </Link>
+                      {/* The label opens the menu; it is not a page of its own. */}
                       <button
                         type="button"
-                        className="site-nav__caret-btn"
-                        aria-label={`Show the ${item.label} menu`}
+                        className="site-nav__btn site-nav__btn--menu"
                         aria-expanded={open === item.label}
                         aria-controls={`${baseId}-${item.label}`}
-                        onClick={() => setOpen(open === item.label ? null : item.label)}
+                        // A mouse has already opened it by hovering, so a click keeps it open; a tap toggles it.
+                        onClick={(e) => setOpen(open === item.label && (e.nativeEvent as PointerEvent).pointerType !== "mouse" ? null : item.label)}
                         onKeyDown={(e) => onButtonKey(e, item)}
                       >
-                        <Caret />
+                        {item.label}
+                        <span className="site-nav__caret-btn" aria-hidden>
+                          <Caret />
+                        </span>
                       </button>
                       <div
                         id={`${baseId}-${item.label}`}

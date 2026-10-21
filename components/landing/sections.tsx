@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { WargLogo } from "@/components/brand/warg-mark";
-import { buy, changelogCopy, cta, footer, footerLine, hero, integrations, pause, team, type Feature } from "@/content/landing";
+import { changelogCopy, cta, footer, footerLine, hero, integrations, pause, type Feature } from "@/content/landing";
 import { posts } from "@/content/posts";
 import { testimonials } from "@/content/testimonials";
 import { changelog, integrationsRow } from "@/lib/mock/landing";
@@ -129,29 +129,6 @@ export function Testimonials() {
   );
 }
 
-export function Buy({ visuals }: { visuals: React.ReactNode[] }) {
-  return (
-    <section className="landing-section landing-container" aria-labelledby="buy-title">
-      <h2 id="buy-title" className="type-feature">
-        {buy.title}
-      </h2>
-      <div className="buy__grid">
-        {buy.cards.map((c, i) => (
-          <article key={c.id} className="buy-card">
-            <div className="buy-card__text">
-              <h3 className="text-[17px] text-ink">{c.title}</h3>
-              <p className="mt-1 text-[16px] leading-6 text-ink-secondary">{c.line}</p>
-              <Link href={c.href} className="learn-link feature-text__link mt-3">
-                {c.link} <span className="arrow">→</span>
-              </Link>
-            </div>
-            <div className="buy-card__visual">{visuals[i]}</div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 /** Real product updates, newest first, like Cursor's changelog row. */
 export function Changelog() {
@@ -168,25 +145,6 @@ export function Changelog() {
           </li>
         ))}
       </ul>
-      <Link href={changelogCopy.href} className="learn-link mt-5 inline-block">
-        {changelogCopy.link} <span className="arrow">→</span>
-      </Link>
-    </section>
-  );
-}
-
-/** The team, in words only until a real photo exists. No placeholder picture is shown to visitors. */
-export function Team() {
-  return (
-    <section className="landing-section landing-container" aria-labelledby="team-title">
-      <div className="team-card">
-        <h2 id="team-title" className="type-feature max-w-120 text-ink">
-          {team.line}
-        </h2>
-        <Link href={team.href} className="learn-link mt-4 inline-block">
-          {team.link} <span className="arrow">→</span>
-        </Link>
-      </div>
     </section>
   );
 }

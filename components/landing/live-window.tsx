@@ -43,15 +43,16 @@ const INSET = 10;
  * Phones: the screen stays at true desktop scale and the panel is a window onto it that follows the action, the way
  * Cursor shows its product on a phone. Pans so the element is centred, never past the screen's edges.
  */
-async function panTo(pan: HTMLElement | null, state: { x: number; y: number }, r: DOMRect, size: { w: number; h: number }, ms = 650) {
+async function panTo(pan: HTMLElement | null, state: { x: number; y: number }, r: DOMRect, size: { w: number; h: number }, ms = 650, k = 1) {
   if (!pan) return;
   const box = pan.parentElement!;
   const W = box.clientWidth;
   const H = box.clientHeight;
-  const cx = r.left + r.width / 2;
-  const cy = r.top + r.height / 2;
-  const x = Math.round(Math.min(0, Math.max(W - size.w, W / 2 - cx)));
-  const y = Math.round(Math.min(0, Math.max(H - size.h, H / 2 - cy)));
+  // `r` and `size` are in the app's own pixels; the screen is drawn at scale k.
+  const cx = (r.left + r.width / 2) * k;
+  const cy = (r.top + r.height / 2) * k;
+  const x = Math.round(Math.min(0, Math.max(W - size.w * k, W / 2 - cx)));
+  const y = Math.round(Math.min(0, Math.max(H - size.h * k, H / 2 - cy)));
   if (x === state.x && y === state.y) return;
   const a = pan.animate([{ transform: `translate(${state.x}px, ${state.y}px)` }, { transform: `translate(${x}px, ${y}px)` }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
   state.x = x;
@@ -109,6 +110,11 @@ export type LiveWindowProps = {
   loop?: boolean;
   /** Use the camera (features). The hero never zooms. */
   camera?: boolean;
+  /**
+   * A small card: the app is drawn at this fixed scale and the card is a window onto it that follows the action,
+   * as on a phone. The screen sits like every card's piece: 14px in, 30px down, running off the bottom.
+   */
+  crop?: number;
   dark?: boolean;
 };
 
@@ -131,6 +137,7 @@ export function LiveWindow({
   compact = true,
   loop = false,
   camera = true,
+  crop,
   dark = false,
 }: LiveWindowProps) {
   const who = people[person];
@@ -186,9 +193,11 @@ export function LiveWindow({
     io.observe(el);
     return () => io.disconnect();
   }, [boot]);
-  const narrow = useNarrow();
+  const phone = useNarrow();
+  // A cropped card behaves like a phone at every width.
+  const narrow = phone || crop !== undefined;
   // On a phone the screen is the app at the phone's width, not a scaled desktop: scale 1, inset in its panel.
-  const k = narrow ? 1 : place.width / viewport;
+  const k = crop ?? (narrow ? 1 : place.width / viewport);
   const at = narrow ? { left: 0, top: 0 } : { left: place.left, top: place.top };
   // The app is always laid out at its desktop size; on a phone it is shown at that size, not shrunk.
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
@@ -240,7 +249,7 @@ export function LiveWindow({
       new Promise<void>((resolve) => {
         timer = window.setTimeout(resolve, ms);
       });
-    const narrow = () => window.matchMedia("(max-width: 899px)").matches;
+    const narrow = () => crop !== undefined || window.matchMedia("(max-width: 899px)").matches;
 
     const moveCamera = async (to: string, ms: number) => {
       if (to === shot) return;
@@ -382,7 +391,7 @@ export function LiveWindow({
           continue;
         }
         // On a phone the crop follows the action: pan the true-scale screen so this element is in view.
-        if (narrow()) await panTo(panRef.current, panState.current, el.getBoundingClientRect(), { w: viewport, h: vh });
+        if (narrow()) await panTo(panRef.current, panState.current, el.getBoundingClientRect(), { w: viewport, h: vh }, 650, k);
         if (stopped) return;
         // Where the pointer goes, in the window's own coordinates (the camera moves both together).
         const r = el.getBoundingClientRect();
@@ -585,7 +594,7 @@ export function LiveWindow({
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
           <div
             className="screen absolute overflow-hidden"
-            style={{ ...(narrow ? { inset: INSET } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
+            style={{ ...(crop !== undefined ? { left: 14, right: 14, top: 30, bottom: -16 } : narrow ? { inset: INSET } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
           >
             <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: viewport * k, height: vh * k }}>

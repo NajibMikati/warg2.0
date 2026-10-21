@@ -16,7 +16,7 @@ import { FEATURE_FRAME } from "./frame";
 const RESULT_CUES = ["result1", "result2", "result3", "result4"] as const;
 const who = people.maya;
 const CHANNELS = ["general", "support", "support-approvals", "finance-ops", "returns"];
-const DMS = ["Maya Chen", "Marcus Chen", "Daniel Okafor"];
+const DMS = ["Maya Chen", "Priya Raman", "Daniel Okafor"];
 
 /** A macOS window's close, minimize and zoom buttons. */
 function Lights() {

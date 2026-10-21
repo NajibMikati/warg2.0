@@ -10,7 +10,7 @@ export const NAV: NavItem[] = [
   {
     label: "Product",
     href: "/product",
-    rows: 9,
+    rows: 8,
     menu: [
       { label: "Approvals", href: "/product/approvals" },
       { label: "Agents", href: "/product/agents" },
@@ -19,8 +19,7 @@ export const NAV: NavItem[] = [
       { label: "Money checks", href: "/product/money" },
       { label: "Reports", href: "/product/reports" },
       { label: "Shadow mode", href: "/product/shadow" },
-      { label: "Slack app", href: "/product/slack" },
-      { label: "Developer API", href: "/docs/api" },
+      { label: "Slack and API", href: "/product/slack" },
     ],
   },
   { label: "Enterprise", href: "/contact" },
@@ -57,7 +56,7 @@ export const header = {
 export const hero = {
   title: "Warg is the control layer for every AI agent your company runs.",
   primary: { label: "Run Warg in shadow", href: "/sign-up?source=hero" },
-  secondary: { label: "Book a demo →", href: "/demo" },
+  secondary: { label: "Book a demo →", href: "/contact?source=demo" },
 };
 
 export const integrations = {
@@ -132,24 +131,14 @@ export const installLine = "npm install @warg/sdk";
 
 export const pause = "The record for everything your agents do.";
 
-export const buy = {
-  title: "Built for how you buy",
-  cards: [
-    { id: "read-only", title: "Start in shadow", line: "Connect your agents and Stripe. Warg watches without acting and shows what it would decide.", link: "Run Warg in shadow", href: "/sign-up?source=buy" },
-    { id: "vendors", title: "Works with every vendor", line: "One record across Decagon, Sierra, Intercom Fin and your own agents.", link: "See integrations", href: "/product/agents" },
-    { id: "code", title: "One call from your code", line: "Check any action before your agent takes it.", link: "Read the docs", href: "/docs" },
-  ],
-};
 
-export const team = { line: "Warg is built by engineers and economists in New York.", link: "Join us", href: "/careers" };
-
-export const changelogCopy = { title: "Changelog", link: "See what's new in Warg", href: "/changelog" };
+export const changelogCopy = { title: "Changelog" };
 
 export const cta = {
   title: "Run Warg in shadow.",
   button: { label: "Start in shadow", href: "/sign-up?source=footer-cta" },
   or: "or",
-  demo: { label: "book a demo →", href: "/demo" },
+  demo: { label: "book a demo →", href: "/contact?source=demo" },
 };
 
 export const footer = {
@@ -200,10 +189,10 @@ export const footer = {
 /** Accessible descriptions of each mockup (role="img"). */
 export const labels = {
   hero: "The Warg app, live: the approvals queue, decisions, customers and agents. You can use it.",
-  approvals: "Warg reading 38 past approvals, suggesting a higher auto-approve limit, and Marcus Chen accepting it as the monthly forecast drops.",
+  approvals: "Warg suggesting a higher refund limit for the support agent, with its evidence, and Priya Raman raising it in two clicks.",
   agents: "Four AI agents from different vendors reporting to Warg, with their actions arriving in one live feed.",
-  money: "Warg flagging a refund Stripe paid twice, and Daniel Okafor opening it and marking it explained with a reason.",
-  customers: "Dana Whitfield's history in Warg with an overdue promise, and Marcus Chen approving the goodwill payment waiting for her.",
+  money: "Warg flagging a refund Stripe paid twice, and Priya Raman opening it and marking it explained with a reason.",
+  customers: "Dana Whitfield's history in Warg with an overdue promise, and Priya Raman approving the goodwill payment waiting for her.",
   slack: "A refund approved from Slack in one click by Maya Chen, then an in-house agent checking an action with one call to Warg's API.",
   audits: "Warg assembling the October report from money, customer and decision checks, and Leah Novak, the controller, signing it.",
   policies: "Priya Raman typing a refund rule as a sentence, adding the steps Warg drafts from it, and publishing the new version.",

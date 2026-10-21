@@ -1,35 +1,40 @@
 import Link from "next/link";
-import { hero } from "@/content/landing";
-import { productCta, type CardVisual, type ProductPage } from "@/content/product";
+import { cta, hero } from "@/content/landing";
+import { productCta, type ProductPage, type ProductSlug } from "@/content/product";
 import { LiveWindow } from "./live-window";
-import { CodeVisual, ReadOnlyVisual, VendorsVisual } from "./mockups/buy-visuals";
-import { ActivityVisual, AgentsVisual, AuthorityVisual, NotifyVisual, ReportVisual, RuleVisual } from "./mockups/setup-visuals";
 import { SlackMockup } from "./mockups/slack-mockup";
 import { Panel } from "./motion/panel";
-import { Integrations } from "./sections";
+import { AgentsSections } from "./product/agents";
+import { ApprovalsSections } from "./product/approvals";
+import { CustomersSections } from "./product/customers";
+import { MoneySections } from "./product/money";
+import { PoliciesSections } from "./product/policies";
+import { ReportsSections } from "./product/reports";
+import { ShadowSections } from "./product/shadow";
+import { SlackSections } from "./product/slack";
 
-const VISUALS: Record<CardVisual, () => React.ReactNode> = {
-  agents: AgentsVisual,
-  rule: RuleVisual,
-  authority: AuthorityVisual,
-  report: ReportVisual,
-  activity: ActivityVisual,
-  notify: NotifyVisual,
-  readOnly: ReadOnlyVisual,
-  vendors: VendorsVisual,
-  code: CodeVisual,
+/** Each product's own story below the opening, built from the app's real data. */
+const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
+  approvals: ApprovalsSections,
+  agents: AgentsSections,
+  policies: PoliciesSections,
+  customers: CustomersSections,
+  money: MoneySections,
+  reports: ReportsSections,
+  shadow: ShadowSections,
+  slack: SlackSections,
 };
 
 /** Dark panels hold the stronger window shadow. */
 const DARK_TONES = new Set(["petrol", "ink", "sage", "clay"]);
 
 /**
- * A product page, in the shape of Cursor's: the product's name, a title over a grey line and one call to action,
- * then the real app playing that product's story on a painted panel. Below: the integrations, three cards that
- * each play one piece, questions and answers, and a last call to action.
+ * A product page. The opening is Cursor's: the product's name, a title running into a grey line, the buttons, and
+ * the real app playing this product's story. Then the product's own sections, its questions, and its own last line.
  */
 export function ProductPageView({ page }: { page: ProductPage }) {
   const w = page.window;
+  const Sections = SECTIONS[page.slug];
   return (
     <>
       <section className="landing-hero landing-container" aria-labelledby="product-title">
@@ -38,7 +43,7 @@ export function ProductPageView({ page }: { page: ProductPage }) {
           <span className="text-ink">{page.title}</span> <span className="text-ink-secondary">{page.sub}</span>
         </h1>
         <div className="landing-hero__ctas">
-          <Link href={productCta.button.href} className="pill pill--filled pill--lg">
+          <Link href={productCta.href} className="pill pill--filled pill--lg">
             {hero.primary.label}
           </Link>
           <Link href={hero.secondary.href} className="pill pill--soft pill--lg">
@@ -57,7 +62,7 @@ export function ProductPageView({ page }: { page: ProductPage }) {
               src={w.src}
               tour={w.tour}
               poster={w.poster}
-              person={w.person}
+              person="priya"
               label={w.label}
               frame={{ width: 1300, height: 720 }}
               place={{ left: 50, top: 50, width: 1200, height: 620 }}
@@ -70,26 +75,7 @@ export function ProductPageView({ page }: { page: ProductPage }) {
         </Panel>
       </section>
 
-      <Integrations />
-
-      <section className="landing-section landing-container" aria-label={`${page.name} in practice`}>
-        <div className="buy__grid">
-          {page.cards.map((c) => {
-            const V = VISUALS[c.visual];
-            return (
-              <article key={c.title} className="buy-card">
-                <div className="buy-card__text">
-                  <h2 className="text-[17px] text-ink">{c.title}</h2>
-                  <p className="mt-1 text-[16px] leading-6 text-ink-secondary">{c.line}</p>
-                </div>
-                <div className="buy-card__visual">
-                  <V />
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
+      <Sections />
 
       <section className="landing-section landing-container faq" aria-labelledby="faq-title">
         <h2 id="faq-title" className="type-feature text-ink">
@@ -108,6 +94,23 @@ export function ProductPageView({ page }: { page: ProductPage }) {
             </details>
           ))}
         </div>
+      </section>
+
+      <section className="final-cta landing-container" aria-labelledby="cta-title">
+        <h2 id="cta-title" className="type-cta">
+          {page.close}
+        </h2>
+        <div className="mt-7 flex justify-center">
+          <Link href={productCta.href} className="pill pill--filled pill--lg">
+            {cta.button.label}
+          </Link>
+        </div>
+        <p className="final-cta__or">
+          {cta.or}{" "}
+          <Link href={cta.demo.href} className="text-accent">
+            {cta.demo.label}
+          </Link>
+        </p>
       </section>
     </>
   );

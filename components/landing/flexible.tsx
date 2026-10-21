@@ -1,9 +1,21 @@
 import Link from "next/link";
-import { features, featuresShown, flexible } from "@/content/landing";
-import { ReadOnlyVisual } from "./mockups/buy-visuals";
+import { features, featuresShown, flexible, labels } from "@/content/landing";
+import { LiveWindow } from "./live-window";
+import { Panel } from "./motion/panel";
 import { ActivityVisual, AgentsVisual, AuthorityVisual, NotifyVisual, ReportVisual } from "./mockups/setup-visuals";
 
-const VISUALS: Record<string, () => React.ReactNode> = { agents: AgentsVisual, shadow: ReadOnlyVisual, authority: AuthorityVisual, report: ReportVisual, activity: ActivityVisual, notify: NotifyVisual };
+/** Shadow mode is the real app's shadow report, live, drawn at a fixed scale and followed by the pointer. */
+function ShadowLive() {
+  return (
+    <div className="absolute inset-0">
+      <Panel tone="stone" className="size-full">
+        <LiveWindow src="/shadow" tour="shadow" person="maya" label={labels.shadow} crop={0.6} viewport={1280} place={{ left: 0, top: 0, width: 1280, height: 820 }} />
+      </Panel>
+    </div>
+  );
+}
+
+const VISUALS: Record<string, () => React.ReactNode> = { agents: AgentsVisual, shadow: ShadowLive, authority: AuthorityVisual, report: ReportVisual, activity: ActivityVisual, notify: NotifyVisual };
 
 /** Pages the full feature windows already link to. A card does not link there again. */
 const linked = new Set(features.filter((f) => featuresShown.includes(f.id)).map((f) => f.href));

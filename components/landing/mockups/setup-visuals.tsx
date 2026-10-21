@@ -1,17 +1,17 @@
 "use client";
 
 import NumberFlow from "@number-flow/react";
-import { Check, CircleCheck, GitBranch, Lock, Phone, Plus, Star } from "lucide-react";
+import { Check, Lock, Phone, Star } from "lucide-react";
 import { WargMark } from "@/components/brand/warg-mark";
 import { AgentAvatar, Avatar } from "@/components/ui/avatar";
 import { labels } from "@/content/landing";
 import { cn } from "@/lib/cn";
-import { activityCard as act, agentRowsCard, authorityCard as auth, notificationsCard as notes, people, reportCard as rep, ruleCard as rule } from "@/lib/mock/landing";
+import { activityCard as act, agentRowsCard, authorityCard as auth, notificationsCard as notes, people, reportCard as rep } from "@/lib/mock/landing";
+import { Panel, type PanelTone } from "../motion/panel";
 import { Reveal, Typewriter } from "../motion/primitives";
 import { ScriptedPointer } from "../motion/scripted-pointer";
 import { useCueTimeline } from "../motion/use-cue-timeline";
-import { activityCardCues, agentsCardCues, authority2Cues, notifyCardCues, report2Cues, ruleCard2Cues } from "../scripts";
-import { Visual } from "./buy-visuals";
+import { activityCardCues, agentsCardCues, authority2Cues, notifyCardCues, report2Cues } from "../scripts";
 
 /*
  * The six "Set it up once" cards. Each piece is drawn from the app's own building blocks and laid out exactly as the
@@ -20,6 +20,19 @@ import { Visual } from "./buy-visuals";
  */
 
 // The cards loop: each rests on its finished state for a moment, then plays again. Paused while off screen.
+/** A card's picture: a painted panel with one product piece centered on it. Plays, takes no input. */
+export function Visual({ label, tone, rootRef, children }: { label: string; tone: PanelTone; rootRef: React.RefObject<HTMLDivElement | null>; children: React.ReactNode }) {
+  return (
+    <div role="img" aria-label={label} className="absolute inset-0">
+      <Panel tone={tone} className="size-full">
+        <div ref={rootRef} aria-hidden className="mockup-live relative size-full select-none">
+          {children}
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
 const T = { threshold: 0.25, loop: true, holdMs: 3000 } as const;
 const PIECE = "buy-piece overflow-hidden text-ink";
 
@@ -84,57 +97,7 @@ export function AgentsVisual() {
 
 /* -------------------------------------------------------------------------------------------- Rules */
 
-const RULE_ROWS = ["r1", "r2", "r3"] as const;
 
-export function RuleVisual() {
-  const { ref, has } = useCueTimeline(ruleCard2Cues, { trigger: "in-view", ...T });
-  const added = has("added");
-  return (
-    <Visual label={labels.rule} tone="clay" rootRef={ref}>
-      <div className={cn(PIECE, "p-3.5")}>
-        <p className="text-[12px] text-ink-secondary">Write a rule</p>
-        <div className={cn("mt-1.5 min-h-[56px] rounded-[8px] border bg-panel px-3 py-2 text-[13px] leading-5", has("type") && !added ? "border-accent" : "border-border-strong")}>
-          <Typewriter text={rule.typed} state={has("r1") ? "done" : has("type") ? "typing" : "idle"} />
-        </div>
-        <ul className="mt-2.5 flex flex-col gap-1.5">
-          {rule.rows.map((r, i) => {
-            const Icon = r.label === "Then" ? CircleCheck : GitBranch;
-            return (
-              <li key={r.text}>
-                <Reveal show={has(RULE_ROWS[i]!)} variant="row">
-                  <p className="flex h-9 items-center gap-2 rounded-[8px] border border-border px-2 text-[13px]">
-                    <span className="flex size-5 items-center justify-center rounded-tiny bg-section">
-                      <Icon className="size-3 text-ink-secondary" aria-hidden />
-                    </span>
-                    <span className="text-ink-secondary">{r.label}</span>
-                    <span className="truncate">{r.text}</span>
-                  </p>
-                </Reveal>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-2.5 flex h-8 items-center gap-2.5">
-          {added ? (
-            <span className="result-in flex items-center gap-1.5 text-[12px] text-approved">
-              <Check className="size-3.5" aria-hidden />
-              {rule.added}
-            </span>
-          ) : (
-            <>
-              <span data-pointer-target="add" className={cn("flex h-8 items-center gap-1.5 rounded-control px-2.5 text-[12px] font-medium", has("r3") ? "bg-primary text-primary-ink data-[pointer-hover=true]:bg-primary-hover" : "bg-section text-ink-tertiary")}>
-                <Plus className="size-3.5" aria-hidden />
-                {rule.add}
-              </span>
-              <span className="text-[11px] text-ink-tertiary">{rule.hint}</span>
-            </>
-          )}
-        </div>
-      </div>
-      <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "add" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.priya.first} tone={people.priya.tone} />
-    </Visual>
-  );
-}
 
 /* ---------------------------------------------------------------------------------------- Authority */
 
@@ -182,8 +145,9 @@ const REP_ROWS = ["r1", "r2", "r3"] as const;
 
 export function ReportVisual() {
   const { ref, has } = useCueTimeline(report2Cues, { trigger: "in-view", ...T });
-  const open = has("zero") ? 0 : has("count") ? 3 : rep.open;
-  const resolved = has("zero") ? rep.resolved + rep.open : has("count") ? rep.resolved + 4 : rep.resolved;
+  // The month's last open items close one step at a time; the totals end where the record does.
+  const open = has("zero") ? 0 : has("count") ? 1 : rep.open;
+  const resolved = rep.resolved + rep.open - open;
   return (
     <Visual label={labels.report} tone="sage" rootRef={ref}>
       <div className={cn(PIECE, "p-4")}>
@@ -321,7 +285,7 @@ export function NotifyVisual() {
           </div>
         </div>
       </div>
-      <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "read" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.marcus.first} tone={people.marcus.tone} />
+      <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "read" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.maya.first} tone={people.maya.tone} />
     </Visual>
   );
 }

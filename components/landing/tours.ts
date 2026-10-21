@@ -34,7 +34,7 @@ const firstIn = (d: Document, sel: string, n = 0) => [...d.querySelectorAll(sel)
 const navLink = (d: Document, href: string) => d.querySelector(`a[href="${href}"]`);
 const button = (d: Document, text: RegExp) => byText(d, "button", text);
 
-/** Hero (Priya), looping, no camera: approve a refund with its reason, then walk Decisions, a customer, Agents. */
+/** Hero, looping, no camera: approve a refund with its reason, then walk Decisions, a customer, Agents. */
 const heroTour: TourStep[] = [
   { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", wait: 800 },
   { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", wait: 1100 },
@@ -67,7 +67,7 @@ const region = (el: Element | null | undefined) => {
 const dialog = (d: Document) => d.querySelector('[role="dialog"]');
 
 /**
- * Approvals that learn (Marcus). The point: Warg proposes a safer limit with its evidence, a person accepts in two
+ * Approvals that learn. The point: Warg proposes a safer limit with its evidence, a person accepts in two
  * clicks, and the limit changes on the spot. Camera: the proposal, the confirmation, the new limit, then wide.
  */
 const approvalsTour: TourStep[] = [
@@ -83,7 +83,7 @@ const toast = (d: Document) => d.querySelector("[data-sonner-toast]");
 const toastShot = { zoom: 1.5, find: toast } as const;
 
 /**
- * Money that matches (Daniel). Problem: a refund ran twice. Action: open it, see Stripe paid double, explain it.
+ * Money that matches. Problem: a refund ran twice. Action: open it, see Stripe paid double, explain it.
  * Result: the exception is marked explained, with who and why, on the record.
  */
 /** A button in the drawer or in a popover opened from it (popovers render outside the drawer). */
@@ -100,7 +100,7 @@ const moneyTour: TourStep[] = [
 ];
 
 /**
- * Every customer, every promise (Marcus). Problem: a promise to Dana slipped, and a goodwill payment waits. Action:
+ * Every customer, every promise. Problem: a promise to Dana slipped, and a goodwill payment waits. Action:
  * open it from her page and approve it. Result: the payment is sent, on the record.
  */
 const customersTour: TourStep[] = [
@@ -115,7 +115,7 @@ const customersTour: TourStep[] = [
 ];
 
 /**
- * Try it on last month first (Maya). A report, so mostly reading: what Warg would have decided, where money would
+ * Try it on last month first. A report, so mostly reading: what Warg would have decided, where money would
  * have waited, by agent. It ends on the action the report is for: the PDF to forward.
  */
 const shadowTour: TourStep[] = [
@@ -129,7 +129,7 @@ const shadowTour: TourStep[] = [
 
 
 /**
- * Agents (Maya). Problem: a new Sierra agent is about to act with no rules around it. Action: connect it through
+ * Agents. Problem: a new Sierra agent is about to act with no rules around it. Action: connect it through
  * Warg, map its actions, set its limits. Result: every action it takes now routes through Warg.
  */
 const agentsTour: TourStep[] = [
@@ -146,7 +146,7 @@ const agentsTour: TourStep[] = [
 ];
 
 /**
- * Policies (Priya). Problem: refunds to new customers need a person. Action: write it as a sentence, add the steps
+ * Policies. Problem: refunds to new customers need a person. Action: write it as a sentence, add the steps
  * Warg drafts, publish. Result: the new version is live.
  */
 const policiesTour: TourStep[] = [
@@ -159,7 +159,7 @@ const policiesTour: TourStep[] = [
 ];
 
 /**
- * Reports (Leah). Problem: the auditor needs October, and seven items are still open. Action: share a read-only
+ * Reports. Problem: the auditor needs October, and seven items are still open. Action: share a read-only
  * link to the report. Result: the auditor can read it, and every view is logged.
  */
 const reportTour: TourStep[] = [
@@ -171,7 +171,7 @@ const reportTour: TourStep[] = [
   { find: (d) => button(d, /Share with an auditor/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-/** Approvals queue (Priya), for the approvals product page: the case, the reason, approved, on the record. */
+/** Approvals queue, for the approvals product page: the case, the reason, approved, on the record. */
 const queueTour: TourStep[] = [
   { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", shot: { zoom: 1.35, find: (d) => byText(d, "li", /^Refund to Omar/) }, wait: 900 },
   { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", shot: { zoom: 1.35, find: (d) => region(smallest(d, "h2, h3, p, div", /^Why this needs you$/)) }, wait: 1500 },
