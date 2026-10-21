@@ -7,9 +7,17 @@ import { useLayoutEffect, type RefObject } from "react";
  * never cropped or reflowed, so every edge and corner of the screen stays in view. The panel takes the scaled
  * height so nothing below it moves.
  */
-export function useFit(ref: RefObject<HTMLElement | null>, width: number, height: number) {
+export function useFit(ref: RefObject<HTMLElement | null>, width: number, height: number, enabled = true) {
   useLayoutEffect(() => {
     const el = ref.current;
+    if (!enabled) {
+      if (el) {
+        el.style.transform = "";
+        const panel = el.closest<HTMLElement>("[data-cue-trigger]");
+        if (panel) panel.style.height = "";
+      }
+      return;
+    }
     const panel = el?.closest<HTMLElement>("[data-cue-trigger]");
     if (!el || !panel) return;
     const mq = window.matchMedia("(max-width: 899px)");
@@ -33,5 +41,5 @@ export function useFit(ref: RefObject<HTMLElement | null>, width: number, height
       ro.disconnect();
       mq.removeEventListener("change", fit);
     };
-  }, [ref, width, height]);
+  }, [ref, width, height, enabled]);
 }

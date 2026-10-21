@@ -19,7 +19,8 @@ import { Visual } from "./buy-visuals";
  * notifications), and plays one short, real interaction when it comes into view.
  */
 
-const T = { threshold: 0.25 } as const;
+// The cards loop: each rests on its finished state for a moment, then plays again. Paused while off screen.
+const T = { threshold: 0.25, loop: true, holdMs: 3000 } as const;
 const PIECE = "buy-piece overflow-hidden text-ink";
 
 /* ------------------------------------------------------------------------------------------- Agents */
@@ -53,9 +54,9 @@ export function AgentsVisual() {
                 <div className="flex h-[54px] items-center gap-2.5 overflow-hidden border-b border-border px-3.5 last:border-b-0">
                   <AgentAvatar id={a.id} name={a.name} size={28} />
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 text-[13px] font-medium">
+                    <p className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium">
                       <span className="truncate">{a.name}</span>
-                      <span className={BADGE}>{a.vendor}</span>
+                      <span className={cn(BADGE, "shrink-0 whitespace-nowrap")}>{a.vendor}</span>
                     </p>
                     {i === 0 && has("suggest") ? (
                       <p className="result-in truncate text-[11px] leading-4 text-accent">Suggests a $1,000.00 refund limit</p>
@@ -64,7 +65,9 @@ export function AgentsVisual() {
                     )}
                   </div>
                   <span className="tabular w-9 text-right text-[12px]">{a.autonomy}</span>
-                  <Spark values={a.trend} draw={has(ROW_CUES[i]!)} />
+                  <span className="max-[480px]:hidden">
+                    <Spark values={a.trend} draw={has(ROW_CUES[i]!)} />
+                  </span>
                   <span data-pointer-target={i === 1 ? "star" : undefined} className="flex size-6 items-center justify-center rounded-control">
                     <Star className={cn("size-3.5", (i === 0 || (i === 1 && has("star"))) ? "fill-ink text-ink" : "text-ink-tertiary")} aria-hidden />
                   </span>

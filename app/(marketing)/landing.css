@@ -1271,11 +1271,16 @@
     order: -1;
     padding: 8px 4px 0;
   }
+  /* On a phone the live windows run the app at the phone's width, full size, in a tall panel. */
   .feature-panel {
-    height: 460px;
+    height: 560px;
+  }
+  /* The Slack drawing has no phone layout; it scales to fit, so its panel keeps the scaled height. */
+  .feature-panel:has(.mockup-anchor[role="img"]) {
+    height: auto;
   }
   .hero-panel {
-    height: 420px;
+    height: 580px;
   }
   /* Windows keep their desktop size and slide to show their focus area. Never scaled down. */
   .mockup-anchor,
@@ -1386,8 +1391,21 @@
   }
 }
 @media (max-width: 767px) {
+  :root {
+    --landing-section-y: 56px;
+  }
+  .feature-wrap + .feature-wrap {
+    margin-top: 40px;
+  }
   .landing-hero {
-    padding-top: 64px;
+    padding-top: 56px;
+    padding-bottom: 32px;
+  }
+  .hero-panel {
+    margin-top: 32px;
+  }
+  .feature-card {
+    padding: 12px;
   }
   .landing-hero__ctas .pill--soft {
     display: none;

@@ -783,6 +783,15 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 |---|---|
 | The header ribbon is now real geometry, not a warped picture. Its spine, width and turn-over were fitted to the mark's own silhouette (94% overlap), and it is drawn in WebGL as a 3D strip carrying the mark's colours. When it plays, the shape itself changes: it unfurls into a long streamer, twists roll along it so it turns edge on and over, it stretches and narrows, its edges glow blue to green as they come round, and it curls back into the exact mark. 2.6s, on page load and on hover; the still mark and the ribbon hand over in the first and last moments, where they are the same shape. Without WebGL or under reduced motion it is the still mark. The wordmark never moves | The owner asked for the shape to change, not just move |
 
+## 42. Toasts, hero walk-throughs, looping cards, the real mobile app (owner direction, Oct 21, 2026)
+
+| Decision | Reason |
+|---|---|
+| Toasts, in the app and inside every landing window, are a slim dark pill at the bottom centre: the outcome's small coloured mark, the title, the detail on the same line in a quieter tone, an optional action. No tinted card, no close button. They leave on their own after 3 seconds, or 5 when they offer an action such as Undo | The green card in the bottom right was heavy and stayed |
+| Hero, after the visitor takes over: each page's walk-through starts 0.7s after they rest (was 1.4s), moves faster (380 to 650ms per move), covers the page's significant parts (three or four stops, scrolling to parts below the fold), and the cursor stays put between pages instead of leaving | The owner wanted the cursor to carry on through the pages, faster |
+| The six "Set it up once" cards loop: each rests on its finished state for 3 seconds, then plays again; paused while off screen | The owner asked for them to keep playing |
+| On phones every live window runs the app at the phone's own width, full size, inset 10px in a taller panel (580px hero, 560px features), so the visitor sees Warg's real mobile layout instead of a shrunken desktop. Tighter section spacing on phones. The Slack drawing, which has no phone layout, still scales to fit | Cursor shows its product legibly on phones; a scaled desktop was unreadable |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

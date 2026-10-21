@@ -110,15 +110,63 @@ export type TourName = keyof typeof tours;
  * Walk-throughs point and hover; the only clicks stay on the same page (a row, a tab).
  */
 export const heroPageTours: { match: RegExp; steps: TourStep[] }[] = [
-  { match: /^\/approvals/, steps: [{ find: (d) => firstIn(d, "#main li", 1), act: "click", wait: 1100 }, { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "hover", wait: 1200 }] },
-  { match: /^\/decisions/, steps: [{ find: (d) => byText(d, "button, [role=tab]", /^Waiting/), act: "click", wait: 1200 }, { find: (d) => firstIn(d, "#main tbody tr"), act: "hover", wait: 1200 }] },
-  { match: /^\/customers\/cus_/, steps: [{ find: (d) => byText(d, "a, button", /^View commitment$/), act: "hover", wait: 1100 }, { find: (d) => byText(d, "button, [role=tab]", /^Commitments/), act: "click", wait: 1300 }] },
-  { match: /^\/customers/, steps: [{ find: (d) => firstIn(d, "#main tbody tr"), act: "hover", wait: 1000 }, { find: (d) => firstIn(d, "#main tbody tr", 2), act: "hover", wait: 1000 }] },
-  { match: /^\/agents\/agt_/, steps: [{ find: (d) => button(d, /^Raise limit$/), act: "hover", wait: 1200 }, { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly$/), act: "hover", wait: 1200 }] },
-  { match: /^\/agents/, steps: [{ find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 1100 }, { find: (d) => button(d, /Connect agent/), act: "hover", wait: 1000 }] },
-  { match: /^\/policies\/pol_/, steps: [{ find: (d) => d.querySelector("textarea"), act: "hover", wait: 1100 }, { find: (d) => button(d, /^Publish$/), act: "hover", wait: 1000 }] },
-  { match: /^\/policies/, steps: [{ find: (d) => firstIn(d, "#main a[href^='/policies/pol_']"), act: "hover", wait: 1100 }, { find: (d) => button(d, /New policy/), act: "hover", wait: 1000 }] },
-  { match: /^\/audits/, steps: [{ find: (d) => smallest(d, "tr", /Ines Moreau/), act: "hover", wait: 1100 }, { find: (d) => button(d, /Export report/), act: "hover", wait: 1000 }] },
-  { match: /^\/shadow/, steps: [{ find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 1100 }, { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", wait: 1100 }] },
-  { match: /./, steps: [{ find: (d) => firstIn(d, "#main button"), act: "hover", wait: 1000 }, { find: (d) => firstIn(d, "#main button", 1), act: "hover", wait: 1000 }] },
+  { match: /^\/approvals/, steps: [
+    { find: (d) => firstIn(d, "#main li", 1), act: "click", wait: 700 },
+    { find: (d) => smallest(d, "p, div", /^Why this needs you$/), act: "hover", wait: 800 },
+    { find: (d) => smallest(d, "p, div", /^If approved$/), act: "hover", wait: 700 },
+    { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "hover", wait: 800 },
+  ] },
+  { match: /^\/decisions/, steps: [
+    { find: (d) => smallest(d, "div, span, p", /^Decided by policy/), act: "hover", wait: 700 },
+    { find: (d) => byText(d, "button, [role=tab]", /^Waiting/), act: "click", wait: 800 },
+    { find: (d) => firstIn(d, "#main tbody tr"), act: "hover", wait: 700 },
+    { find: (d) => button(d, /^Export/), act: "hover", wait: 600 },
+  ] },
+  { match: /^\/customers\/cus_/, steps: [
+    { find: (d) => smallest(d, "div", /promise to this customer is overdue/), act: "hover", wait: 800 },
+    { find: (d) => smallest(d, "div", /^Net money to customer/), act: "hover", wait: 700 },
+    { find: (d) => smallest(d, "div", /^Open items/), act: "hover", wait: 700 },
+    { find: (d) => byText(d, "button, [role=tab]", /^Commitments/), act: "click", wait: 800 },
+  ] },
+  { match: /^\/customers/, steps: [
+    { find: (d) => firstIn(d, "#main tbody tr"), act: "hover", wait: 600 },
+    { find: (d) => firstIn(d, "#main tbody tr", 3), act: "hover", wait: 600 },
+    { find: (d) => firstIn(d, "#main input"), act: "hover", wait: 600 },
+  ] },
+  { match: /^\/agents\/agt_/, steps: [
+    { find: (d) => button(d, /^Raise limit$/), act: "hover", wait: 800 },
+    { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly$/), act: "hover", wait: 800 },
+    { find: (d) => byText(d, "button, [role=tab]", /^Limits/), act: "hover", wait: 600 },
+  ] },
+  { match: /^\/agents/, steps: [
+    { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 700 },
+    { find: (d) => firstIn(d, "#main svg polyline"), act: "hover", wait: 600 },
+    { find: (d) => button(d, /Shadow report/), act: "hover", wait: 600 },
+    { find: (d) => button(d, /Connect agent/), act: "hover", wait: 700 },
+  ] },
+  { match: /^\/policies\/pol_/, steps: [
+    { find: (d) => d.querySelector("textarea"), act: "hover", wait: 700 },
+    { find: (d) => smallest(d, "div, button", /^When\s*A support agent proposes a refund/), act: "hover", wait: 700 },
+    { find: (d) => button(d, /^Publish$/), act: "hover", wait: 700 },
+  ] },
+  { match: /^\/policies/, steps: [
+    { find: (d) => firstIn(d, "#main a[href^='/policies/pol_']"), act: "hover", wait: 700 },
+    { find: (d) => firstIn(d, "#main a[href^='/policies/pol_']", 1), act: "hover", wait: 600 },
+    { find: (d) => button(d, /New policy/), act: "hover", wait: 700 },
+  ] },
+  { match: /^\/audits/, steps: [
+    { find: (d) => smallest(d, "div", /^Money\s/), act: "hover", wait: 700 },
+    { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "hover", wait: 800 },
+    { find: (d) => button(d, /Export report/), act: "hover", wait: 600 },
+  ] },
+  { match: /^\/shadow/, steps: [
+    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 700 },
+    { find: (d) => smallest(d, "div", /^Money held for review/), act: "hover", wait: 700 },
+    { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", wait: 700 },
+  ] },
+  { match: /./, steps: [
+    { find: (d) => firstIn(d, "#main button"), act: "hover", wait: 700 },
+    { find: (d) => firstIn(d, "#main button", 1), act: "hover", wait: 700 },
+    { find: (d) => firstIn(d, "#main a", 0), act: "hover", wait: 700 },
+  ] },
 ];

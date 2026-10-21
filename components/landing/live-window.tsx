@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { people, type PersonKey } from "@/lib/mock/landing";
 import { useFit } from "./motion/use-fit";
 import { useReducedMotion } from "./motion/use-reduced-motion";
@@ -27,6 +27,17 @@ function arc(a: Point, b: Point, samples = 16): Point[] {
 
 /** The screens are shown as the platform itself: no window or browser bar above them. */
 const CHROME = 0;
+
+/** Phones and small tablets: the app runs at the window's own width, so the visitor sees its real mobile layout. */
+const NARROW = "(max-width: 899px)";
+const subscribeNarrow = (fn: () => void) => {
+  const mq = window.matchMedia(NARROW);
+  mq.addEventListener("change", fn);
+  return () => mq.removeEventListener("change", fn);
+};
+const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+/** The inset of the screen inside its panel on a phone. */
+const INSET = 10;
 
 /** Background preloading runs through one queue, starting a little after the page has loaded. */
 let bootQueue: Promise<void> =
@@ -136,9 +147,12 @@ export function LiveWindow({
     io.observe(el);
     return () => io.disconnect();
   }, [boot]);
-  const k = place.width / viewport;
+  const narrow = useNarrow();
+  // On a phone the screen is the app at the phone's width, not a scaled desktop: scale 1, inset in its panel.
+  const k = narrow ? 1 : place.width / viewport;
+  const at = narrow ? { left: INSET, top: INSET } : { left: place.left, top: place.top };
   const vh = Math.round((place.height - CHROME) / k);
-  useFit(root, frame.width, frame.height);
+  useFit(root, frame.width, frame.height, !narrow);
 
   // Each new visit to the section remounts the app (a fresh demo) and plays the tour from the start.
   useEffect(() => {
@@ -312,10 +326,16 @@ export function LiveWindow({
             nextShot = shotFor(region.getBoundingClientRect(), s.shot.zoom, el.getBoundingClientRect());
           }
         }
+        // Something the layout hides (a sidebar link on a phone): act on it without a pointer to show.
+        if (el.getClientRects().length === 0) {
+          if (s.act === "click") (el as HTMLElement).click();
+          await sleep(s.wait ?? 900);
+          continue;
+        }
         // Where the pointer goes, in the window's own coordinates (the camera moves both together).
         const r = el.getBoundingClientRect();
-        const to = { x: place.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: place.top + CHROME + (r.top + r.height * 0.6) * k };
-        const from = pos ?? { x: frame.width * 0.86, y: frame.height + 24 };
+        const to = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
+        const from = pos ?? { x: (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
         const dist = Math.hypot(to.x - from.x, to.y - from.y);
         const duration = Math.min(900, Math.max(500, dist * 1.1));
         // Camera and pointer move at the same time, so it reads as one gesture.
@@ -413,13 +433,20 @@ export function LiveWindow({
         if (run !== playing || !doc) return;
         const el = s.find(doc);
         if (!el) continue;
+        // A section below the fold is brought into view first, the way a person would scroll to it.
+        const vr = el.getBoundingClientRect();
+        if (vr.top < 0 || vr.bottom > (iframe.contentWindow?.innerHeight ?? 0)) {
+          el.scrollIntoView({ block: "center" });
+          await sleep(320);
+          if (run !== playing) return;
+        }
         const r = el.getBoundingClientRect();
-        const to = { x: place.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: place.top + CHROME + (r.top + r.height * 0.6) * k };
-        const from = pos ?? { x: frame.width * 0.86, y: frame.height + 24 };
-        await m.animate(arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })), { duration: Math.min(900, Math.max(500, Math.hypot(to.x - from.x, to.y - from.y) * 1.1)), easing: EASE_MOVE, fill: "forwards" }).finished.catch(() => undefined);
+        const to = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
+        const from = pos ?? { x: (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
+        await m.animate(arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })), { duration: Math.min(650, Math.max(380, Math.hypot(to.x - from.x, to.y - from.y) * 0.9)), easing: EASE_MOVE, fill: "forwards" }).finished.catch(() => undefined);
         if (run !== playing) return;
         pos = to;
-        await sleep(220);
+        await sleep(160);
         if (s.act === "click" && run === playing) {
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
           await sleep(90);
@@ -427,7 +454,7 @@ export function LiveWindow({
         }
         await sleep(s.wait ?? 1000);
       }
-      if (run === playing) hide();
+      // The cursor stays where it finished, ready for the next page; it only steps aside when the visitor moves.
     };
     const tick = window.setInterval(() => {
       const p = iframe.contentWindow?.location.pathname ?? "";
@@ -437,7 +464,7 @@ export function LiveWindow({
         listen();
       }
       // Play once per arrival, after the visitor has rested on the page for a moment.
-      if (path && played !== path && performance.now() - lastInput > 1400 && iframe.contentDocument?.readyState === "complete") {
+      if (path && played !== path && performance.now() - lastInput > 700 && iframe.contentDocument?.readyState === "complete") {
         played = path;
         void play(path);
       }
@@ -465,16 +492,23 @@ export function LiveWindow({
 
   const shift = focus ? { ["--mx" as string]: `${-focus.x}px`, ["--my" as string]: `${-focus.y}px` } : undefined;
   return (
-    <div ref={root} className="mockup-anchor" style={{ width: frame.width, height: frame.height, ...shift }}>
+    <div ref={root} className={narrow ? "absolute inset-0" : "mockup-anchor"} style={narrow ? undefined : { width: frame.width, height: frame.height, ...shift }}>
       <div className="relative size-full overflow-hidden">
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
-          <div className="screen absolute overflow-hidden" style={{ ...place, boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
-            <div className="relative overflow-hidden bg-app" style={{ height: place.height - CHROME }}>
-              {/* The same screen as a picture, so the window is never blank while the app loads. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/landing/screens/${tourName}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: place.width }} />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/landing/screens/${tourName}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: place.width }} />
+          <div
+            className="screen absolute overflow-hidden"
+            style={{ ...(narrow ? { inset: INSET } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
+          >
+            <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
+              {/* The same screen as a picture, so the window is never blank while the app loads (desktop layout only). */}
+              {!narrow && (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/landing/screens/${tourName}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: place.width }} />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/landing/screens/${tourName}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: place.width }} />
+                </>
+              )}
               <iframe
                 key={visit}
                 ref={iframeRef}
@@ -487,7 +521,7 @@ export function LiveWindow({
                 onLoad={() => {
                   loadedAt.current = performance.now();
                 }}
-                style={{ width: viewport, height: vh, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: loop ? undefined : "none" }}
+                style={narrow ? { width: "100%", height: "100%", pointerEvents: "none" } : { width: viewport, height: vh, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: loop ? undefined : "none" }}
               />
             </div>
           </div>
