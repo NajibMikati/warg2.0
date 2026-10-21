@@ -2,7 +2,6 @@ import Link from "next/link";
 import { cta, hero } from "@/content/landing";
 import { productCta, type ProductPage, type ProductSlug } from "@/content/product";
 import { LiveWindow } from "./live-window";
-import { SlackMockup } from "./mockups/slack-mockup";
 import { Panel } from "./motion/panel";
 import { AgentsSections } from "./product/agents";
 import { ApprovalsSections } from "./product/approvals";
@@ -51,27 +50,19 @@ export function ProductPageView({ page }: { page: ProductPage }) {
           </Link>
         </div>
         <Panel tone={w.tone} className="hero-panel">
-          {"slack" in w ? (
-            <div className="product-slack">
-              <div className="product-slack__frame">
-                <SlackMockup />
-              </div>
-            </div>
-          ) : (
-            <LiveWindow
-              src={w.src}
-              tour={w.tour}
-              poster={w.poster}
-              person="priya"
-              label={w.label}
-              frame={{ width: 1300, height: 720 }}
-              place={{ left: 50, top: 50, width: 1200, height: 620 }}
-              focus={{ x: 236, y: 0 }}
-              viewport={1360}
-              compact={false}
-              dark={DARK_TONES.has(w.tone)}
-            />
-          )}
+          <LiveWindow
+            src={w.src}
+            tour={w.tour}
+            poster={w.poster}
+            person="priya"
+            label={w.label}
+            frame={{ width: 1300, height: 720 }}
+            place={{ left: 50, top: 50, width: 1200, height: 620 }}
+            focus={{ x: 236, y: 0 }}
+            viewport={1360}
+            compact={false}
+            dark={DARK_TONES.has(w.tone)}
+          />
         </Panel>
       </section>
 

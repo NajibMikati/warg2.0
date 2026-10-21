@@ -13,8 +13,8 @@ export type ProductPage = {
   name: string;
   title: string;
   sub: string;
-  /** The live app under the title: which page it opens and which story it plays. Slack shows its thread. */
-  window: { src: string; tour: TourName; poster?: string; tone: PanelTone; label: string } | { slack: true; tone: PanelTone; label: string };
+  /** The live app under the title: which page it opens and which story it plays, unlike any on the landing page. */
+  window: { src: string; tour: TourName; poster?: string; tone: PanelTone; label: string };
   faq: { q: string; a: string }[];
   /** The page's last line, above its button. */
   close: string;
@@ -27,7 +27,7 @@ export const productPages: ProductPage[] = [
     name: "Approvals",
     title: "Approvals that learn.",
     sub: "Each risky action reaches someone who can decide it, with the whole case. Warg learns which ones are safe to let through.",
-    window: { src: "/approvals", tour: "queue", poster: "hero", tone: "petrol", label: "Priya Raman opening a refund in the Warg approvals queue, reading why it needs a person, and approving it with a reason." },
+    window: { src: "/approvals", tour: "ask", poster: "p-approvals", tone: "petrol", label: "Priya Raman reading why a $62,400.00 purchase order needs a person, and asking the procurement agent a question before deciding." },
     faq: [
       { q: "What happens if nobody decides in time?", a: "The action is rejected and the agent is told. You set the timeout for the workspace, from one hour to a day." },
       { q: "How does Warg learn which actions are safe?", a: "It watches how people decide. When a kind of action has been approved unchanged enough times, Warg suggests a higher limit and shows the evidence. A person accepts it; nothing changes on its own." },
@@ -40,7 +40,7 @@ export const productPages: ProductPage[] = [
     name: "Agents",
     title: "Every agent, one place.",
     sub: "Decagon, Sierra, Intercom Fin and the agents you build report to Warg and follow one set of rules.",
-    window: { src: "/agents", tour: "agents", tone: "stone", label: "Priya Raman connecting a new Sierra agent to Warg: authorizing it, mapping its actions, setting its limits, and connecting it." },
+    window: { src: "/agents", tour: "agents", poster: "p-agents", tone: "stone", label: "Priya Raman connecting a new Sierra agent to Warg: authorizing it, mapping its actions, setting its limits, and connecting it." },
     faq: [
       { q: "How long does connecting an agent take?", a: "A few minutes. Choose the vendor, authorize it, check how its actions map to Warg's, and set starting limits." },
       { q: "Can I pause every agent at once?", a: "Yes. Pausing holds every action until someone resumes. People can still reject an action or ask the agent while it waits." },
@@ -53,7 +53,7 @@ export const productPages: ProductPage[] = [
     name: "Policies",
     title: "Rules in plain English.",
     sub: "Write a policy as a sentence. Warg turns it into steps you can check, and shows what it would have done before you publish.",
-    window: { src: "/policies/pol_refunds", tour: "policies", tone: "clay", label: "Priya Raman typing a refund rule as a sentence, adding the steps Warg drafts from it, and publishing the new version." },
+    window: { src: "/policies/pol_spend", tour: "spend", poster: "p-policies", tone: "clay", label: "Priya Raman typing a spend rule as a sentence into Spend over limit, adding the steps Warg drafts from it, and publishing it." },
     faq: [
       { q: "Do I need to write code?", a: "No. A policy is a sentence turned into steps anyone can read. Engineers can manage the same policies through the API." },
       { q: "What happens to waiting actions when I publish?", a: "They are checked again against the new version. New actions use it immediately." },
@@ -66,7 +66,7 @@ export const productPages: ProductPage[] = [
     name: "Customers",
     title: "Every customer, every promise.",
     sub: "One history for each customer across every agent and system, with every promise tracked until it is kept.",
-    window: { src: "/customers/cus_7HX2Q", tour: "customers", tone: "sage", label: "Dana Whitfield's history in Warg with an overdue promise, and Priya Raman approving the goodwill payment waiting for her." },
+    window: { src: "/customers/cus_7HX2Q", tour: "dataRequest", poster: "p-customers", tone: "sage", label: "Priya Raman answering a privacy request for Dana Whitfield with one export of everything Warg recorded about her." },
     faq: [
       { q: "What counts as a promise?", a: "Anything an agent commits to a customer: a callback, a replacement, a refund by a date. Warg tracks each one until it is kept." },
       { q: "Can I export a customer's history?", a: "Yes, as PDF or JSON, including to answer a data request." },
@@ -79,7 +79,7 @@ export const productPages: ProductPage[] = [
     name: "Money checks",
     title: "Money that matches.",
     sub: "Every refund and credit your agents issue is matched against Stripe, Shopify, NetSuite and your bank, so a mistake shows up the same day.",
-    window: { src: "/audits", tour: "money", tone: "ink", label: "Priya Raman opening a refund Stripe paid twice and marking it explained with a reason, in Warg's money checks." },
+    window: { src: "/audits", tour: "evidence", poster: "p-money", tone: "ink", label: "A discount paid with no valid approval behind it, opened in Warg's money checks and its evidence pack downloaded." },
     faq: [
       { q: "How do I close an exception?", a: "Assign it to a person, or mark it explained with a reason. Either way it stays on the record with the month's report." },
       { q: "Does Warg move money?", a: "No. Your agents and payment systems move money. Warg approves, checks and records it." },
@@ -92,7 +92,7 @@ export const productPages: ProductPage[] = [
     name: "Reports",
     title: "Month-end, already written.",
     sub: "Every month Warg assembles a report of every action, check and decision your agents made, ready for two people to sign.",
-    window: { src: "/audits/reports/2026-10", tour: "report", tone: "stone", label: "Priya Raman sharing October's report with an auditor as a read-only link, from Warg's reports." },
+    window: { src: "/audits/reports/2026-10", tour: "report", poster: "p-reports", tone: "stone", label: "Priya Raman sharing October's report with an auditor as a read-only link, from Warg's reports." },
     faq: [
       { q: "Can a signed report change?", a: "No. Any later change is recorded as an amendment." },
       { q: "What comes with each item?", a: "Its evidence: what was approved, what really happened, and who decided. Download it as a pack for any item." },
@@ -105,7 +105,7 @@ export const productPages: ProductPage[] = [
     name: "Shadow mode",
     title: "Try it on last month first.",
     sub: "Shadow mode runs Warg's policies over your agents' real actions without acting, so you see every decision before you turn it on.",
-    window: { src: "/shadow", tour: "shadow", tone: "petrol", label: "Warg's shadow report: what it would have decided, the money it would have held, by agent, exported as a PDF." },
+    window: { src: "/shadow", tour: "shadowPeriod", poster: "p-shadow", tone: "petrol", label: "Warg's shadow report run again over this month: what it would have decided and the money it would have held, by agent." },
     faq: [
       { q: "Does shadow mode change anything?", a: "No. Every action runs exactly as it does today. Warg records what it would have decided." },
       { q: "Is it free?", a: "Yes. Running Warg in shadow on your own data is free." },
@@ -118,7 +118,7 @@ export const productPages: ProductPage[] = [
     name: "Slack and API",
     title: "In Slack and in your code.",
     sub: "Approve from Slack in one click. Add one call before any action your own agents take.",
-    window: { slack: true, tone: "ink", label: "A refund approved from Slack in one click by Maya Chen, then an in-house agent checking an action with one call to Warg's API." },
+    window: { src: "/settings/notifications", tour: "slackSettings", poster: "p-slack", tone: "ink", label: "Warg's notification settings: Slack connected, and approvals assigned to Priya Raman sent to Slack." },
     faq: [
       { q: "Do I need Warg open to approve?", a: "No. Approve or reject in Slack and the decision lands on the same record." },
       { q: "Is every Slack decision recorded?", a: "Yes, with who decided, when and why, the same as a decision made in Warg." },

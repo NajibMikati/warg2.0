@@ -28,7 +28,7 @@ export const smallest = (doc: ParentNode, selector: string, text: RegExp) =>
   [...doc.querySelectorAll(selector)].filter((e) => text.test((e.textContent ?? "").replace(/\s+/g, " ")) && (e as HTMLElement).getClientRects().length > 0).sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0];
 
 
-import { AUDITOR_EMAIL, MONEY_REASON, POLICY_RULE } from "@/lib/mock/landing";
+import { ASK_QUESTION, AUDITOR_EMAIL, MONEY_REASON, POLICY_RULE, SPEND_RULE, STORE_CREDIT_LIMIT } from "@/lib/mock/landing";
 
 const firstIn = (d: Document, sel: string, n = 0) => [...d.querySelectorAll(sel)].filter((e) => (e as HTMLElement).getClientRects().length)[n];
 const navLink = (d: Document, href: string) => d.querySelector(`a[href="${href}"]`);
@@ -278,6 +278,79 @@ const reportsTabTour: TourStep[] = [
   { find: (d) => smallest(d, "h1, h2, div", /^Audit report, September 2026$/), act: "hover", shot: "wide", wait: 1300 },
 ];
 
+/* -------------------------------------------------- Product page heroes: their own stories, not the landing's */
+
+/** Approvals: before deciding a large purchase order, ask the agent a question. The item waits for its answer. */
+const askTour: TourStep[] = [
+  { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", shot: { zoom: 1.4 }, wait: 1500 },
+  { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Ask\s*Q?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
+  { find: (d) => d.querySelector('input[placeholder="What should the agent check?"]'), act: { type: ASK_QUESTION }, shot: { zoom: 1.4 }, wait: 500 },
+  { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Send$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop(), act: "click", wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => smallest(d, "span, div, h1", /^Approvals$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Agent limits: the store credit limit edited in place and saved. */
+const limitEditTour: TourStep[] = [
+  { find: (d) => smallest(d, "tr, div", /^Store credit/), act: "hover", scroll: true, shot: { zoom: 1.4 }, wait: 1300 },
+  { find: (d) => d.querySelector('button[aria-label="Edit the Store credit limit"]'), act: "click", wait: 600 },
+  { find: (d) => d.querySelector('input[aria-label="Automatic limit for Store credit"]'), act: { type: STORE_CREDIT_LIMIT }, wait: 500 },
+  { find: (d) => d.querySelector('button[aria-label="Save limit"]') ?? button(d, /^Save limit$/), act: "click", wait: 800 },
+  { find: (d) => inDialogButton(d, /^Raise limit$/), act: "click", wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1700 },
+  { find: (d) => smallest(d, "tr, div", /^Store credit/), act: "hover", shot: { zoom: 1.4 }, wait: 1600 },
+  { find: (d) => tab(d, /^Limits$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Policies: a spend rule written as a sentence into Spend over limit, its steps added, and published. */
+const spendTour: TourStep[] = [
+  { find: (d) => d.querySelector("textarea"), act: { type: SPEND_RULE }, shot: { zoom: 1.4 }, wait: 900 },
+  { find: (d) => button(d, /^Add \d+ steps?$/), act: "click", wait: 1300 },
+  { find: (d) => button(d, /^Publish$/), act: "click", shot: "wide", wait: 800 },
+  { find: (d) => inDialogButton(d, /^Publish$/), act: "click", wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => tab(d, /^Editor$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Customers: a privacy request answered with one export of everything Warg holds about Dana. */
+const dataRequestTour: TourStep[] = [
+  { find: (d) => d.querySelector('button[aria-label^="More actions for Dana"]'), act: "click", wait: 700 },
+  { find: (d) => [...d.querySelectorAll("[role=menuitem]")].find((m) => /Prepare data request/.test(m.textContent ?? "")), act: "click", wait: 900 },
+  { find: (d) => dialog(d) && smallest(dialog(d)!, "h2, h3, p, div, span, legend", /^Include$/), act: "hover", wait: 1500 },
+  { find: (d) => inDialogButton(d, /^Prepare export$/), act: "click", wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => smallest(d, "h1, h2, div", /^Dana Whitfield$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Money: a payment with no valid approval behind it, and its evidence pack for the auditors. */
+const evidenceTour: TourStep[] = [
+  { find: (d) => smallest(d, "tr", /dec_SY49K/), act: "click", shot: { zoom: 1.4 }, wait: 1000 },
+  { find: (d) => dialog(d) && smallest(dialog(d)!, "p, div", /^No valid approval/), act: "hover", wait: 1700 },
+  { find: (d) => inDialogButton(d, /Download evidence pack/), act: "click", wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => inDialogButton(d, /Choose a person/), act: "hover", wait: 800 },
+];
+
+/** Shadow: the report run again over this month instead of the last thirty days. */
+const shadowPeriodTour: TourStep[] = [
+  { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.4 }, wait: 1400 },
+  { find: (d) => byText(d, "button", /to Oct 18, 2026$/), act: "click", shot: "wide", wait: 800 },
+  { find: (d) => [...d.querySelectorAll("button")].find((b) => /^This month$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length), act: "click", wait: 1300 },
+  { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.4 }, wait: 1600 },
+  { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.4 }, wait: 1300 },
+  { find: (d) => smallest(d, "h1, h2", /^Shadow report$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Slack: connected from notification settings, then approvals assigned to you sent there. */
+const slackSettingsTour: TourStep[] = [
+  { find: (d) => smallest(d, "h2, h3, h4, p, div, span", /^What an approval looks like in Slack$/), act: "hover", shot: { zoom: 1.4 }, wait: 1600 },
+  { find: (d) => byText(d, "#main button", /^Connect$/), act: "click", shot: "wide", wait: 700 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1700 },
+  { find: (d) => d.querySelector('[aria-label="Approvals assigned to me by Slack"]'), act: "click", shot: { zoom: 1.4 }, wait: 900 },
+  { find: (d) => d.querySelector('[aria-label="Approvals close to timing out by Slack"]'), act: "click", wait: 1200 },
+  { find: (d) => smallest(d, "h1, h2", /^Notifications$/), act: "hover", shot: "wide", wait: 800 },
+];
+
 export const tours = {
   hero: heroTour,
   approvals: approvalsTour,
@@ -299,6 +372,13 @@ export const tours = {
   assign: assignTour,
   reportSigned: reportSignedTour,
   reportsTab: reportsTabTour,
+  ask: askTour,
+  limitEdit: limitEditTour,
+  spend: spendTour,
+  dataRequest: dataRequestTour,
+  evidence: evidenceTour,
+  shadowPeriod: shadowPeriodTour,
+  slackSettings: slackSettingsTour,
 };
 export type TourName = keyof typeof tours;
 

@@ -49,7 +49,7 @@ export function ApprovalsSections() {
         <Ladder />
       </Section>
       <Section id="limits" title="Limits that follow the record." sub="Warg suggests a higher limit only after people approved the same kind of action, unchanged, many times. When the model changes, it tightens again.">
-        <Shot src="/agents/agt_support" tour="approvals" poster="approvals" tone="sage" label="The support agent in Warg: a suggested higher refund limit with its evidence, raised by Priya Raman in two clicks." />
+        <Shot src="/agents/agt_support" tour="limitEdit" poster="approvals" tone="sage" label="The support agent's limits in Warg: the store credit limit edited in place and saved." />
       </Section>
       <Section id="where" title="Decide where you already are." sub="The same case, the same limits and the same record, wherever the decision is made.">
         <div className="pp-grid-3">

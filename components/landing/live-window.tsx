@@ -13,8 +13,8 @@ const EASE_MOVE = "cubic-bezier(.65, 0, .35, 1)";
 const EASE_CAMERA = "cubic-bezier(0.65, 0, 0.35, 1)";
 const WIDE = "translate(0px, 0px) scale(1)";
 /** The camera's range: gentle zooms only, and none at all when the region would not read as a zoom. */
-const MAX_ZOOM = 1.3;
-const MIN_ZOOM = 1.08;
+const MAX_ZOOM = 1.5;
+const MIN_ZOOM = 1.15;
 
 function arc(a: Point, b: Point, samples = 16): Point[] {
   const dx = b.x - a.x;
@@ -299,18 +299,21 @@ export function LiveWindow({
       return [...(doc?.querySelectorAll('[role="dialog"], [role="alertdialog"]') ?? [])].filter((e) => (e as HTMLElement).getClientRects().length).sort((a, b) => area(b) - area(a))[0];
     };
     /**
-     * What a shot frames. An open dialog or drawer, whole. Otherwise the card or row the element belongs to, never
-     * the element alone: zooming on a button would cut the card it sits in.
+     * What a shot frames. An open dialog or drawer, whole. Otherwise the largest card, row or section around the
+     * element that can still be shown whole at a real zoom: as much context as fits, never a cut card.
      */
+    const fitOf = (r: DOMRect) => Math.min((frame.width * 0.88) / (r.width * k), (frame.height * 0.84) / (r.height * k));
     const regionFor = (doc: Document | null | undefined, region: Element) => {
       const o = overlay(doc);
       if (o) return o;
-      for (let n: Element | null = region; n && n.tagName !== "BODY"; n = n.parentElement) {
+      let best: Element | null = null;
+      for (let n: Element | null = region; n && n.tagName !== "BODY" && n.id !== "main"; n = n.parentElement) {
         const r = n.getBoundingClientRect();
         const cls = typeof n.className === "string" ? n.className : "";
-        if (n.tagName === "TR" || n.tagName === "SECTION" || (r.width >= 220 && r.height >= 40 && /rounded-(card|panel|dialog)|border/.test(cls))) return n;
+        const framed = n === region || n.tagName === "TR" || n.tagName === "SECTION" || (r.width >= 160 && r.height >= 36 && /rounded-(card|panel|dialog|control)|border/.test(cls));
+        if (framed && fitOf(r) >= MIN_ZOOM) best = n;
       }
-      return region;
+      return best ?? region;
     };
     /** The shot for an open overlay: a drawer runs to the screen's edge, so it is shown wide; a dialog may zoom. */
     const overlayShot = (o: Element) => {
@@ -406,7 +409,11 @@ export function LiveWindow({
           if (s.shot === "wide") nextShot = WIDE;
           else if (overlay(doc)) nextShot = overlayShot(overlay(doc)!);
           else if (s.shot) {
-            const region = regionFor(doc, (doc && s.shot.find ? s.shot.find(doc) : null) ?? el);
+            // Search outward from what the pointer acts on; a region named by the story is used when it is an
+            // overlay-free card that fits, since it lies on the same path or is the element itself.
+            const named = doc && s.shot.find ? s.shot.find(doc) : null;
+            const start = named && named.contains(el) ? el : named ?? el;
+            const region = regionFor(doc, start);
             nextShot = shotFor(region.getBoundingClientRect(), s.shot.zoom);
           }
         }
