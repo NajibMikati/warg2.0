@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { siIntercom, siShopify, siStripe, siZendesk } from "simple-icons";
 import { WargLogo } from "@/components/brand/warg-mark";
 import { buy, changelogCopy, cta, footer, footerLine, hero, integrations, pause, team, type Feature } from "@/content/landing";
 import { posts } from "@/content/posts";
@@ -31,9 +30,20 @@ export function Hero({ children }: { children: React.ReactNode }) {
   );
 }
 
-const icons: Record<string, { path: string } | undefined> = { Stripe: siStripe, Shopify: siShopify, Zendesk: siZendesk, Intercom: siIntercom };
+/* Each company's own mark, from its site or press kit, turned black on transparent (public/logos/mono). Sized to an
+   even visual weight, not an even height: a square mark sits taller than a long wordmark. */
+const marks: Record<string, [w: number, h: number]> = {
+  Decagon: [86, 17],
+  Sierra: [69, 22],
+  Intercom: [96, 16],
+  Zendesk: [46, 33],
+  Salesforce: [46, 32],
+  Stripe: [60, 25],
+  Shopify: [72, 21],
+  Slack: [77, 20],
+};
 
-/** Integrations, never customers. A brand mark where one exists, otherwise the name set as a wordmark. */
+/** Integrations, never customers. Each tile is the company's mark in ink, so it follows the theme. */
 export function Integrations() {
   return (
     <section className="landing-section landing-container" aria-labelledby="integrations-title">
@@ -42,15 +52,15 @@ export function Integrations() {
       </h2>
       <ul className="integrations__grid">
         {integrationsRow.map((name) => {
-          const icon = icons[name];
+          const [w, h] = marks[name] ?? [0, 0];
           return (
             <li key={name} className="integration-tile">
-              {icon && (
-                <svg viewBox="0 0 24 24" width={20} height={20} aria-hidden>
-                  <path d={icon.path} fill="currentColor" />
-                </svg>
-              )}
-              {name}
+              <span
+                role="img"
+                aria-label={name}
+                className="integration-mark"
+                style={{ "--w": `${w}px`, "--h": `${h}px`, "--src": `url(/logos/mono/${name.toLowerCase()}.png)` } as React.CSSProperties}
+              />
             </li>
           );
         })}

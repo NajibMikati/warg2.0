@@ -840,6 +840,12 @@
     opacity: 1;
   }
 }
+.integration-mark {
+  width: var(--w);
+  height: var(--h);
+  background: currentColor;
+  mask: var(--src) center / contain no-repeat;
+}
 
 /* Feature cards, measured from cursor.com: one card per feature, 17.5px padding, the painted panel two thirds,
    the text one third and vertically centered, sides alternating. */
@@ -1256,9 +1262,9 @@
     font-size: 13px;
     gap: 5px;
   }
-  .integration-tile svg {
-    width: 14px;
-    height: 14px;
+  .integration-mark {
+    width: calc(var(--w) * 0.72);
+    height: calc(var(--h) * 0.72);
   }
   .feature-card,
   .feature-card[data-flip="true"],
