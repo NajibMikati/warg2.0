@@ -81,13 +81,13 @@ export function VendorMark({ id, name }: { id: string; name: string }) {
 const DARK_TONES = new Set<PanelTone>(["petrol", "ink", "sage", "clay"]);
 
 /**
- * The real app, live, on its painted panel, playing one short story with the pointer. No camera: the whole screen
- * stays in view, so a dialog opens where the visitor can see it and nothing is cut at the panel's edge.
+ * The real app, live, on its painted panel, playing one short story with the pointer and a gentle camera that never
+ * cuts what it frames. On a phone the window holds still.
  */
 export function Shot({ src, tour, poster, tone, label, focus }: { src: string; tour: TourName; poster?: string; tone: PanelTone; label: string; focus?: { x: number; y: number } }) {
   return (
     <Panel tone={tone} className="pp-live">
-      <LiveWindow src={src} tour={tour} poster={poster} person="priya" label={label} focus={focus ?? { x: 90, y: 40 }} camera={false} dark={DARK_TONES.has(tone)} />
+      <LiveWindow src={src} tour={tour} poster={poster} person="priya" label={label} focus={focus ?? { x: 90, y: 40 }} dark={DARK_TONES.has(tone)} />
     </Panel>
   );
 }

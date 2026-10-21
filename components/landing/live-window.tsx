@@ -12,6 +12,9 @@ const EASE_MOVE = "cubic-bezier(.65, 0, .35, 1)";
 /** A soft ease-in-out: camera moves start and land gently, like a hand on a trackpad. */
 const EASE_CAMERA = "cubic-bezier(0.65, 0, 0.35, 1)";
 const WIDE = "translate(0px, 0px) scale(1)";
+/** The camera's range: gentle zooms only, and none at all when the region would not read as a zoom. */
+const MAX_ZOOM = 1.3;
+const MIN_ZOOM = 1.08;
 
 function arc(a: Point, b: Point, samples = 16): Point[] {
   const dx = b.x - a.x;
@@ -92,8 +95,8 @@ export type LiveWindowProps = {
   /** Loop the tour (the hero); otherwise it plays once per visit to the section. */
   loop?: boolean;
   /**
-   * Zoom the camera to each step. Off everywhere: a zoomed window shows half a page and cuts what opens beside the
-   * pointer (a dialog, a drawer). The whole screen stays in view and the pointer does the work, as on cursor.com.
+   * Zoom the camera to each step, smartly: at most MAX_ZOOM, only when the whole region fits, and always showing an
+   * open dialog or drawer whole. Off in the hero (the visitor can use it) and on phones (the window holds still).
    */
   camera?: boolean;
   /**
@@ -122,7 +125,7 @@ export function LiveWindow({
   focus,
   compact = true,
   loop = false,
-  camera = false,
+  camera = true,
   crop,
   dark = false,
 }: LiveWindowProps) {
@@ -250,6 +253,8 @@ export function LiveWindow({
     let pos: Point | null = null;
     let timer: number | undefined;
     let shot = "translate(0px, 0px) scale(1)";
+    /** Whether the camera is framing an open dialog or drawer. */
+    let onOverlay = false;
 
     const sleep = (ms: number) =>
       new Promise<void>((resolve) => {
@@ -269,35 +274,49 @@ export function LiveWindow({
       st.style.willChange = "";
     };
     /**
-     * Frames `r` (the region) at up to `want`, never below 1.25 so a zoom always reads as a zoom. The element being
-     * acted on (`act`) always stays inside the shot with a margin, and the shot never pans past the frame's edges.
+     * Frames the region `r` (in the app's pixels) smartly: a gentle zoom, at most MAX_ZOOM, and only as far as the
+     * whole region still fits with room around it. If it cannot be shown whole at a real zoom, the shot stays wide;
+     * the camera never cuts the thing being read to follow the pointer.
      */
-    const shotFor = (r: DOMRect, want: number, act?: DOMRect) => {
+    const shotFor = (r: DOMRect, want: number) => {
       const W = frame.width;
       const H = frame.height;
-      // Zoom to the region if it fits; a region too wide to fit is framed around the element being acted on, so the
-      // shot never cuts the thing being read in half at an arbitrary edge.
-      const fit = Math.min((W * 0.9) / (r.width * k), (H * 0.84) / (r.height * k));
-      const s = Math.max(1, want);
-      const focus = fit >= s || !act ? r : act;
+      const fit = Math.min((W * 0.86) / (r.width * k), (H * 0.8) / (r.height * k));
+      const s = Math.min(want, MAX_ZOOM, fit);
+      if (s < MIN_ZOOM) return WIDE;
       const toStage = (x: number, y: number) => ({ x: place.left + x * k, y: place.top + CHROME + y * k });
-      const c = toStage(focus.left + focus.width / 2, focus.top + focus.height / 2);
-      let tx = W / 2 - c.x * s;
-      let ty = H / 2 - c.y * s;
-      if (act) {
-        const a1 = toStage(act.left, act.top);
-        const a2 = toStage(act.right, act.bottom);
-        const m = 48;
-        tx = Math.min(tx, W - m - a2.x * s);
-        tx = Math.max(tx, m - a1.x * s);
-        ty = Math.min(ty, H - m - a2.y * s);
-        ty = Math.max(ty, m - a1.y * s);
-      }
-      tx = Math.min(0, Math.max(W - W * s, tx));
-      ty = Math.min(0, Math.max(H - H * s, ty));
+      const c = toStage(r.left + r.width / 2, r.top + r.height / 2);
+      const tx = Math.min(0, Math.max(W - W * s, W / 2 - c.x * s));
+      const ty = Math.min(0, Math.max(H - H * s, H / 2 - c.y * s));
       return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
     };
-
+    /**
+     * The open dialog or drawer in the app, if any: it outranks the step's own region, so it is never cut. With a
+     * popover open inside a drawer, the drawer is the one framed: the largest overlay on screen.
+     */
+    const overlay = (doc: Document | null | undefined) => {
+      const area = (e: Element) => e.getBoundingClientRect().width * e.getBoundingClientRect().height;
+      return [...(doc?.querySelectorAll('[role="dialog"], [role="alertdialog"]') ?? [])].filter((e) => (e as HTMLElement).getClientRects().length).sort((a, b) => area(b) - area(a))[0];
+    };
+    /**
+     * What a shot frames. An open dialog or drawer, whole. Otherwise the card or row the element belongs to, never
+     * the element alone: zooming on a button would cut the card it sits in.
+     */
+    const regionFor = (doc: Document | null | undefined, region: Element) => {
+      const o = overlay(doc);
+      if (o) return o;
+      for (let n: Element | null = region; n && n.tagName !== "BODY"; n = n.parentElement) {
+        const r = n.getBoundingClientRect();
+        const cls = typeof n.className === "string" ? n.className : "";
+        if (n.tagName === "TR" || n.tagName === "SECTION" || (r.width >= 220 && r.height >= 40 && /rounded-(card|panel|dialog)|border/.test(cls))) return n;
+      }
+      return region;
+    };
+    /** The shot for an open overlay: a drawer runs to the screen's edge, so it is shown wide; a dialog may zoom. */
+    const overlayShot = (o: Element) => {
+      const r = o.getBoundingClientRect();
+      return r.top <= 4 || r.bottom >= vh - 4 ? WIDE : shotFor(r, MAX_ZOOM);
+    };
 
     const takeOver = (e: Event) => {
       if (stopped || !e.isTrusted) return;
@@ -383,11 +402,12 @@ export function LiveWindow({
         if (stopped) return;
         // Where the camera goes: a named region, the element itself, or back to the wide shot. Same shot: stay.
         let nextShot = shot;
-        if (camera && !narrow() && s.shot) {
+        if (camera && !narrow()) {
           if (s.shot === "wide") nextShot = WIDE;
-          else {
-            const region = (doc && s.shot.find ? s.shot.find(doc) : null) ?? el;
-            nextShot = shotFor(region.getBoundingClientRect(), s.shot.zoom, el.getBoundingClientRect());
+          else if (overlay(doc)) nextShot = overlayShot(overlay(doc)!);
+          else if (s.shot) {
+            const region = regionFor(doc, (doc && s.shot.find ? s.shot.find(doc) : null) ?? el);
+            nextShot = shotFor(region.getBoundingClientRect(), s.shot.zoom);
           }
         }
         // Something the layout hides (a sidebar link on a phone): act on it without a pointer to show.
@@ -430,6 +450,19 @@ export function LiveWindow({
           press(el);
         }
         if (typeof s.act === "object" && s.act) await type(el, s.act.type);
+        // A press that opened a dialog or a drawer: the shot moves to show all of it before anything else happens.
+        // A press that closed one: back to the wide shot, so the page it returns to is seen whole.
+        if (camera && !narrow() && s.act === "click") {
+          await sleep(260);
+          const o = overlay(iframe.contentDocument);
+          if (o) {
+            await moveCamera(overlayShot(o), 700);
+            onOverlay = true;
+          } else if (onOverlay) {
+            await moveCamera(WIDE, 700);
+            onOverlay = false;
+          }
+        }
         await sleep(s.wait ?? 900);
       }
       // The tour is done: the pointer steps aside and the window rests on the wide shot.
