@@ -37,35 +37,8 @@ const subscribeNarrow = (fn: () => void) => {
 };
 const subscribeNever = () => () => {};
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
-/** On a phone the desktop app is drawn at about this many of its pixels across the panel, like cursor.com. */
-const PHONE_SPAN = 500;
-
-/**
- * Phones: the screen stays at true desktop scale and the panel is a window onto it that follows the action, the way
- * Cursor shows its product on a phone. Pans so the element is centred, never past the screen's edges.
- */
-async function panTo(pan: HTMLElement | null, state: { x: number; y: number }, r: DOMRect, size: { w: number; h: number }, ms = 650, k = 1) {
-  if (!pan) return;
-  const box = pan.parentElement!;
-  const W = box.clientWidth;
-  const H = box.clientHeight;
-  // `r` and `size` are in the app's own pixels; the screen is drawn at scale k. The view moves only as far as it
-  // must to bring the element in with a margin, so a phone sees a steady window, not a camera chasing the pointer.
-  const m = 28;
-  const fit = (pos: number, a: number, b: number, view: number) => {
-    let p = pos;
-    if (a + p < m) p = m - a;
-    if (b + p > view - m) p = Math.max(view - m - b, m - a);
-    return p;
-  };
-  const x = Math.round(Math.min(0, Math.max(W - size.w * k, fit(state.x, r.left * k, r.right * k, W))));
-  const y = Math.round(Math.min(0, Math.max(H - size.h * k, fit(state.y, r.top * k, r.bottom * k, H))));
-  if (x === state.x && y === state.y) return;
-  const a = pan.animate([{ transform: `translate(${state.x}px, ${state.y}px)` }, { transform: `translate(${x}px, ${y}px)` }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
-  state.x = x;
-  state.y = y;
-  await a.finished.catch(() => undefined);
-}
+/** On a phone the desktop app is drawn at about this many of its pixels across the panel, so much of it shows. */
+const PHONE_SPAN = 760;
 
 /**
  * Presses an element the way a hand does: pointer and mouse down, up, then click. The app's tabs and menus act on
@@ -213,7 +186,7 @@ export function LiveWindow({
     return () => ro.disconnect();
   }, [phone]);
   // Phones see the desktop app, smaller and cropped at the right and bottom; desktops see it fitted to its frame.
-  const k = crop ?? (phone ? Math.min(0.85, Math.max(0.55, boxW / PHONE_SPAN)) : place.width / viewport);
+  const k = crop ?? (phone ? Math.min(0.6, Math.max(0.38, boxW / PHONE_SPAN)) : place.width / viewport);
   // The sidebar folds to its rail on a phone, so the part of the app that matters is in view.
   const railed = compact || phone;
   // The app loads only after the page knows whether it is on a phone, so it starts with the right sidebar.
@@ -222,7 +195,14 @@ export function LiveWindow({
   // The app is always laid out at its desktop size; on a phone it is shown at that size, not shrunk.
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
   const panRef = useRef<HTMLDivElement>(null);
-  const panState = useRef({ x: 0, y: 0 });
+  /** Whether the point the pointer would rest on (an element's rect, in the app's pixels) is outside the window. */
+  const outside = (r: DOMRect) => {
+    const box = panRef.current?.parentElement;
+    if (!box) return false;
+    const x = (r.left + Math.min(r.width * 0.45, 120)) * k;
+    const y = (r.top + r.height * 0.6) * k;
+    return x < 8 || y < 8 || x > box.clientWidth - 24 || y > box.clientHeight - 24;
+  };
   useFit(root, frame.width, frame.height, !narrow);
 
   // Each new visit to the section remounts the app (a fresh demo) and plays the tour from the start.
@@ -410,8 +390,13 @@ export function LiveWindow({
           await sleep(s.wait ?? 900);
           continue;
         }
-        // On a phone the crop follows the action: pan the true-scale screen so this element is in view.
-        if (narrow()) await panTo(panRef.current, panState.current, el.getBoundingClientRect(), { w: viewport, h: vh }, 650, k);
+        // On a phone the window never moves. A step whose target is outside it still happens, without the pointer.
+        if (narrow() && outside(el.getBoundingClientRect())) {
+          if (s.act === "click") press(el);
+          if (typeof s.act === "object" && s.act) await type(el, s.act.type);
+          await sleep(s.wait ?? 900);
+          continue;
+        }
         if (stopped) return;
         // Where the pointer goes, in the window's own coordinates (the camera moves both together).
         const r = el.getBoundingClientRect();
@@ -537,7 +522,11 @@ export function LiveWindow({
           await sleep(320);
           if (run !== playing) return;
         }
-        if (window.matchMedia(NARROW).matches) await panTo(panRef.current, panState.current, el.getBoundingClientRect(), { w: viewport, h: vh }, 500, k);
+        if (window.matchMedia(NARROW).matches && outside(el.getBoundingClientRect())) {
+          if (s.act === "click" && here()) press(el);
+          await sleep(s.wait ?? 1000);
+          continue;
+        }
         if (run !== playing) return;
         const r = el.getBoundingClientRect();
         const to = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
