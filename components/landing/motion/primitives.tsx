@@ -130,10 +130,17 @@ export function Typewriter({ text, state }: { text: string; state: "idle" | "typ
 
   const count = state === "done" ? text.length : state === "idle" ? 0 : typed;
   const typing = state === "typing" && count < text.length;
+  // The finished text sits underneath, invisible, so the box is its final size from the first letter and never
+  // grows as lines wrap.
   return (
-    <span>
-      {text.slice(0, count)}
-      {state !== "done" ? <span className="type-caret" data-idle={typing ? "false" : "true"} /> : null}
+    <span className="inline-grid">
+      <span aria-hidden className="invisible col-start-1 row-start-1">
+        {text}
+      </span>
+      <span className="col-start-1 row-start-1">
+        {text.slice(0, count)}
+        {state !== "done" ? <span className="type-caret" data-idle={typing ? "false" : "true"} /> : null}
+      </span>
     </span>
   );
 }

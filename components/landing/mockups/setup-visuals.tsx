@@ -114,7 +114,7 @@ export function RuleVisual() {
             );
           })}
         </ul>
-        <div className="mt-2.5 flex min-h-8 items-center gap-2.5">
+        <div className="mt-2.5 flex h-8 items-center gap-2.5">
           {added ? (
             <span className="result-in flex items-center gap-1.5 text-[12px] text-approved">
               <Check className="size-3.5" aria-hidden />
