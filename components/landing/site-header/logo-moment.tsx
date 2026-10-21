@@ -8,7 +8,7 @@ const RATIO = 512 / 361;
 const PAD = 0.32;
 const COLS = 48;
 const ROWS = 12;
-const DURATION = 1900;
+const DURATION = 2300;
 
 const VERT = `
 attribute vec2 a_uv;
@@ -29,6 +29,18 @@ void main() {
   float twist = cos(phase) * 0.06 * u_amp * (uv.y - 0.5) * 2.0;
   float dx = sin(phase * 0.5) * 0.025 * u_amp;
   vec2 p = vec2(uv.x + dx, uv.y + dy + twist);
+  // Flight: the whole ribbon lifts, glides forward and banks, then lands back where it started. The tail (left)
+  // trails the head, so the ribbon reads as carried by air rather than moved.
+  float f = sin(3.14159 * u_t);
+  float lag = (1.0 - uv.x) * 0.18;
+  float ft = clamp(u_t - lag * 0.5, 0.0, 1.0);
+  float fl = sin(3.14159 * ft);
+  vec2 c = vec2(0.5, 0.5);
+  float bank = sin(6.28318 * ft) * 0.16 * fl;
+  vec2 q = p - c;
+  q = vec2(q.x * cos(bank) - q.y * sin(bank), q.x * sin(bank) + q.y * cos(bank));
+  p = c + q * (1.0 - 0.06 * f);
+  p += vec2(0.1 * fl, -0.17 * fl + 0.04 * sin(6.28318 * ft) * fl);
   // Light catches each fold as it turns toward the viewer.
   v_shade = cos(phase) * u_amp;
   v_uv = uv;
@@ -57,8 +69,9 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
 }
 
 /**
- * The ribbon, flowing like a ribbon. The mark's own artwork is laid on a fine mesh, and a travelling wave bends and
- * twists that mesh in real time, with light catching each fold, then lets it settle back into the exact mark. Played
+ * The ribbon, flying. The mark's own artwork is laid on a fine mesh: a travelling wave bends and twists the mesh while
+ * the whole ribbon lifts, glides forward and banks with its tail trailing, light catching each fold, then it lands
+ * back into the exact mark. Played
  * when the page loads and whenever the logo is hovered. At rest the mark is the plain image. The wordmark never moves.
  * Falls back to the still mark without WebGL or under reduced motion.
  */
@@ -129,7 +142,7 @@ export function RibbonMark({ size = 22 }: { size?: number }) {
     const draw = (now: number) => {
       const p = Math.min(1, (now - start) / DURATION);
       // Strength rises quickly and settles slowly, like a gust passing.
-      const amp = Math.sin(Math.PI * Math.pow(p, 0.75)) * (1 - p * 0.15);
+      const amp = Math.sin(Math.PI * Math.pow(p, 0.8));
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);

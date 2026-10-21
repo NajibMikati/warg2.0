@@ -54,7 +54,7 @@ const approvalsTour: TourStep[] = [
   { find: (d) => byText(d, "a, button", /^Review evidence$/), act: "hover", shot: { zoom: 1.5, find: (d) => region(smallest(d, "div", /Raise the refund limit from/)) }, wait: 1200 },
   { find: (d) => button(d, /^Raise limit$/), act: "click", shot: "wide", wait: 1000 },
   { find: (d) => [...d.querySelectorAll('[role="dialog"] button')].filter((b) => /^Raise limit$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 1500 },
-  { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly$/), act: "hover", shot: { zoom: 1.32, find: (d) => region(smallest(d, "div", /^Autonomy, weekly/)) }, wait: 2000 },
+  { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly$/), act: "hover", shot: { zoom: 1.32, find: (d) => region(smallest(d, "div", /^Autonomy, weekly/)) }, wait: 1500 },
 ];
 
 /** Every agent, one place (Maya): agents from every vendor in one list; she watches one. */
@@ -69,14 +69,14 @@ const moneyTour: TourStep[] = [
   { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "scroll", wait: 500 },
   { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "hover", shot: { zoom: 1.45 }, wait: 900 },
   { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "click", wait: 1100 },
-  { find: (d) => smallest(d, "td, div", /^Twice$/), act: "hover", shot: { zoom: 1.45, find: (d) => d.querySelector('[role="dialog"]') }, wait: 2200 },
+  { find: (d) => smallest(d, "td, div", /^Twice$/), act: "hover", shot: { zoom: 1.45, find: (d) => d.querySelector('[role="dialog"]') }, wait: 1500 },
 ];
 
 /** Every customer, every promise (Marcus): the overdue promise, from the banner to the commitment. */
 const customersTour: TourStep[] = [
   { find: (d) => byText(d, "a, button", /^View commitment$/), act: "hover", shot: { zoom: 1.45, find: (d) => smallest(d, "div", /promise to this customer is overdue/) }, wait: 1100 },
   { find: (d) => byText(d, "a, button", /^View commitment$/), act: "click", wait: 1300 },
-  { find: (d) => smallest(d, "td, div", /^Ship replacement$/) ?? smallest(d, "tr", /Ship replacement/), act: "hover", shot: "wide", wait: 1800 },
+  { find: (d) => smallest(d, "td, div", /^Ship replacement$/) ?? smallest(d, "tr", /Ship replacement/), act: "hover", shot: "wide", wait: 1500 },
 ];
 
 /** Rules in plain English (Priya): a sentence becomes steps in the policy editor. */
@@ -91,12 +91,12 @@ const policiesTour: TourStep[] = [
 const shadowTour: TourStep[] = [
   { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.35 }, wait: 1300 },
   { find: (d) => smallest(d, "div", /^Approver time saved/), act: "hover", shot: { zoom: 1.35 }, wait: 1300 },
-  { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.35, find: (d) => d.querySelector("table") }, wait: 1600 },
+  { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.35, find: (d) => d.querySelector("table") }, wait: 1500 },
 ];
 
 /** Month-end, already written (Leah): the month's report, then sharing it. */
 const reportTour: TourStep[] = [
-  { find: (d) => smallest(d, "tr, div", /^Items open\s*7$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div", /^Money moved by agents/)) }, wait: 1800 },
+  { find: (d) => smallest(d, "tr, div", /^Items open\s*7$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div", /^Money moved by agents/)) }, wait: 1500 },
   { find: (d) => smallest(d, "tr, div", /^Items resolved\s*16$/), act: "hover", wait: 1200 },
   { find: (d) => button(d, /Share with an auditor/), act: "hover", shot: "wide", wait: 1000 },
 ];

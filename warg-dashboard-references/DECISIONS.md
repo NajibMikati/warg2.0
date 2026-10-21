@@ -768,6 +768,15 @@ The pack in `docs/landing/` governs the landing page only. The product keeps its
 | "Set it up once" is six cards drawn from the app's own pieces and layout: agent rows (sparklines draw, a limit suggestion appears, Maya stars one), the rule writer (typed, three parsed steps, Add 3 steps pressed), approval authority (Discount ticked, limit typed to 5000, saved), the report summary (open items fall to zero, Sign off), the admin activity log (a limit change arrives on top), and notifications (one needing a person arrives, another marked read). The code and Slack command cards are gone | The cards should represent the product; Slack already has its own feature |
 | The ribbon flows like a ribbon: its own artwork is laid on a 48 by 12 mesh in WebGL, and a travelling wave bends and twists the mesh in real time (the far end moves most, as if held at the left tip), with light catching each fold, then it settles back into the exact mark. 1.9s, on page load and on hover. At rest, and without WebGL or under reduced motion, it is the plain image. The wordmark never moves | The owner asked for the shape itself to flow, not a rigid twist |
 
+## 40. Landing pacing, fixed-size cards, the flying ribbon (owner direction, Oct 20, 2026)
+
+| Decision | Reason |
+|---|---|
+| The six "Set it up once" cards play 1.6 times slower (`CARD_PACE` in scripts.ts), so the cursor can be followed and every result lands where it can be seen | They were too fast to read |
+| Nothing in a card changes size: each piece is pinned to the top of its panel with fixed row heights, and new rows in the activity log and notifications slide into a fixed three-row window while the oldest slides out below. Measured while playing: card and section heights change by 0px | Growing pieces moved the page while the visitor read it |
+| Feature tours: camera moves 850ms (was 950ms), no pause longer than 1.5s; the hero keeps its own pace | Some demos felt slow and others fast; this sets one middle pace |
+| The ribbon flies: on top of the travelling wave, the whole ribbon lifts, glides forward and banks with its tail trailing the head, then lands back into the exact mark (2.3s, on load and on hover) | The owner liked the flowing ribbon as a first version and asked for a flying ribbon |
+
 ## 16. Open risks I will watch during the build
 
 - Sonner's internal transform may resist the 4px override. If it does, I switch to the in-house toast store named above, keeping the same `toast()` API.

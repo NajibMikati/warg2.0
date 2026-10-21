@@ -92,7 +92,11 @@ export const slashCardCues = [
   { id: "done", at: 300 + typingDuration(SLASH_TYPED) + 1000 },
 ] as const satisfies readonly Cue[];
 
-export const agentsCardCues = [
+/** The small cards play at this pace relative to their scripts, so each click and its result can be seen. */
+const CARD_PACE = 1.6;
+const paced = <const C extends readonly Cue[]>(cues: C): C => cues.map((c) => ({ ...c, at: Math.round(c.at * CARD_PACE) })) as unknown as C;
+
+export const agentsCardCues = paced([
   { id: "a1", at: 150 },
   { id: "a2", at: 350 },
   { id: "a3", at: 550 },
@@ -102,9 +106,9 @@ export const agentsCardCues = [
   { id: "pointer.click", at: 3100 },
   { id: "star", at: 3220 },
   { id: "pointer.leave", at: 3700 },
-] as const satisfies readonly Cue[];
+] as const satisfies readonly Cue[]);
 
-export const ruleCard2Cues = [
+export const ruleCard2Cues = paced([
   { id: "type", at: 300 },
   { id: "r1", at: 300 + typingDuration(RULE_TYPED) },
   { id: "r2", at: 300 + typingDuration(RULE_TYPED) + 180 },
@@ -113,9 +117,9 @@ export const ruleCard2Cues = [
   { id: "pointer.click", at: 300 + typingDuration(RULE_TYPED) + 1400 },
   { id: "added", at: 300 + typingDuration(RULE_TYPED) + 1560 },
   { id: "pointer.leave", at: 300 + typingDuration(RULE_TYPED) + 2000 },
-] as const satisfies readonly Cue[];
+] as const satisfies readonly Cue[]);
 
-export const authority2Cues = [
+export const authority2Cues = paced([
   { id: "pointer.move", at: 500 },
   { id: "pointer.click", at: 1300 },
   { id: "tick", at: 1420 },
@@ -124,9 +128,9 @@ export const authority2Cues = [
   { id: "type", at: 2700 },
   { id: "saved", at: 2700 + typingDuration("5000") + 200 },
   { id: "pointer.leave", at: 2700 + typingDuration("5000") + 400 },
-] as const satisfies readonly Cue[];
+] as const satisfies readonly Cue[]);
 
-export const report2Cues = [
+export const report2Cues = paced([
   { id: "r1", at: 200 },
   { id: "r2", at: 400 },
   { id: "r3", at: 600 },
@@ -136,16 +140,16 @@ export const report2Cues = [
   { id: "pointer.click", at: 3300 },
   { id: "signed", at: 3460 },
   { id: "pointer.leave", at: 3900 },
-] as const satisfies readonly Cue[];
+] as const satisfies readonly Cue[]);
 
-export const activityCardCues = [
+export const activityCardCues = paced([
   { id: "arrive", at: 900 },
-] as const satisfies readonly Cue[];
+] as const satisfies readonly Cue[]);
 
-export const notifyCardCues = [
+export const notifyCardCues = paced([
   { id: "arrive", at: 800 },
   { id: "pointer.move", at: 1700 },
   { id: "pointer.click", at: 2500 },
   { id: "read", at: 2620 },
   { id: "pointer.leave", at: 3100 },
-] as const satisfies readonly Cue[];
+] as const satisfies readonly Cue[]);

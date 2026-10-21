@@ -50,7 +50,7 @@ export function AgentsVisual() {
           {agentRowsCard.map((a, i) => (
             <li key={a.id}>
               <Reveal show={has(ROW_CUES[i]!)} variant="row">
-                <div className="flex items-center gap-2.5 border-b border-border px-3.5 py-2.5 last:border-b-0">
+                <div className="flex h-[54px] items-center gap-2.5 overflow-hidden border-b border-border px-3.5 last:border-b-0">
                   <AgentAvatar id={a.id} name={a.name} size={28} />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-[13px] font-medium">
@@ -58,9 +58,9 @@ export function AgentsVisual() {
                       <span className={BADGE}>{a.vendor}</span>
                     </p>
                     {i === 0 && has("suggest") ? (
-                      <p className="result-in truncate text-[11px] text-accent">Limit suggestion: raise refunds to $1,000.00</p>
+                      <p className="result-in truncate text-[11px] leading-4 text-accent">Suggests a $1,000.00 refund limit</p>
                     ) : (
-                      <p className="truncate text-[11px] text-ink-tertiary">Owner {a.owner}</p>
+                      <p className="truncate text-[11px] leading-4 text-ink-tertiary">Owner {a.owner}</p>
                     )}
                   </div>
                   <span className="tabular w-9 text-right text-[12px]">{a.autonomy}</span>
@@ -164,7 +164,7 @@ export function AuthorityVisual() {
             );
           })}
         </div>
-        <p className="mt-3 flex min-h-5 items-center gap-1.5 border-t border-border pt-2.5 text-[11px] text-ink-tertiary">
+        <p className="mt-3 flex h-[42px] items-start gap-1.5 border-t border-border pt-2.5 text-[11px] leading-4 text-ink-tertiary">
           {has("saved") ? <span className="result-in text-approved">Saved. Discounts up to $5,000.00 now route to Maya.</span> : "Anything above someone's authority routes up the chain."}
         </p>
       </div>
@@ -231,7 +231,7 @@ export function ReportVisual() {
 
 function ActivityRow({ who, what, from, to, meta }: { who: string; what: string; from: string; to: string; meta: string }) {
   return (
-    <div className="flex gap-2.5 border-b border-border px-3.5 py-2.5 last:border-b-0">
+    <div className="flex h-[76px] gap-2.5 border-b border-border px-3.5 py-2.5">
       {who === "Warg" ? (
         <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-panel">
           <WargMark size={10} />
@@ -258,16 +258,17 @@ export function ActivityVisual() {
     <Visual label={labels.activity} tone="stone" rootRef={ref}>
       <div className={PIECE} style={{ width: "min(380px, calc(100% - 28px))" }}>
         <p className="border-b border-border px-3.5 py-2.5 text-[13px] font-medium">Activity</p>
-        <div className="grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)]" style={{ gridTemplateRows: has("arrive") ? "1fr" : "0fr" }}>
-          <div className="overflow-hidden">
+        {/* A fixed window of three rows: the new entry slides in at the top and the oldest slides out below. */}
+        <div className="h-[228px] overflow-hidden">
+          <div className="transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)]" style={{ transform: has("arrive") ? "translateY(0)" : "translateY(-76px)" }}>
             <div className={cn("transition-colors duration-700", has("arrive") ? "bg-accent-soft/60" : "")}>
               <ActivityRow {...act.arriving} />
             </div>
+            {act.rows.map((r) => (
+              <ActivityRow key={r.meta} {...r} />
+            ))}
           </div>
         </div>
-        {act.rows.map((r) => (
-          <ActivityRow key={r.meta} {...r} />
-        ))}
       </div>
     </Visual>
   );
@@ -279,12 +280,12 @@ const TONE: Record<string, string> = { accent: "text-accent", rejected: "text-re
 
 function NoteRow({ text, tag, tone, time, read, target }: { text: string; tag: string; tone: string; time: string; read?: boolean; target?: string }) {
   return (
-    <div className="flex items-start gap-2.5 border-b border-border px-3.5 py-2.5 last:border-b-0">
+    <div className="flex h-[72px] items-start gap-2.5 border-b border-border px-3.5 py-2.5">
       <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-[6px]", tone === "accent" ? "bg-[var(--cursor-priya)] text-on-solid" : "border border-border bg-section text-ink-secondary")}>
         <Phone className="size-3" aria-hidden />
       </span>
       <div className="min-w-0 flex-1 text-[12px] leading-[18px]">
-        <p className={cn("transition-colors duration-300", read ? "text-ink-secondary" : "text-ink")}>{text}</p>
+        <p className={cn("line-clamp-2 transition-colors duration-300", read ? "text-ink-secondary" : "text-ink")}>{text}</p>
         <p className="text-[11px]">
           <span className={TONE[tone]}>{tag}</span> <span className="text-ink-tertiary">· {time}</span>
         </p>
@@ -308,14 +309,14 @@ export function NotifyVisual() {
             <NumberFlow value={has("read") ? 3 : has("arrive") ? 4 : 3} /> unread
           </span>
         </p>
-        <div className="grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)]" style={{ gridTemplateRows: has("arrive") ? "1fr" : "0fr" }}>
-          <div className="overflow-hidden">
+        <div className="h-[216px] overflow-hidden">
+          <div className="transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)]" style={{ transform: has("arrive") ? "translateY(0)" : "translateY(-72px)" }}>
             <NoteRow {...notes.arriving} />
+            {notes.rows.map((n, i) => (
+              <NoteRow key={n.text} {...n} read={n.read || (i === 1 && has("read"))} target={i === 1 ? "read" : undefined} />
+            ))}
           </div>
         </div>
-        {notes.rows.map((n, i) => (
-          <NoteRow key={n.text} {...n} read={n.read || (i === 1 && has("read"))} target={i === 1 ? "read" : undefined} />
-        ))}
       </div>
       <ScriptedPointer rootRef={ref} target={has("pointer.move") ? "read" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.marcus.first} tone={people.marcus.tone} />
     </Visual>

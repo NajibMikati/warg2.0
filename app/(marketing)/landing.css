@@ -958,11 +958,12 @@
   overflow: hidden;
 }
 /* The one product piece on each card's panel: real size, centered, lifted. */
+/* Pinned to the top of its panel with a fixed height, so nothing inside can change the card's size. */
 .buy-piece {
   position: absolute;
   left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
+  top: 30px;
+  transform: translateX(-50%);
   width: min(320px, calc(100% - 40px));
   border-radius: 12px;
   border: 1px solid var(--border);

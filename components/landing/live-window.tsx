@@ -320,7 +320,7 @@ export function LiveWindow({
         const duration = Math.min(900, Math.max(500, dist * 1.1));
         // Camera and pointer move at the same time, so it reads as one gesture.
         await Promise.all([
-          moveCamera(nextShot, nextShot === shot ? 0 : 950),
+          moveCamera(nextShot, nextShot === shot ? 0 : 850),
           m
             .animate(
               arc(from, to).map((p, n, all) => ({ transform: `translate3d(${p.x}px, ${p.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })),
