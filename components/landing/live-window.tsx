@@ -454,17 +454,21 @@ export function LiveWindow({
     const m = mover.current;
     if (!iframe || !m) return;
     let lastInput = performance.now();
-    let path = "";
+    // The visitor just took over on this page: it is theirs. Its demo plays again only when they come back to it.
+    let path = iframe.contentWindow?.location.pathname ?? "";
     let arrived = 0;
-    let played = "";
+    let played = path;
     let playing = 0;
     let pos: Point | null = null;
+    let shown = false;
     let timer: number | undefined;
     const sleep = (ms: number) => new Promise<void>((r) => { timer = window.setTimeout(r, ms); });
-    const hide = () => {
-      if (m.style.opacity === "0") return;
+    const hide = (ms = 160) => {
+      if (!shown) return;
+      shown = false;
+      const at = getComputedStyle(m).transform;
       m.getAnimations().forEach((a) => a.cancel());
-      m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" });
+      m.animate([{ transform: at, opacity: 1 }, { transform: at, opacity: 0 }], { duration: ms, fill: "forwards" });
       pos = null;
     };
     const onInput = (e: Event) => {
@@ -509,6 +513,7 @@ export function LiveWindow({
         await m.animate(arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })), { duration: Math.min(650, Math.max(380, Math.hypot(to.x - from.x, to.y - from.y) * 0.9)), easing: EASE_MOVE, fill: "forwards" }).finished.catch(() => undefined);
         if (run !== playing) return;
         pos = to;
+        shown = true;
         await sleep(160);
         if (s.act === "click" && here()) {
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
@@ -517,7 +522,11 @@ export function LiveWindow({
         }
         await sleep(s.wait ?? 1000);
       }
-      // The cursor stays where it finished, ready for the next page; it only steps aside when the visitor moves.
+      // Done: the cursor steps away. It comes back on the next page the visitor opens, or when they return here.
+      if (run === playing) {
+        await sleep(500);
+        if (run === playing) hide(300);
+      }
     };
     const tick = window.setInterval(() => {
       const p = iframe.contentWindow?.location.pathname ?? "";
@@ -527,7 +536,6 @@ export function LiveWindow({
         arrived = performance.now();
         listen();
       }
-      // Play once per arrival, after the visitor has rested on the page for a moment.
       // Each page's tour starts as soon as the page has drawn after you arrive on it (and again whenever you return).
       if (path && played !== path && performance.now() - arrived > 450 && performance.now() - lastInput > 450 && iframe.contentDocument?.readyState === "complete") {
         played = path;
