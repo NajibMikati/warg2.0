@@ -1261,7 +1261,10 @@
     height: calc(var(--h) * 0.72);
   }
   .feature-card,
-  .feature-card[data-flip="true"],
+  .feature-card[data-flip="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
   .feature-text,
   .feature-card[data-flip="true"] .feature-text {
     order: -1;
@@ -1271,10 +1274,7 @@
   .feature-panel {
     height: 560px;
   }
-  /* The Slack drawing has no phone layout; it scales to fit, so its panel keeps the scaled height. */
-  .feature-panel:has(.mockup-anchor[role="img"]) {
-    height: auto;
-  }
+  /* Drawings, like the Slack thread, keep their true size on a phone too, cropped to their focus. */
   .hero-panel {
     height: 580px;
   }

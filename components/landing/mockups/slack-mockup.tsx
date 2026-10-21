@@ -51,7 +51,7 @@ export function SlackMockup() {
   const muted = { color: "var(--slack-muted)" };
 
   return (
-    <MockupFrame rootRef={ref} {...FEATURE_FRAME} focus={{ x: 40, y: 40 }} label={labels.slack}>
+    <MockupFrame rootRef={ref} {...FEATURE_FRAME} focus={{ x: 250, y: 60 }} label={labels.slack}>
       <Camera focus={focus} scale={1.24}>
         {/* Slack */}
         <div className="absolute overflow-hidden rounded-[10px]" style={{ left: 36, top: 36, width: 768, height: 560, boxShadow: "var(--window-shadow-dark)", background: "var(--slack-bg)" }}>

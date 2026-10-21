@@ -66,7 +66,7 @@ export function ProductPageView({ page }: { page: ProductPage }) {
               label={w.label}
               frame={{ width: 1300, height: 720 }}
               place={{ left: 50, top: 50, width: 1200, height: 620 }}
-              focus={{ x: 560, y: 40 }}
+              focus={{ x: 236, y: 0 }}
               viewport={1360}
               compact={false}
               dark={DARK_TONES.has(w.tone)}

@@ -167,7 +167,7 @@ export function MockupFrame({
 }) {
   const shift = focus ? ({ "--mx": `${-focus.x}px`, "--my": `${-focus.y}px` } as CSSProperties) : undefined;
   const frame = useRef<HTMLDivElement>(null);
-  useFit(frame, width, height);
+  useFit(frame, width, height, true, true);
   return (
     <div ref={frame} role="img" aria-label={label} className="mockup-anchor" style={{ width, height, ...shift }}>
       <div ref={rootRef} className="mockup-live relative size-full select-none" aria-hidden>

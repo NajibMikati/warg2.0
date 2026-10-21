@@ -3,11 +3,11 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 /**
- * A product window keeps its exact layout and is scaled down as a whole whenever its panel is narrower than it,
- * never cropped or reflowed, so every edge and corner of the screen stays in view. The panel takes the scaled
- * height so nothing below it moves.
+ * A product window keeps its exact layout and is scaled down as a whole whenever its panel is narrower than it, so
+ * every edge stays in view. On a phone (`crop`) it is never shrunk: it keeps its true size and its panel shows the
+ * part that matters, the way Cursor shows its product on a phone.
  */
-export function useFit(ref: RefObject<HTMLElement | null>, width: number, height: number, enabled = true) {
+export function useFit(ref: RefObject<HTMLElement | null>, width: number, height: number, enabled = true, crop = false) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!enabled) {
@@ -22,6 +22,12 @@ export function useFit(ref: RefObject<HTMLElement | null>, width: number, height
     if (!el || !panel) return;
     const mq = window.matchMedia("(max-width: 899px)");
     const fit = () => {
+      if (crop && mq.matches) {
+        el.style.transform = "";
+        el.style.transformOrigin = "";
+        panel.style.height = "";
+        return;
+      }
       const s = Math.min(1, panel.clientWidth / width);
       if (s >= 1) {
         el.style.transform = "";
@@ -41,5 +47,5 @@ export function useFit(ref: RefObject<HTMLElement | null>, width: number, height
       ro.disconnect();
       mq.removeEventListener("change", fit);
     };
-  }, [ref, width, height, enabled]);
+  }, [ref, width, height, enabled, crop]);
 }

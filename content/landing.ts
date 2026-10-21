@@ -90,7 +90,7 @@ export const features: Feature[] = [
   {
     id: "money",
     title: "Money that matches.",
-    body: "Every refund and credit your agents issue is matched against Stripe, Shopify and your bank, so a mistake shows up the same day, not at month end.",
+    body: "Every refund and credit your agents issue is matched against Stripe, Shopify, NetSuite and your bank, so a mistake shows up the same day, not at month end.",
     link: "Learn about money checks",
     href: "/product/money",
   },

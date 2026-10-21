@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { people, type PersonKey } from "@/lib/mock/landing";
 import { useFit } from "./motion/use-fit";
 import { useReducedMotion } from "./motion/use-reduced-motion";
@@ -203,6 +203,19 @@ export function LiveWindow({
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
   const panRef = useRef<HTMLDivElement>(null);
   const panState = useRef({ x: 0, y: 0 });
+  const fx = focus?.x;
+  const fy = focus?.y;
+  // On a phone the window opens on its focus point, not on the app's sidebar, before the pointer moves it.
+  useLayoutEffect(() => {
+    const pan = panRef.current;
+    if (!pan || !narrow || fx === undefined || fy === undefined || crop !== undefined) return;
+    const W = pan.parentElement!.clientWidth;
+    const H = pan.parentElement!.clientHeight;
+    const x = Math.round(Math.min(0, Math.max(W - viewport * k, -fx * k)));
+    const y = Math.round(Math.min(0, Math.max(H - vh * k, -fy * k)));
+    panState.current = { x, y };
+    pan.style.transform = `translate(${x}px, ${y}px)`;
+  }, [narrow, fx, fy, crop, viewport, vh, k, visit]);
   useFit(root, frame.width, frame.height, !narrow);
 
   // Each new visit to the section remounts the app (a fresh demo) and plays the tour from the start.

@@ -78,7 +78,7 @@ export const productPages: ProductPage[] = [
     slug: "money",
     name: "Money checks",
     title: "Money that matches.",
-    sub: "Every refund and credit your agents issue is matched against Stripe, Shopify and your bank, so a mistake shows up the same day.",
+    sub: "Every refund and credit your agents issue is matched against Stripe, Shopify, NetSuite and your bank, so a mistake shows up the same day.",
     window: { src: "/audits", tour: "money", tone: "ink", label: "Priya Raman opening a refund Stripe paid twice and marking it explained with a reason, in Warg's money checks." },
     faq: [
       { q: "How do I close an exception?", a: "Assign it to a person, or mark it explained with a reason. Either way it stays on the record with the month's report." },
