@@ -204,6 +204,16 @@ export function LiveWindow({
   // The app is always laid out at its desktop size; on a phone it is shown at that size, not shrunk.
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
   const panRef = useRef<HTMLDivElement>(null);
+  // On a phone the panel is exactly as tall as the app drawn in it (16px of panel above, the app running to the
+  // bottom edge), so no empty panel shows under a smaller screen.
+  useEffect(() => {
+    const panel = root.current?.closest<HTMLElement>("[data-cue-trigger]");
+    if (!phone || crop !== undefined || !panel) return;
+    panel.style.height = `${Math.round(16 + vh * k)}px`;
+    return () => {
+      panel.style.height = "";
+    };
+  }, [phone, crop, vh, k]);
   /** Whether the point the pointer would rest on (an element's rect, in the app's pixels) is outside the window. */
   const outside = (r: DOMRect) => {
     const box = panRef.current?.parentElement;
