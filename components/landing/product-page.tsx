@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { cta, hero } from "@/content/landing";
 import { productCta, type ProductPage, type ProductSlug } from "@/content/product";
-import { auditSummary, currentPeriod, shadowReport, valueReport } from "@/lib/data";
-import { formatCount, formatMoneyShort, formatPercent, formatPeriod } from "@/lib/format";
+import { auditSummary, currentPeriod, listReconciliations, valueReport } from "@/lib/data";
+import { formatCount, formatMoneyShort, formatPeriod } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { LiveWindow } from "./live-window";
 import { Panel } from "./motion/panel";
@@ -15,7 +15,6 @@ import { PoliciesSections } from "./product/policies";
 import { ReportsSections } from "./product/reports";
 import { ShadowSections } from "./product/shadow";
 import { SlackSections } from "./product/slack";
-import { Integrations } from "./sections";
 
 /** Each product's own story below the opening, built from the app's real data. */
 const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
@@ -86,18 +85,17 @@ function Lead({ kind }: { kind: NonNullable<ProductPage["lead"]> }) {
           items={[
             { value: formatMoneyShort(s.money.moved), label: `moved by agents in ${formatPeriod(period)}` },
             { value: formatCount(s.money.actions), label: "money actions checked" },
-            { value: formatCount(s.money.exceptions), label: "exceptions caught" },
+            { value: formatCount(listReconciliations({ period }).filter((r) => r.check !== "matched").length), label: "payments that did not match" },
             { value: formatMoneyShort(v.since.moneyMatched), label: "matched since joining" },
           ]}
         />
       </div>
     );
   }
-  const r = shadowReport("2026-09-19", "2026-10-18");
   const steps = [
     { n: "1", title: "Connect", line: "Your agents and payment systems. Everything runs as it does today." },
-    { n: "2", title: "Watch", line: `A month later, read the report: ${formatPercent(r.automatic / r.actions)} would have been decided automatically.` },
-    { n: "3", title: "Turn on", line: "Turn off Watch only, one agent at a time or the whole workspace." },
+    { n: "2", title: "Watch", line: "A month later, read what Warg would have decided, and the money it would have held." },
+    { n: "3", title: "Turn on", line: "When you trust it, turn off Watch only. Nothing about your agents changes but the rules." },
   ];
   return (
     <ol className="product-steps">
@@ -114,8 +112,8 @@ function Lead({ kind }: { kind: NonNullable<ProductPage["lead"]> }) {
 
 /**
  * A product page. Each opens in its own shape, as Cursor's do: the window under the title, text beside the window,
- * a short centred opening, or one large statement. Then the product's own sections, and, where they help, the
- * integrations and questions, and its own last line.
+ * a short centred opening, or one large statement. Then the product's own sections, questions where a page has
+ * some worth answering, and its own last line.
  */
 export function ProductPageView({ page }: { page: ProductPage }) {
   const Sections = SECTIONS[page.slug];
@@ -154,8 +152,6 @@ export function ProductPageView({ page }: { page: ProductPage }) {
           <HeroWindow page={page} />
         </section>
       )}
-
-      {page.integrations && <Integrations />}
 
       <Sections />
 

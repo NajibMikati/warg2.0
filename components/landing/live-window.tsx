@@ -15,6 +15,9 @@ const WIDE = "translate(0px, 0px) scale(1)";
 /** The camera's range: gentle zooms only, and none at all when the region would not read as a zoom. */
 const MAX_ZOOM = 1.5;
 const MIN_ZOOM = 1.15;
+/** A zoomed shot's edge must fall in a real gap: this much empty space either side of it, in the app's pixels. */
+const GAP_X = 10;
+const GAP_Y = 6;
 
 function arc(a: Point, b: Point, samples = 16): Point[] {
   const dx = b.x - a.x;
@@ -43,8 +46,13 @@ const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.match
 /** A cropped card sits in the same frame as every drawn card piece (.buy-piece in landing.css): centered, 28px down, off the bottom. */
 const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transform: "translateX(-50%)", top: 28, bottom: -18 } as const;
 
-/** On a phone the desktop app is drawn at about this many of its pixels across the panel, so much of it shows. */
-const PHONE_SPAN = 760;
+/**
+ * On a phone the app runs at a narrower desktop width, where it keeps its full desktop layout (queue beside detail,
+ * cards side by side), and is drawn so about PHONE_SPAN of its pixels fill the panel: most of one real screen.
+ */
+const PHONE_APP_W = 900;
+const PHONE_APP_H = 1000;
+const PHONE_SPAN = 720;
 
 /**
  * Presses an element the way a hand does: pointer and mouse down, up, then click. The app's tabs and menus act on
@@ -195,7 +203,7 @@ export function LiveWindow({
     return () => ro.disconnect();
   }, [phone]);
   // Phones see the desktop app, smaller and cropped at the right and bottom; desktops see it fitted to its frame.
-  const k = crop ?? (phone ? Math.min(0.6, Math.max(0.38, boxW / PHONE_SPAN)) : place.width / viewport);
+  const k = crop ?? (phone ? Math.min(0.6, Math.max(0.42, boxW / PHONE_SPAN)) : place.width / viewport);
   // The sidebar folds to its rail on a phone, so the part of the app that matters is in view.
   const railed = compact || phone;
   // The app loads only after the page knows whether it is on a phone, so it starts with the right sidebar.
@@ -203,17 +211,21 @@ export function LiveWindow({
   const at = narrow ? { left: 0, top: 0 } : { left: place.left, top: place.top };
   // The app is always laid out at its desktop size; on a phone it is shown at that size, not shrunk.
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
+  // The app's own size: the desktop window it is laid out in, narrower on a phone.
+  const onPhone = phone && crop === undefined;
+  const appW = onPhone ? PHONE_APP_W : viewport;
+  const appH = onPhone ? PHONE_APP_H : vh;
   const panRef = useRef<HTMLDivElement>(null);
   // On a phone the panel is exactly as tall as the app drawn in it (16px of panel above, the app running to the
   // bottom edge), so no empty panel shows under a smaller screen.
   useEffect(() => {
     const panel = root.current?.closest<HTMLElement>("[data-cue-trigger]");
     if (!phone || crop !== undefined || !panel) return;
-    panel.style.height = `${Math.round(16 + vh * k)}px`;
+    panel.style.height = `${Math.round(16 + appH * k)}px`;
     return () => {
       panel.style.height = "";
     };
-  }, [phone, crop, vh, k]);
+  }, [phone, crop, appH, k]);
   /** Whether the point the pointer would rest on (an element's rect, in the app's pixels) is outside the window. */
   const outside = (r: DOMRect) => {
     const box = panRef.current?.parentElement;
@@ -280,25 +292,100 @@ export function LiveWindow({
       const a = st.animate([{ transform: shot }, { transform: to }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
       shot = to;
       await a.finished.catch(() => undefined);
+      // The shot is checked where it really landed: if it cuts any text, it goes back to wide.
+      if (to !== WIDE && !clean()) {
+        const back = st.animate([{ transform: to }, { transform: WIDE }], { duration: 420, easing: EASE_CAMERA, fill: "forwards" });
+        shot = WIDE;
+        await back.finished.catch(() => undefined);
+      }
       // Back to a normal layer at rest, so the zoomed screen is redrawn sharp.
       st.style.willChange = "";
     };
+    /** Every line of text in the app, as rects in its pixels: a shot's edges must not cross one. */
+    const textRects = () => {
+      const d = iframe.contentDocument;
+      const out: { l: number; r: number; t: number; b: number }[] = [];
+      if (!d?.body) return out;
+      const walker = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const range = d.createRange();
+        range.selectNodeContents(node);
+        for (const r of range.getClientRects()) if (r.width > 1 && r.height > 1) out.push({ l: r.left, r: r.right, t: r.top, b: r.bottom });
+      }
+      return out;
+    };
     /**
-     * Frames the region `r` (in the app's pixels) smartly: a gentle zoom, at most MAX_ZOOM, and only as far as the
-     * whole region still fits with room around it. If it cannot be shown whole at a real zoom, the shot stays wide;
-     * the camera never cuts the thing being read to follow the pointer.
+     * Frames the region `r` (in the app's pixels) so no text is cut: a gentle zoom, at most MAX_ZOOM, with all four
+     * edges of the shot falling in the gaps between columns and rows. Tries smaller zooms until the edges land clean;
+     * if none does, the shot stays wide.
      */
     const shotFor = (r: DOMRect, want: number) => {
       const W = frame.width;
       const H = frame.height;
-      const fit = Math.min((W * 0.86) / (r.width * k), (H * 0.8) / (r.height * k));
-      const s = Math.min(want, MAX_ZOOM, fit);
-      if (s < MIN_ZOOM) return WIDE;
-      const toStage = (x: number, y: number) => ({ x: place.left + x * k, y: place.top + CHROME + y * k });
-      const c = toStage(r.left + r.width / 2, r.top + r.height / 2);
-      const tx = Math.min(0, Math.max(W - W * s, W / 2 - c.x * s));
-      const ty = Math.min(0, Math.max(H - H * s, H / 2 - c.y * s));
-      return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
+      const texts = textRects();
+      const clearX = (x: number, y0: number, y1: number) => !texts.some((t) => t.b > y0 && t.t < y1 && t.l < x + GAP_X && t.r > x - GAP_X);
+      const clearY = (y: number) => !texts.some((t) => t.t < y + GAP_Y && t.b > y - GAP_Y);
+      const top = Math.max(0, r.top);
+      for (let s = Math.min(want, MAX_ZOOM, fitOf(r)); s >= MIN_ZOOM; s -= 0.05) {
+        const spanX = W / (s * k);
+        const spanY = H / (s * k);
+        // Positions that keep the whole region in the shot, tried from the centred one outward.
+        const ys: number[] = [];
+        const yLo = r.bottom - spanY;
+        const yHi = top;
+        const yMid = (top + r.bottom) / 2 - spanY / 2;
+        for (let d = 0; d <= Math.max(0, yHi - yLo); d += 6) ys.push(yMid - d, yMid + d);
+        const xs: number[] = [];
+        const xLo = r.right - spanX;
+        const xHi = r.left;
+        const xMid = (r.left + r.right) / 2 - spanX / 2;
+        for (let d = 0; d <= Math.max(0, xHi - xLo); d += 6) xs.push(xMid - d, xMid + d);
+        for (const y0 of ys) {
+          if (y0 < yLo - 0.5 || y0 > yHi + 0.5 || !clearY(y0) || !clearY(y0 + spanY)) continue;
+          for (const x0 of xs) {
+            if (x0 < xLo - 0.5 || x0 > xHi + 0.5 || !clearX(x0, y0, y0 + spanY) || !clearX(x0 + spanX, y0, y0 + spanY)) continue;
+            const tx = Math.min(0, Math.max(W - W * s, -(place.left + x0 * k) * s));
+            const ty = Math.min(0, Math.max(H - H * s, -(place.top + CHROME + y0 * k) * s));
+            // Held inside the frame, the shot may have moved: its edges, where they now fall, must still be clean.
+            // An edge past the app's own edge shows the window's border, which cuts nothing.
+            const ax0 = (-tx / s - place.left) / k;
+            const ay0 = (-ty / s - place.top - CHROME) / k;
+            const okX = (x: number) => x <= 0 || x >= viewport || clearX(x, ay0, ay0 + spanY);
+            const okY = (y: number) => y <= 0 || y >= vh || clearY(y);
+            if (!okX(ax0) || !okX(ax0 + spanX) || !okY(ay0) || !okY(ay0 + spanY)) continue;
+            return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
+          }
+        }
+      }
+      return WIDE;
+    };
+    /**
+     * Whether the shot on screen right now cuts any line of text, measured from the page itself: the window's real
+     * visible edges (its frame, its panel, the screen) mapped into the app. Edges that are the window's own border
+     * cut nothing.
+     */
+    const clean = () => {
+      const z = new DOMMatrix(getComputedStyle(st).transform).a;
+      if (z < 1.01) return true;
+      const scr = iframe.closest(".screen")?.getBoundingClientRect();
+      const box = st.parentElement?.getBoundingClientRect();
+      const panel = r0.closest<HTMLElement>("[data-cue-trigger]")?.getBoundingClientRect();
+      if (!scr || !box) return true;
+      const l = Math.max(scr.left, box.left, panel?.left ?? -Infinity);
+      const r = Math.min(scr.right, box.right, panel?.right ?? Infinity);
+      const t = Math.max(scr.top, box.top, panel?.top ?? -Infinity);
+      const b = Math.min(scr.bottom, box.bottom, panel?.bottom ?? Infinity);
+      const fr = iframe.getBoundingClientRect();
+      const sc = fr.width / iframe.offsetWidth;
+      const x0 = (l - fr.left) / sc;
+      const x1 = (r - fr.left) / sc;
+      const y0 = (t - fr.top) / sc;
+      const y1 = (b - fr.top) / sc;
+      const texts = textRects();
+      const crossX = (x: number, inside: boolean) => inside && texts.some((q) => q.b > y0 && q.t < y1 && q.l < x + 2 && q.r > x - 2);
+      const crossY = (y: number, inside: boolean) => inside && texts.some((q) => q.t < y + 2 && q.b > y - 2 && q.r > x0 && q.l < x1);
+      return !crossX(x0, l > scr.left + 0.5) && !crossX(x1, r < scr.right - 0.5) && !crossY(y0, t > scr.top + 0.5) && !crossY(y1, b < scr.bottom - 0.5);
     };
     /**
      * The open dialog or drawer in the app, if any: it outranks the step's own region, so it is never cut. With a
@@ -309,21 +396,35 @@ export function LiveWindow({
       return [...(doc?.querySelectorAll('[role="dialog"], [role="alertdialog"]') ?? [])].filter((e) => (e as HTMLElement).getClientRects().length).sort((a, b) => area(b) - area(a))[0];
     };
     /**
-     * What a shot frames. An open dialog or drawer, whole. Otherwise the largest card, row or section around the
-     * element that can still be shown whole at a real zoom: as much context as fits, never a cut card.
+     * What a shot frames, as a rect in the app's pixels: an open dialog or drawer, whole. Otherwise a card, row or
+     * section around the element, but only together with everything beside it at the same height (its band): a
+     * zoom crops the window's sides, so framing half a row, or one card of a row of cards, would cut the rest.
+     * The largest such band that fits at a real zoom wins; if none fits, the shot stays wide.
      */
     const fitOf = (r: DOMRect) => Math.min((frame.width * 0.88) / (r.width * k), (frame.height * 0.84) / (r.height * k));
-    const regionFor = (doc: Document | null | undefined, region: Element) => {
+    /** The widest ancestor that is still the same row: no taller than the element plus a little padding. */
+    const bandOf = (n: Element) => {
+      let band = n.getBoundingClientRect();
+      for (let a = n.parentElement; a && a.tagName !== "BODY"; a = a.parentElement) {
+        const r = a.getBoundingClientRect();
+        if (r.height > band.height * 1.35 + 12) break;
+        if (r.width > band.width) band = r;
+      }
+      return band;
+    };
+    const regionFor = (doc: Document | null | undefined, region: Element): DOMRect | null => {
       const o = overlay(doc);
-      if (o) return o;
-      let best: Element | null = null;
+      if (o) return o.getBoundingClientRect();
+      let best: DOMRect | null = null;
       for (let n: Element | null = region; n && n.tagName !== "BODY" && n.id !== "main"; n = n.parentElement) {
         const r = n.getBoundingClientRect();
         const cls = typeof n.className === "string" ? n.className : "";
         const framed = n === region || n.tagName === "TR" || n.tagName === "SECTION" || (r.width >= 160 && r.height >= 36 && /rounded-(card|panel|dialog|control)|border/.test(cls));
-        if (framed && fitOf(r) >= MIN_ZOOM) best = n;
+        if (!framed) continue;
+        const band = bandOf(n);
+        if (fitOf(band) >= MIN_ZOOM) best = band;
       }
-      return best ?? region;
+      return best;
     };
     /** The shot for an open overlay: a drawer runs to the screen's edge, so it is shown wide; a dialog may zoom. */
     const overlayShot = (o: Element) => {
@@ -424,7 +525,7 @@ export function LiveWindow({
             const named = doc && s.shot.find ? s.shot.find(doc) : null;
             const start = named && named.contains(el) ? el : named ?? el;
             const region = regionFor(doc, start);
-            nextShot = shotFor(region.getBoundingClientRect(), s.shot.zoom);
+            nextShot = region ? shotFor(region, s.shot.zoom) : WIDE;
           }
         }
         // Something the layout hides (a sidebar link on a phone): act on it without a pointer to show.
@@ -464,13 +565,27 @@ export function LiveWindow({
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
           await sleep(90);
           if (stopped) return;
+          // The press is about to change the page: pull back to the wide shot as it lands, so the result arrives
+          // whole instead of reflowing under a zoom. Presses inside a dialog keep the dialog's shot.
+          if (camera && !narrow() && shot !== WIDE && !el.closest('[role="dialog"], [role="alertdialog"]')) void moveCamera(WIDE, 520);
           press(el);
         }
         if (typeof s.act === "object" && s.act) await type(el, s.act.type);
         // A press that opened a dialog or a drawer: the shot moves to show all of it before anything else happens.
         // A press that closed one: back to the wide shot, so the page it returns to is seen whole.
         if (camera && !narrow() && s.act === "click") {
-          await sleep(260);
+          // Dialogs scale in: frame one only once it is fully open. Meanwhile, anything the press changed under a
+          // zoom (a toast, a scroll, a new page) sends the shot wide at once.
+          for (let t = 0; t < 4 && !stopped; t++) {
+            await sleep(115);
+            const open = overlay(iframe.contentDocument);
+            // A dialog that just closed, or a result toast landing, hands the shot back to the page, wide.
+            const landed = !!iframe.contentDocument?.querySelector("[data-sonner-toast]");
+            if ((onOverlay && !open) || (landed && shot !== WIDE)) {
+              onOverlay = false;
+              await moveCamera(WIDE, 420);
+            } else if (shot !== WIDE && !open && !clean()) await moveCamera(WIDE, 420);
+          }
           const o = overlay(iframe.contentDocument);
           if (o) {
             await moveCamera(overlayShot(o), 700);
@@ -480,7 +595,21 @@ export function LiveWindow({
             onOverlay = false;
           }
         }
-        await sleep(s.wait ?? 900);
+        // The page may change under the shot (a list filtered, a row grew, a new page drew): it is checked as the
+        // step plays out, and goes wide the moment it would cut text.
+        const settle = async (ms: number) => {
+          for (let left = ms; left > 0 && !stopped; left -= 120) {
+            await sleep(Math.min(120, left));
+            if (!camera || narrow() || shot === WIDE) continue;
+            const open = overlay(iframe.contentDocument);
+            const landed = !!iframe.contentDocument?.querySelector("[data-sonner-toast]");
+            if ((onOverlay && !open) || (landed && !open) || !clean()) {
+              onOverlay = false;
+              await moveCamera(WIDE, 450);
+            }
+          }
+        };
+        await settle(s.wait ?? 900);
       }
       // The tour is done: the pointer steps aside and the window rests on the wide shot.
       if (!stopped && pos) {
@@ -654,7 +783,13 @@ export function LiveWindow({
   );
   const shift = focus ? { ["--mx" as string]: `${-focus.x}px`, ["--my" as string]: `${-focus.y}px` } : undefined;
   return (
-    <div ref={root} className={narrow ? "absolute inset-0" : "mockup-anchor"} style={narrow ? undefined : { width: frame.width, height: frame.height, ...shift }}>
+    <div
+      ref={root}
+      className={narrow ? "absolute inset-0" : "mockup-anchor"}
+      style={narrow ? { pointerEvents: "none" } : { width: frame.width, height: frame.height, ...shift }}
+      // On a phone the window is a picture that plays: nothing in it can be tapped, scrolled or focused.
+      inert={narrow || undefined}
+    >
       <div className="relative size-full overflow-hidden">
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
           <div
@@ -662,12 +797,12 @@ export function LiveWindow({
             style={{ ...(crop !== undefined ? CARD_FRAME : narrow ? { left: 16, top: 16, right: -40, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
           >
             <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
-              <div ref={panRef} className="absolute left-0 top-0" style={{ width: viewport * k, height: vh * k }}>
+              <div ref={panRef} className="absolute left-0 top-0" style={{ width: appW * k, height: appH * k }}>
                 {/* The same screen as a picture, so the window is never blank while the app loads. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${poster}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: viewport * k }} />
+                <img src={`/landing/screens/${poster}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: appW * k }} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${poster}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: viewport * k }} />
+                <img src={`/landing/screens/${poster}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: appW * k }} />
                 <iframe
                   key={`${visit}-${railed}`}
                   ref={iframeRef}
@@ -680,7 +815,7 @@ export function LiveWindow({
                   onLoad={() => {
                     loadedAt.current = performance.now();
                   }}
-                  style={{ width: viewport, height: vh, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: loop && !narrow ? undefined : "none" }}
+                  style={{ width: appW, height: appH, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: loop && !narrow ? undefined : "none" }}
                 />
                 {narrow && pointer}
               </div>

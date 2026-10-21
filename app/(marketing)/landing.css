@@ -1677,25 +1677,46 @@
   border-radius: var(--radius-landing);
   background: var(--landing-card);
 }
-.pp-outcome__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 9999px;
-  background: var(--approved-solid);
-}
-.pp-outcome[data-tone="waiting"] .pp-outcome__dot {
-  background: var(--waiting-solid);
-}
-.pp-outcome[data-tone="accent"] .pp-outcome__dot {
-  background: var(--accent);
-}
-.pp-outcome[data-tone="rejected"] .pp-outcome__dot {
-  background: var(--rejected-solid);
-}
-.pp-outcome__eg {
+/* An outcome's If and Then, drawn as the policy editor draws its steps. */
+.pp-rule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin-top: auto;
   padding-top: 20px;
-  font-size: 14px;
+}
+.pp-rule__row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.pp-rule__row[data-tone="waiting"] {
+  border-color: var(--waiting-border);
+  background: var(--waiting-tint);
+}
+.pp-rule__row[data-tone="rejected"] {
+  border-color: var(--rejected-border);
+  background: var(--rejected-tint);
+}
+.pp-rule__row[data-tone="approved"] {
+  border-color: var(--approved-border);
+  background: var(--approved-tint);
+}
+.pp-rule__row[data-tone="accent"] {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+.pp-rule__label {
+  flex-shrink: 0;
+  width: 32px;
+  font-size: 12px;
   color: var(--ink-tertiary);
 }
 
@@ -1803,15 +1824,9 @@
     height: 520px;
   }
 }
-/* A live screen that has the section to itself sits in the middle of its panel. */
-@media (min-width: 900px) {
-  .pp-body > .pp-live .mockup-anchor,
-  .pp-body > div > .pp-live .mockup-anchor {
-    left: calc(50% - 420px);
-  }
-  .pp-split .pp-live .mockup-anchor {
-    left: 0;
-  }
+/* A live screen with a section to itself: as wide as its panel, the same size as a hero window. */
+.pp-live--wide {
+  height: 720px;
 }
 
 /* Product page openings: each page opens in its own shape (content/product.ts, layout). */

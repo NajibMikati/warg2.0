@@ -1,4 +1,5 @@
-import { getPolicy } from "@/lib/data";
+import { getLimit, getPolicy } from "@/lib/data";
+import { formatMoney } from "@/lib/format";
 import { Section, Shot } from "./kit";
 
 type Node = { id: string; kind: string; text?: string; field?: string; operator?: string; value?: string; outcome?: string; target?: string };
@@ -21,23 +22,50 @@ function SentenceToSteps() {
 }
 
 /** The four things a step can do, each with the example the refund policy uses. */
+/** A condition as the policy editor writes it. */
+function conditionText(n: Node) {
+  if (n.field === "amount") return `Amount is ${n.operator === "gt" ? "over" : "under"} ${formatMoney(Number(n.value))}`;
+  if (n.field === "customer_tenure_years") return `Customer tenure is ${n.operator === "lt" ? "under" : "over"} ${n.value} year`;
+  return `${n.field} ${n.operator} ${n.value}`;
+}
+
+/**
+ * The four things a step can do, each shown as the If and Then the policy editor draws, taken from Refunds over
+ * limit. Approve is what happens when no step stops an action inside the agent's limit.
+ */
 function Outcomes() {
-  const draft = getPolicy("pol_refunds")!.draftNodes as Node[];
-  const safer = draft.find((n) => n.outcome === "safer");
+  const nodes = getPolicy("pol_refunds")!.draftNodes as Node[];
+  const after = (i: number) => nodes[i - 1];
+  const pick = (outcome: string) => {
+    const i = nodes.findIndex((n) => n.outcome === outcome);
+    return { when: conditionText(after(i)!), then: nodes[i]! };
+  };
+  const route = pick("route");
+  const safer = pick("safer");
+  const block = pick("block");
+  const limit = getLimit("agt_support", "refund")!;
   const items = [
-    { name: "Approve", tone: "approved", line: "Inside every limit, the action runs and is recorded.", example: "A support agent refund under $500.00" },
-    { name: "Send to a person", tone: "waiting", line: "Someone with the authority decides, with the case in front of them.", example: "Refunds over $500.00 go to Support leads" },
-    { name: "Approve a safer version", tone: "accent", line: "The action runs in a form you are comfortable with.", example: safer ? `${safer.target}, for customers under a year` : "" },
-    { name: "Block", tone: "rejected", line: "The action never runs, and the agent is told why.", example: "Refunds over $5,000.00" },
+    { name: "Approve", tone: "approved", line: "Inside every limit, the action runs and is recorded.", when: `Amount is ${formatMoney(limit.value)} or less`, then: "Approve" },
+    { name: "Send to a person", tone: "waiting", line: "Someone with the authority decides, with the case in front of them.", when: route.when, then: `Send to ${route.then.target}` },
+    { name: "Approve a safer version", tone: "accent", line: "The action runs in a form you are comfortable with.", when: safer.when, then: `Approve a safer version: ${safer.then.target}` },
+    { name: "Block", tone: "rejected", line: "The action never runs, and the agent is told why.", when: block.when, then: "Block" },
   ];
   return (
     <ul className="pp-grid-4">
       {items.map((o) => (
-        <li key={o.name} className="pp-outcome" data-tone={o.tone}>
-          <span className="pp-outcome__dot" />
-          <span className="mt-4 block text-[17px] text-ink">{o.name}</span>
+        <li key={o.name} className="pp-outcome">
+          <span className="block text-[17px] text-ink">{o.name}</span>
           <span className="mt-1 block text-[15px] leading-6 text-ink-secondary">{o.line}</span>
-          <span className="pp-outcome__eg">{o.example}</span>
+          <span className="pp-rule" aria-label={`If ${o.when}, then ${o.then}`}>
+            <span className="pp-rule__row">
+              <span className="pp-rule__label">If</span>
+              {o.when}
+            </span>
+            <span className="pp-rule__row" data-tone={o.tone}>
+              <span className="pp-rule__label">Then</span>
+              {o.then}
+            </span>
+          </span>
         </li>
       ))}
     </ul>
@@ -54,10 +82,10 @@ export function PoliciesSections() {
         <Outcomes />
       </Section>
       <Section id="impact" title="Every policy, measured." sub="What each one decided on its own, what it sent to people, and what it stopped.">
-        <Shot src="/policies" tour="policiesList" poster="policies-list" tone="stone" label="Warg's policies list: each policy's version, share decided automatically, sent to people and blocked, filtered by kind." />
+        <Shot wide src="/policies" tour="policiesList" poster="w-policies" tone="stone" label="Warg's policies list: each policy's version, share decided automatically, sent to people and blocked, filtered by kind." />
       </Section>
       <Section id="versions" title="Every version, kept." sub="Who changed a policy, when, and what it said before.">
-        <Shot src="/policies/pol_refunds" tour="versions" poster="policies" tone="sage" label="The versions of Refunds over limit in Warg: who published each one, when, and what changed." />
+        <Shot wide src="/policies/pol_refunds" tour="versions" poster="w-policy" tone="sage" label="The versions of Refunds over limit in Warg: who published each one, when, and what changed." />
       </Section>
     </>
   );

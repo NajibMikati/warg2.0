@@ -22,8 +22,6 @@ export type ProductPage = {
   layout: "stacked" | "split" | "split-reverse" | "centered" | "statement";
   /** Something real between the title and the window: this month's figures, or the steps to start. */
   lead?: "figures" | "steps";
-  /** Show the vendors and systems Warg works with; only where the page is about them. */
-  integrations?: boolean;
   /** Questions and answers, where a page has questions worth answering. */
   faq?: { q: string; a: string }[];
   /** The page's last line, above its button. */
@@ -52,7 +50,6 @@ export const productPages: ProductPage[] = [
     title: "Every agent, one place.",
     sub: "Decagon, Sierra, Intercom Fin and the agents you build report to Warg and follow one set of rules.",
     layout: "split",
-    integrations: true,
     window: { src: "/agents", tour: "agents", poster: "p-agents", sidePoster: "agents", tone: "stone", label: "Priya Raman connecting a new Sierra agent to Warg: authorizing it, mapping its actions, setting its limits, and connecting it." },
     close: "Bring every agent under one set of rules.",
   },
@@ -64,9 +61,9 @@ export const productPages: ProductPage[] = [
     layout: "statement",
     window: { src: "/policies/pol_spend", tour: "spend", poster: "p-policies", tone: "clay", label: "Priya Raman typing a spend rule as a sentence into Spend over limit, adding the steps Warg drafts from it, and publishing it." },
     faq: [
-      { q: "Do I need to write code?", a: "No. A policy is a sentence turned into steps anyone can read. Engineers can manage the same policies through the API." },
+      { q: "Do I need to write code?", a: "No. A policy is a sentence turned into steps anyone can read and change." },
       { q: "What happens to waiting actions when I publish?", a: "They are checked again against the new version. New actions use it immediately." },
-      { q: "Who can publish a policy?", a: "Anyone you allow in settings. Every version records who published it and when." },
+      { q: "Can I see what a policy said before?", a: "Yes. Every version is kept, with who published it, when, and what changed." },
     ],
     close: "Write the rule once. Warg keeps it.",
   },
@@ -86,7 +83,6 @@ export const productPages: ProductPage[] = [
     sub: "Every refund and credit your agents issue is matched against Stripe, Shopify, NetSuite and your bank, so a mistake shows up the same day.",
     layout: "stacked",
     lead: "figures",
-    integrations: true,
     window: { src: "/audits", tour: "evidence", poster: "p-money", tone: "ink", label: "A discount paid with no valid approval behind it, opened in Warg's money checks and its evidence pack downloaded." },
     faq: [
       { q: "How do I close an exception?", a: "Assign it to a person, or mark it explained with a reason. Either way it stays on the record with the month's report." },

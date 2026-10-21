@@ -24,31 +24,15 @@ function Document() {
   );
 }
 
-const AUDITOR = [
-  { when: "Share", what: "Send one month to an auditor as a read-only link. Nothing else in Warg is visible to them." },
-  { when: "Expire", what: "The link stops working on the date you choose." },
-  { when: "Log", what: "Every time the auditor opens it is recorded on the report." },
-];
 
 export function ReportsSections() {
   return (
     <>
-      <Section id="document" title="The report writes itself." sub="Open it on the first of the month and it is already done, waiting for two signatures.">
+      <Section id="document" title="The report writes itself." sub="It fills in as the month happens. At month end, what is left is the open items and two signatures.">
         <Document />
       </Section>
       <Section id="months" title="Every month, on the record." sub="What your agents moved and what Warg checked, month by month, and who signed each one.">
-        <Shot src="/audits" tour="reportsTab" poster="audits-reports" tone="stone" label="Every month's report in Warg: October still open, and September opened from the list." />
-      </Section>
-      <Section id="auditor" title="Hand it to your auditor." sub="A link, not a folder of exports.">
-        <ol className="pp-story">
-          {AUDITOR.map((s, i) => (
-            <li key={s.when} className="pp-story__step">
-              <span className="pp-story__n tabular">{i + 1}</span>
-              <span className="block text-[14px] text-ink-tertiary">{s.when}</span>
-              <span className="mt-1 block text-[17px] leading-6 text-ink">{s.what}</span>
-            </li>
-          ))}
-        </ol>
+        <Shot wide src="/audits" tour="reportsTab" poster="w-audits" tone="stone" label="Every month's report in Warg: October still open, and September opened from the list." />
       </Section>
     </>
   );

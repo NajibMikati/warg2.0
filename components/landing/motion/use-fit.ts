@@ -23,11 +23,18 @@ export function useFit(ref: RefObject<HTMLElement | null>, width: number, height
     const mq = window.matchMedia("(max-width: 899px)");
     const fit = () => {
       if (crop && mq.matches) {
-        el.style.transform = "";
-        el.style.transformOrigin = "";
-        panel.style.height = "";
+        // A phone: drawn smaller from its top left corner, like the live windows, with its panel fitted to it.
+        // It plays, but nothing in it can be tapped.
+        const s = Math.min(0.65, Math.max(0.45, panel.clientWidth / 620));
+        el.style.transformOrigin = "0 0";
+        el.style.transform = `translate(12px, 12px) scale(${s.toFixed(4)})`;
+        panel.style.height = `${Math.round(height * s + 12)}px`;
+        el.inert = true;
+        el.style.pointerEvents = "none";
         return;
       }
+      el.inert = false;
+      el.style.pointerEvents = "";
       const s = Math.min(1, panel.clientWidth / width);
       if (s >= 1) {
         el.style.transform = "";

@@ -31,15 +31,13 @@ function ModelChange() {
     { when: formatLongDate(m.recoveredAt!), what: `After ${m.cleanNeeded} clean decisions on the new model, the limit went back to ${formatMoney(m.normal)}.` },
   ];
   return (
-    <ol className="pp-story">
-      {steps.map((s, i) => (
-        <li key={s.what} className="pp-story__step">
-          <span className="pp-story__n tabular">{i + 1}</span>
-          <span className="block text-[14px] text-ink-tertiary">{s.when}</span>
-          <span className="mt-1 block text-[17px] leading-6 text-ink">{s.what}</span>
-        </li>
+    <div className="pp-steps">
+      {steps.map((s) => (
+        <p key={s.what} className="pp-step">
+          <b>{s.when}.</b> {s.what}
+        </p>
       ))}
-    </ol>
+    </div>
   );
 }
 
@@ -50,11 +48,11 @@ export function AgentsSections() {
         <VendorWall />
       </Section>
       <Section id="roster" title="Side by side." sub="Each agent with its vendor, owner and model, and how much of its work runs without a person.">
-        <Shot src="/agents" tour="agentsList" poster="agents" tone="mist" label="Warg's agents list: each agent's vendor, owner, model and autonomy, with a limit suggestion, narrowed to the agents being watched." />
+        <Shot wide src="/agents" tour="agentsList" poster="w-agents" tone="mist" label="Warg's agents list: each agent's vendor, owner, model and autonomy, with a limit suggestion, narrowed to the agents being watched." />
       </Section>
       <Section id="model" title="A new model starts on a short leash." sub="When a vendor changes an agent's model, Warg treats it as new until the record says otherwise.">
-        <Shot src="/agents/agt_support" tour="model" poster="approvals" tone="clay" label="The support agent in Warg after its model changed: the banner, and the refund limit tightening and coming back on its autonomy chart." />
-        <div className="mt-10">
+        <div className="pp-split">
+          <Shot src="/agents/agt_support" tour="model" poster="approvals" tone="clay" label="The support agent in Warg after its model changed: the banner, and the refund limit tightening and coming back on its autonomy chart." />
           <ModelChange />
         </div>
       </Section>

@@ -80,7 +80,8 @@ const approvalsTour: TourStep[] = [
 
 /** The app's confirmation toast, and the shot that frames it: every story ends on its result. */
 const toast = (d: Document) => d.querySelector("[data-sonner-toast]");
-const toastShot = { zoom: 1.5, find: toast } as const;
+/** A toast slides and stacks as it lands, so a zoom on it would end up cutting it: results show on the wide shot. */
+const toastShot = "wide" as const;
 
 /**
  * Money that matches. Problem: a refund ran twice. Action: open it, see Stripe paid double, explain it.

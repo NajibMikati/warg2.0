@@ -24,7 +24,7 @@ export function ShadowSections() {
         </div>
       </Section>
       <Section id="one" title="One agent at a time." sub="Watch only is a switch on each agent, so you can turn Warg on where you trust it first.">
-        <Shot src="/agents/agt_support" tour="watchOnly" poster="approvals" tone="petrol" label="The support agent's settings in Warg: Watch only switched on and saved." />
+        <Shot wide src="/agents/agt_support" tour="watchOnly" poster="w-agent" tone="petrol" label="The support agent's settings in Warg: Watch only switched on and saved." />
       </Section>
     </>
   );
