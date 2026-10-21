@@ -30,6 +30,9 @@ function Ladder() {
   );
 }
 
+/** Both screens in the tiles are drawn at this share of their real size, so the queue and Slack read at one scale. */
+const SHOT_SCALE = 0.5;
+
 const KEYS: [string, string][] = [
   ["J", "Next"],
   ["K", "Previous"],
@@ -53,17 +56,17 @@ export function ApprovalsSections() {
           <Tile title="In the queue" line="Every waiting action with why it needs you and what happens if you approve.">
             <Panel tone="petrol" className="pp-shot">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/landing/screens/hero-light.webp" alt="Warg's approvals queue" className="pp-shot__img dark:hidden" />
+              <img src="/landing/screens/hero-light.webp" alt="Warg's approvals queue" className="pp-shot__img dark:hidden" style={{ width: 1360 * SHOT_SCALE }} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/landing/screens/hero-dark.webp" alt="" aria-hidden className="pp-shot__img hidden dark:block" />
+              <img src="/landing/screens/hero-dark.webp" alt="" aria-hidden className="pp-shot__img hidden dark:block" style={{ width: 1360 * SHOT_SCALE }} />
             </Panel>
           </Tile>
           <Tile title="In Slack" line="The request arrives with the case. One click approves it.">
             <Panel tone="ink" className="pp-shot">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/landing/screens/slack-light.webp" alt="A Warg approval request in Slack" className="pp-shot__img dark:hidden" />
+              <img src="/landing/screens/slack-light.webp" alt="A Warg approval request in Slack" className="pp-shot__img dark:hidden" style={{ width: 768 * SHOT_SCALE }} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/landing/screens/slack-dark.webp" alt="" aria-hidden className="pp-shot__img hidden dark:block" />
+              <img src="/landing/screens/slack-dark.webp" alt="" aria-hidden className="pp-shot__img hidden dark:block" style={{ width: 768 * SHOT_SCALE }} />
             </Panel>
           </Tile>
           <Tile title="From the keyboard" line="Work the queue without touching the mouse.">

@@ -38,7 +38,6 @@ const PIECE = "buy-piece overflow-hidden text-ink";
 
 /* ------------------------------------------------------------------------------------------- Agents */
 
-const ROW_CUES = ["a1", "a2", "a3", "a4"] as const;
 const BADGE = "rounded-tiny bg-section px-1.5 py-0.5 text-[11px] text-ink-secondary";
 
 function Spark({ values, draw }: { values: number[]; draw: boolean }) {
@@ -63,7 +62,7 @@ export function AgentsVisual() {
         <ul>
           {agentRowsCard.map((a, i) => (
             <li key={a.id}>
-              <Reveal show={has(ROW_CUES[i]!)} variant="row">
+              <Reveal show variant="row">
                 <div className="flex h-[54px] items-center gap-2.5 overflow-hidden border-b border-border px-3.5 last:border-b-0">
                   <AgentAvatar id={a.id} name={a.name} size={28} />
                   <div className="min-w-0 flex-1">
@@ -79,7 +78,7 @@ export function AgentsVisual() {
                   </div>
                   <span className="tabular w-9 text-right text-[12px]">{a.autonomy}</span>
                   <span className="max-[480px]:hidden">
-                    <Spark values={a.trend} draw={has(ROW_CUES[i]!)} />
+                    <Spark values={a.trend} draw />
                   </span>
                   <span data-pointer-target={i === 1 ? "star" : undefined} className="flex size-6 items-center justify-center rounded-control">
                     <Star className={cn("size-3.5", (i === 0 || (i === 1 && has("star"))) ? "fill-ink text-ink" : "text-ink-tertiary")} aria-hidden />
@@ -133,6 +132,26 @@ export function AuthorityVisual() {
         <p className="mt-3 flex h-[42px] items-start gap-1.5 border-t border-border pt-2.5 text-[11px] leading-4 text-ink-tertiary">
           {has("saved") ? <span className="result-in text-approved">Saved. Discounts up to $5,000.00 now route to Maya.</span> : "Anything above someone's authority routes up the chain."}
         </p>
+        {/* The next person on the settings page, as the app lists them: the chain continues below Maya. */}
+        <div className="mt-1 flex items-center gap-2.5 border-t border-border pt-3.5 opacity-80">
+          <Avatar name={auth.next.name} size={32} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-medium">{auth.next.name}</p>
+            <p className="text-[11px] text-ink-secondary">{auth.next.role}</p>
+          </div>
+          <span className="text-[12px] text-ink-secondary">Up to</span>
+          <span className="tabular flex h-8 w-24 items-center rounded-control border border-border-strong bg-panel px-2.5 text-[13px]">{auth.next.limit}</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 opacity-80">
+          {auth.next.actions.map((a) => (
+            <span key={a.label} className="flex items-center gap-2 text-[12px]">
+              <span className={cn("flex size-4 items-center justify-center rounded-[4px] border", a.on ? "border-ink bg-ink text-ink-inverse" : "border-border-control bg-panel")}>
+                {a.on && <Check className="size-3" strokeWidth={3} aria-hidden />}
+              </span>
+              {a.label}
+            </span>
+          ))}
+        </div>
       </div>
       <ScriptedPointer rootRef={ref} target={has("pointer.move2") ? "limit" : has("pointer.move") ? "discount" : null} pressed={has("pointer.click2") || (has("pointer.click") && !has("pointer.move2"))} leaving={has("pointer.leave")} label={people.priya.first} tone={people.priya.tone} />
     </Visual>
@@ -141,7 +160,6 @@ export function AuthorityVisual() {
 
 /* ------------------------------------------------------------------------------------------- Report */
 
-const REP_ROWS = ["r1", "r2", "r3"] as const;
 
 export function ReportVisual() {
   const { ref, has } = useCueTimeline(report2Cues, { trigger: "in-view", ...T });
@@ -156,8 +174,8 @@ export function ReportVisual() {
         </p>
         <p className="mt-2 text-[16px] font-semibold tracking-[-0.01em]">{rep.title}</p>
         <div className="mt-3 overflow-hidden rounded-[8px] border border-border text-[12px]">
-          {rep.rows.map((r, i) => (
-            <Reveal key={r.label} show={has(REP_ROWS[i]!)} variant="row">
+          {rep.rows.map((r) => (
+            <Reveal key={r.label} show variant="row">
               <p className="flex justify-between border-b border-border px-3 py-2">
                 <span className="text-ink-secondary">{r.label}</span>
                 <span className="tabular">{r.value}</span>

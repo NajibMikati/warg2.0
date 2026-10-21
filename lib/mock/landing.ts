@@ -74,6 +74,20 @@ export const authorityCard = {
     { label: "Purchase order", on: false },
     { label: "Promise", on: true },
   ],
+  /** Jonah Weiss, next in the approval chain, as lib/mock/authority.ts sets him up. */
+  next: {
+    name: "Jonah Weiss",
+    role: "Operations lead",
+    limit: "50000",
+    actions: [
+      { label: "Refund", on: true },
+      { label: "Store credit", on: true },
+      { label: "Goodwill payment", on: true },
+      { label: "Discount", on: false },
+      { label: "Purchase order", on: true },
+      { label: "Promise", on: true },
+    ],
+  },
 };
 
 /** September 2026 as the app records it: its totals, the last items closing, and Priya Raman's sign-off. */

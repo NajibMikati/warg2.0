@@ -9,7 +9,7 @@ function ShadowLive() {
   return (
     <div className="absolute inset-0">
       <Panel tone="stone" className="size-full">
-        <LiveWindow src="/shadow" tour="shadow" person="maya" label={labels.shadow} crop={0.6} viewport={1280} place={{ left: 0, top: 0, width: 1280, height: 820 }} />
+        <LiveWindow src="/shadow" tour="shadow" person="maya" label={labels.shadow} crop={0.55} viewport={1280} place={{ left: 0, top: 0, width: 1280, height: 820 }} />
       </Panel>
     </div>
   );

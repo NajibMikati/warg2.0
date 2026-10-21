@@ -37,6 +37,9 @@ const subscribeNarrow = (fn: () => void) => {
 };
 const subscribeNever = () => () => {};
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+/** A cropped card sits in the same frame as every drawn card piece (.buy-piece in landing.css): centered, 28px down, off the bottom. */
+const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transform: "translateX(-50%)", top: 28, bottom: -18 } as const;
+
 /** On a phone the desktop app is drawn at about this many of its pixels across the panel, so much of it shows. */
 const PHONE_SPAN = 760;
 
@@ -603,7 +606,7 @@ export function LiveWindow({
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
           <div
             className="screen absolute overflow-hidden"
-            style={{ ...(crop !== undefined ? { left: 14, right: 14, top: 30, bottom: -16 } : narrow ? { left: 16, top: 16, right: -40, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
+            style={{ ...(crop !== undefined ? CARD_FRAME : narrow ? { left: 16, top: 16, right: -40, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
           >
             <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: viewport * k, height: vh * k }}>

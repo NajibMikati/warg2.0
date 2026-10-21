@@ -968,19 +968,24 @@
 }
 .buy-card__visual {
   position: relative;
-  height: 380px;
+  height: 330px;
   border-radius: 6px;
   overflow: hidden;
 }
-/* The one product piece on each card's panel: real size, centered, lifted. Every piece is the same window: one
-   width, 30px from the top, running off the bottom of its panel, so the cards line up whatever each one holds. */
+/* The one product piece on each card's panel. Every piece is the same window, drawn a little smaller than the app
+   (--piece-scale), centered, 28px from the top and running just off the bottom, like a window seen on a desk. The
+   size is the same whatever the piece holds, so the six cards read as one set. */
+.buy-card__visual {
+  --piece-scale: 0.84;
+}
 .buy-piece {
   position: absolute;
   left: 50%;
-  top: 30px;
-  bottom: -16px;
-  transform: translateX(-50%);
-  width: min(380px, calc(100% - 28px));
+  top: 28px;
+  width: min(380px, calc((100% - 40px) / var(--piece-scale)));
+  height: calc((100% - 28px + 18px) / var(--piece-scale));
+  transform: translateX(-50%) scale(var(--piece-scale));
+  transform-origin: top center;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--bg-panel);
@@ -1477,10 +1482,13 @@
 .pp-body {
   margin-top: 28px;
 }
+/* Tiles in a row share its two rows (subgrid): every text block takes the tallest one's height, so the pictures
+   under them start and end on the same lines. */
 .pp-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 18px;
   padding: 10px;
   border-radius: var(--radius-landing);
   background: var(--landing-card);
@@ -1573,7 +1581,6 @@
   position: absolute;
   left: 28px;
   top: 28px;
-  width: 640px;
   max-width: none;
   border-radius: 10px;
   box-shadow: var(--window-shadow-dark);
