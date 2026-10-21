@@ -1,50 +1,15 @@
-import { auditSummary, currentPeriod, getAgent, getCustomer, getCustomerTimeline, getPolicy, getUser, listVendors, valueReport } from "@/lib/data";
-import { formatCount, formatPercent, formatPeriod, formatShortDate, formatTime } from "@/lib/format";
-import type { ActorRef } from "@/lib/types";
-import { Panel } from "../motion/panel";
-import { AppWindow, Figures, Section, Tile } from "./kit";
+import { auditSummary, currentPeriod, getCustomer, getCustomerTimeline, valueReport } from "@/lib/data";
+import { formatCount, formatPercent, formatPeriod } from "@/lib/format";
+import { Figures, Section, Shot, Tile } from "./kit";
 
-/** Who did it, the way the customer page names them. */
-function actorName(a: ActorRef) {
-  if (a.kind === "system") return { name: a.name, kind: "System" };
-  if (a.kind === "user") return { name: getUser(a.userId)?.name ?? "", kind: "Person" };
-  if (a.kind === "policy") return { name: `${getPolicy(a.policyId)?.name}, v${a.version}`, kind: "Policy" };
-  const ag = getAgent(a.agentId);
-  return { name: ag?.name ?? "", kind: listVendors().find((v) => v.id === ag?.vendorId)?.name ?? "Agent" };
-}
-
-/** Dana Whitfield's history, as Warg holds it: Shopify, two agents, a policy, a person and Warg, in one list. */
+/** Dana Whitfield's history, live in the app: the store, the agents, the policy, the people and Warg, in one list. */
 function History() {
   const c = getCustomer("cus_7HX2Q")!;
   const events = getCustomerTimeline(c.id);
-  const sources = new Set(events.map((e) => actorName(e.actor).name));
+  const sources = new Set(events.map((e) => JSON.stringify(e.actor)));
   return (
     <div className="pp-split">
-      <Panel tone="sage" className="pp-stage pp-stage--tall">
-        <AppWindow title={c.name} meta={`Customer since ${new Date(c.since).getFullYear()}`} className="pp-stage__window">
-          <ol className="pp-feed">
-            {events.map((e) => {
-              const a = actorName(e.actor);
-              return (
-                <li key={e.id} className="pp-feed__row" data-type={e.type}>
-                  <span className="pp-feed__when tabular">
-                    {formatShortDate(e.at)}
-                    <br />
-                    {formatTime(e.at)}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="pp-chip" data-kind={e.actor.kind}>
-                      {a.name}
-                      {e.actor.kind === "agent" && <span className="text-ink-tertiary"> · {a.kind}</span>}
-                    </span>
-                    <span className="mt-1 block text-[13px] leading-5 text-ink">{e.text}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </AppWindow>
-      </Panel>
+      <Shot src="/customers/cus_7HX2Q" tour="history" poster="customers" tone="sage" label="Dana Whitfield's history in Warg: the agent's message with its promise, then the timeline narrowed to money and to promises." />
       <div className="pp-steps">
         <p className="pp-step">
           <b>{events.length} events</b> from {sources.size} sources, in the order they happened.

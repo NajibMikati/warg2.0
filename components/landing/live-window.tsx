@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { people, type PersonKey } from "@/lib/mock/landing";
 import { useFit } from "./motion/use-fit";
 import { useReducedMotion } from "./motion/use-reduced-motion";
@@ -35,9 +35,10 @@ const subscribeNarrow = (fn: () => void) => {
   mq.addEventListener("change", fn);
   return () => mq.removeEventListener("change", fn);
 };
+const subscribeNever = () => () => {};
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
-/** The inset of the screen inside its panel on a phone. */
-const INSET = 10;
+/** On a phone the desktop app is drawn at about this many of its pixels across the panel, like cursor.com. */
+const PHONE_SPAN = 500;
 
 /**
  * Phones: the screen stays at true desktop scale and the panel is a window onto it that follows the action, the way
@@ -48,11 +49,17 @@ async function panTo(pan: HTMLElement | null, state: { x: number; y: number }, r
   const box = pan.parentElement!;
   const W = box.clientWidth;
   const H = box.clientHeight;
-  // `r` and `size` are in the app's own pixels; the screen is drawn at scale k.
-  const cx = (r.left + r.width / 2) * k;
-  const cy = (r.top + r.height / 2) * k;
-  const x = Math.round(Math.min(0, Math.max(W - size.w * k, W / 2 - cx)));
-  const y = Math.round(Math.min(0, Math.max(H - size.h * k, H / 2 - cy)));
+  // `r` and `size` are in the app's own pixels; the screen is drawn at scale k. The view moves only as far as it
+  // must to bring the element in with a margin, so a phone sees a steady window, not a camera chasing the pointer.
+  const m = 28;
+  const fit = (pos: number, a: number, b: number, view: number) => {
+    let p = pos;
+    if (a + p < m) p = m - a;
+    if (b + p > view - m) p = Math.max(view - m - b, m - a);
+    return p;
+  };
+  const x = Math.round(Math.min(0, Math.max(W - size.w * k, fit(state.x, r.left * k, r.right * k, W))));
+  const y = Math.round(Math.min(0, Math.max(H - size.h * k, fit(state.y, r.top * k, r.bottom * k, H))));
   if (x === state.x && y === state.y) return;
   const a = pan.animate([{ transform: `translate(${state.x}px, ${state.y}px)` }, { transform: `translate(${x}px, ${y}px)` }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
   state.x = x;
@@ -196,26 +203,26 @@ export function LiveWindow({
   const phone = useNarrow();
   // A cropped card behaves like a phone at every width.
   const narrow = phone || crop !== undefined;
-  // On a phone the screen is the app at the phone's width, not a scaled desktop: scale 1, inset in its panel.
-  const k = crop ?? (narrow ? 1 : place.width / viewport);
+  // The panel's width on a phone, so the desktop app can be drawn at a scale that shows a real piece of it.
+  const [boxW, setBoxW] = useState(360);
+  useEffect(() => {
+    const el = root.current;
+    if (!phone || !el) return;
+    const ro = new ResizeObserver(() => setBoxW(el.clientWidth || 360));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [phone]);
+  // Phones see the desktop app, smaller and cropped at the right and bottom; desktops see it fitted to its frame.
+  const k = crop ?? (phone ? Math.min(0.85, Math.max(0.55, boxW / PHONE_SPAN)) : place.width / viewport);
+  // The sidebar folds to its rail on a phone, so the part of the app that matters is in view.
+  const railed = compact || phone;
+  // The app loads only after the page knows whether it is on a phone, so it starts with the right sidebar.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const at = narrow ? { left: 0, top: 0 } : { left: place.left, top: place.top };
   // The app is always laid out at its desktop size; on a phone it is shown at that size, not shrunk.
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
   const panRef = useRef<HTMLDivElement>(null);
   const panState = useRef({ x: 0, y: 0 });
-  const fx = focus?.x;
-  const fy = focus?.y;
-  // On a phone the window opens on its focus point, not on the app's sidebar, before the pointer moves it.
-  useLayoutEffect(() => {
-    const pan = panRef.current;
-    if (!pan || !narrow || fx === undefined || fy === undefined || crop !== undefined) return;
-    const W = pan.parentElement!.clientWidth;
-    const H = pan.parentElement!.clientHeight;
-    const x = Math.round(Math.min(0, Math.max(W - viewport * k, -fx * k)));
-    const y = Math.round(Math.min(0, Math.max(H - vh * k, -fy * k)));
-    panState.current = { x, y };
-    pan.style.transform = `translate(${x}px, ${y}px)`;
-  }, [narrow, fx, fy, crop, viewport, vh, k, visit]);
   useFit(root, frame.width, frame.height, !narrow);
 
   // Each new visit to the section remounts the app (a fresh demo) and plays the tour from the start.
@@ -469,7 +476,7 @@ export function LiveWindow({
     };
     // `tour`, `frame`, `place` and the scale are fixed per window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced, visitor, visit, loop, camera]);
+  }, [reduced, visitor, visit, loop, camera, railed]);
 
   // Hero, once the visitor has taken over: each page they open plays its own short walk-through after they rest
   // for a moment, and again each time they come back to it. Any movement from them stops it at once.
@@ -530,7 +537,7 @@ export function LiveWindow({
           await sleep(320);
           if (run !== playing) return;
         }
-        if (window.matchMedia(NARROW).matches) await panTo(panRef.current, panState.current, el.getBoundingClientRect(), { w: viewport, h: vh }, 500);
+        if (window.matchMedia(NARROW).matches) await panTo(panRef.current, panState.current, el.getBoundingClientRect(), { w: viewport, h: vh }, 500, k);
         if (run !== playing) return;
         const r = el.getBoundingClientRect();
         const to = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
@@ -576,7 +583,7 @@ export function LiveWindow({
       if (w) for (const t of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.removeEventListener(t, onInput);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loop, visitor, reduced]);
+  }, [loop, visitor, reduced, railed]);
 
   // Reduced motion: no tour, but the live app still replaces the screenshot once it is ready.
   useEffect(() => {
@@ -586,7 +593,7 @@ export function LiveWindow({
     const show = () => window.setTimeout(() => setReady(true), 400);
     iframe.addEventListener("load", show);
     return () => iframe.removeEventListener("load", show);
-  }, [reduced, visit]);
+  }, [reduced, visit, railed]);
 
   const pointer = (
           <div ref={mover} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10" style={{ opacity: 0 }}>
@@ -607,7 +614,7 @@ export function LiveWindow({
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
           <div
             className="screen absolute overflow-hidden"
-            style={{ ...(crop !== undefined ? { left: 14, right: 14, top: 30, bottom: -16 } : narrow ? { inset: INSET } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
+            style={{ ...(crop !== undefined ? { left: 14, right: 14, top: 30, bottom: -16 } : narrow ? { left: 16, top: 16, right: -40, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
           >
             <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: viewport * k, height: vh * k }}>
@@ -617,10 +624,10 @@ export function LiveWindow({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/landing/screens/${poster}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: viewport * k }} />
                 <iframe
-                  key={visit}
+                  key={`${visit}-${railed}`}
                   ref={iframeRef}
-                  src={boot ? src : undefined}
-                  name={compact ? "warg-compact" : undefined}
+                  src={boot && hydrated ? src : undefined}
+                  name={railed ? "warg-compact" : undefined}
                   title={label}
                   className="live-frame absolute left-0 top-0 border-0"
                   tabIndex={loop ? undefined : -1}

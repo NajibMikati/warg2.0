@@ -1,46 +1,20 @@
 import { auditSummary, currentPeriod, listReconciliations, valueReport } from "@/lib/data";
-import { formatCount, formatLongDate, formatMoney, formatMoneyShort, formatPeriod } from "@/lib/format";
+import { formatCount, formatMoney, formatMoneyShort, formatPeriod } from "@/lib/format";
 import type { Reconciliation } from "@/lib/types";
-import { Panel } from "../motion/panel";
-import { AppWindow, Figures, Section, VendorMark } from "./kit";
+import { Figures, Section, Shot, VendorMark } from "./kit";
 
-/** The refund Stripe paid twice, laid out the way the money check shows it: what Warg approved beside what ran. */
+/**
+ * A refund paid at a different amount than the one approved, opened in the app's own money check and given to
+ * someone to fix. The refund that ran twice is the story at the top of the page; this is the next exception.
+ */
 function TheCatch() {
-  const r = listReconciliations().find((x) => x.id === "rec_DVD88")!;
-  const rows: { field: string; warg: string; system: string; differs: boolean }[] = [
-    { field: "Amount", warg: formatMoney(r.wargAmount), system: formatMoney(r.systemAmount ?? 0), differs: r.systemAmount !== r.wargAmount },
-    { field: "Recipient", warg: r.wargRecipient ?? "", system: r.systemRecipient ?? "", differs: r.wargRecipient !== r.systemRecipient },
-    { field: "Executed", warg: "Once", system: "Twice", differs: true },
-    { field: "Reference", warg: r.decisionId, system: r.systemRef, differs: false },
-  ];
+  const r = listReconciliations({ period: currentPeriod() }).find((x) => x.check === "amount_differs")!;
   return (
     <div className="pp-split">
-      <Panel tone="ink" className="pp-stage">
-        <AppWindow title={`Refund ${formatMoney(r.wargAmount)} to ${r.wargRecipient}`} meta={formatLongDate(r.at)} className="pp-stage__window">
-          <p className="pp-alert">Executed twice. {r.system} does not match what Warg approved.</p>
-          <table className="pp-table pp-table--diff">
-            <thead>
-              <tr>
-                <th>Field</th>
-                <th>Warg</th>
-                <th>{r.system}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((x) => (
-                <tr key={x.field} data-differs={x.differs || undefined}>
-                  <td>{x.field}</td>
-                  <td className="tabular text-ink">{x.warg}</td>
-                  <td className="tabular">{x.system}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </AppWindow>
-      </Panel>
+      <Shot src="/audits" tour="assign" poster="money" tone="ink" label="A refund Stripe paid at a different amount than Warg approved, opened in Warg's money checks and assigned to Daniel Okafor." />
       <div className="pp-steps">
         <p className="pp-step">
-          <b>Warg approved {formatMoney(r.wargAmount)}.</b> {r.system} paid {formatMoney(r.systemAmount ?? 0)}: the same refund, run twice.
+          <b>Warg approved {formatMoney(r.wargAmount)} to {r.wargRecipient}.</b> {r.system} paid {formatMoney(r.systemAmount ?? 0)}.
         </p>
         <p className="pp-step">
           <b>It showed up the day it happened</b>, as an exception on the month&apos;s report, not in a spreadsheet weeks later.
@@ -115,7 +89,7 @@ export function MoneySections() {
   const v = valueReport();
   return (
     <>
-      <Section id="catch" title="The refund that ran twice." sub="What Warg approved, beside what the payment system really did.">
+      <Section id="catch" title="Paid, but not what was approved." sub="What Warg approved, beside what the payment system really did, and who is fixing it.">
         <TheCatch />
       </Section>
       <Section id="checks" title={`Five checks on every payment.`} sub={`Every money action in ${formatPeriod(period)}, and what each check found.`}>

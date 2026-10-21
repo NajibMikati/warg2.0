@@ -758,7 +758,6 @@
   }
 }
 
-
 /* -------------------------------------------------------------------------------------------- */
 /* Page layout (docs/landing/04-DESIGN-TOKENS.md, 05-PAGE-SPEC.md)                               */
 /* -------------------------------------------------------------------------------------------- */
@@ -1189,7 +1188,6 @@
 
 /* Team, words only */
 
-
 /* Final call to action */
 .final-cta {
   padding-top: var(--landing-section-y);
@@ -1471,7 +1469,6 @@
   }
 }
 
-
 /* Product page sections (components/landing/product). Cards on the page's card colour, product pieces on painted
    panels, every number from the app's own data. */
 .pp-head {
@@ -1568,106 +1565,6 @@
   color: var(--ink);
 }
 
-/* A quiet app window holding real rows. */
-.pp-window {
-  overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--bg-panel);
-  color: var(--ink);
-  box-shadow: var(--window-shadow-dark);
-}
-.pp-window__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-}
-.pp-avatar {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9999px;
-  background: var(--bg-selected);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-secondary);
-}
-.pp-avatar--agent {
-  border-radius: 8px;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-/* Approvals: the authority ladder. */
-.pp-ladder {
-  display: flex;
-  flex-direction: column;
-}
-.pp-ladder__rung {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-}
-.pp-ladder__rung:last-child {
-  border-bottom: 0;
-}
-.pp-ladder__rung[data-here] {
-  background: var(--waiting-tint);
-}
-.pp-ladder__rung--agent {
-  background: var(--bg-section);
-}
-.pp-ladder__max {
-  font-size: 13px;
-  color: var(--ink-secondary);
-}
-.pp-ladder__item {
-  flex-basis: 100%;
-  margin-left: 42px;
-  padding: 6px 10px;
-  border: 1px solid var(--waiting-border);
-  border-radius: 8px;
-  background: var(--bg-panel);
-  font-size: 13px;
-  color: var(--ink);
-}
-
-/* Approvals: the limits chart. */
-.pp-chart {
-  padding: 8px 14px 18px;
-}
-.pp-chart__notes {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 18px;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--ink);
-}
-.pp-chart__dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 9999px;
-  background: var(--accent);
-  vertical-align: 1px;
-}
-.pp-chart__dot[data-tone="waiting"] {
-  background: var(--waiting-solid);
-}
-
 /* A screen on its panel inside a tile, cropped to its top left. */
 .pp-shot {
   height: 280px;
@@ -1737,70 +1634,6 @@
   color: var(--ink-secondary);
 }
 
-/* Tables in app windows. */
-.pp-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  color: var(--ink-secondary);
-}
-.pp-table th {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  font-weight: 400;
-  color: var(--ink-tertiary);
-}
-.pp-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-}
-.pp-table tr:last-child td {
-  border-bottom: 0;
-}
-.pp-table th.text-right,
-.pp-table td.text-right {
-  text-align: right;
-}
-.pp-table--diff tr[data-differs] td:nth-child(3) {
-  color: var(--rejected-ink);
-  font-weight: 500;
-}
-.pp-bar {
-  display: inline-block;
-  width: 64px;
-  height: 6px;
-  margin-right: 10px;
-  border-radius: 9999px;
-  background: linear-gradient(to right, var(--accent) calc(var(--v) * 100%), var(--bg-selected) 0);
-  vertical-align: 1px;
-}
-.pp-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  font-size: 12px;
-}
-.pp-status[data-tone="approved"] {
-  background: var(--approved-tint);
-  color: var(--approved-ink);
-}
-.pp-status[data-tone="waiting"] {
-  background: var(--waiting-tint);
-  color: var(--waiting-ink);
-}
-.pp-alert {
-  margin: 12px 16px 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--rejected-border);
-  border-radius: 8px;
-  background: var(--rejected-tint);
-  font-size: 13px;
-  color: var(--rejected-ink);
-}
-
 /* A short numbered story. */
 .pp-story {
   display: grid;
@@ -1851,39 +1684,6 @@
   letter-spacing: -0.02em;
   color: var(--ink);
 }
-.pp-flow {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-}
-.pp-flow__step {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-}
-.pp-flow__step[data-kind="condition"] {
-  margin-left: 18px;
-}
-.pp-flow__step[data-kind="outcome"] {
-  margin-left: 36px;
-}
-.pp-flow__step[data-outcome="block"] {
-  border-color: var(--rejected-border);
-  background: var(--rejected-tint);
-}
-.pp-flow__step[data-outcome="route"] {
-  border-color: var(--waiting-border);
-  background: var(--waiting-tint);
-}
-.pp-flow__label {
-  width: 40px;
-  font-size: 12px;
-  color: var(--ink-tertiary);
-}
 .pp-outcome {
   display: flex;
   flex-direction: column;
@@ -1912,60 +1712,6 @@
   font-size: 14px;
   color: var(--ink-tertiary);
 }
-.pp-versions__row {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 180px;
-  gap: 24px;
-  padding: 22px 0;
-  border-top: 1px solid var(--landing-hairline);
-}
-.pp-versions__row:last-child {
-  border-bottom: 1px solid var(--landing-hairline);
-}
-.pp-versions__v {
-  font-size: 17px;
-  color: var(--ink-tertiary);
-}
-.pp-versions__who {
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--ink-tertiary);
-  text-align: right;
-}
-
-/* Customers: the history. */
-.pp-feed {
-  max-height: 460px;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, #000 85%, transparent);
-}
-.pp-feed__row {
-  display: grid;
-  grid-template-columns: 54px minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-}
-.pp-feed__when {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--ink-tertiary);
-}
-.pp-chip {
-  display: inline-flex;
-  padding: 1px 8px;
-  border-radius: 9999px;
-  background: var(--bg-selected);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--ink);
-}
-.pp-chip[data-kind="agent"] {
-  background: var(--accent-soft);
-}
-.pp-chip[data-kind="policy"] {
-  background: var(--waiting-tint);
-}
 
 /* Money: the five checks. */
 .pp-checks {
@@ -1989,100 +1735,6 @@
 }
 .pp-checks__row[data-ok] .pp-checks__n {
   color: var(--approved-ink);
-}
-
-/* Reports: the document. */
-.pp-paper {
-  width: min(460px, 100%);
-  padding: 36px 36px 28px;
-  border-radius: 4px;
-  background: var(--bg-panel);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 24px 48px -16px rgba(0, 0, 0, 0.3);
-  transform: rotate(-1.2deg);
-}
-.pp-paper__rows {
-  margin-top: 24px;
-  border-top: 1px solid var(--border);
-}
-.pp-paper__rows > div {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-}
-.pp-paper__rows dt {
-  color: var(--ink-secondary);
-}
-.pp-paper__sign {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 22px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--ink-secondary);
-}
-.pp-paper__sign b {
-  font-weight: 500;
-  color: var(--ink);
-}
-.pp-paper__hash {
-  margin-top: 6px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
-  word-break: break-all;
-  color: var(--ink-tertiary);
-}
-
-/* Shadow: by agent. */
-.pp-bars {
-  padding: 8px 16px;
-}
-.pp-bars__row {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr) 110px 70px;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 0;
-  font-size: 13px;
-}
-.pp-bars__name {
-  font-weight: 500;
-}
-.pp-bars__track {
-  display: flex;
-  gap: 2px;
-  width: calc(var(--w) * 100%);
-  min-width: 6px;
-  height: 14px;
-}
-.pp-bars__auto,
-.pp-bars__people {
-  display: inline-block;
-  border-radius: 3px;
-  background: var(--accent);
-}
-.pp-bars__people {
-  background: var(--waiting-solid);
-}
-.pp-bars__nums,
-.pp-bars__held {
-  text-align: right;
-}
-.pp-bars__legend {
-  display: flex;
-  gap: 20px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-  color: var(--ink-tertiary);
-}
-.pp-bars__legend i {
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
-  vertical-align: -1px;
 }
 
 /* Slack and API: the terminal. */
@@ -2127,8 +1779,7 @@
   .pp-split--even,
   .pp-grid-2,
   .pp-grid-3,
-  .pp-story,
-  .pp-chart__notes {
+  .pp-story {
     grid-template-columns: minmax(0, 1fr);
   }
   .pp-split {
@@ -2149,23 +1800,30 @@
   .pp-sentence__text {
     font-size: 24px;
   }
-  .pp-versions__row {
-    grid-template-columns: 44px minmax(0, 1fr);
-  }
-  .pp-versions__who {
-    grid-column: 2;
-    text-align: left;
-  }
-  .pp-bars__row {
-    grid-template-columns: 110px minmax(0, 1fr) 80px;
-  }
-  .pp-bars__held {
-    display: none;
-  }
 }
 @media (max-width: 599px) {
   .pp-grid-4,
   .pp-checks {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A live screen in a product page section: the feature window's size, fitted to its column. */
+.pp-live {
+  height: 680px;
+}
+@media (max-width: 899px) {
+  .pp-live {
+    height: 520px;
+  }
+}
+/* A live screen that has the section to itself sits in the middle of its panel. */
+@media (min-width: 900px) {
+  .pp-body > .pp-live .mockup-anchor,
+  .pp-body > div > .pp-live .mockup-anchor {
+    left: calc(50% - 420px);
+  }
+  .pp-split .pp-live .mockup-anchor {
+    left: 0;
   }
 }

@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { LiveWindow } from "../live-window";
+import { Panel, type PanelTone } from "../motion/panel";
+import type { TourName } from "../tours";
 
 /** A section's heading, as on cursor.com: the title, then a grey line that finishes the thought. */
 export function SectionHead({ id, title, sub, className }: { id: string; title: string; sub?: string; className?: string }) {
@@ -34,21 +37,6 @@ export function Tile({ title, line, children, className }: { title?: string; lin
       )}
       {children}
     </article>
-  );
-}
-
-/** A quiet app window: white, a hairline, a soft lift. Holds real rows from the product. */
-export function AppWindow({ title, meta, children, className }: { title?: string; meta?: ReactNode; children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("pp-window", className)}>
-      {title && (
-        <div className="pp-window__bar">
-          <span className="text-[13px] font-medium text-ink">{title}</span>
-          {meta && <span className="text-[12px] text-ink-tertiary">{meta}</span>}
-        </div>
-      )}
-      {children}
-    </div>
   );
 }
 
@@ -88,4 +76,18 @@ export function VendorMark({ id, name }: { id: string; name: string }) {
   const m = MARKS[id];
   if (!m) return <span className="text-[17px] font-medium tracking-[-0.01em] text-ink">{name}</span>;
   return <span role="img" aria-label={name} className="integration-mark" style={{ "--w": `${m[0]}px`, "--h": `${m[1]}px`, "--src": `url(/logos/mono/${id}.png)`, color: "var(--ink)" } as React.CSSProperties} />;
+}
+
+const DARK_TONES = new Set<PanelTone>(["petrol", "ink", "sage", "clay"]);
+
+/**
+ * The real app, live, on its painted panel, playing one short story with the pointer and the camera. On a phone it
+ * is the same desktop screen, smaller and cropped, the way cursor.com shows its product.
+ */
+export function Shot({ src, tour, poster, tone, label, focus }: { src: string; tour: TourName; poster?: string; tone: PanelTone; label: string; focus?: { x: number; y: number } }) {
+  return (
+    <Panel tone={tone} className="pp-live">
+      <LiveWindow src={src} tour={tour} poster={poster} person="priya" label={label} focus={focus ?? { x: 90, y: 40 }} dark={DARK_TONES.has(tone)} />
+    </Panel>
+  );
 }

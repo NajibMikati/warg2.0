@@ -1,50 +1,10 @@
-import { getAgent, shadowReport } from "@/lib/data";
+import { shadowReport } from "@/lib/data";
 import { formatCount, formatMoneyShort, formatPercent } from "@/lib/format";
-import { Panel } from "../motion/panel";
-import { AppWindow, Figures, Section } from "./kit";
+import { Figures, Section, Shot } from "./kit";
 
 /** The same window the app's shadow report opens on. */
 const FROM = "2026-09-19";
 const TO = "2026-10-18";
-
-/** Each agent's month: what Warg would have let through, what it would have sent to a person, and the money held. */
-function ByAgent() {
-  const r = shadowReport(FROM, TO);
-  const max = Math.max(...r.byAgent.map((a) => a.automatic + a.people + a.blocked));
-  return (
-    <Panel tone="petrol" className="pp-stage pp-stage--wide">
-      <AppWindow title="What Warg would have done" meta="Sep 19 to Oct 18, 2026" className="pp-stage__window pp-stage__window--wide">
-        <ul className="pp-bars">
-          {[...r.byAgent].sort((a, b) => b.automatic + b.people - (a.automatic + a.people)).map((a) => {
-            const total = a.automatic + a.people + a.blocked;
-            return (
-              <li key={a.agentId} className="pp-bars__row">
-                <span className="pp-bars__name">{getAgent(a.agentId)?.name}</span>
-                <span className="pp-bars__track" style={{ "--w": total / max } as React.CSSProperties}>
-                  <span className="pp-bars__auto" style={{ flexGrow: a.automatic }} title={`${formatCount(a.automatic)} automatic`} />
-                  {a.people > 0 && <span className="pp-bars__people" style={{ flexGrow: a.people }} title={`${formatCount(a.people)} to people`} />}
-                </span>
-                <span className="pp-bars__nums tabular">
-                  {formatCount(a.automatic)} <span className="text-ink-tertiary">/ {formatCount(a.people)}</span>
-                </span>
-                <span className="pp-bars__held tabular">{a.held ? formatMoneyShort(a.held) : "None"}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="pp-bars__legend">
-          <span>
-            <i className="pp-bars__auto" /> Would decide automatically
-          </span>
-          <span>
-            <i className="pp-bars__people" /> Would send to a person
-          </span>
-          <span className="ml-auto">Money held</span>
-        </p>
-      </AppWindow>
-    </Panel>
-  );
-}
 
 const STEPS = [
   { when: "Day one", what: "Connect your agents and payment systems. Warg starts recording what it would decide, and lets everything through." },
@@ -56,9 +16,8 @@ export function ShadowSections() {
   const r = shadowReport(FROM, TO);
   return (
     <>
-      <Section id="agents" title="Your agents, against your rules." sub="Every action from the last month, run through the policies you would turn on, agent by agent.">
-        <ByAgent />
-        <div className="mt-14">
+      <Section id="agents" title="Your agents, against your rules." sub="Every action from the last month, run through the policies you would turn on.">
+        <div>
           <Figures
             items={[
               { value: formatCount(r.actions), label: "actions watched" },
@@ -68,6 +27,9 @@ export function ShadowSections() {
             ]}
           />
         </div>
+      </Section>
+      <Section id="one" title="One agent at a time." sub="Watch only is a switch on each agent, so you can turn Warg on where you trust it first.">
+        <Shot src="/agents/agt_support" tour="watchOnly" poster="approvals" tone="petrol" label="The support agent's settings in Warg: Watch only switched on and saved." />
       </Section>
       <Section id="steps" title="From watching to deciding." sub="Nothing changes until you say so.">
         <ol className="pp-story">

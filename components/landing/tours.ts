@@ -181,7 +181,125 @@ const queueTour: TourStep[] = [
   { find: (d) => smallest(d, "span, div, h1", /^Approvals$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-export const tours = { hero: heroTour, approvals: approvalsTour, queue: queueTour, agents: agentsTour, money: moneyTour, customers: customersTour, policies: policiesTour, shadow: shadowTour, report: reportTour };
+/* ------------------------------------------------------- Product page sections: the real screens, one story each */
+
+/** Approval authority: Maya's limit is raised and saved, and Approvals routes by it at once. */
+const authorityTour: TourStep[] = [
+  { find: (d) => d.querySelector('input[aria-label^="Most Maya Chen"]'), act: "hover", shot: { zoom: 1.4, find: (d) => region(d.querySelector('input[aria-label^="Most Maya Chen"]')) }, wait: 1300 },
+  { find: (d) => d.querySelector('input[aria-label^="Most Maya Chen"]'), act: { type: "5000" }, wait: 500 },
+  { find: (d) => button(d, /^Save$/), act: "click", wait: 600 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => smallest(d, "h1, h2, div", /^Approval authority$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Agents: the list with its limit suggestion, narrowed to the agents being watched. */
+const agentsListTour: TourStep[] = [
+  { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", shot: { zoom: 1.45, find: (d) => region(smallest(d, "span, div", /^Limit suggestion$/)) }, wait: 1400 },
+  { find: (d) => button(d, /^Watching$/), act: "click", shot: "wide", wait: 1200 },
+  { find: (d) => firstIn(d, "#main a[href^='/agents/agt_']"), act: "hover", shot: { zoom: 1.35, find: (d) => region(firstIn(d, "#main a[href^='/agents/agt_']")) }, wait: 1300 },
+  { find: (d) => button(d, /^Watching$/), act: "click", shot: "wide", wait: 900 },
+];
+
+/** A model change: the banner, then the limit tightening and coming back on the autonomy chart. */
+const modelTour: TourStep[] = [
+  { find: (d) => smallest(d, "div, p, span", /^Model changed/), act: "hover", shot: { zoom: 1.45, find: (d) => region(smallest(d, "div, p, span", /^Model changed/)) }, wait: 1600 },
+  { find: (d) => smallest(d, "li, p, span, div", /^Oct 2: Model changed/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "p, span, div", /^Autonomy, weekly/)) }, wait: 1500 },
+  { find: (d) => smallest(d, "li, p, span, div", /^Oct 5: Refund limit restored/), act: "hover", wait: 1500 },
+  { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Watch only for one agent: switched on and saved. Its actions keep running; Warg only records. */
+const watchOnlyTour: TourStep[] = [
+  { find: (d) => tab(d, /^Settings$/), act: "click", wait: 900 },
+  { find: (d) => byText(d, "button, [role=switch]", /Watch only/) ?? d.querySelector('[aria-label^="Watch only"]'), act: "hover", shot: { zoom: 1.45, find: (d) => region(d.querySelector('[aria-label^="Watch only"]')) }, wait: 1300 },
+  { find: (d) => d.querySelector('[aria-label^="Watch only"]'), act: "click", wait: 700 },
+  { find: (d) => button(d, /^Save$/), act: "click", wait: 600 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => tab(d, /^Settings$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** The policy editor: the sentence it is, and the steps Warg read from it. */
+const policyStepsTour: TourStep[] = [
+  { find: (d) => smallest(d, "h2, h3, p, div, span", /^The policy in one sentence$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "h2, h3, p, div, span", /^The policy in one sentence$/)) }, wait: 1600 },
+  { find: (d) => smallest(d, "div, button", /^When\s*A support agent proposes a refund/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "div, button", /^When\s*A support agent proposes a refund/)) }, wait: 1300 },
+  { find: (d) => smallest(d, "div, button", /^If\s*Amount is over/), act: "hover", wait: 1100 },
+  { find: (d) => smallest(d, "div, button", /Send to Support leads/), act: "hover", wait: 1100 },
+  { find: (d) => tab(d, /^Editor$/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Policies: every policy with what it decided on its own, narrowed to the action policies. */
+const policiesListTour: TourStep[] = [
+  { find: (d) => smallest(d, "div, span", /^Decided automatically$/), act: "hover", shot: { zoom: 1.4, find: (d) => region(firstIn(d, "#main a[href^='/policies/pol_']")) }, wait: 1500 },
+  { find: (d) => button(d, /^Customer checks$/), act: "click", shot: "wide", wait: 1300 },
+  { find: (d) => button(d, /^Action policies$/), act: "click", wait: 1300 },
+  { find: (d) => button(d, /^All$/), act: "click", wait: 800 },
+];
+
+/** Versions: every published version of the refund policy, who published it and what changed. */
+const versionsTour: TourStep[] = [
+  { find: (d) => tab(d, /^Versions$/), act: "click", wait: 1000 },
+  { find: (d) => smallest(d, "tr", /^Version 4/), act: "hover", shot: { zoom: 1.4, find: (d) => smallest(d, "table", /Version 4/) }, wait: 1500 },
+  { find: (d) => smallest(d, "tr", /^Version 2/), act: "hover", wait: 1400 },
+  { find: (d) => tab(d, /^Editor$/), act: "click", shot: "wide", wait: 900 },
+];
+
+/** A customer's history, narrowed to the money, then the promises, then everything again. */
+const historyTour: TourStep[] = [
+  { find: (d) => smallest(d, "li, div", /Support agent \(Decagon\) told Dana Whitfield/), act: "hover", scroll: true, shot: { zoom: 1.35 }, wait: 1500 },
+  { find: (d) => byText(d, "button[aria-pressed]", /^Money$/), act: "click", wait: 1200 },
+  { find: (d) => byText(d, "button[aria-pressed]", /^Commitments$/), act: "click", wait: 1300 },
+  { find: (d) => byText(d, "button[aria-pressed]", /^All$/), act: "click", shot: "wide", wait: 900 },
+];
+
+/** A refund paid at a different amount than approved: opened, the two amounts read, and given to someone to fix. */
+const assignTour: TourStep[] = [
+  { find: (d) => smallest(d, "tr", /dec_XVWV9/), act: "click", shot: { zoom: 1.4, find: (d) => smallest(d, "tr", /dec_XVWV9/) }, wait: 1000 },
+  // The amount the payment system paid: the last cell of the Amount row.
+  { find: (d) => (dialog(d) && smallest(dialog(d)!, "td, div, span", /^Amount$/))?.parentElement?.lastElementChild, act: "hover", shot: { zoom: 1.45, find: dialog }, wait: 1700 },
+  { find: (d) => inDialogButton(d, /Choose a person/), act: "click", wait: 700 },
+  { find: (d) => [...d.querySelectorAll("[role=option]")].find((o) => /Daniel Okafor/.test(o.textContent ?? "")), act: "click", wait: 1000 },
+  { find: toast, act: "hover", shot: toastShot, wait: 1700 },
+  { find: (d) => inDialogButton(d, /Download evidence pack/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** September's signed report: the totals, then the sign-off and its lock. */
+const reportSignedTour: TourStep[] = [
+  { find: (d) => smallest(d, "tr, div", /^Money moved by agents/), act: "hover", shot: { zoom: 1.4, find: (d) => region(smallest(d, "tr, div", /^Money moved by agents/)) }, wait: 1500 },
+  { find: (d) => smallest(d, "p, div", /^Signed off by/), act: "hover", scroll: true, shot: { zoom: 1.4, find: (d) => region(smallest(d, "p, div", /^Signed off by/)) }, wait: 1800 },
+  { find: (d) => d.querySelector('[aria-label="Locked"]'), act: "hover", wait: 1200 },
+  { find: (d) => button(d, /Download PDF/), act: "hover", shot: "wide", wait: 800 },
+];
+
+/** Every month: the open one, then September opened from the list. */
+const reportsTabTour: TourStep[] = [
+  { find: (d) => tab(d, /^Reports$/), act: "click", wait: 1000 },
+  { find: (d) => smallest(d, "tr", /^October 2026/), act: "hover", shot: { zoom: 1.4, find: (d) => smallest(d, "table", /October 2026/) }, wait: 1500 },
+  { find: (d) => smallest(d, "tr", /^September 2026/), act: "click", wait: 1300 },
+  { find: (d) => smallest(d, "h1, h2, div", /^Audit report, September 2026$/), act: "hover", shot: "wide", wait: 1300 },
+];
+
+export const tours = {
+  hero: heroTour,
+  approvals: approvalsTour,
+  queue: queueTour,
+  agents: agentsTour,
+  money: moneyTour,
+  customers: customersTour,
+  policies: policiesTour,
+  shadow: shadowTour,
+  report: reportTour,
+  authority: authorityTour,
+  agentsList: agentsListTour,
+  model: modelTour,
+  watchOnly: watchOnlyTour,
+  policySteps: policyStepsTour,
+  policiesList: policiesListTour,
+  versions: versionsTour,
+  history: historyTour,
+  assign: assignTour,
+  reportSigned: reportSignedTour,
+  reportsTab: reportsTabTour,
+};
 export type TourName = keyof typeof tours;
 
 /**

@@ -1,7 +1,6 @@
-import { getAgentStats, getModelChange, getUser, listAgents, listVendors } from "@/lib/data";
-import { formatCount, formatLongDate, formatMoney, formatPercent, plural } from "@/lib/format";
-import { Panel } from "../motion/panel";
-import { AppWindow, Section, VendorMark } from "./kit";
+import { getModelChange, listAgents, listVendors } from "@/lib/data";
+import { formatLongDate, formatMoney, plural } from "@/lib/format";
+import { Section, Shot, VendorMark } from "./kit";
 
 /** Every vendor the connect wizard offers, with how many of the workspace's agents run on it today. */
 function VendorWall() {
@@ -20,44 +19,6 @@ function VendorWall() {
         );
       })}
     </ul>
-  );
-}
-
-/** The workspace's agents as the app lists them: vendor, owner, model, volume and how much each decides alone. */
-function Roster() {
-  const vendors = listVendors();
-  return (
-    <Panel tone="mist" className="pp-stage pp-stage--wide">
-      <AppWindow title="Agents" meta="Last 30 days" className="pp-stage__window pp-stage__window--wide">
-        <table className="pp-table">
-          <thead>
-            <tr>
-              <th>Agent</th>
-              <th>Vendor</th>
-              <th>Owner</th>
-              <th>Model</th>
-              <th className="text-right">Actions</th>
-              <th className="text-right">Decided by policy</th>
-            </tr>
-          </thead>
-          <tbody>
-            {listAgents().map((a) => {
-              const s = getAgentStats(a.id, 30);
-              return (
-                <tr key={a.id}>
-                  <td className="font-medium text-ink">{a.name}</td>
-                  <td>{vendors.find((v) => v.id === a.vendorId)?.name}</td>
-                  <td>{getUser(a.ownerId)?.name}</td>
-                  <td className="font-mono text-[12px]">{a.modelVersion}</td>
-                  <td className="text-right tabular">{formatCount(s.actions)}</td>
-                  <td className="text-right tabular">{formatPercent(s.byPolicy / s.actions)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </AppWindow>
-    </Panel>
   );
 }
 
@@ -89,10 +50,13 @@ export function AgentsSections() {
         <VendorWall />
       </Section>
       <Section id="roster" title="Side by side." sub="Each agent with its vendor, owner and model, and how much of its work runs without a person.">
-        <Roster />
+        <Shot src="/agents" tour="agentsList" poster="agents" tone="mist" label="Warg's agents list: each agent's vendor, owner, model and autonomy, with a limit suggestion, narrowed to the agents being watched." />
       </Section>
       <Section id="model" title="A new model starts on a short leash." sub="When a vendor changes an agent's model, Warg treats it as new until the record says otherwise.">
-        <ModelChange />
+        <Shot src="/agents/agt_support" tour="model" poster="approvals" tone="clay" label="The support agent in Warg after its model changed: the banner, and the refund limit tightening and coming back on its autonomy chart." />
+        <div className="mt-10">
+          <ModelChange />
+        </div>
       </Section>
     </>
   );
