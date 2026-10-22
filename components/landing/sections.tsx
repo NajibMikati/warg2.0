@@ -130,8 +130,9 @@ export function Testimonials() {
 }
 
 
-/** Real product updates, newest first, like Cursor's changelog row. */
+/** Real product updates, newest first, like Cursor's changelog row. Renders nothing until real releases exist. */
 export function Changelog() {
+  if (changelog.length === 0) return null;
   return (
     <section className="landing-section landing-container" aria-labelledby="changelog-title">
       <h2 id="changelog-title" className="type-feature">

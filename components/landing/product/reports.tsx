@@ -1,11 +1,7 @@
-import { getUser, listAuditPeriods } from "@/lib/data";
-import { formatPeriod } from "@/lib/format";
 import { Section, Shot } from "./kit";
 
 /** September's signed report, live in the app, beside how a month is closed. */
 function Document() {
-  const p = listAuditPeriods().find((x) => x.signedOff)!;
-  const s = p.signedOff!;
   return (
     <div className="pp-split">
       <Shot src="/audits/reports/2026-09" tour="reportSigned" person="leah" poster="report-sep" tone="sage" label="September 2026's audit report in Warg: its totals, and the sign-off that locks it." />
@@ -14,7 +10,7 @@ function Document() {
           <b>Written as the month happens.</b> Every money check, customer check and decision lands in the report the day it is made.
         </p>
         <p className="pp-step">
-          <b>Two people close it.</b> {getUser(s.preparedBy!)?.name} prepared {formatPeriod(p.period)}; {getUser(s.by)?.name} signed it. The person who prepares cannot sign.
+          <b>Two people close it.</b> One prepares the month and another signs it. The person who prepares cannot sign.
         </p>
         <p className="pp-step">
           <b>Signing locks it.</b> The hash changes if anything in it does, and later changes are recorded as amendments.

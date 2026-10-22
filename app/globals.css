@@ -686,6 +686,13 @@ html[data-embedded] textarea {
   user-select: text;
   -webkit-user-select: text;
 }
+/* While a story plays, the pointer's presses are not keyboard focus: no rings. A visitor who takes over gets them back. */
+html[data-demo] *:focus-visible,
+html[data-demo] *:focus {
+  outline: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
 
 /* The landing page's feature windows show a screen without the app sidebar (components/shell/embed-guard.tsx). */
 html[data-bare] .shell-sidebar {

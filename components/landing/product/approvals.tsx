@@ -1,29 +1,20 @@
-import { getAgent, getLimit, getUser, listWaitingActions } from "@/lib/data";
-import { formatMoney } from "@/lib/format";
-import { authorityChain, defaultAuthority } from "@/lib/mock/authority";
 import { Panel } from "../motion/panel";
 import { Section, Shot, Tile } from "./kit";
 
-/**
- * Who decides: the app's own approval authority settings, live, beside how the refund waiting for Maya Chen got
- * there: $860.00 is over the agent's limit and under Maya's.
- */
+/** Who decides: the app's own approval authority settings, live, beside how an action finds its person. */
 function Ladder() {
-  const agent = getAgent("agt_support")!;
-  const limit = getLimit("agt_support", "refund")!;
-  const omar = listWaitingActions().find((a) => /Omar Haddad/.test(a.summary) && a.type === "refund")!;
   return (
     <div className="pp-split">
       <Shot src="/settings/authority" tour="authority" person="jonah" poster="authority" tone="stone" label="Warg's approval authority settings: the most each person can approve, and Maya Chen's limit raised and saved." />
       <div className="pp-steps">
         <p className="pp-step">
-          <b>{formatMoney(omar.amount ?? 0)}</b> is over the {agent.name.toLowerCase()}&apos;s {formatMoney(limit.value)} limit, so it cannot act alone.
+          <b>Under its limit,</b> an agent acts on its own, and the action is recorded.
         </p>
         <p className="pp-step">
-          <b>{getUser(omar.assignedTo!)?.name}</b> can approve refunds up to {formatMoney(defaultAuthority[omar.assignedTo!]!.max ?? 0)}, so it stops there, not higher.
+          <b>Over it,</b> the action goes to the first person whose authority covers that kind of action and that amount.
         </p>
         <p className="pp-step">
-          <b>Over {formatMoney(defaultAuthority[omar.assignedTo!]!.max ?? 0)}</b>, it would climb to {getUser(authorityChain[1]!)?.name}, then {getUser(authorityChain[2]!)?.name}.
+          <b>Above everyone&apos;s authority,</b> it climbs the chain you set until it reaches someone who can decide.
         </p>
       </div>
     </div>

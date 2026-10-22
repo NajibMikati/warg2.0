@@ -1679,6 +1679,17 @@
   border-radius: var(--radius-landing);
   background: var(--landing-card);
 }
+/* The four cards share their rows: names, lines and rules start at the same height in every card. */
+.pp-outcomes > .pp-outcome {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 0;
+  align-content: start;
+}
+.pp-outcomes .pp-rule {
+  margin-top: 0;
+}
 /* An outcome's If and Then, drawn as the policy editor draws its steps. */
 .pp-rule {
   display: flex;
@@ -1744,6 +1755,22 @@
 }
 .pp-checks__row[data-ok] .pp-checks__n {
   color: var(--approved-ink);
+}
+/* Whether a check passing is the good outcome or an exception to fix. */
+.pp-checks__tag {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--rejected-ink);
+  border: 1px solid var(--rejected-border);
+  background: var(--rejected-tint);
+}
+.pp-checks__row[data-ok] .pp-checks__tag {
+  color: var(--approved-ink);
+  border-color: var(--approved-border);
+  background: var(--approved-tint);
 }
 
 /* Slack and API: the terminal. */

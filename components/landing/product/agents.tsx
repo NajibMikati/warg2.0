@@ -1,43 +1,34 @@
 import { installLine } from "@/content/landing";
-import { getModelChange, listAgents, listVendors } from "@/lib/data";
-import { formatLongDate, formatMoney, plural } from "@/lib/format";
+import { listVendors } from "@/lib/data";
 import { SDK_CALL, SDK_RESULT_LINES, terminalTitle } from "@/lib/mock/landing";
 import { Panel } from "../motion/panel";
 import { Section, Shot, VendorMark } from "./kit";
 
-/** Every vendor the connect wizard offers, with how many of the workspace's agents run on it today. */
+/** Every vendor the connect wizard offers. */
 function VendorWall() {
-  const agents = listAgents();
   return (
     <ul className="pp-vendors">
-      {listVendors().map((v) => {
-        const n = agents.filter((a) => a.vendorId === v.id).length;
-        return (
-          <li key={v.id} className="pp-vendors__tile">
-            <VendorMark id={v.id} name={v.name} />
-            <span className="pp-vendors__state" data-on={n > 0 || undefined}>
-              {n > 0 ? `${plural(n, "agent")} connected` : "Ready to connect"}
-            </span>
-          </li>
-        );
-      })}
+      {listVendors().map((v) => (
+        <li key={v.id} className="pp-vendors__tile">
+          <VendorMark id={v.id} name={v.name} />
+        </li>
+      ))}
     </ul>
   );
 }
 
-/** The support agent's model change: what moved, what Warg tightened, and when it let go again. */
+/** What happens when a vendor changes the model behind an agent. */
 function ModelChange() {
-  const m = getModelChange("agt_support")!;
   const steps = [
-    { when: formatLongDate(m.at), what: `Decagon moved the support agent from model ${m.from} to ${m.to}.` },
-    { when: "The same minute", what: `Warg tightened its refund limit from ${formatMoney(m.normal)} to ${formatMoney(m.tightened)}, so more refunds went to a person.` },
-    { when: formatLongDate(m.recoveredAt!), what: `After ${m.cleanNeeded} clean decisions on the new model, the limit went back to ${formatMoney(m.normal)}.` },
+    { when: "The vendor changes the model", what: "behind one of your agents. Warg sees the new model on its next action." },
+    { when: "Warg tightens its limits", what: "the same minute, so more of that agent's actions go to a person." },
+    { when: "After enough clean decisions", what: "on the new model, its limits return to where they were." },
   ];
   return (
     <div className="pp-steps">
       {steps.map((s) => (
-        <p key={s.what} className="pp-step">
-          <b>{s.when}.</b> {s.what}
+        <p key={s.when} className="pp-step">
+          <b>{s.when}</b> {s.what}
         </p>
       ))}
     </div>
@@ -72,7 +63,7 @@ function Call() {
           <b>Before it acts,</b> the agent says what it wants to do: who it is, the action, the amount.
         </p>
         <p className="pp-step">
-          <b>Warg answers with a decision:</b> go ahead, wait for a person, or stop. This discount is over the sales agent&apos;s limit, so it waits for Daniel Okafor.
+          <b>Warg answers with a decision:</b> go ahead, wait for a person, or stop. Over the agent&apos;s limit, it waits for the person who can approve it.
         </p>
         <p className="pp-step">
           <b>The same policies and the same record</b> as every vendor&apos;s agent. Your own agents are not a special case.
@@ -98,7 +89,7 @@ export function AgentsSections() {
         <Call />
       </Section>
       <Section id="watch" title="Turn it on one agent at a time." sub="Watch only is a switch on each agent: Warg records what it would have decided while the agent works as it does today.">
-        <Shot wide src="/agents/agt_phone" tour="watchOnly" person="jonah" poster="w-agent-phone" tone="petrol" label="The phone agent's settings in Warg: Watch only switched on and saved." />
+        <Shot wide src="/agents/agt_phone?tab=settings" tour="watchOnly" person="jonah" poster="w-agent-phone" tone="petrol" label="The phone agent's settings in Warg: Watch only switched on and saved." />
       </Section>
     </>
   );

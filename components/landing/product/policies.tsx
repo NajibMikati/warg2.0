@@ -47,11 +47,11 @@ function Outcomes() {
   const items = [
     { name: "Approve", tone: "approved", line: "Inside every limit, the action runs and is recorded.", when: `Amount is ${formatMoney(limit.value)} or less`, then: "Approve" },
     { name: "Send to a person", tone: "waiting", line: "Someone with the authority decides, with the case in front of them.", when: route.when, then: `Send to ${route.then.target}` },
-    { name: "Approve a safer version", tone: "accent", line: "The action runs in a form you are comfortable with.", when: safer.when, then: `Approve a safer version: ${safer.then.target}` },
+    { name: "Approve a safer version", tone: "accent", line: "The action runs in a form you are comfortable with.", when: safer.when, then: safer.then.target },
     { name: "Block", tone: "rejected", line: "The action never runs, and the agent is told why.", when: block.when, then: "Block" },
   ];
   return (
-    <ul className="pp-grid-4">
+    <ul className="pp-grid-4 pp-outcomes">
       {items.map((o) => (
         <li key={o.name} className="pp-outcome">
           <span className="block text-[17px] text-ink">{o.name}</span>

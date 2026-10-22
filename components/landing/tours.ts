@@ -68,13 +68,13 @@ const dialog = (d: Document) => d.querySelector('[role="dialog"]');
 
 /**
  * Approvals that learn. The point: Warg proposes a safer limit with its evidence, a person accepts in two
- * clicks, and the limit changes on the spot. Camera: wide, closing in only on the confirmation.
+ * clicks, and the limit changes on the spot. Camera: gentle zooms on the proposal, the confirmation and the new limit.
  */
 const approvalsTour: TourStep[] = [
-  { find: (d) => byText(d, "a, button", /^Review evidence$/), act: "hover", shot: "wide", wait: 1500 },
+  { find: (d) => byText(d, "a, button", /^Review evidence$/), act: "hover", shot: { zoom: 1.25, find: (d) => region(byText(d, "a, button", /^Review evidence$/)) }, wait: 1500 },
   { find: (d) => button(d, /^Raise limit$/), act: "click", wait: 900 },
   { find: (d) => [...(dialog(d)?.querySelectorAll("button") ?? [])].filter((b) => /^Raise limit$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", shot: { zoom: 1.5, find: dialog }, wait: 1300 },
-  { find: (d) => smallest(d, "span, div, p", /per refund$/), act: "hover", shot: "wide", wait: 1800 },
+  { find: (d) => smallest(d, "span, div, p", /per refund$/), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "span, div, p", /per refund$/)) }, wait: 1800 },
   { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly/), act: "hover", shot: "wide", wait: 1400 },
 ];
 
@@ -90,9 +90,9 @@ const toastShot = "wide" as const;
 /** A button in the drawer or in a popover opened from it (popovers render outside the drawer). */
 const inDialogButton = (d: Document, text: RegExp) => byText(d, "[role=dialog] button", text);
 const moneyTour: TourStep[] = [
-  { find: (d) => smallest(d, "div, span", /^Exceptions$/), act: "hover", shot: "wide", wait: 1300 },
+  { find: (d) => smallest(d, "div, span", /^Exceptions$/), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "div, span", /^Exceptions$/)) }, wait: 1300 },
   { find: (d) => smallest(d, "tr", /Ines Moreau/), act: "click", shot: "wide", wait: 1000 },
-  { find: (d) => smallest(d, "span, td, div", /^Twice$/), act: "hover", shot: { zoom: 1.45, find: dialog }, wait: 1500 },
+  { find: (d) => smallest(d, "span, td, div", /^Twice$/), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "span, td, div", /^Twice$/)) }, wait: 1500 },
   { find: (d) => inDialogButton(d, /^Mark as explained$/), act: "click", wait: 700 },
   { find: (d) => d.querySelector("[role=dialog] textarea"), act: { type: MONEY_REASON }, wait: 400 },
   { find: (d) => inDialogButton(d, /^Mark as explained$/), act: "click", wait: 900 },
@@ -151,7 +151,7 @@ const agentsTour: TourStep[] = [
  * Warg drafts, publish. Result: the new version is live.
  */
 const policiesTour: TourStep[] = [
-  { find: (d) => d.querySelector("textarea"), act: { type: POLICY_RULE }, shot: { zoom: 1.4, find: (d) => region(d.querySelector("textarea")) }, wait: 900 },
+  { find: (d) => d.querySelector("textarea"), act: { type: POLICY_RULE }, shot: { zoom: 1.3, find: (d) => region(d.querySelector("textarea")) }, wait: 900 },
   { find: (d) => button(d, /^Add \d+ steps?$/), act: "click", wait: 1300 },
   { find: (d) => button(d, /^Publish$/), act: "click", shot: "wide", wait: 800 },
   { find: (d) => inDialogButton(d, /^Publish$/), act: "click", shot: { zoom: 1.4, find: dialog }, wait: 700 },
@@ -209,14 +209,18 @@ const modelTour: TourStep[] = [
   { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-/** Watch only for one agent: switched on and saved. Its actions keep running; Warg only records. */
+/**
+ * Watch only for one agent. Opens on the agent's settings: the switch is brought into view, the camera closes in on
+ * it, it is switched on and saved. The agent keeps running; Warg only records.
+ */
+const watchCard = (d: Document) => d.querySelector('[aria-label^="Watch only"]')?.closest<HTMLElement>(".rounded-card") ?? null;
 const watchOnlyTour: TourStep[] = [
-  { find: (d) => tab(d, /^Settings$/), act: "click", wait: 900 },
-  { find: (d) => byText(d, "button, [role=switch]", /Watch only/) ?? d.querySelector('[aria-label^="Watch only"]'), act: "hover", shot: { zoom: 1.45, find: (d) => region(d.querySelector('[aria-label^="Watch only"]')) }, wait: 1300 },
-  { find: (d) => d.querySelector('[aria-label^="Watch only"]'), act: "click", wait: 700 },
-  { find: (d) => button(d, /^Save$/), act: "click", wait: 600 },
+  { find: watchCard, act: "hover", scroll: true, shot: "wide", wait: 900 },
+  { find: (d) => d.querySelector('[aria-label^="Watch only"]'), act: "hover", shot: { zoom: 1.4, find: watchCard }, wait: 1100 },
+  { find: (d) => d.querySelector('[aria-label^="Watch only"]'), act: "click", wait: 1000 },
+  { find: (d) => button(d, /^Save$/), act: "click", scroll: true, shot: "wide", wait: 600 },
   { find: toast, act: "hover", shot: toastShot, wait: 1900 },
-  { find: (d) => tab(d, /^Settings$/), act: "hover", shot: "wide", wait: 800 },
+  { find: watchCard, act: "hover", scroll: true, shot: "wide", wait: 800 },
 ];
 
 /** The policy editor: the sentence it is, and the steps Warg read from it. */

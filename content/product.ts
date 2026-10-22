@@ -21,8 +21,6 @@ export type ProductPage = {
    * text beside the window (or the window first), a short centred opening, or one large statement.
    */
   layout: "stacked" | "split" | "split-reverse" | "centered" | "statement";
-  /** Something real between the title and the window: this month's figures, or the steps to start. */
-  lead?: "figures" | "steps";
   /** Questions and answers, where a page has questions worth answering. */
   faq?: { q: string; a: string }[];
   /** The page's last line, above its button. */
@@ -88,7 +86,6 @@ export const productPages: ProductPage[] = [
     title: "Money that matches.",
     sub: "Every refund and credit your agents issue is matched against Stripe, Shopify, NetSuite and your bank, so a mistake shows up the same day.",
     layout: "stacked",
-    lead: "figures",
     window: { src: "/audits", tour: "evidence", poster: "p-money", tone: "ink", label: "A discount paid with no valid approval behind it, opened in Warg's money checks and its evidence pack downloaded.", person: "leah" },
     faq: [
       { q: "How do I close an exception?", a: "Assign it to a person, or mark it explained with a reason. Either way it stays on the record with the month's report." },

@@ -16,6 +16,8 @@ const WIDE = "translate(0px, 0px) scale(1)";
 /** The camera's range: gentle zooms only, and none at all when the region would not read as a zoom. */
 const MAX_ZOOM = 1.5;
 const MIN_ZOOM = 1.15;
+/** The most a gentle shot zooms: the Slack window's camera. */
+const GENTLE_ZOOM = 1.25;
 /** A zoomed shot's edge must fall in a real gap: this much empty space either side of it, in the app's pixels. */
 const GAP_X = 10;
 const GAP_Y = 6;
@@ -282,6 +284,8 @@ export function LiveWindow({
     let pos: Point | null = null;
     let timer: number | undefined;
     let shot = "translate(0px, 0px) scale(1)";
+    /** Gentle shots, like the Slack window's camera: they crop what is around the region on purpose. */
+    const gentle = new Set<string>();
     /** Whether the camera is framing an open dialog or drawer. */
     let onOverlay = false;
 
@@ -300,7 +304,7 @@ export function LiveWindow({
       shot = to;
       await a.finished.catch(() => undefined);
       // The shot is checked where it really landed: if it cuts any text, it goes back to wide.
-      if (to !== WIDE && !clean()) {
+      if (to !== WIDE && !gentle.has(to) && !clean()) {
         const back = st.animate([{ transform: to }, { transform: WIDE }], { duration: 420, easing: EASE_CAMERA, fill: "forwards" });
         shot = WIDE;
         await back.finished.catch(() => undefined);
@@ -327,12 +331,13 @@ export function LiveWindow({
      * edges of the shot falling in the gaps between columns and rows. Tries smaller zooms until the edges land clean;
      * if none does, the shot stays wide.
      */
-    const shotFor = (r: DOMRect, want: number) => {
+    const shotFor = (r: DOMRect, want: number, loose = false) => {
       const W = frame.width;
       const H = frame.height;
       const texts = textRects();
       const clearX = (x: number, y0: number, y1: number) => !texts.some((t) => t.b > y0 && t.t < y1 && t.l < x + GAP_X && t.r > x - GAP_X);
-      const clearY = (y: number) => !texts.some((t) => t.t < y + GAP_Y && t.b > y - GAP_Y);
+      // A top or bottom edge only has to miss the text the shot actually spans across.
+      const clearY = (y: number, x0: number, x1: number) => !texts.some((t) => t.t < y + GAP_Y && t.b > y - GAP_Y && t.r > x0 && t.l < x1);
       const top = Math.max(0, r.top);
       for (let s = Math.min(want, MAX_ZOOM, fitOf(r)); s >= MIN_ZOOM; s -= 0.05) {
         const spanX = W / (s * k);
@@ -349,8 +354,9 @@ export function LiveWindow({
         const xMid = (r.left + r.right) / 2 - spanX / 2;
         for (let d = 0; d <= Math.max(0, xHi - xLo); d += 6) xs.push(xMid - d, xMid + d);
         for (const y0 of ys) {
-          if (y0 < yLo - 0.5 || y0 > yHi + 0.5 || !clearY(y0) || !clearY(y0 + spanY)) continue;
+          if (y0 < yLo - 0.5 || y0 > yHi + 0.5) continue;
           for (const x0 of xs) {
+            if (!clearY(y0, x0, x0 + spanX) || !clearY(y0 + spanY, x0, x0 + spanX)) continue;
             if (x0 < xLo - 0.5 || x0 > xHi + 0.5 || !clearX(x0, y0, y0 + spanY) || !clearX(x0 + spanX, y0, y0 + spanY)) continue;
             const tx = Math.min(0, Math.max(W - W * s, -(place.left + x0 * k) * s));
             const ty = Math.min(0, Math.max(H - H * s, -(place.top + CHROME + y0 * k) * s));
@@ -359,13 +365,23 @@ export function LiveWindow({
             const ax0 = (-tx / s - place.left) / k;
             const ay0 = (-ty / s - place.top - CHROME) / k;
             const okX = (x: number) => x <= 0 || x >= viewport || clearX(x, ay0, ay0 + spanY);
-            const okY = (y: number) => y <= 0 || y >= vh || clearY(y);
+            const okY = (y: number) => y <= 0 || y >= vh || clearY(y, ax0, ax0 + spanX);
             if (!okX(ax0) || !okX(ax0 + spanX) || !okY(ay0) || !okY(ay0 + spanY)) continue;
             return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(3)})`;
           }
         }
       }
-      return WIDE;
+      // No framing misses every line of text. A region the story names still gets a gentle shot, as the Slack window
+      // does: centred on it, the region whole, cropping only what is around it.
+      const g = Math.min(want, GENTLE_ZOOM, fitOf(r));
+      if (!loose || g < 1.1) return WIDE;
+      const cx = (r.left + r.right) / 2;
+      const cy = (top + r.bottom) / 2;
+      const tx = Math.min(0, Math.max(W - W * g, -(place.left + (cx - W / (2 * g * k)) * k) * g));
+      const ty = Math.min(0, Math.max(H - H * g, -(place.top + CHROME + (cy - H / (2 * g * k)) * k) * g));
+      const t = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${g.toFixed(3)})`;
+      gentle.add(t);
+      return t;
     };
     /**
      * Whether the shot on screen right now cuts any line of text, measured from the page itself: the window's real
@@ -442,6 +458,7 @@ export function LiveWindow({
     const takeOver = (e: Event) => {
       if (stopped || !e.isTrusted) return;
       stopped = true;
+      delete iframe.contentDocument?.documentElement.dataset.demo;
       window.clearTimeout(timer);
       m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
       void moveCamera(WIDE, 700);
@@ -474,6 +491,8 @@ export function LiveWindow({
       // Wait until the section is in view and the app has loaded, fonts are in, and its layout has settled.
       while (!stopped && (!visible || !iframe.getAttribute("src") || iframe.contentDocument?.readyState !== "complete" || iframe.contentDocument?.URL === "about:blank")) await sleep(200);
       await iframe.contentDocument?.fonts?.ready.catch(() => undefined);
+      // The story's presses are not keyboard focus, so the app draws no focus rings while it plays (globals.css).
+      if (iframe.contentDocument) iframe.contentDocument.documentElement.dataset.demo = "true";
       // On a phone nothing in the window may take focus, not even a field the app focuses itself.
       if (narrow())
         iframe.contentDocument?.addEventListener(
@@ -536,7 +555,16 @@ export function LiveWindow({
         let nextShot = shot;
         if (camera && !narrow()) {
           if (s.shot === "wide") nextShot = WIDE;
-          else if (overlay(doc)) nextShot = overlayShot(overlay(doc)!);
+          else if (s.shot?.find) {
+            // A region the story names, framed gently on its own (inside a drawer too): the search moves every edge
+            // into a gap between lines of text, and stays wide when no such framing exists.
+            const named = doc ? s.shot.find(doc) : null;
+            // Inside a centred dialog the framing stays strict; on the page or in a drawer it may be gentle.
+            const box = named?.closest('[role="dialog"], [role="alertdialog"]');
+            const br = box?.getBoundingClientRect();
+            const loose = !box || (named !== box && !!br && (br.top <= 4 || br.bottom >= vh - 4));
+            nextShot = named ? shotFor(named.getBoundingClientRect(), s.shot.zoom, loose) : overlay(doc) ? overlayShot(overlay(doc)!) : WIDE;
+          } else if (overlay(doc)) nextShot = overlayShot(overlay(doc)!);
           else if (s.shot) {
             // Search outward from what the pointer acts on; a region named by the story is used when it is an
             // overlay-free card that fits, since it lies on the same path or is the element itself.
@@ -606,7 +634,7 @@ export function LiveWindow({
             if ((onOverlay && !open) || (landed && shot !== WIDE)) {
               onOverlay = false;
               await moveCamera(WIDE, 420);
-            } else if (shot !== WIDE && !open && !clean()) await moveCamera(WIDE, 420);
+            } else if (shot !== WIDE && !open && !gentle.has(shot) && !clean()) await moveCamera(WIDE, 420);
           }
           const o = overlay(iframe.contentDocument);
           if (o) {
@@ -625,7 +653,7 @@ export function LiveWindow({
             if (!camera || narrow() || shot === WIDE) continue;
             const open = overlay(iframe.contentDocument);
             const landed = !!iframe.contentDocument?.querySelector("[data-sonner-toast]");
-            if ((onOverlay && !open) || (landed && !open) || !clean()) {
+            if ((onOverlay && !open) || (landed && !open) || (!gentle.has(shot) && !clean())) {
               onOverlay = false;
               await moveCamera(WIDE, 450);
             }

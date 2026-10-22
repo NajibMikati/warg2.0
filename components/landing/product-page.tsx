@@ -1,15 +1,12 @@
 import Link from "next/link";
 import { cta, hero } from "@/content/landing";
 import { productCta, type ProductPage, type ProductSlug } from "@/content/product";
-import { auditSummary, currentPeriod, listReconciliations, valueReport } from "@/lib/data";
-import { formatCount, formatMoneyShort, formatPeriod } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { LiveWindow } from "./live-window";
 import { Panel } from "./motion/panel";
 import { AgentsSections } from "./product/agents";
 import { ApprovalsSections } from "./product/approvals";
 import { CustomersSections } from "./product/customers";
-import { Figures } from "./product/kit";
 import { MoneySections } from "./product/money";
 import { PoliciesSections } from "./product/policies";
 import { ReportsSections } from "./product/reports";
@@ -69,43 +66,6 @@ function HeroWindow({ page, side }: { page: ProductPage; side?: boolean }) {
   );
 }
 
-/** Something real between the title and the window. */
-function Lead({ kind }: { kind: NonNullable<ProductPage["lead"]> }) {
-  if (kind === "figures") {
-    const period = currentPeriod();
-    const s = auditSummary(period);
-    const v = valueReport();
-    return (
-      <div className="product-lead">
-        <Figures
-          items={[
-            { value: formatMoneyShort(s.money.moved), label: `moved by agents in ${formatPeriod(period)}` },
-            { value: formatCount(s.money.actions), label: "money actions checked" },
-            { value: formatCount(listReconciliations({ period }).filter((r) => r.check !== "matched").length), label: "payments that did not match" },
-            { value: formatMoneyShort(v.since.moneyMatched), label: "matched since joining" },
-          ]}
-        />
-      </div>
-    );
-  }
-  const steps = [
-    { n: "1", title: "Connect", line: "Your agents and payment systems. Everything runs as it does today." },
-    { n: "2", title: "Watch", line: "A month later, read what Warg would have decided, and the money it would have held." },
-    { n: "3", title: "Turn on", line: "When you trust it, turn off Watch only. Nothing about your agents changes but the rules." },
-  ];
-  return (
-    <ol className="product-steps">
-      {steps.map((s) => (
-        <li key={s.n}>
-          <span className="pp-story__n tabular">{s.n}</span>
-          <span className="block text-[17px] text-ink">{s.title}</span>
-          <span className="mt-1 block text-[15px] leading-6 text-ink-secondary">{s.line}</span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 /**
  * A product page. Each opens in its own shape, as Cursor's do: the window under the title, text beside the window,
  * a short centred opening, or one large statement. Then the product's own sections, questions where a page has
@@ -144,7 +104,6 @@ export function ProductPageView({ page }: { page: ProductPage }) {
             </h1>
           )}
           <Buttons centered={centered} />
-          {page.lead && <Lead kind={page.lead} />}
           <HeroWindow page={page} />
         </section>
       )}

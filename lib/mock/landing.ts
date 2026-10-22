@@ -53,12 +53,8 @@ export const STORE_CREDIT_LIMIT = "1000";
 /* ------------------------------------------------------------------------------------------- Changelog */
 
 /** Real product updates, newest first. */
-export const changelog = [
-  { date: "Oct 20, 2026", title: "Write a rule in plain words" },
-  { date: "Oct 19, 2026", title: "Shadow mode and the shadow report" },
-  { date: "Oct 17, 2026", title: "Approval authority by amount" },
-  { date: "Oct 15, 2026", title: "Admin activity log" },
-];
+/** Real releases only, newest first. The section renders nothing while this list is empty. Never add placeholder dates. */
+export const changelog: { date: string; title: string }[] = [];
 
 /* ------------------------------------------------- Set it up once: product pieces, as the app shows them */
 
