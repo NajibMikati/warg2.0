@@ -13,8 +13,6 @@ import { Figures } from "./product/kit";
 import { MoneySections } from "./product/money";
 import { PoliciesSections } from "./product/policies";
 import { ReportsSections } from "./product/reports";
-import { ShadowSections } from "./product/shadow";
-import { SlackSections } from "./product/slack";
 
 /** Each product's own story below the opening, built from the app's real data. */
 const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
@@ -24,8 +22,6 @@ const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
   customers: CustomersSections,
   money: MoneySections,
   reports: ReportsSections,
-  shadow: ShadowSections,
-  slack: SlackSections,
 };
 
 /** Dark panels hold the stronger window shadow. */
@@ -50,7 +46,7 @@ function HeroWindow({ page, side }: { page: ProductPage; side?: boolean }) {
   if (side) {
     return (
       <Panel tone={w.tone} className="feature-panel product-split__panel">
-        <LiveWindow src={w.src} tour={w.tour} poster={w.sidePoster ?? w.poster} person="priya" label={w.label} focus={{ x: 90, y: 40 }} dark={DARK_TONES.has(w.tone)} />
+        <LiveWindow src={w.src} tour={w.tour} poster={w.sidePoster ?? w.poster} person={w.person} label={w.label} focus={{ x: 90, y: 40 }} dark={DARK_TONES.has(w.tone)} />
       </Panel>
     );
   }
@@ -60,7 +56,7 @@ function HeroWindow({ page, side }: { page: ProductPage; side?: boolean }) {
         src={w.src}
         tour={w.tour}
         poster={w.poster}
-        person="priya"
+        person={w.person}
         label={w.label}
         frame={{ width: 1300, height: 720 }}
         place={{ left: 50, top: 50, width: 1200, height: 620 }}

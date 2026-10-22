@@ -9,6 +9,8 @@ export const people = {
   daniel: { name: "Daniel Okafor", first: "Daniel", title: "Sales manager", tone: "var(--cursor-daniel)" },
   maya: { name: "Maya Chen", first: "Maya", title: "Support lead", tone: "var(--cursor-maya)" },
   leah: { name: "Leah Novak", first: "Leah", title: "Compliance", tone: "var(--cursor-leah)" },
+  jonah: { name: "Jonah Weiss", first: "Jonah", title: "Operations lead", tone: "var(--cursor-jonah)" },
+  tom: { name: "Tom Becker", first: "Tom", title: "IT admin", tone: "var(--cursor-tom)" },
 } as const;
 export type PersonKey = keyof typeof people;
 

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { TYPE_LEAD_MS, TYPE_MS_PER_CHAR } from "./timing";
-import { useFit } from "./use-fit";
+import { FIT_NOW } from "./fit-script";
+import { useFit, useServerHtml } from "./use-fit";
 
 /* ---------------------------------------------------------------------------------------------- */
 /* 4.1 Step line: running (present tense, shimmer, spinner) to done (past tense, check, duration). */
@@ -168,12 +169,17 @@ export function MockupFrame({
   const shift = focus ? ({ "--mx": `${-focus.x}px`, "--my": `${-focus.y}px` } as CSSProperties) : undefined;
   const frame = useRef<HTMLDivElement>(null);
   useFit(frame, width, height, true, true);
+  const serverHtml = useServerHtml();
   return (
-    <div ref={frame} role="img" aria-label={label} className="mockup-anchor" style={{ width, height, ...shift }}>
-      <div ref={rootRef} className="mockup-live relative size-full select-none" aria-hidden>
-        {children}
+    <>
+      <div ref={frame} role="img" aria-label={label} className="mockup-anchor" data-fit="crop" data-fit-w={width} data-fit-h={height} suppressHydrationWarning style={{ width, height, ...shift }}>
+        <div ref={rootRef} className="mockup-live relative size-full select-none" aria-hidden>
+          {children}
+        </div>
       </div>
-    </div>
+      {/* Sized before the first paint, like the live windows. */}
+      {serverHtml && <script dangerouslySetInnerHTML={{ __html: FIT_NOW }} />}
+    </>
   );
 }
 

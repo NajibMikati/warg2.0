@@ -8,7 +8,7 @@ function Document() {
   const s = p.signedOff!;
   return (
     <div className="pp-split">
-      <Shot src="/audits/reports/2026-09" tour="reportSigned" poster="report-sep" tone="sage" label="September 2026's audit report in Warg: its totals, and the sign-off that locks it." />
+      <Shot src="/audits/reports/2026-09" tour="reportSigned" person="leah" poster="report-sep" tone="sage" label="September 2026's audit report in Warg: its totals, and the sign-off that locks it." />
       <div className="pp-steps">
         <p className="pp-step">
           <b>Written as the month happens.</b> Every money check, customer check and decision lands in the report the day it is made.
@@ -32,7 +32,7 @@ export function ReportsSections() {
         <Document />
       </Section>
       <Section id="months" title="Every month, on the record." sub="What your agents moved and what Warg checked, month by month, and who signed each one.">
-        <Shot wide src="/audits" tour="reportsTab" poster="w-audits" tone="stone" label="Every month's report in Warg: October still open, and September opened from the list." />
+        <Shot wide src="/audits" tour="reportsTab" person="jonah" poster="w-audits" tone="stone" label="Every month's report in Warg: October still open, and September opened from the list." />
       </Section>
     </>
   );

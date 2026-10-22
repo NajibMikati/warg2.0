@@ -14,7 +14,7 @@ function Ladder() {
   const omar = listWaitingActions().find((a) => /Omar Haddad/.test(a.summary) && a.type === "refund")!;
   return (
     <div className="pp-split">
-      <Shot src="/settings/authority" tour="authority" poster="authority" tone="stone" label="Warg's approval authority settings: the most each person can approve, and Maya Chen's limit raised and saved." />
+      <Shot src="/settings/authority" tour="authority" person="jonah" poster="authority" tone="stone" label="Warg's approval authority settings: the most each person can approve, and Maya Chen's limit raised and saved." />
       <div className="pp-steps">
         <p className="pp-step">
           <b>{formatMoney(omar.amount ?? 0)}</b> is over the {agent.name.toLowerCase()}&apos;s {formatMoney(limit.value)} limit, so it cannot act alone.
@@ -49,10 +49,18 @@ export function ApprovalsSections() {
         <Ladder />
       </Section>
       <Section id="limits" title="Limits that follow the record." sub="Warg suggests a higher limit only after people approved the same kind of action, unchanged, many times. When the model changes, it tightens again.">
-        <Shot wide src="/agents/agt_support" tour="limitEdit" poster="w-agent" tone="sage" label="The support agent's limits in Warg: the store credit limit edited in place and saved." />
+        <Shot wide src="/agents/agt_support" tour="limitEdit" person="maya" poster="w-agent" tone="sage" label="The support agent's limits in Warg: the store credit limit edited in place and saved." />
       </Section>
-      <Section id="where" title="Decide where you already are." sub="Beyond the queue: the same case, the same limits and the same record, in Slack or from the keyboard.">
-        <div className="pp-grid-2">
+      <Section id="where" title="Decide where you already are." sub="The same case, the same limits and the same record, wherever the decision is made.">
+        <div className="pp-grid-3">
+          <Tile title="In the queue" line="Every waiting action with why it needs you and what happens if you approve.">
+            <Panel tone="petrol" className="pp-shot">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/landing/screens/hero-light.webp" alt="Warg's approvals queue" className="pp-shot__img dark:hidden" style={{ width: 1360 * SHOT_SCALE }} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/landing/screens/hero-dark.webp" alt="" aria-hidden className="pp-shot__img hidden dark:block" style={{ width: 1360 * SHOT_SCALE }} />
+            </Panel>
+          </Tile>
           <Tile title="In Slack" line="The request arrives with the case. One click approves it.">
             <Panel tone="ink" className="pp-shot">
               {/* eslint-disable-next-line @next/next/no-img-element */}

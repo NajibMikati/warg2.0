@@ -9,7 +9,7 @@ function History() {
   const sources = new Set(events.map((e) => JSON.stringify(e.actor)));
   return (
     <div className="pp-split">
-      <Shot src="/customers/cus_7HX2Q" tour="history" poster="customers" tone="sage" label="Dana Whitfield's history in Warg: the agent's message with its promise, then the timeline narrowed to money and to promises." />
+      <Shot src="/customers/cus_7HX2Q" tour="history" person="maya" poster="customers" tone="sage" label="Dana Whitfield's history in Warg: the agent's message with its promise, then the timeline narrowed to money and to promises." />
       <div className="pp-steps">
         <p className="pp-step">
           <b>{events.length} events</b> from {sources.size} sources, in the order they happened.

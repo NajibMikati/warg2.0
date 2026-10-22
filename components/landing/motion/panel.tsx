@@ -30,6 +30,8 @@ export function Panel({
       className={`relative overflow-hidden rounded-[8px] ${className ?? ""}`}
       data-panel-dark={dark ? "true" : "false"}
       data-cue-trigger
+      // A window's sizing script sets this panel's height before the page's code runs (fit-script.ts).
+      suppressHydrationWarning
       style={{ background: `var(--panel-${tone})`, ...style }}
     >
       {image ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, useSyncExternalStore, type RefObject } from "react";
 
 /**
  * A product window keeps its exact layout and is scaled down as a whole whenever its panel is narrower than it, so
@@ -56,3 +56,10 @@ export function useFit(ref: RefObject<HTMLElement | null>, width: number, height
     };
   }, [ref, width, height, enabled, crop]);
 }
+
+const subscribeNever = () => () => {};
+/**
+ * True only while the server's HTML is being hydrated: the sizing script is part of that HTML and has already run, so
+ * it is dropped after hydration and never rendered on the client, where a script would not run anyway.
+ */
+export const useServerHtml = () => useSyncExternalStore(subscribeNever, () => false, () => true);

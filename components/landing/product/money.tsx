@@ -11,7 +11,7 @@ function TheCatch() {
   const r = listReconciliations({ period: currentPeriod() }).find((x) => x.check === "amount_differs")!;
   return (
     <div className="pp-split">
-      <Shot src="/audits" tour="assign" poster="money" tone="ink" label="A refund Stripe paid at a different amount than Warg approved, opened in Warg's money checks and assigned to Daniel Okafor." />
+      <Shot src="/audits" tour="assign" person="jonah" poster="money" tone="ink" label="A refund Stripe paid at a different amount than Warg approved, opened in Warg's money checks and assigned to Daniel Okafor." />
       <div className="pp-steps">
         <p className="pp-step">
           <b>Warg approved {formatMoney(r.wargAmount)} to {r.wargRecipient}.</b> {r.system} paid {formatMoney(r.systemAmount ?? 0)}.

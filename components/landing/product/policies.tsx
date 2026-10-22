@@ -16,7 +16,7 @@ function SentenceToSteps() {
         </p>
         <p className="pp-sentence__text">{v.sentence}</p>
       </div>
-      <Shot src="/policies/pol_refunds" tour="policySteps" poster="policies" tone="clay" label="Warg's policy editor for Refunds over limit: the policy in one sentence, and the steps Warg read from it." />
+      <Shot src="/policies/pol_refunds" tour="policySteps" person="leah" poster="policies" tone="clay" label="Warg's policy editor for Refunds over limit: the policy in one sentence, and the steps Warg read from it." />
     </div>
   );
 }
@@ -82,10 +82,10 @@ export function PoliciesSections() {
         <Outcomes />
       </Section>
       <Section id="impact" title="Every policy, measured." sub="What each one decided on its own, what it sent to people, and what it stopped.">
-        <Shot wide src="/policies" tour="policiesList" poster="w-policies" tone="stone" label="Warg's policies list: each policy's version, share decided automatically, sent to people and blocked, filtered by kind." />
+        <Shot wide src="/policies" tour="policiesList" person="jonah" poster="w-policies" tone="stone" label="Warg's policies list: each policy's version, share decided automatically, sent to people and blocked, filtered by kind." />
       </Section>
       <Section id="versions" title="Every version, kept." sub="Who changed a policy, when, and what it said before.">
-        <Shot wide src="/policies/pol_refunds" tour="versions" poster="w-policy" tone="sage" label="The versions of Refunds over limit in Warg: who published each one, when, and what changed." />
+        <Shot wide src="/policies/pol_refunds" tour="versions" person="priya" poster="w-policy" tone="sage" label="The versions of Refunds over limit in Warg: who published each one, when, and what changed." />
       </Section>
     </>
   );

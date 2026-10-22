@@ -39,6 +39,8 @@
   --cursor-daniel: #3f6b3a;
   --cursor-maya: #8a5a0b;
   --cursor-leah: #4b3f8f;
+  --cursor-jonah: #8a4a33;
+  --cursor-tom: #2f4f7a;
 
   /* Slack's own colors, used only to draw Slack's screen in the Slack feature window. */
   --slack-aubergine: #3f0e40;
@@ -1752,6 +1754,14 @@
   border: 1px solid var(--border);
   background: var(--bg-panel);
   box-shadow: var(--window-shadow-dark);
+}
+/* A terminal with its panel to itself fills it, so it never floats in an empty panel. */
+.pp-term--fill {
+  width: 100%;
+}
+.pp-term--fill .pp-term__body {
+  padding: 22px 24px;
+  font-size: 14px;
 }
 .pp-term__bar {
   display: flex;

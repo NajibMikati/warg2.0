@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { meta } from "@/content/landing";
+import { FIT_SCRIPT } from "@/components/landing/motion/fit-script";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -15,7 +16,7 @@ const stayInApp = `if(window.self!==window.top){location.replace("/approvals")}`
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="landing">
-      <script dangerouslySetInnerHTML={{ __html: stayInApp }} />
+      <script dangerouslySetInnerHTML={{ __html: stayInApp + FIT_SCRIPT }} />
       {children}
     </div>
   );

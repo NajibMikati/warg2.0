@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { people, type PersonKey } from "@/lib/mock/landing";
-import { useFit } from "./motion/use-fit";
+import { FIT_NOW } from "./motion/fit-script";
+import { useFit, useServerHtml } from "./motion/use-fit";
 import { useReducedMotion } from "./motion/use-reduced-motion";
 import { heroPageTours, tours, type TourName } from "./tours";
 
@@ -47,12 +48,11 @@ const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.match
 const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transform: "translateX(-50%)", top: 28, bottom: -18 } as const;
 
 /**
- * On a phone the app runs at a narrower desktop width, where it keeps its full desktop layout (queue beside detail,
- * cards side by side), and its whole width is drawn inside the panel, so a drawer or dialog on its right is never cut.
+ * On a phone the app runs at its full desktop size, the same screen a desktop sees, and is drawn so about PHONE_SPAN
+ * of its pixels fill the panel: a real piece of the desktop app, cropped at the right and bottom.
  */
-const PHONE_APP_W = 900;
-const PHONE_APP_H = 1000;
-/** The panel shows on both sides of the window on a phone. */
+const PHONE_SPAN = 760;
+/** The panel shows above and left of the window on a phone. */
 const PHONE_INSET = 16;
 
 /**
@@ -195,38 +195,30 @@ export function LiveWindow({
   // A cropped card behaves like a phone at every width.
   const narrow = phone || crop !== undefined;
   // The panel's width on a phone, so the desktop app can be drawn at a scale that shows a real piece of it.
+  // Measured before the first paint, so the window never shows at a guessed size and then jumps.
   const [boxW, setBoxW] = useState(360);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = root.current;
     if (!phone || !el) return;
+    setBoxW(el.clientWidth || 360);
     const ro = new ResizeObserver(() => setBoxW(el.clientWidth || 360));
     ro.observe(el);
     return () => ro.disconnect();
   }, [phone]);
-  // Phones see the whole width of the desktop app, smaller; desktops see it fitted to its frame.
-  const k = crop ?? (phone ? Math.min(0.6, (boxW - 2 * PHONE_INSET) / PHONE_APP_W) : place.width / viewport);
+  // Phones see the desktop app, smaller and cropped at the right and bottom; desktops see it fitted to its frame.
+  const k = crop ?? (phone ? Math.min(0.6, Math.max(0.38, boxW / PHONE_SPAN)) : place.width / viewport);
   // The sidebar folds to its rail on a phone, so the part of the app that matters is in view.
   const railed = compact || phone;
   // The app loads only after the page knows whether it is on a phone, so it starts with the right sidebar.
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const serverHtml = useServerHtml();
   const at = narrow ? { left: 0, top: 0 } : { left: place.left, top: place.top };
   // The app is always laid out at its desktop size; on a phone it is shown at that size, not shrunk.
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
-  // The app's own size: the desktop window it is laid out in, narrower on a phone.
-  const onPhone = phone && crop === undefined;
-  const appW = onPhone ? PHONE_APP_W : viewport;
-  const appH = onPhone ? PHONE_APP_H : vh;
+  // The app's own size: the desktop window it is laid out in, on every screen.
+  const appW = viewport;
+  const appH = vh;
   const panRef = useRef<HTMLDivElement>(null);
-  // On a phone the panel is exactly as tall as the app drawn in it (16px of panel above, the app running to the
-  // bottom edge), so no empty panel shows under a smaller screen.
-  useEffect(() => {
-    const panel = root.current?.closest<HTMLElement>("[data-cue-trigger]");
-    if (!phone || crop !== undefined || !panel) return;
-    panel.style.height = `${Math.round(PHONE_INSET + appH * k)}px`;
-    return () => {
-      panel.style.height = "";
-    };
-  }, [phone, crop, appH, k]);
   /** Whether the point the pointer would rest on (an element's rect, in the app's pixels) is outside the window. */
   const outside = (r: DOMRect) => {
     const box = panRef.current?.parentElement;
@@ -236,6 +228,20 @@ export function LiveWindow({
     return x < 8 || y < 8 || x > box.clientWidth - 24 || y > box.clientHeight - 24;
   };
   useFit(root, frame.width, frame.height, !narrow);
+  // On a phone the panel is exactly as tall as the app drawn in it (16px of panel above, the app running to the
+  // bottom edge), so no empty panel shows under a smaller screen.
+  useLayoutEffect(() => {
+    const panel = root.current?.closest<HTMLElement>("[data-cue-trigger]");
+    if (!phone || crop !== undefined || !panel) return;
+    panel.style.height = `${Math.round(PHONE_INSET + appH * k)}px`;
+    return () => {
+      panel.style.height = "";
+    };
+  }, [phone, crop, appH, k]);
+  // Before the page's code runs, a phone hides the desktop-shaped window (FIT_NOW); it shows once drawn for the phone.
+  useLayoutEffect(() => {
+    if (narrow && root.current) root.current.style.visibility = "";
+  }, [narrow]);
 
   // Each new visit to the section remounts the app (a fresh demo) and plays the tour from the start.
   useEffect(() => {
@@ -802,6 +808,11 @@ export function LiveWindow({
     <>
       <div
       ref={root}
+      data-fit={crop === undefined ? "live" : undefined}
+      data-fit-w={frame.width}
+      data-fit-h={frame.height}
+      data-fit-vh={vh}
+      suppressHydrationWarning
       className={narrow ? "absolute inset-0" : "mockup-anchor"}
       style={narrow ? { pointerEvents: "none" } : { width: frame.width, height: frame.height, ...shift }}
       // On a phone the window is a picture that plays: nothing in it can be tapped, scrolled or focused.
@@ -811,7 +822,7 @@ export function LiveWindow({
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
           <div
             className="screen absolute overflow-hidden"
-            style={{ ...(crop !== undefined ? CARD_FRAME : narrow ? { left: PHONE_INSET, top: PHONE_INSET, right: PHONE_INSET, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
+            style={{ ...(crop !== undefined ? CARD_FRAME : narrow ? { left: PHONE_INSET, top: PHONE_INSET, right: -40, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
           >
             <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: appW * k, height: appH * k }}>
@@ -842,6 +853,8 @@ export function LiveWindow({
         </div>
       </div>
       </div>
+      {/* Sized as the page is parsed, before its first paint, so the window never shrinks into place. */}
+      {serverHtml && crop === undefined && <script dangerouslySetInnerHTML={{ __html: FIT_NOW }} />}
       {/* iOS Safari hands a touch on an iframe to the app inside even when it is inert, so on a phone a plain layer
           covers the window: a swipe on it scrolls the page, and a tap does nothing. */}
       {narrow && <div aria-hidden className="absolute inset-0 z-20" />}
