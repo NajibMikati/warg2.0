@@ -48,11 +48,12 @@ const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transf
 
 /**
  * On a phone the app runs at a narrower desktop width, where it keeps its full desktop layout (queue beside detail,
- * cards side by side), and is drawn so about PHONE_SPAN of its pixels fill the panel: most of one real screen.
+ * cards side by side), and its whole width is drawn inside the panel, so a drawer or dialog on its right is never cut.
  */
 const PHONE_APP_W = 900;
 const PHONE_APP_H = 1000;
-const PHONE_SPAN = 720;
+/** The panel shows on both sides of the window on a phone. */
+const PHONE_INSET = 16;
 
 /**
  * Presses an element the way a hand does: pointer and mouse down, up, then click. The app's tabs and menus act on
@@ -202,8 +203,8 @@ export function LiveWindow({
     ro.observe(el);
     return () => ro.disconnect();
   }, [phone]);
-  // Phones see the desktop app, smaller and cropped at the right and bottom; desktops see it fitted to its frame.
-  const k = crop ?? (phone ? Math.min(0.6, Math.max(0.42, boxW / PHONE_SPAN)) : place.width / viewport);
+  // Phones see the whole width of the desktop app, smaller; desktops see it fitted to its frame.
+  const k = crop ?? (phone ? Math.min(0.6, (boxW - 2 * PHONE_INSET) / PHONE_APP_W) : place.width / viewport);
   // The sidebar folds to its rail on a phone, so the part of the app that matters is in view.
   const railed = compact || phone;
   // The app loads only after the page knows whether it is on a phone, so it starts with the right sidebar.
@@ -221,7 +222,7 @@ export function LiveWindow({
   useEffect(() => {
     const panel = root.current?.closest<HTMLElement>("[data-cue-trigger]");
     if (!phone || crop !== undefined || !panel) return;
-    panel.style.height = `${Math.round(16 + appH * k)}px`;
+    panel.style.height = `${Math.round(PHONE_INSET + appH * k)}px`;
     return () => {
       panel.style.height = "";
     };
@@ -452,7 +453,8 @@ export function LiveWindow({
       if (!w) return;
       const proto = el instanceof w.HTMLTextAreaElement ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype;
       const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
-      (el as HTMLElement).focus();
+      // A focused field opens a phone's keyboard and stops the page scrolling, so on a phone the text just appears.
+      if (!narrow()) (el as HTMLElement).focus();
       await sleep(350);
       for (let i = 1; i <= text.length && !stopped; i++) {
         setter?.call(el, text.slice(0, i));
@@ -466,6 +468,16 @@ export function LiveWindow({
       // Wait until the section is in view and the app has loaded, fonts are in, and its layout has settled.
       while (!stopped && (!visible || !iframe.getAttribute("src") || iframe.contentDocument?.readyState !== "complete" || iframe.contentDocument?.URL === "about:blank")) await sleep(200);
       await iframe.contentDocument?.fonts?.ready.catch(() => undefined);
+      // On a phone nothing in the window may take focus, not even a field the app focuses itself.
+      if (narrow())
+        iframe.contentDocument?.addEventListener(
+          "focusin",
+          (e) => {
+            const t = e.target as HTMLElement;
+            if (t.matches?.("input, textarea, select, [contenteditable]")) t.blur();
+          },
+          true,
+        );
       // Wait until the app has finished its start-up work, so nothing competes with the first camera move.
       // An app that loaded in the background a while ago is already settled; one that just loaded gets a moment.
       const age = performance.now() - (loadedAt.current ?? performance.now());
@@ -548,6 +560,10 @@ export function LiveWindow({
         const from = pos ?? { x: (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
         const dist = Math.hypot(to.x - from.x, to.y - from.y);
         const duration = Math.min(760, Math.max(420, dist * 0.95));
+        // Near the window's right edge the name sits to the pointer's left, so it is never cut.
+        const label = body.current?.lastElementChild as HTMLElement | null;
+        const edge = (narrow() ? panRef.current?.parentElement?.clientWidth : root.current?.clientWidth) ?? Infinity;
+        if (label) label.style.cssText += to.x > edge - 72 ? "left:auto;right:14px;" : "left:14px;right:auto;";
         // Camera and pointer move at the same time, so it reads as one gesture.
         await Promise.all([
           moveCamera(nextShot, nextShot === shot ? 0 : 850),
@@ -783,7 +799,8 @@ export function LiveWindow({
   );
   const shift = focus ? { ["--mx" as string]: `${-focus.x}px`, ["--my" as string]: `${-focus.y}px` } : undefined;
   return (
-    <div
+    <>
+      <div
       ref={root}
       className={narrow ? "absolute inset-0" : "mockup-anchor"}
       style={narrow ? { pointerEvents: "none" } : { width: frame.width, height: frame.height, ...shift }}
@@ -794,7 +811,7 @@ export function LiveWindow({
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
           <div
             className="screen absolute overflow-hidden"
-            style={{ ...(crop !== undefined ? CARD_FRAME : narrow ? { left: 16, top: 16, right: -40, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
+            style={{ ...(crop !== undefined ? CARD_FRAME : narrow ? { left: PHONE_INSET, top: PHONE_INSET, right: PHONE_INSET, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
           >
             <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: appW * k, height: appH * k }}>
@@ -824,6 +841,10 @@ export function LiveWindow({
           {!narrow && pointer}
         </div>
       </div>
-    </div>
+      </div>
+      {/* iOS Safari hands a touch on an iframe to the app inside even when it is inert, so on a phone a plain layer
+          covers the window: a swipe on it scrolls the page, and a tap does nothing. */}
+      {narrow && <div aria-hidden className="absolute inset-0 z-20" />}
+    </>
   );
 }

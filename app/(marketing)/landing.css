@@ -1367,7 +1367,7 @@
 }
 @media (max-width: 767px) {
   :root {
-    --landing-section-y: 63px;
+    --landing-section-y: 44px;
   }
   .feature-wrap + .feature-wrap {
     margin-top: 40px;
@@ -1812,6 +1812,42 @@
   .pp-grid-4,
   .pp-checks {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* On a phone each check is one short row: its count, then what it means. */
+  .pp-checks {
+    gap: 6px;
+  }
+  .pp-checks__row {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 16px;
+    padding: 14px 16px;
+  }
+  .pp-checks__n {
+    flex: none;
+    width: 64px;
+    font-size: 26px;
+  }
+  .pp-vendors__tile {
+    height: 84px;
+    gap: 8px;
+  }
+  .pp-vendors__state {
+    font-size: 12px;
+  }
+  /* Numbers sit side by side: three in a row when there are three, otherwise two. */
+  .pp-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+  .pp-figures:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pp-figures__value {
+    font-size: 28px;
+  }
+  .pp-figures__label {
+    font-size: 13px;
   }
 }
 
