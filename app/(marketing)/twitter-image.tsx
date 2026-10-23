@@ -3,7 +3,7 @@ import { homeOgImage } from "@/lib/og-home";
 
 export const size = OG_SIZE;
 export const contentType = OG_TYPE;
-export const alt = "Warg: let your AI agents act. Warg will approve, check and record every dollar.";
+export const alt = "Warg: every action your agents take, approved, checked and on the record.";
 
 export default function Image() {
   return homeOgImage();
