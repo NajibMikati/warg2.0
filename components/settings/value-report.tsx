@@ -3,7 +3,7 @@
 import { Download } from "lucide-react";
 import { Button, toast } from "@/components/ui";
 import { MINUTES_PER_REVIEW, valueReport } from "@/lib/data";
-import { formatCount, formatMoney, formatMoneyShort, formatPercent, formatPeriod } from "@/lib/format";
+import { formatCount, formatMoneyShort, formatPercent, formatPeriod } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
 import { useIdentity } from "@/lib/store";
 
@@ -29,18 +29,24 @@ export function ValueReport() {
         </div>
         <Button
           icon={<Download />}
-          onClick={() => {
-            const fmt = (s: typeof v.last) => lines(s).map(([k, x]) => `  ${k}: ${x}`);
+          onClick={async () => {
+            const rows = (x: typeof v.last) => lines(x).map(([label, value]) => ({ label: label ?? "", value: value ?? "" }));
             downloadBlob(
-              buildPdf(`Warg value report, ${ident.company}`, [
-                `${formatPeriod(v.lastPeriod)}`,
-                ...fmt(v.last),
-                "",
-                `Since joining on ${since}`,
-                ...fmt(v.since),
-                "",
-                `Money matched, exact: ${formatMoney(v.last.moneyMatched)} last month, ${formatMoney(v.since.moneyMatched)} since joining.`,
-              ]),
+              await buildPdf({
+                kind: "Value report",
+                title: `Value report, ${ident.company}`,
+                meta: [`Counted from the record. Time saved assumes about ${MINUTES_PER_REVIEW} minutes per review.`],
+                figures: [
+                  { value: formatCount(v.last.actions), label: `actions in ${formatPeriod(v.lastPeriod)}` },
+                  { value: formatPercent(v.last.automaticShare), label: "decided automatically" },
+                  { value: formatCount(v.last.hoursSaved), label: "approver hours saved" },
+                  { value: formatMoneyShort(v.last.moneyMatched), label: "money matched" },
+                ],
+                sections: [
+                  { heading: formatPeriod(v.lastPeriod), rows: rows(v.last) },
+                  { heading: `Since joining, ${since}`, rows: rows(v.since) },
+                ],
+              }),
               "warg-value-report.pdf",
             );
             toast("Export ready.", { body: "warg-value-report.pdf is in Downloads." });

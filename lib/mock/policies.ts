@@ -32,7 +32,7 @@ export const policies: Omit<Policy, "stats">[] = [
     hasDraft: true,
     waitingAffected: 3,
     versions: [
-      v(4, "usr_priya", "2026-10-12T15:10:00.000Z", "Raised the block threshold to $5,000.00", "Refunds over $500.00 need approval from Support leads. Refunds over $5,000.00 are blocked."),
+      v(4, "usr_priya", "2026-10-12T15:10:00.000Z", "Raised the block threshold to $5,000.00", "Refunds over $5,000.00 are blocked. Refunds over $500.00 need approval from Support leads."),
       v(3, "usr_priya", "2026-08-30T15:10:00.000Z", "Added goodwill payments to this policy", "Refunds over $500.00 need approval from Support leads. Refunds over $2,500.00 are blocked."),
       v(2, "usr_maya", "2026-06-04T15:10:00.000Z", "Lowered the approval threshold to $500.00", "Refunds over $750.00 need approval from Support leads. Refunds over $2,500.00 are blocked."),
       v(1, "usr_priya", "2026-03-02T15:10:00.000Z", "First version", "Refunds over $750.00 need approval from Support leads."),

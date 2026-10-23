@@ -24,24 +24,15 @@ export const NAV: NavItem[] = [
   { label: "Pricing", href: "/pricing" },
   {
     label: "Resources",
-    href: "/docs",
+    href: "/integrations",
     rows: 3,
     menu: [
-      { label: "Docs", href: "/docs" },
-      { label: "Changelog", href: "/changelog" },
-      { label: "Blog", href: "/blog" },
-      { label: "Security", href: "/security" },
-      { label: "Careers", href: "/careers" },
+      { label: "Integrations", href: "/integrations" },
+      { label: "Templates", href: "/templates" },
       { label: "Contact", href: "/contact" },
     ],
   },
 ];
-
-export const meta = {
-  title: "Warg · The control layer for your AI agents",
-  description:
-    "Warg approves, checks and records every action your AI agents take, across Decagon, Sierra, Intercom Fin and your own agents. Run it in shadow on your own data, free.",
-};
 
 export const header = {
   signIn: "Sign in",
@@ -156,27 +147,13 @@ export const footer = {
     {
       title: "Resources",
       links: [
-        { label: "Docs", href: "/docs" },
-        { label: "Changelog", href: "/changelog" },
-        { label: "Blog", href: "/blog" },
-        { label: "Security", href: "/security" },
+        { label: "Integrations", href: "/integrations" },
+        { label: "Templates", href: "/templates" },
       ],
     },
     {
       title: "Company",
-      links: [
-        { label: "About", href: "/about" },
-        { label: "Careers", href: "/careers" },
-        { label: "Contact", href: "/contact" },
-      ],
-    },
-    {
-      title: "Legal",
-      links: [
-        { label: "Privacy", href: "/privacy" },
-        { label: "Terms", href: "/terms" },
-        { label: "Data processing", href: "/dpa" },
-      ],
+      links: [{ label: "Contact", href: "/contact" }],
     },
   ] as { title: string; links: NavLink[] }[],
   copyright: "© 2026 Warg",
@@ -230,7 +207,7 @@ export const contact = {
   thanks: "Thanks. We will reply within one business day.",
   other: [
     { title: "Run Warg in shadow", line: "Connect your agents and see what Warg would have decided on your last 90 days.", link: "Start in shadow", href: "/sign-up?source=contact" },
-    { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Read about security", href: "/security" },
+    { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Ask our team", href: "/contact?source=security" },
   ],
 };
 
@@ -244,7 +221,7 @@ export const flexible = {
     { id: "authority", title: "Approval authority", line: "Decide who can approve which actions, and up to how much.", link: "Learn about approvals", href: "/product/approvals" },
     { id: "notify", title: "Never miss a decision", line: "The right person hears when an action needs them, and before it times out.", link: "Learn about notifications", href: "/product/approvals" },
     { id: "report", title: "Month-end, already written", line: "Every check runs on its own. People review only the exceptions, then sign.", link: "Learn about reports", href: "/product/reports" },
-    { id: "activity", title: "A record of every change", line: "Every change people make to Warg itself: who, when, what changed and from where.", link: "Learn about security", href: "/security" },
+    { id: "activity", title: "A record of every change", line: "Every change people make to Warg itself: who, when, what changed and from where.", link: "Learn about reports", href: "/product/reports" },
   ],
 };
 

@@ -6,9 +6,8 @@ import { Avatar, Button, Select, toast } from "@/components/ui";
 import { WargMark } from "@/components/brand/warg-mark";
 import { getUser, listActivity } from "@/lib/data";
 import { formatLongDate, formatTime } from "@/lib/format";
+import { downloadCsv } from "@/lib/csv";
 import { useAppState } from "@/lib/store";
-
-const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
 /** Settings, Workspace, Activity: every change people made to Warg itself, recorded like decisions (ADDENDUM-02 C3). */
 export function ActivitySection() {
@@ -30,14 +29,7 @@ export function ActivitySection() {
         <Button
           icon={<Download />}
           onClick={() => {
-            const head = ["When", "Who", "What", "Target", "Before", "After", "From"];
-            const body = rows.map((a) => [a.at, who(a.by), a.kind, a.target, a.before ?? "", a.after ?? "", a.from].map(csvCell).join(","));
-            const url = URL.createObjectURL(new Blob([[head.join(","), ...body].join("\n")], { type: "text/csv" }));
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "warg-activity.csv";
-            link.click();
-            URL.revokeObjectURL(url);
+            downloadCsv("warg-activity.csv", ["When", "Who", "What", "Target", "Before", "After", "From"], rows.map((a) => [a.at, who(a.by), a.kind, a.target, a.before ?? "", a.after ?? "", a.from]));
             toast("Export ready.", { body: `warg-activity.csv is in Downloads. ${rows.length} changes.` });
           }}
         >

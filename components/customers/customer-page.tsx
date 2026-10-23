@@ -44,8 +44,9 @@ import { CommitmentsTable, DataAccessTable, MoneyTable } from "@/components/audi
 import { cn } from "@/lib/cn";
 import { customerOpenItems, customerSummary, getAgent, getCustomer, getCustomerTimeline, getVendor, listCommitments, listDataAccess, listReconciliations } from "@/lib/data";
 import { vendorRule } from "@/components/brand/vendor-rule";
-import { dayKey, formatLongDate, formatMoney, formatTime, formatWeekday } from "@/lib/format";
-import { buildPdf, downloadBlob } from "@/lib/pdf";
+import { NOW } from "@/lib/clock";
+import { dayKey, formatCount, formatLongDate, formatMoney, formatTime, formatWeekday } from "@/lib/format";
+import { buildPdf, downloadBlob, type PdfDoc } from "@/lib/pdf";
 import type { TimelineEvent } from "@/lib/types";
 
 type Kind = "all" | "actions" | "messages" | "money" | "commitments" | "flags";
@@ -88,21 +89,39 @@ export function CustomerPage({ id }: { id: string }) {
   const openItems = customerOpenItems(c.id);
   const actionCount = events.filter((e) => e.actor.kind === "agent").length;
 
-  const exportHistory = (fmt: string) => {
-    const lines = [
-      `Warg customer history: ${c.name} (${c.id})`,
-      `Email: ${c.email}`,
-      `Money to customer, lifetime: ${formatMoney(c.moneyToCustomer.lifetime)}`,
-      "",
-      ...events.sort((a, b) => a.at.localeCompare(b.at)).map((e) => `${formatLongDate(e.at)} ${formatTime(e.at)}  ${e.text}${e.message ? `\n    Message: ${e.message}` : ""}`),
-      "",
-      "Commitments:",
-      ...commitments.map((x) => `  ${x.text}, due ${formatWeekday(x.dueAt)}, ${x.status}`),
-      "Data access:",
-      ...listDataAccess(c.id).map((x) => `  ${getAgent(x.agentId)?.name} ${x.access} ${x.data} on ${formatLongDate(x.at)}`),
-    ];
-    if (fmt === "json") downloadBlob(new Blob([JSON.stringify({ customer: c, timeline: events, commitments, dataAccess: listDataAccess(c.id), money: listReconciliations(c.id) }, null, 2)], { type: "application/json" }), `${c.id}-history.json`);
-    else downloadBlob(buildPdf(`${c.name}: full history`, lines), `${c.id}-history.pdf`);
+  const exportHistory = async (fmt: string) => {
+    if (fmt === "json") {
+      downloadBlob(new Blob([JSON.stringify({ customer: c, timeline: events, commitments, dataAccess: listDataAccess(c.id), money: listReconciliations(c.id) }, null, 2)], { type: "application/json" }), `warg-${c.id}-history.json`);
+      return;
+    }
+    const sorted = [...events].sort((a, b) => a.at.localeCompare(b.at));
+    const doc: PdfDoc = {
+      kind: "Customer history",
+      title: c.name,
+      meta: [c.email, `Every action, message, promise and read of personal data Warg recorded for this customer. Generated ${formatLongDate(NOW.toISOString())}.`],
+      figures: [
+        { value: formatMoney(c.moneyToCustomer.lifetime), label: "to the customer, lifetime" },
+        { value: formatCount(actionCount), label: "agent actions" },
+        { value: formatCount(commitments.length), label: commitments.length === 1 ? "promise" : "promises" },
+      ],
+      sections: [
+        {
+          heading: "Timeline",
+          rows: sorted.map((e) => ({ label: `${formatLongDate(e.at)}, ${formatTime(e.at)}`, value: e.message ? `${e.text}\nMessage: ${e.message}` : e.text })),
+        },
+        {
+          heading: "Promises",
+          empty: "No promises recorded.",
+          rows: commitments.map((x) => ({ label: `Due ${formatWeekday(x.dueAt)}`, value: `${x.text}, ${x.status}`, tone: x.status === "overdue" || x.status === "broken" ? "open" : x.status === "kept" ? "done" : "ink" })),
+        },
+        {
+          heading: "Personal data access",
+          empty: "No reads or changes recorded.",
+          rows: listDataAccess(c.id).map((x) => ({ label: formatLongDate(x.at), value: `${getAgent(x.agentId)?.name ?? ""} ${x.access} ${x.data}` })),
+        },
+      ],
+    };
+    downloadBlob(await buildPdf(doc), `warg-${c.id}-history.pdf`);
   };
 
   return (

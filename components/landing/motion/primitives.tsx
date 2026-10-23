@@ -172,7 +172,7 @@ export function MockupFrame({
   const serverHtml = useServerHtml();
   return (
     <>
-      <div ref={frame} role="img" aria-label={label} className="mockup-anchor" data-fit="crop" data-fit-w={width} data-fit-h={height} suppressHydrationWarning style={{ width, height, ...shift }}>
+      <div ref={frame} role="img" aria-label={label} className="mockup-anchor" data-nosnippet data-fit="crop" data-fit-w={width} data-fit-h={height} suppressHydrationWarning style={{ width, height, ...shift }}>
         <div ref={rootRef} className="mockup-live relative size-full select-none" aria-hidden>
           {children}
         </div>

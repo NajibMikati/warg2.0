@@ -12,6 +12,8 @@ export type ProductSlug = "approvals" | "agents" | "policies" | "customers" | "m
 export type ProductPage = {
   slug: ProductSlug;
   name: string;
+  /** The page's title in search results and share cards, under the "%s | Warg" template. */
+  seoTitle: string;
   title: string;
   sub: string;
   /** The live app under the title: which page it opens and which story it plays, unlike any on the landing page. */
@@ -31,6 +33,7 @@ export type ProductPage = {
 export const productPages: ProductPage[] = [
   {
     slug: "approvals",
+    seoTitle: "AI agent approvals",
     name: "Approvals",
     title: "Approvals that learn.",
     sub: "Each risky action reaches someone who can decide it, with the whole case. Warg learns which ones are safe to let through.",
@@ -45,6 +48,7 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "agents",
+    seoTitle: "One set of rules for every AI agent",
     name: "Agents",
     title: "Every agent, one place.",
     sub: "Decagon, Sierra, Intercom Fin and the agents you build report to Warg and follow one set of rules.",
@@ -59,6 +63,7 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "policies",
+    seoTitle: "Plain-English policies for AI agents",
     name: "Policies",
     title: "Rules in plain English.",
     sub: "Write a policy as a sentence. Warg turns it into steps you can check, and shows what it would have done before you publish.",
@@ -73,6 +78,7 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "customers",
+    seoTitle: "Customer history and promises across AI agents",
     name: "Customers",
     title: "Every customer, every promise.",
     sub: "One history for each customer across every agent and system, with every promise tracked until it is kept.",
@@ -82,6 +88,7 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "money",
+    seoTitle: "Refund and credit reconciliation for AI agents",
     name: "Money checks",
     title: "Money that matches.",
     sub: "Every refund and credit your agents issue is matched against Stripe, Shopify, NetSuite and your bank, so a mistake shows up the same day.",
@@ -96,6 +103,7 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "reports",
+    seoTitle: "Monthly audit reports for AI agent actions",
     name: "Reports",
     title: "Month-end, already written.",
     sub: "Every month Warg assembles a report of every action, check and decision your agents made, ready for two people to sign.",

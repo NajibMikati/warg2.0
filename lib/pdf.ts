@@ -1,66 +1,201 @@
-/**
- * A tiny text-only PDF writer, so exports are real files without a dependency.
- * Helvetica, A4 portrait, wrapped lines, as many pages as needed.
- */
-function esc(s: string) {
-  // PDF strings: escape backslash and parentheses, and keep to Latin-1.
-  return s.replace(/[\\()]/g, (m) => `\\${m}`).replace(/[^\x20-\xFF]/g, "?");
-}
+import fontkit from "@pdf-lib/fontkit";
+import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 
-function wrap(text: string, max = 92) {
+/**
+ * Every PDF Warg hands out, drawn the way the app looks: Inter, the app's ink and status colors, the Warg mark and
+ * wordmark at the top of each page, and the page count at the bottom. A4 portrait. Callers describe the document
+ * (a title, a few key figures, sections of rows or text) and never position anything themselves.
+ */
+
+/** How a row's value reads: the default ink, quieter, an open item, or something done or matched. */
+export type PdfTone = "ink" | "muted" | "open" | "done";
+export type PdfRow = { label: string; value: string; tone?: PdfTone };
+export type PdfSection = { heading: string; rows?: PdfRow[]; paragraphs?: string[]; empty?: string };
+export type PdfDoc = {
+  /** What the document is, shown beside the wordmark on every page: "Audit report", "Evidence pack". */
+  kind: string;
+  title: string;
+  /** Short lines under the title: the workspace, the period, when it was generated. */
+  meta?: string[];
+  /** Up to four headline figures, in a tinted band under the title. */
+  figures?: { value: string; label: string }[];
+  sections: PdfSection[];
+};
+
+const hex = (h: string): RGB => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+/** The app's light theme (app/globals.css). */
+const C = {
+  ink: hex("#1c1b19"),
+  secondary: hex("#67645e"),
+  tertiary: hex("#9c988f"),
+  border: hex("#e6e3dd"),
+  band: hex("#f7f6f3"),
+  accent: hex("#1d5c6b"),
+  open: hex("#9e3326"),
+  done: hex("#22663f"),
+};
+const TONE: Record<PdfTone, RGB> = { ink: C.ink, muted: C.secondary, open: C.open, done: C.done };
+
+const W = 595;
+const H = 842;
+const M = 56;
+const CONTENT = W - 2 * M;
+const FOOT = 48;
+
+let assets: Promise<{ regular: ArrayBuffer; medium: ArrayBuffer; mark: ArrayBuffer }> | null = null;
+const load = () =>
+  (assets ??= Promise.all(["/fonts/Inter-400.ttf", "/fonts/Inter-500.ttf", "/brand/warg-mark.png"].map((u) => fetch(u).then((r) => r.arrayBuffer()))).then(([regular, medium, mark]) => ({
+    regular: regular!,
+    medium: medium!,
+    mark: mark!,
+  })));
+
+/** Lines of `text` that fit `width` at `size`, broken at spaces (a word longer than the line is broken too). */
+function wrap(text: string, font: PDFFont, size: number, width: number) {
   const out: string[] = [];
-  for (const raw of text.split("\n")) {
+  for (const para of text.split("\n")) {
     let line = "";
-    for (const word of raw.split(" ")) {
-      if ((line + " " + word).trim().length > max) {
-        out.push(line);
-        line = word;
-      } else line = line ? `${line} ${word}` : word;
+    for (const word of para.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (font.widthOfTextAtSize(next, size) <= width) {
+        line = next;
+        continue;
+      }
+      if (line) out.push(line);
+      let w = word;
+      while (font.widthOfTextAtSize(w, size) > width) {
+        let i = w.length - 1;
+        while (i > 1 && font.widthOfTextAtSize(w.slice(0, i), size) > width) i--;
+        out.push(w.slice(0, i));
+        w = w.slice(i);
+      }
+      line = w;
     }
     out.push(line);
   }
   return out;
 }
 
-export function buildPdf(title: string, lines: string[]) {
-  const all = [...wrap(title, 60).map((t) => ({ t, size: 16 })), { t: "", size: 10 }, ...lines.flatMap((l) => wrap(l)).map((t) => ({ t, size: 10 }))];
-  const perPage = 58;
-  const pages: (typeof all)[] = [];
-  for (let i = 0; i < all.length; i += perPage) pages.push(all.slice(i, i + perPage));
+export async function buildPdf(doc: PdfDoc): Promise<Blob> {
+  const { regular, medium, mark } = await load();
+  const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
+  pdf.setTitle(doc.title);
+  pdf.setAuthor("Warg");
+  pdf.setCreator("Warg");
+  pdf.setProducer("Warg");
+  const R = await pdf.embedFont(regular, { subset: true });
+  const B = await pdf.embedFont(medium, { subset: true });
+  const logo: PDFImage = await pdf.embedPng(mark);
 
-  const objects: string[] = [];
-  const add = (s: string) => objects.push(s) - 1 + 1;
-  const catalog = add("");
-  const pagesObj = add("");
-  const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-  const kids: number[] = [];
-  for (const page of pages) {
-    let y = 800;
-    const ops = page
-      .map((l) => {
-        const s = `BT /F1 ${l.size} Tf 48 ${y} Td (${esc(l.t)}) Tj ET`;
-        y -= l.size === 16 ? 22 : 13;
-        return s;
-      })
-      .join("\n");
-    const content = add(`<< /Length ${ops.length} >>\nstream\n${ops}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${content} 0 R >>`));
+  let page: PDFPage = pdf.addPage([W, H]);
+  let y = 0;
+
+  const text = (s: string, x: number, yy: number, size: number, font: PDFFont, color: RGB) => page.drawText(s, { x, y: yy, size, font, color });
+  const rule = (yy: number, color = C.border, x0 = M, x1 = W - M) => page.drawLine({ start: { x: x0, y: yy }, end: { x: x1, y: yy }, thickness: 0.6, color });
+
+  /** The band every page starts with: the mark, the wordmark and what the document is. */
+  const header = () => {
+    const top = H - M;
+    page.drawImage(logo, { x: M, y: top - 16, width: 16 * (logo.width / logo.height), height: 16 });
+    text("Warg", M + 16 * (logo.width / logo.height) + 7, top - 13, 13, B, C.ink);
+    const kw = R.widthOfTextAtSize(doc.kind, 9);
+    text(doc.kind, W - M - kw, top - 12, 9, R, C.secondary);
+    rule(top - 28);
+    y = top - 56;
+  };
+  const newPage = () => {
+    page = pdf.addPage([W, H]);
+    header();
+  };
+  /** Room for `h` points of content on this page, or a new page. */
+  const room = (h: number) => {
+    if (y - h < M + FOOT) newPage();
+  };
+
+  header();
+
+  // Title and the lines under it.
+  for (const line of wrap(doc.title, B, 22, CONTENT)) {
+    room(28);
+    text(line, M, y, 22, B, C.ink);
+    y -= 28;
   }
-  objects[catalog - 1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
-  objects[pagesObj - 1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
+  y -= 2;
+  for (const m of doc.meta ?? []) {
+    for (const line of wrap(m, R, 10, CONTENT)) {
+      room(15);
+      text(line, M, y, 10, R, C.secondary);
+      y -= 15;
+    }
+  }
 
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objects.forEach((o, i) => {
-    offsets.push(pdf.length);
-    pdf += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  // Headline figures, in a tinted band.
+  if (doc.figures?.length) {
+    const figs = doc.figures.slice(0, 4);
+    const bandH = 62;
+    y -= 14;
+    room(bandH);
+    page.drawRectangle({ x: M, y: y - bandH, width: CONTENT, height: bandH, color: C.band, borderColor: C.border, borderWidth: 0.6 });
+    const cw = CONTENT / figs.length;
+    figs.forEach((f, i) => {
+      const x = M + 16 + i * cw;
+      text(f.value, x, y - 28, 16, B, C.ink);
+      const label = wrap(f.label, R, 8.5, cw - 24)[0] ?? "";
+      text(label, x, y - 44, 8.5, R, C.secondary);
+      if (i > 0) page.drawLine({ start: { x: M + i * cw, y: y - 12 }, end: { x: M + i * cw, y: y - bandH + 12 }, thickness: 0.6, color: C.border });
+    });
+    y -= bandH;
+  }
+
+  // Sections.
+  const labelW = CONTENT * 0.36;
+  const valueX = M + labelW + 16;
+  const valueW = CONTENT - labelW - 16;
+  for (const s of doc.sections) {
+    y -= 26;
+    room(40);
+    text(s.heading, M, y, 11.5, B, C.ink);
+    page.drawRectangle({ x: M, y: y - 9, width: 18, height: 1.6, color: C.accent });
+    y -= 22;
+    const rows = s.rows ?? [];
+    if (!rows.length && !s.paragraphs?.length && s.empty) {
+      room(16);
+      text(s.empty, M, y, 9.5, R, C.secondary);
+      y -= 16;
+    }
+    rows.forEach((r, i) => {
+      const ls = wrap(r.label, R, 9.5, labelW);
+      const vs = wrap(r.value, R, 9.5, valueW);
+      const h = Math.max(ls.length, vs.length) * 13 + 10;
+      room(h);
+      if (i > 0) rule(y + 13);
+      ls.forEach((l, k) => text(l, M, y - k * 13, 9.5, R, C.secondary));
+      vs.forEach((v, k) => text(v, valueX, y - k * 13, 9.5, R, TONE[r.tone ?? "ink"]));
+      y -= h;
+    });
+    for (const p of s.paragraphs ?? []) {
+      for (const line of wrap(p, R, 9.5, CONTENT)) {
+        room(14);
+        text(line, M, y, 9.5, R, C.ink);
+        y -= 14;
+      }
+      y -= 6;
+    }
+  }
+
+  // The footer on every page, once the page count is known.
+  const pages = pdf.getPages();
+  pages.forEach((p, i) => {
+    page = p;
+    rule(M + 14);
+    text("Generated by Warg. Every action your agents take, on the record.", M, M, 8, R, C.tertiary);
+    const n = `Page ${i + 1} of ${pages.length}`;
+    text(n, W - M - R.widthOfTextAtSize(n, 8), M, 8, R, C.tertiary);
   });
-  const xref = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  const bytes = new Uint8Array(pdf.length);
-  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
-  return new Blob([bytes], { type: "application/pdf" });
+
+  const bytes = await pdf.save();
+  return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

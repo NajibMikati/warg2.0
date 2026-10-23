@@ -4,8 +4,9 @@ import { ContactForm } from "@/components/landing/contact-form";
 import { Footer } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { contact as c } from "@/content/landing";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: { absolute: "Warg · Contact" }, description: c.line };
+export const metadata: Metadata = pageMetadata({ title: "Contact", description: c.line, path: "/contact" });
 
 export default function ContactPage() {
   return (

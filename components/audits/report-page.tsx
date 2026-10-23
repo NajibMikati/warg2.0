@@ -13,6 +13,7 @@ import { buildPdf, downloadBlob } from "@/lib/pdf";
 import { periodRecords } from "@/lib/audit-status";
 import { periodOf } from "@/lib/metrics";
 import { useAppState, type AuditorLink } from "@/lib/store";
+import { auditReportDoc } from "./report-pdf";
 import { checkLabels, ruleLabels } from "./tables";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -107,8 +108,8 @@ export function ReportPage({ period, readOnly, share }: { period: string; readOn
         )}
         <Button
           icon={<Download />}
-          onClick={() => {
-            downloadBlob(buildPdf(`Warg audit report, ${label}`, [`Money moved: ${formatMoney(sum.money.moved)} across ${formatCount(sum.money.actions)} actions`, `Customer actions checked: ${formatCount(sum.customers.checked)}`, signed ? `Signed off by ${getUser(signed.by)?.name}. Hash ${signed.hash}` : "Not signed off"]), `warg-audit-${period}.pdf`);
+          onClick={async () => {
+            downloadBlob(await buildPdf(auditReportDoc(period, resolutions, signed)), `warg-audit-${period}.pdf`);
             toast("Export ready.", { body: `The ${label} report is in Downloads.` });
           }}
         >

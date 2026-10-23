@@ -3,12 +3,14 @@ import "@fontsource-variable/inter/opsz.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
 import { themeScript } from "@/lib/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
-  title: { default: "Warg", template: "%s | Warg" },
-  description: "Every action your agents take with your money and your customers, approved, checked, and on record.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: HOME_TITLE, template: "%s | Warg" },
+  description: HOME_DESCRIPTION,
 };
 
 export const viewport: Viewport = {

@@ -4,6 +4,7 @@ import { ProductPageView } from "@/components/landing/product-page";
 import { Footer } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { productPages } from "@/content/product";
+import { breadcrumbs, jsonLd, pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return productPages.map((p) => ({ slug: p.slug }));
@@ -12,7 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const page = productPages.find((p) => p.slug === slug);
-  return page ? { title: { absolute: `Warg · ${page.name}` }, description: `${page.title} ${page.sub}` } : {};
+  return page ? pageMetadata({ title: page.seoTitle, description: page.sub, path: `/product/${page.slug}` }) : {};
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -21,6 +22,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!page) notFound();
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs([{ name: page.name, path: `/product/${page.slug}` }])) }} />
       <SiteHeader />
       <main>
         <ProductPageView page={page} />

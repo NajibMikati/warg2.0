@@ -839,6 +839,7 @@ export function LiveWindow({
       <div
       ref={root}
       data-fit={crop === undefined ? "live" : undefined}
+      data-nosnippet
       data-fit-w={frame.width}
       data-fit-h={frame.height}
       data-fit-vh={vh}
@@ -858,9 +859,9 @@ export function LiveWindow({
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: appW * k, height: appH * k }}>
                 {/* The same screen as a picture, so the window is never blank while the app loads. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${still}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: appW * k }} />
+                <img src={`/landing/screens/${still}-light.webp`} alt="" aria-hidden {...(loop ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} decoding="async" className="browser__poster dark:hidden" style={{ width: appW * k }} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${still}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: appW * k }} />
+                <img src={`/landing/screens/${still}-dark.webp`} alt="" aria-hidden loading="lazy" decoding="async" className="browser__poster hidden dark:block" style={{ width: appW * k }} />
                 <iframe
                   key={`${visit}-${railed}`}
                   ref={iframeRef}

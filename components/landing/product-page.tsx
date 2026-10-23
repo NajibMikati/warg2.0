@@ -10,6 +10,7 @@ import { CustomersSections } from "./product/customers";
 import { MoneySections } from "./product/money";
 import { PoliciesSections } from "./product/policies";
 import { ReportsSections } from "./product/reports";
+import { ProductRelated } from "./resource-pages";
 
 /** Each product's own story below the opening, built from the app's real data. */
 const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
@@ -109,6 +110,8 @@ export function ProductPageView({ page }: { page: ProductPage }) {
       )}
 
       <Sections />
+
+      <ProductRelated slug={page.slug} />
 
       {page.faq && (
         <section className="landing-section landing-container faq" aria-labelledby="faq-title">

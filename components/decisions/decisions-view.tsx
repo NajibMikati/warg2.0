@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadCsv } from "@/lib/csv";
 import {
   ArrowDownToLine,
   Bot,
@@ -186,28 +187,23 @@ function filterChipLabel(key: FilterKey, values: string[]) {
   return `${title}: ${values.length > 2 ? `${values.length} selected` : values.map(name).join(", ")}`;
 }
 
-function toCsv(rows: DecisionRow[]) {
-  const head = ["Record", "Action", "Agent", "Customer", "Amount", "Status", "Decided by", "Reason", "Outcome", "Decided at", "Hash"];
-  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  const lines = rows.map((r) =>
-    [
-      r.id,
-      r.action.summary,
-      getAgent(r.action.agentId)?.name ?? "",
-      r.action.subject.name,
-      r.action.amount != null ? r.action.amount.toFixed(2) : "",
-      statusLabels[r.status],
-      decidedByText(r),
-      r.reason ?? "",
-      outcomeText(r),
-      r.decidedAt ?? "",
-      r.hash,
-    ]
-      .map(esc)
-      .join(","),
-  );
-  return [head.join(","), ...lines].join("\n");
+/** The decisions in view, one row each, for a spreadsheet. */
+function csvRows(rows: DecisionRow[]) {
+  return rows.map((r) => [
+    r.id,
+    r.action.summary,
+    getAgent(r.action.agentId)?.name ?? "",
+    r.action.subject.name,
+    r.action.amount != null ? r.action.amount.toFixed(2) : "",
+    statusLabels[r.status],
+    decidedByText(r),
+    r.reason ?? "",
+    outcomeText(r),
+    r.decidedAt ?? "",
+    r.hash,
+  ]);
 }
+const CSV_HEAD = ["Record ID", "Action", "Agent", "Customer", "Amount", "Status", "Decided by", "Reason", "Outcome", "Decided at", "Record hash"];
 
 function readFilters(params: URLSearchParams): Filters {
   const f: Filters = {};
@@ -323,13 +319,7 @@ export function DecisionsView() {
   };
 
   const exportCsv = () => {
-    const blob = new Blob([toCsv(rows)], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `warg-decisions-${NOW.toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`warg-decisions-${NOW.toISOString().slice(0, 10)}.csv`, CSV_HEAD, csvRows(rows));
     toast("Export ready.", { body: `Your CSV is in Downloads. ${formatCount(rows.length)} decisions.` });
   };
 

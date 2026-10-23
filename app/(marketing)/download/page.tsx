@@ -5,8 +5,9 @@ import { WargMark } from "@/components/brand/warg-mark";
 import { Footer } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { downloadPage as d } from "@/content/landing";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: { absolute: "Warg · Download" }, description: d.line };
+export const metadata: Metadata = pageMetadata({ title: "Download", description: d.line, path: "/download" });
 
 function PlatformIcon({ id }: { id: string }) {
   if (id === "macos")

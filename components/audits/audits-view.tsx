@@ -47,9 +47,10 @@ import {
 } from "@/components/ui";
 import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { NOW } from "@/lib/clock";
-import { controlFor, currentPeriod, getAgent, getCurrentUser, getCustomer, getDecision, getDecisionTimeline, getPolicyHeader, getUser, listAuditPeriods, listUsers } from "@/lib/data";
+import { controlFor, currentPeriod, getAgent, getCurrentUser, getCustomer, getDecision, getDecisionTimeline, getPolicyHeader, getUser, getWorkspace, listAuditPeriods, listUsers } from "@/lib/data";
 import { formatCount, formatLongDate, formatMoney, formatPeriod, formatTime, SHORT_MONEY } from "@/lib/format";
-import { buildPdf, downloadBlob } from "@/lib/pdf";
+import { buildPdf, downloadBlob, type PdfDoc } from "@/lib/pdf";
+import { auditReportDoc } from "./report-pdf";
 import { openAuditItems, periodRecords } from "@/lib/audit-status";
 import { TODAY } from "@/lib/clock";
 import { DateRangePicker, formatRange, type DateRange } from "@/components/ui/date-picker";
@@ -137,21 +138,8 @@ function AuditsWorkspace() {
     } else if (open.overdue[0]) setTab("commitments");
   };
 
-  const exportReport = () => {
-    downloadBlob(
-      buildPdf(`Warg audit report, ${periodLabel}`, [
-        `Workspace: ${ident.company}`,
-        `Generated ${formatLongDate(NOW.toISOString())}`,
-        "",
-        `Money moved by agents: ${formatMoney(sum.money.moved)} across ${formatCount(sum.money.actions)} actions`,
-        `Matched ${formatCount(sum.money.matched)}, exceptions ${sum.money.exceptions} open, explained ${sum.money.explained}, pending ${sum.money.pending}`,
-        `Customer actions checked: ${formatCount(sum.customers.checked)}, flagged ${sum.customers.flagged} open`,
-        `Commitments overdue: ${open.overdue.length}`,
-        "",
-        ...recs.filter((r) => r.status === "exception" || r.status === "explained").map((r) => `${checkLabels[r.check]}: ${getDecision(r.decisionId)?.action.summary} (${r.decisionId}) ${r.explanation ? `Explained: ${r.explanation.note}` : "Open"}`),
-      ]),
-      `warg-audit-${p.period}.pdf`,
-    );
+  const exportReport = async () => {
+    downloadBlob(await buildPdf(auditReportDoc(p.period, resolutions, signedOff[p.period] ?? p.signedOff, ident.company)), `warg-audit-${p.period}.pdf`);
     toast("Export ready.", { body: `The ${periodLabel} report is in Downloads.` });
   };
 
@@ -477,7 +465,7 @@ function ReconciliationPanel({ rec, assignedTo, onAssign, onExplain }: { rec: Re
 }
 
 function ReportsTable() {
-  const { signedOff } = useAppState();
+  const { signedOff, resolutions } = useAppState();
   const router = useRouter();
   return (
     <table className="w-full border-separate border-spacing-0 text-body">
@@ -524,8 +512,8 @@ function ReportsTable() {
                   <MenuContent align="end">
                     <MenuItem
                       icon={<Download />}
-                      onSelect={() => {
-                        downloadBlob(buildPdf(`Warg audit report, ${formatPeriod(p.period)}`, [`Money moved: ${formatMoney(p.moneyMoved)}`, `Customer actions checked: ${formatCount(p.customerActionsChecked)}`, s ? `Signed off by ${getUser(s.by)?.name} on ${formatLongDate(s.at)}. Hash ${s.hash}` : "Not signed off"]), `warg-audit-${p.period}.pdf`);
+                      onSelect={async () => {
+                        downloadBlob(await buildPdf(auditReportDoc(p.period, resolutions, s)), `warg-audit-${p.period}.pdf`);
                         toast("Export ready.", { body: `The ${formatPeriod(p.period)} report is in Downloads.` });
                       }}
                     >
@@ -543,39 +531,57 @@ function ReportsTable() {
 }
 
 /** One PDF per exception: the decision, its approval chain, the policy version, the system record, and the resolution (ADDENDUM-02 B4.30). */
-function downloadEvidencePack(rec: Reconciliation, control?: { id: string; name: string }) {
+async function downloadEvidencePack(rec: Reconciliation, control?: { id: string; name: string }) {
   const dec = getDecision(rec.decisionId)!;
   const chain = getDecisionTimeline(dec).map((e) => {
     const who = e.actor.kind === "user" ? getUser(e.actor.userId)?.name : e.actor.kind === "agent" ? getAgent(e.actor.agentId)?.name : e.actor.kind === "policy" ? `${getPolicyHeader(e.actor.policyId)?.name}, version ${e.actor.version}` : e.actor.name;
-    return `  ${formatLongDate(e.at)} ${formatTime(e.at)}  ${who}: ${e.subtype ?? e.type}`;
+    const kind = e.subtype ?? e.type;
+    const what = ({ proposed: "proposed the action", routed: "sent it for approval", authority: "checked who may approve it", decided: "decided", executed: "carried it out", outcome: "recorded the outcome" } as Record<string, string>)[kind] ?? kind.replace(/_/g, " ");
+    return { label: `${formatLongDate(e.at)}, ${formatTime(e.at)}`, value: `${who}: ${what}` };
   });
-  const lines = [
-    `Exception: ${checkLabels[rec.check]}`,
-    control ? `Control: ${control.id}, ${control.name}` : "",
-    "",
-    "The decision",
-    `  ${dec.action.summary} (${dec.id})`,
-    `  Agent: ${getAgent(dec.action.agentId)?.name}`,
-    `  Status: ${dec.status.replace(/_/g, " ")}`,
-    `  Reason: ${dec.reason ?? ""}`,
-    "",
-    "Approval chain",
-    ...chain,
-    "",
-    "Policy in force",
-    `  ${getPolicyHeader(dec.policyId)?.name}, version ${dec.policyVersion}`,
-    "",
-    `System record, ${rec.system}`,
-    `  Reference: ${rec.systemRef}`,
-    `  Warg amount: ${formatMoney(rec.wargAmount)}`,
-    `  ${rec.system} amount: ${rec.systemAmount != null ? formatMoney(rec.systemAmount) : "Pending"}`,
-    `  Recipient: ${rec.wargRecipient ?? ""}${rec.systemRecipient && rec.systemRecipient !== rec.wargRecipient ? `, ${rec.system} shows ${rec.systemRecipient}` : ""}`,
-    "",
-    "Resolution",
-    rec.explanation ? `  Explained by ${getUser(rec.explanation.by)?.name} on ${formatLongDate(rec.explanation.at)}: ${rec.explanation.note}` : "  Open. No explanation yet.",
-    "",
-    `Record hash: ${dec.hash}`,
-  ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
-  downloadBlob(buildPdf(`Evidence pack, ${dec.id}`, lines), `warg-evidence-${dec.id}.pdf`);
+  const doc: PdfDoc = {
+    kind: "Evidence pack",
+    title: `${checkLabels[rec.check]}: ${dec.action.summary}`,
+    meta: [getWorkspace().name, `Generated ${formatLongDate(NOW.toISOString())} at ${formatTime(NOW.toISOString())}`],
+    figures: [
+      { value: formatMoney(rec.wargAmount), label: "approved by Warg" },
+      { value: rec.systemAmount != null ? formatMoney(rec.systemAmount) : "Pending", label: `paid by ${rec.system}` },
+      { value: rec.explanation ? "Explained" : "Open", label: "status" },
+    ],
+    sections: [
+      {
+        heading: "The decision",
+        rows: [
+          { label: "Action", value: dec.action.summary },
+          { label: "Agent", value: getAgent(dec.action.agentId)?.name ?? "" },
+          { label: "Status", value: dec.status.replace(/_/g, " ").replace(/^./, (x) => x.toUpperCase()) },
+          ...(dec.reason ? [{ label: "Reason", value: dec.reason }] : []),
+          { label: "Record", value: dec.id, tone: "muted" as const },
+        ],
+      },
+      { heading: "Approval chain", rows: chain },
+      { heading: "Policy in force", rows: [{ label: "Policy", value: `${getPolicyHeader(dec.policyId)?.name ?? ""}, version ${dec.policyVersion}` }] },
+      {
+        heading: `System record, ${rec.system}`,
+        rows: [
+          { label: "Reference", value: rec.systemRef, tone: "muted" },
+          { label: "Warg amount", value: formatMoney(rec.wargAmount) },
+          { label: `${rec.system} amount`, value: rec.systemAmount != null ? formatMoney(rec.systemAmount) : "Pending", tone: rec.systemAmount != null && Math.abs(rec.systemAmount - rec.wargAmount) > 0.001 ? "open" : "ink" },
+          { label: "Recipient", value: `${rec.wargRecipient ?? ""}${rec.systemRecipient && rec.systemRecipient !== rec.wargRecipient ? `, ${rec.system} shows ${rec.systemRecipient}` : ""}` },
+          ...(control ? [{ label: "Control", value: `${control.id}, ${control.name}`, tone: "muted" as const }] : []),
+        ],
+      },
+      {
+        heading: "Resolution",
+        rows: [
+          rec.explanation
+            ? { label: `Explained by ${getUser(rec.explanation.by)?.name ?? ""}`, value: `${formatLongDate(rec.explanation.at)}: ${rec.explanation.note}`, tone: "done" }
+            : { label: "Status", value: "Open. No explanation yet.", tone: "open" },
+          { label: "Record hash", value: dec.hash, tone: "muted" },
+        ],
+      },
+    ],
+  };
+  downloadBlob(await buildPdf(doc), `warg-evidence-${dec.id}.pdf`);
   toast("Evidence pack ready.", { body: `warg-evidence-${dec.id}.pdf is in Downloads.` });
 }

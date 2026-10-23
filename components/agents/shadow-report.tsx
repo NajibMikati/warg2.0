@@ -6,7 +6,7 @@ import { useState } from "react";
 import { AgentAvatar, Banner, Button, DateRangePicker, MetricCard, toast, type DateRange } from "@/components/ui";
 import { PageHeader } from "@/components/shell/page-header";
 import { TODAY } from "@/lib/clock";
-import { getAgent, listAgents, MINUTES_PER_REVIEW, shadowReport } from "@/lib/data";
+import { getAgent, getWorkspace, listAgents, MINUTES_PER_REVIEW, shadowReport } from "@/lib/data";
 import { formatCount, formatEffort, formatMoney, formatMoneyShort, SHORT_MONEY } from "@/lib/format";
 import { formatRange } from "@/components/ui/date-picker";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
@@ -44,18 +44,35 @@ export function ShadowReport() {
             </div>
             <Button
               icon={<Download />}
-              onClick={() => {
+              onClick={async () => {
                 downloadBlob(
-                  buildPdf(`Warg shadow report, ${label}`, [
-                    `Actions watched: ${formatCount(r.actions)}`,
-                    `Warg would have decided automatically: ${formatCount(r.automatic)}`,
-                    `Warg would have sent to people: ${formatCount(r.people)}`,
-                    `Warg would have blocked: ${formatCount(r.blocked)}`,
-                    `Money Warg would have held for review: ${formatMoney(r.held)}`,
-                    `Estimated approver time saved: ${formatEffort(r.minutesSaved)}, at ${MINUTES_PER_REVIEW} minutes per review`,
-                    "",
-                    ...r.byAgent.map((a) => `${getAgent(a.agentId)?.name}: ${a.automatic} automatic, ${a.people} to people, ${a.blocked} blocked, ${formatMoney(a.held)} held`),
-                  ]),
+                  await buildPdf({
+                    kind: "Shadow report",
+                    title: `Shadow report, ${label}`,
+                    meta: [getWorkspace().name, "What Warg would have decided under your policies. Every action ran as it did; nothing was held."],
+                    figures: [
+                      { value: formatCount(r.actions), label: "actions watched" },
+                      { value: formatCount(r.automatic), label: "would decide automatically" },
+                      { value: formatCount(r.people), label: "would send to people" },
+                      { value: formatMoney(r.held), label: "would hold for review" },
+                    ],
+                    sections: [
+                      {
+                        heading: "What Warg would have done",
+                        rows: [
+                          { label: "Decided automatically", value: formatCount(r.automatic), tone: "done" },
+                          { label: "Sent to people", value: formatCount(r.people) },
+                          { label: "Blocked", value: formatCount(r.blocked), tone: r.blocked ? "open" : "ink" },
+                          { label: "Money held for review", value: formatMoney(r.held) },
+                          { label: "Approver time saved", value: `${formatEffort(r.minutesSaved)}, at about ${MINUTES_PER_REVIEW} minutes per review`, tone: "muted" },
+                        ],
+                      },
+                      {
+                        heading: "By agent",
+                        rows: r.byAgent.map((a) => ({ label: getAgent(a.agentId)?.name ?? "", value: `${formatCount(a.automatic)} automatic, ${formatCount(a.people)} to people, ${formatCount(a.blocked)} blocked, ${formatMoney(a.held)} held` })),
+                      },
+                    ],
+                  }),
                   "warg-shadow-report.pdf",
                 );
                 toast("Export ready.", { body: "warg-shadow-report.pdf is in Downloads." });

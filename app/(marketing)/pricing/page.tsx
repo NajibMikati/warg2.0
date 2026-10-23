@@ -3,8 +3,9 @@ import { PricingPlans } from "@/components/landing/pricing-plans";
 import { FinalCta, Footer } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { pricing } from "@/content/landing";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: { absolute: "Warg · Pricing" }, description: pricing.note };
+export const metadata: Metadata = pageMetadata({ title: "Pricing", description: pricing.note, path: "/pricing" });
 
 export default function PricingPage() {
   return (

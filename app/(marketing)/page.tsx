@@ -4,7 +4,25 @@ import type { PanelTone } from "@/components/landing/motion/panel";
 import { Changelog, FeatureBlock, FinalCta, Footer, Hero, Highlights, InstallLine, Integrations, Pause, Testimonials } from "@/components/landing/sections";
 import { Flexible } from "@/components/landing/flexible";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
+import type { Metadata } from "next";
 import { features, featuresShown, labels } from "@/content/landing";
+import { HOME_DESCRIPTION, HOME_TITLE, jsonLd, pageMetadata, SITE_NAME, SITE_URL } from "@/lib/seo";
+
+export const metadata: Metadata = pageMetadata({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absolute: true });
+
+const structured = [
+  { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/brand/warg-mark.png` },
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: SITE_NAME,
+    url: SITE_URL,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    description: HOME_DESCRIPTION,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Run Warg in shadow on your own data." },
+  },
+];
 
 /**
  * The landing page. Every window is the real Warg app, running live: the hero walks the app with no camera and
@@ -21,6 +39,7 @@ export default function LandingPage() {
   };
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />
       <SiteHeader />
       <main>
         <Hero>

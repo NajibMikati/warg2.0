@@ -1983,3 +1983,110 @@
     height: 580px;
   }
 }
+
+/* Integration and template pages (components/landing/resource-pages.tsx). */
+.pp-still {
+  padding: 48px 48px 0;
+}
+.pp-still__frame {
+  overflow: hidden;
+  border-radius: 12px 12px 0 0;
+  box-shadow: var(--window-shadow-dark);
+}
+.pp-still__frame img {
+  width: 100%;
+}
+.pp-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pp-list li {
+  padding: 18px 20px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
+  font-size: 17px;
+  color: var(--ink);
+}
+.pp-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 760px;
+}
+.pp-setup li {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.pp-setup .pp-story__n {
+  flex: none;
+  margin-bottom: 0;
+}
+.pp-related {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.pp-vendors__tile--link {
+  height: 132px;
+  padding: 0 16px;
+  text-align: center;
+  transition: background-color 160ms ease;
+}
+.pp-vendors__tile--link:hover {
+  background: var(--landing-card);
+}
+.pp-template-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.pp-template-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pp-template-list__item {
+  display: block;
+  height: 100%;
+  padding: 22px 24px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
+  transition: background-color 160ms ease;
+}
+.pp-template-list__item:hover {
+  background: var(--landing-tile);
+}
+@media (max-width: 899px) {
+  .pp-still {
+    padding: 16px 16px 0;
+  }
+  .pp-list,
+  .pp-related,
+  .pp-template-steps,
+  .pp-template-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The research draft's empty slots (app/(marketing)/research). */
+.research-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.research-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 320px;
+  border: 1px dashed var(--landing-outline);
+  border-radius: var(--radius-landing);
+  color: var(--ink-tertiary);
+}
+@media (max-width: 899px) {
+  .research-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
