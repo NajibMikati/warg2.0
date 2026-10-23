@@ -84,9 +84,17 @@ export function DocsShell({ page }: { page: DocEntry }) {
             ))}
           </nav>
         </DocsMenu>
-        <div className="dx-main">
+        <div className={cn("dx-main", tab.id === "api" && page.slug !== "api" && page.slug.split("/").length === 2 && !["api/authentication", "api/errors", "api/idempotency", "api/pagination", "api/rate-limits", "api/webhooks"].includes(page.slug) && "dx-main--wide")}>
           <article className="docs-article">
-            <p className="dx-crumb">{group.title}</p>
+            <p className="dx-crumb">
+            {TAB_LABEL[tab.id] ?? tab.label}
+            {group.title !== page.title && (
+              <>
+                <span aria-hidden>/</span>
+                {group.title}
+              </>
+            )}
+          </p>
             <h1 className="dx-title">
               {home ? "Warg documentation" : page.title}
               {page.draft && <span className="docs-draft-badge">Draft</span>}

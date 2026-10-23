@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Panel } from "@/components/landing/motion/panel";
-import { docTabs } from "@/content/docs-nav";
 import { siteHref } from "@/lib/seo";
 
 const start = [
@@ -20,7 +19,11 @@ const areas = [
 
 /** The docs home: what Warg is, the product at work, where to start, and every area of the docs. */
 export function DocsHome() {
-  const build = docTabs.filter((t) => t.id !== "guides");
+  const build = [
+    { title: "API reference", body: "Check actions before agents take them, and read the record over HTTP.", href: "/docs/api" },
+    { title: "SDKs", body: "TypeScript, Python and Go libraries, a CLI and an MCP server.", href: "/docs/sdks" },
+    { title: "Integrations", body: "Decagon, Sierra, Intercom Fin, Stripe, Shopify, NetSuite, Slack and more.", href: "/docs/integrations" },
+  ];
   return (
     <div className="docs-home">
       <p className="docs-home__lead">
@@ -52,10 +55,10 @@ export function DocsHome() {
 
       <h2 id="build">Build with Warg</h2>
       <div className="docs-cards docs-cards--3">
-        {build.map((t) => (
-          <Link key={t.id} href={`/docs/${t.groups[0]!.pages[0]!.slug}`} className="docs-card">
-            <span className="docs-card__title">{t.label}</span>
-            <span className="docs-card__body">{t.groups.map((g) => g.title).join(", ")}</span>
+        {build.map((c) => (
+          <Link key={c.href} href={c.href} className="docs-card">
+            <span className="docs-card__title">{c.title}</span>
+            <span className="docs-card__body">{c.body}</span>
           </Link>
         ))}
       </div>

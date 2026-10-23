@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { PersonKey } from "@/lib/mock/landing";
 import { Panel, type PanelTone } from "./motion/panel";
+import { CodeBlock } from "./code-block";
 import { Shot } from "./product/kit";
 import type { TourName } from "./tours";
 
@@ -16,6 +17,17 @@ export type Block =
   | { list: string[] }
   | { steps: { title: string; body: string }[] }
   | { code: string; title?: string }
+  | { tabs: { label: string; lang?: string; code: string }[] }
+  | {
+      api: {
+        method?: "GET" | "POST" | "PATCH" | "DELETE";
+        path?: string;
+        desc?: string;
+        fields?: { name: string; type: string; required?: boolean; desc: string }[];
+        samples?: { label: string; lang?: string; code: string }[];
+        response?: string;
+      };
+    }
   | { note: string; tone?: "info" | "warning" }
   | { table: { head: string[]; rows: string[][] } }
   | { still: string; label: string; tone?: PanelTone }
@@ -99,15 +111,53 @@ function renderBlock(b: Block): ReactNode {
         ))}
       </ol>
     );
-  if ("code" in b)
+  if ("code" in b) return <CodeBlock samples={[{ label: b.title ?? "Code", code: b.code }]} title={b.title} />;
+  if ("tabs" in b) return <CodeBlock samples={b.tabs} />;
+  if ("api" in b) {
+    const a = b.api;
     return (
-      <figure className="prose-code">
-        {b.title && <figcaption>{b.title}</figcaption>}
-        <pre>
-          <code>{b.code}</code>
-        </pre>
-      </figure>
+      <div className="api-section">
+        <div className="api-section__text">
+          {a.method && (
+            <p className="docs-endpoint">
+              <span className="docs-method" data-method={a.method}>
+                {a.method}
+              </span>
+              <code>{a.path}</code>
+            </p>
+          )}
+          {a.desc && (
+            <p>
+              <Inline text={a.desc} />
+            </p>
+          )}
+          {a.fields && a.fields.length > 0 && (
+            <>
+              <p className="api-section__label">{a.method ? "Parameters" : "Attributes"}</p>
+              <dl className="api-fields">
+                {a.fields.map((f) => (
+                  <div key={f.name} className="api-field">
+                    <dt>
+                      <code>{f.name}</code>
+                      <span className="api-field__type">{f.type}</span>
+                      {f.required && <span className="api-field__req">Required</span>}
+                    </dt>
+                    <dd>
+                      <Inline text={f.desc} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
+        </div>
+        <div className="api-section__code">
+          {a.samples && <CodeBlock samples={a.samples} />}
+          {a.response && <CodeBlock samples={[{ label: a.method ? "Response" : "Example", code: a.response }]} title={a.method ? "Response" : "Example"} />}
+        </div>
+      </div>
     );
+  }
   if ("note" in b)
     return (
       <aside className="prose-note" data-tone={b.tone ?? "info"}>

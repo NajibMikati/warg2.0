@@ -455,3 +455,19 @@
     color: var(--landing-bg);
   }
 }
+
+/* API pages: no outline column, so the article is wide enough for code beside the parameters. */
+.dx-main--wide {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1280px;
+}
+.dx-main--wide .docs-article {
+  max-width: 1120px;
+}
+.dx-main--wide .dx-toc {
+  display: none;
+}
+.dx-crumb span {
+  margin: 0 6px;
+  color: var(--ink-tertiary);
+}
