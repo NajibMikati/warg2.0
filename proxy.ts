@@ -6,7 +6,10 @@ import { NextResponse, type NextRequest } from "next/server";
  * old host is sent there for good (301), path and query kept.
  */
 const CANONICAL = "trywarg.com";
+const DOCS = `docs.${CANONICAL}`;
 const OLD_HOSTS = ["warg2.vercel.app"];
+/** Files and routes the docs host serves as they are, without the /docs prefix. */
+const SHARED = /^\/(_next|fonts|og|landing|brand|logos|onboarding|favicon|robots\.txt|sitemap\.xml|apple-icon|icon)/;
 
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host")?.split(":")[0] ?? "";
@@ -14,8 +17,22 @@ export function proxy(request: NextRequest) {
     const url = new URL(request.nextUrl.pathname + request.nextUrl.search, `https://${CANONICAL}`);
     return NextResponse.redirect(url, 301);
   }
+  const path = request.nextUrl.pathname;
+  // The docs on their own host: docs.trywarg.com/sdks is the /docs/sdks page.
+  if (host.startsWith("docs.") && !path.startsWith("/docs") && !SHARED.test(path)) {
+    const url = request.nextUrl.clone();
+    url.pathname = path === "/" ? "/docs" : `/docs${path}`;
+    const res = NextResponse.rewrite(url);
+    if (host !== DOCS) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return res;
+  }
+  // Once the docs have their own host, the main site's /docs pages move there for good.
+  const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL;
+  if (docsUrl && !host.startsWith("docs.") && (path === "/docs" || path.startsWith("/docs/"))) {
+    return NextResponse.redirect(new URL(path.slice(5) + request.nextUrl.search, docsUrl.endsWith("/") ? docsUrl : `${docsUrl}/`), 301);
+  }
   const res = NextResponse.next();
-  if (host !== CANONICAL) res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  if (host !== CANONICAL && host !== DOCS) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;
 }
 

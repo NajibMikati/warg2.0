@@ -1,9 +1,29 @@
 import type { Metadata } from "next";
 
-/** The public site. Every canonical URL, sitemap entry and structured-data id is built from it. */
-export const SITE_URL = "https://trywarg.com";
+/** The public domain: crawled, and printed on share cards. */
 export const SITE_HOST = "trywarg.com";
+/**
+ * Where the site is served today, so share images and canonical URLs resolve. On Vercel this is the production
+ * domain (warg2.vercel.app now, trywarg.com as soon as it is connected), or NEXT_PUBLIC_SITE_URL when set.
+ */
+export const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : `https://${SITE_HOST}`);
 export const SITE_NAME = "Warg";
+/**
+ * The docs live on their own subdomain once it is connected (NEXT_PUBLIC_DOCS_URL, e.g. https://docs.trywarg.com);
+ * until then they are served under /docs on the main site. Links inside the docs always use /docs paths: on the
+ * docs host, proxy.ts serves those too.
+ */
+export const DOCS_HOST = `docs.${SITE_HOST}`;
+export const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL ?? `${SITE_URL}/docs`;
+export const docsOnOwnHost = Boolean(process.env.NEXT_PUBLIC_DOCS_URL);
+/** A docs page's public URL. */
+export const docUrl = (slug: string) => (slug ? `${DOCS_URL}/${slug}` : DOCS_URL);
+/** Where the main site's links to the docs point. */
+export const docsHref = docsOnOwnHost ? DOCS_URL : "/docs";
+/** A main-site page, linked from the docs: absolute when the docs are on their own host. */
+export const siteHref = (path: string) => (docsOnOwnHost ? `${SITE_URL}${path}` : path);
+
 export const HOME_TITLE = "Warg: Control for every AI agent";
 /** When the marketing copy and product screens were last changed; the sitemap's lastModified. */
 export const CONTENT_UPDATED = "2026-10-22";

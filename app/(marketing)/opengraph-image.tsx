@@ -3,7 +3,7 @@ import { homeOgImage } from "@/lib/og-home";
 
 export const size = OG_SIZE;
 export const contentType = OG_TYPE;
-export const alt = "Warg: the control layer to approve, check and record every action your AI agents take, across Decagon, Sierra and Intercom.";
+export const alt = "Warg: let your AI agents act. Warg will approve, check and record every dollar.";
 
 export default function Image() {
   return homeOgImage();

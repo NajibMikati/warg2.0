@@ -2,6 +2,7 @@
  * Every visible string on the landing page (docs/landing/06-COPY.md). Components import from here;
  * nothing is typed into a component. Figures shown inside the product windows live in lib/mock/landing.ts.
  */
+import { docsHref } from "@/lib/seo";
 
 export type NavLink = { label: string; href: string; external?: boolean };
 export type NavItem = { label: string; href: string; menu?: NavLink[]; rows?: number };
@@ -24,10 +25,10 @@ export const NAV: NavItem[] = [
   { label: "Pricing", href: "/pricing" },
   {
     label: "Resources",
-    href: "/docs",
+    href: docsHref,
     rows: 5,
     menu: [
-      { label: "Docs", href: "/docs" },
+      { label: "Docs", href: docsHref },
       { label: "Changelog", href: "/changelog" },
       { label: "Blog", href: "/blog" },
       { label: "Integrations", href: "/integrations" },
@@ -151,7 +152,7 @@ export const footer = {
     {
       title: "Resources",
       links: [
-        { label: "Docs", href: "/docs" },
+        { label: "Docs", href: docsHref },
         { label: "Changelog", href: "/changelog" },
         { label: "Blog", href: "/blog" },
         { label: "Integrations", href: "/integrations" },

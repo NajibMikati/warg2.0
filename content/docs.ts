@@ -6,9 +6,8 @@ import type { Block } from "@/components/landing/prose";
 
 export type DocPage = { slug: string; group: string; title: string; description: string; blocks: Block[] };
 
-const groups = ["Get started", "Use Warg", "Build", "Reference"] as const;
-
-export const docs: DocPage[] = [
+/** Pages written in full. content/docs-nav.ts places them, with the drafts, into tabs and groups. */
+export const written: DocPage[] = [
   {
     slug: "",
     group: "Get started",
@@ -16,7 +15,7 @@ export const docs: DocPage[] = [
     description: "Warg is the control layer for every AI agent your company runs: it approves, checks and records every action they take.",
     blocks: [
       { p: "Warg sits between your AI agents and the systems they act on. Before an agent refunds a customer, discounts a deal or grants someone access, it asks Warg. Warg answers with a decision: go ahead, wait for a person, or stop. Afterwards, Warg checks that what really happened matches what was approved, and keeps all of it on one record." },
-      { live: { src: "/approvals", tour: "queue", poster: "hero", label: "The approvals queue: an action over its limit, why it needs a person, and the decision.", tone: "petrol", person: "priya" } },
+      { still: "hero", label: "The approvals queue: an action over its limit, why it needs a person, and the decision.", tone: "petrol" },
       { h2: "What Warg does" },
       {
         cards: [
@@ -117,7 +116,7 @@ export const docs: DocPage[] = [
     description: "Write a rule as a sentence; Warg turns it into steps, checks them for conflicts and shows what they would have done.",
     blocks: [
       { p: "A policy is a list of steps for one kind of action. Each step has conditions and an outcome. Warg checks the steps from top to bottom, and the first one that matches decides." },
-      { live: { src: "/policies/pol_refunds", tour: "policySteps", poster: "policies", label: "A refund policy: the sentence, and the steps Warg reads from it.", tone: "clay", person: "leah" } },
+      { still: "w-policy", label: "A refund policy: the sentence, and the steps Warg reads from it.", tone: "clay" },
       { h2: "Outcomes" },
       {
         table: {
@@ -243,9 +242,9 @@ export const docs: DocPage[] = [
     ],
   },
   {
-    slug: "sdk",
+    slug: "sdks",
     group: "Build",
-    title: "SDK",
+    title: "TypeScript SDK",
     description: "Ask Warg before your own agent acts, and act on its answer.",
     blocks: [
       { p: "Agents you build call Warg before each action. The answer tells the agent whether to go ahead, wait for a person or stop." },
@@ -283,10 +282,10 @@ else await tellCustomer(result.reason);`,
     ],
   },
   {
-    slug: "api",
+    slug: "api/checks",
     group: "Build",
-    title: "API reference",
-    description: "The HTTP call behind the SDK, for agents written in any language.",
+    title: "Checks",
+    description: "Ask Warg about an action before an agent takes it. The call behind every SDK.",
     blocks: [
       { p: "Authenticate with a workspace API key in the `Authorization` header." },
       {
@@ -364,7 +363,3 @@ Content-Type: application/json
     ],
   },
 ];
-
-export const docGroups = groups.map((g) => ({ group: g, pages: docs.filter((d) => d.group === g) }));
-export const docBySlug = (slug: string) => docs.find((d) => d.slug === slug);
-export const docPath = (d: DocPage) => (d.slug ? `/docs/${d.slug}` : "/docs");
