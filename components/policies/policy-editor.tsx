@@ -132,7 +132,9 @@ export function PolicyEditor({ id }: { id: string }) {
   if (!source) return !mounted ? null : <InlineState title="This policy does not exist." action={<Button onClick={() => router.push("/policies")}>Back to policies</Button>} className="h-full" />;
 
   const published = policyVersions[source.id] ?? source.publishedVersion;
-  const noun = getActionType(source.actionTypeIds[0] ?? "")?.noun ?? "action";
+  // A policy over one kind of action names it ("Refunds over..."); one over several says "actions", so a step about
+  // purchase orders is never described as being about discounts.
+  const noun = source.actionTypeIds.length === 1 ? getActionType(source.actionTypeIds[0]!)?.noun ?? "action" : "action";
   const sentence = policySentence(nodes, noun, source.type);
   const publishedSentence = policySentence(source.nodes, noun, source.type);
   const { trigger, rules } = toRules(nodes);

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { longDate } from "@/lib/dates";
+import { AutoVideo } from "@/components/landing/auto-video";
+import { Panel } from "@/components/landing/motion/panel";
 import { Prose } from "@/components/landing/prose";
 import { FinalCta, Footer } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
@@ -24,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ChangelogEntryPage({ params }: { params: Promise<{ slug: string }> }) {
   const c = changelogBySlug((await params).slug);
   if (!c) notFound();
-  const article = { "@context": "https://schema.org", "@type": "TechArticle", headline: c.title, description: c.summary, datePublished: c.date, author: { "@type": "Organization", name: SITE_NAME }, publisher: { "@type": "Organization", name: SITE_NAME }, image: `${SITE_URL}/og/changelog/${c.slug}`, mainEntityOfPage: `${SITE_URL}/changelog/${c.slug}` };
+  const article = { "@context": "https://schema.org", "@type": "TechArticle", headline: c.title, description: c.summary, datePublished: c.date, author: { "@type": "Organization", name: SITE_NAME }, publisher: { "@type": "Organization", name: SITE_NAME }, image: `${SITE_URL}/og/changelog/${c.slug}`, video: { "@type": "VideoObject", name: c.title, description: c.summary, contentUrl: `${SITE_URL}/changelog/${c.slug}.mp4`, thumbnailUrl: `${SITE_URL}/changelog/${c.slug}.jpg`, uploadDate: c.date }, mainEntityOfPage: `${SITE_URL}/changelog/${c.slug}` };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd([article, breadcrumbs([{ name: "Changelog", path: "/changelog" }, { name: c.title, path: `/changelog/${c.slug}` }])]) }} />
@@ -39,7 +41,12 @@ export default async function ChangelogEntryPage({ params }: { params: Promise<{
           </p>
           <h1 className="journal-post__title">{c.title}</h1>
           <p className="journal-post__lead">{c.summary}</p>
-          <Prose blocks={[{ still: c.still, label: c.title, tone: c.tone }, ...c.blocks]} />
+          <Panel tone={c.tone} className="changelog-item__stage mt-8">
+            <AutoVideo src={`/changelog/${c.slug}.mp4`} poster={`/changelog/${c.slug}.jpg`} label={`${c.title}: a recording of the change in Warg.`} className="changelog-item__video" />
+          </Panel>
+          <div className="mt-8">
+            <Prose blocks={c.blocks} />
+          </div>
         </article>
         <FinalCta />
       </main>

@@ -3,21 +3,23 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-/** On a phone, the section list opens over the page from a Menu button, and closes on navigation. */
-export function DocsMenu({ children }: { children: React.ReactNode }) {
+/**
+ * The sections list. On a desktop it is the sidebar; on a phone it folds into a bar under the header that names the
+ * page you are on, and opens over the page. Navigating closes it.
+ */
+export function DocsMenu({ label, children }: { label: string; children: React.ReactNode }) {
   const path = usePathname();
-  // Open for one path only: navigating to another page closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === path;
-  const setOpen = (f: (o: boolean) => boolean) => setOpenOn(f(open) ? path : null);
   return (
-    <>
-      <button type="button" className="docs-menu-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {open ? "Close" : "Menu"}
+    <div className="dx-sidebar" data-open={open || undefined}>
+      <button type="button" className="dx-menu-btn" aria-expanded={open} onClick={() => setOpenOn(open ? null : path)}>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
+          <path d={open ? "M4 4l8 8M12 4l-8 8" : "M2.5 4.5h11M2.5 8h11M2.5 11.5h11"} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+        <span>{label}</span>
       </button>
-      <div className="docs-sidebar" data-open={open || undefined}>
-        {children}
-      </div>
-    </>
+      <div className="dx-sidebar__inner">{children}</div>
+    </div>
   );
 }

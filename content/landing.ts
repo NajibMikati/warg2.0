@@ -26,11 +26,12 @@ export const NAV: NavItem[] = [
   {
     label: "Resources",
     href: docsHref,
-    rows: 5,
+    rows: 6,
     menu: [
       { label: "Docs", href: docsHref },
       { label: "Changelog", href: "/changelog" },
       { label: "Blog", href: "/blog" },
+      { label: "Research", href: "/research" },
       { label: "Integrations", href: "/integrations" },
       { label: "Templates", href: "/templates" },
     ],
@@ -155,6 +156,7 @@ export const footer = {
         { label: "Docs", href: docsHref },
         { label: "Changelog", href: "/changelog" },
         { label: "Blog", href: "/blog" },
+        { label: "Research", href: "/research" },
         { label: "Integrations", href: "/integrations" },
         { label: "Templates", href: "/templates" },
       ],

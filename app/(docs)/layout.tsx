@@ -1,4 +1,5 @@
 import "../(marketing)/landing.css";
+import "./docs.css";
 
 /**
  * The docs site (docs.trywarg.com, or /docs until that host is connected). It shares the site's type, colors and

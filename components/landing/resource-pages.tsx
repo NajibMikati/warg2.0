@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { cta } from "@/content/landing";
-import { integrationBySlug, integrations, type Integration } from "@/content/integrations";
+import { accessFor, faqFor, integrationBySlug, integrations, kindLabel, type Integration } from "@/content/integrations";
 import { productPages } from "@/content/product";
 import { templateBySlug, templates, type Template } from "@/content/templates";
-import { getPolicy } from "@/lib/data";
-import { conditionText, outcomeText } from "@/lib/policy-language";
-import { rulesOf } from "@/lib/policy-eval";
+import { getActionType, getPolicy } from "@/lib/data";
+import { conditionFields, conditionText, outcomeText } from "@/lib/policy-language";
+import { evaluate, rulesOf } from "@/lib/policy-eval";
 import type { PolicyNode } from "@/lib/types";
+import { WargMark } from "@/components/brand/warg-mark";
 import { Panel } from "./motion/panel";
 import { Call } from "./product/sdk-call";
 import { Section, VendorMark } from "./product/kit";
@@ -30,18 +31,6 @@ function Close({ title, href, label }: { title: string; href: string; label: str
           {cta.demo.label}
         </Link>
       </p>
-    </section>
-  );
-}
-
-function Opening({ eyebrow, title, sub, children }: { eyebrow: string; title: string; sub: string; children?: React.ReactNode }) {
-  return (
-    <section className="landing-hero landing-container" aria-labelledby="page-title">
-      <p className="product-eyebrow">{eyebrow}</p>
-      <h1 id="page-title" className="product-title">
-        <span className="text-ink">{title}</span> <span className="text-ink-secondary">{sub}</span>
-      </h1>
-      {children}
     </section>
   );
 }
@@ -95,31 +84,81 @@ export function ProductRelated({ slug }: { slug: string }) {
   return <Related integrationSlugs={integrations.filter((i) => i.products.includes(slug as never)).map((i) => i.slug)} templateSlugs={templates.filter((t) => t.products.includes(slug as never)).map((t) => t.slug)} />;
 }
 
+/** The integration as a flow: where actions come from, Warg in the middle, where they land. */
+function Flow({ i }: { i: Integration }) {
+  const node = (label: string, sub: string, mark?: React.ReactNode, on?: boolean) => (
+    <div className="int-flow__node" data-on={on || undefined}>
+      <span className="int-flow__mark">{mark ?? <span className="text-[15px] text-ink">{label}</span>}</span>
+      <span className="int-flow__sub">{sub}</span>
+    </div>
+  );
+  const self = i.mark ? <VendorMark id={i.mark} name={i.name} /> : undefined;
+  const warg = (
+    <span className="inline-flex items-center gap-2">
+      <WargMark size={18} />
+      <span className="font-wordmark text-[18px] font-semibold tracking-[-0.035em] text-ink">Warg</span>
+    </span>
+  );
+  const [a, b, c] =
+    i.kind === "agent"
+      ? [node(i.name, `${i.name} agent proposes an action`, self), node("Warg", "Policy, limits, a person if needed", warg, true), node("Your systems", "Stripe, Shopify, NetSuite, your bank")]
+      : i.kind === "system"
+        ? [node("Your agents", "Approved by Warg"), node(i.name, "Money moves", self), node("Warg", "Matched against what was approved", warg, true)]
+        : i.kind === "chat"
+          ? [node("Your agents", "An action over its limit"), node("Warg", "Finds who may decide it", warg, true), node(i.name, "Decided in the thread", self)]
+          : [node("Your agent", "Calls warg.check()"), node("Warg", "Policy, limits, a person if needed", warg, true), node("Your agent", "Acts on the answer")];
+  return (
+    <div className="int-flow" aria-hidden>
+      {a}
+      <span className="int-flow__arrow" />
+      {b}
+      <span className="int-flow__arrow" />
+      {c}
+    </div>
+  );
+}
+
 export function IntegrationPageView({ i }: { i: Integration }) {
+  const tpls = i.templates.map(templateBySlug).filter(Boolean) as Template[];
+  const others = integrations.filter((x) => x.kind === i.kind && x.slug !== i.slug);
   return (
     <>
-      <Opening eyebrow="Integrations" title={`Warg for ${i.name}.`} sub={i.sub}>
-        <div className="landing-hero__ctas">
-          <Link href={`/sign-up?source=integration-${i.slug}`} className="pill pill--filled pill--lg">
-            Run Warg in shadow
-          </Link>
-          <Link href={cta.demo.href} className="pill pill--soft pill--lg">
-            Book a demo →
-          </Link>
+      <section className="landing-hero landing-container" aria-labelledby="page-title">
+        <Link href="/integrations" className="journal-back">
+          ← Integrations
+        </Link>
+        <div className="int-hero">
+          <div>
+            <p className="product-eyebrow mt-6">{kindLabel[i.kind]}</p>
+            <h1 id="page-title" className="tpl-title">
+              Warg for {i.name}
+            </h1>
+            <p className="tpl-lead">{i.sub}</p>
+            <div className="landing-hero__ctas">
+              <Link href={`/sign-up?source=integration-${i.slug}`} className="pill pill--filled pill--lg">
+                Connect {i.kind === "sdk" ? "your agent" : i.name}
+              </Link>
+              <Link href={`/docs/integrations/${i.slug}`} className="pill pill--soft pill--lg">
+                Read the docs →
+              </Link>
+            </div>
+          </div>
+          <div className="int-hero__logo">{i.mark ? <VendorMark id={i.mark} name={i.name} /> : <span className="text-[28px] text-ink">{i.name}</span>}</div>
         </div>
+        <Flow i={i} />
         <div className="mt-12">
           <IntegrationShot i={i} />
         </div>
-      </Opening>
+      </section>
+
       <Section id="reads" title={i.kind === "sdk" ? "What your agent sends." : `What Warg reads from ${i.name}.`}>
-        <div className="pp-steps">
+        <ul className="int-table">
           {i.reads.map((r) => (
-            <p key={r} className="pp-step">
-              {r}
-            </p>
+            <li key={r}>{r}</li>
           ))}
-        </div>
+        </ul>
       </Section>
+
       <Section id="acts" title={`${i.acts.heading}.`}>
         <ul className="pp-list">
           {i.acts.items.map((x) => (
@@ -127,44 +166,114 @@ export function IntegrationPageView({ i }: { i: Integration }) {
           ))}
         </ul>
       </Section>
-      <Section id="setup" title="Set it up." sub="In Warg, in a few minutes.">
-        <ol className="pp-setup">
-          {i.setup.map((s, n) => (
-            <li key={s}>
-              <span className="pp-story__n tabular">{n + 1}</span>
-              <span className="text-[17px] leading-7 text-ink">{s}</span>
-            </li>
-          ))}
-        </ol>
+
+      <Section id="setup" title="Set it up." sub="In Warg, in a few minutes. Nothing changes until you turn it on.">
+        <div className="int-setup">
+          <ol className="pp-setup">
+            {i.setup.map((st, n) => (
+              <li key={st}>
+                <span className="pp-story__n tabular">{n + 1}</span>
+                <span className="text-[17px] leading-7 text-ink">{st}</span>
+              </li>
+            ))}
+          </ol>
+          {i.kind === "agent" && (
+            <Panel tone="stone" className="int-setup__shot">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/landing/screens/w-connect-light.webp" alt="Warg's Connect agent dialog: choose source, authorize, choose actions, set limits, review." loading="lazy" decoding="async" />
+            </Panel>
+          )}
+        </div>
       </Section>
-      <Related products={i.products} templateSlugs={i.templates} />
-      <Close title={`Bring your ${i.kind === "system" ? "payments" : "agents"} under one set of rules.`} href={`/sign-up?source=integration-${i.slug}`} label="Start in shadow" />
+
+      <Section id="access" title="What Warg can access." sub="The least it needs to do the job, and nothing more.">
+        <ul className="int-table">
+          {accessFor[i.kind].map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      </Section>
+
+      {tpls.length > 0 && (
+        <Section id="templates" title="Start from a template." sub={`Policies that fit ${i.name}, ready to change.`}>
+          <ul className="tpl-grid">
+            {tpls.map((t) => (
+              <TemplateCard key={t.slug} t={t} />
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <section className="landing-section landing-container faq" aria-labelledby="faq-title">
+        <h2 id="faq-title" className="type-feature text-ink">
+          Questions and answers
+        </h2>
+        <div>
+          {faqFor[i.kind].map((f) => (
+            <details key={f.q} className="faq__item">
+              <summary className="faq__q">
+                {f.q}
+                <svg aria-hidden viewBox="0 0 16 16" width="16" height="16" className="faq__chevron">
+                  <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </summary>
+              <p className="faq__a">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {others.length > 0 && (
+        <Section id="others" title={`More ${kindLabel[i.kind].toLowerCase()}s.`}>
+          <IntegrationTiles list={others} />
+        </Section>
+      )}
+
+      <Related products={i.products} />
+      <Close title={`Bring ${i.kind === "system" ? "your payments" : "your agents"} under one set of rules.`} href={`/sign-up?source=integration-${i.slug}`} label="Start in shadow" />
     </>
   );
 }
 
+function IntegrationTiles({ list }: { list: Integration[] }) {
+  return (
+    <ul className="int-tiles">
+      {list.map((i) => (
+        <li key={i.slug}>
+          <Link href={`/integrations/${i.slug}`} className="int-tile">
+            <span className="int-tile__mark">{i.mark ? <VendorMark id={i.mark} name={i.name} /> : <span className="text-[17px] text-ink">{i.name}</span>}</span>
+            <span className="int-tile__name">{i.name}</span>
+            <span className="int-tile__body">{i.description}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function IntegrationsIndexView() {
+  const kinds = ["agent", "system", "chat", "sdk"] as const;
   return (
     <>
-      <Opening eyebrow="Integrations" title="Every agent and every system, one record." sub="The agents you run, the systems money moves through, and the place your team decides." />
-      {(["agent", "system", "chat", "sdk"] as const).map((kind) => {
-        const list = integrations.filter((i) => i.kind === kind);
-        const title = { agent: "Agent platforms.", system: "Where money moves.", chat: "Where your team decides.", sdk: "Agents you build." }[kind];
-        return (
-          <Section key={kind} id={`kind-${kind}`} title={title}>
-            <ul className="pp-vendors">
-              {list.map((i) => (
-                <li key={i.slug}>
-                  <Link href={`/integrations/${i.slug}`} className="pp-vendors__tile pp-vendors__tile--link">
-                    {i.mark ? <VendorMark id={i.mark} name={i.name} /> : <span className="text-[17px] text-ink">{i.name}</span>}
-                    <span className="pp-vendors__state">{i.seoTitle}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        );
-      })}
+      <section className="landing-hero landing-container" aria-labelledby="page-title">
+        <h1 id="page-title" className="journal-title">
+          Integrations
+        </h1>
+        <p className="journal-sub">The agents you run, the systems money moves through, and the places your team decides. Warg sits between them, with one set of rules and one record.</p>
+        <div className="landing-hero__ctas mt-8">
+          <Link href="/sign-up?source=integrations" className="pill pill--filled pill--lg">
+            Start in shadow
+          </Link>
+          <Link href="/contact?source=integration-request" className="pill pill--soft pill--lg">
+            Request an integration →
+          </Link>
+        </div>
+      </section>
+      {kinds.map((k) => (
+        <Section key={k} id={`kind-${k}`} title={`${{ agent: "Agent platforms", system: "Where money moves", chat: "Where your team decides", sdk: "Agents you build" }[k]}.`} sub={{ agent: "Warg answers before the agent acts.", system: "Warg reads what really happened and matches it to what was approved.", chat: "Decide where the work already is.", sdk: "One call before the action." }[k]}>
+          <IntegrationTiles list={integrations.filter((i) => i.kind === k)} />
+        </Section>
+      ))}
       <Close title="Run Warg in shadow." href="/sign-up?source=integrations" label="Start in shadow" />
     </>
   );
@@ -197,55 +306,183 @@ function Steps({ nodes }: { nodes: PolicyNode[] }) {
   );
 }
 
+const VERDICT_TONE: Record<string, string> = { approve: "approved", route: "waiting", flag: "waiting", safer: "accent", block: "rejected", block_message: "rejected" };
+
+/** Every rule of a policy, as one card per step, in the order Warg checks them. */
+function RulePreview({ nodes, max }: { nodes: PolicyNode[]; max?: number }) {
+  const rules = rulesOf(nodes).slice(0, max);
+  return (
+    <span className="tpl-preview">
+      {rules.map((r) => (
+        <span key={r.step} className="pp-rule">
+          {r.conditions.map((c) => (
+            <span key={c.id} className="pp-rule__row">
+              <span className="pp-rule__label">If</span>
+              {conditionText(c)}
+            </span>
+          ))}
+          <span className="pp-rule__row" data-tone={TONE[r.outcome.outcome] ?? "approved"}>
+            <span className="pp-rule__label">Then</span>
+            {outcomeText(r.outcome)}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function TemplatePageView({ t }: { t: Template }) {
   const policy = getPolicy(t.policyId)!;
   const latest = [...policy.versions].sort((a, b) => b.version - a.version)[0];
+  const kind = policy.type === "customer_check" ? "Customer check" : "Action policy";
+  const actions = policy.actionTypeIds.map((id) => getActionType(id)?.label).filter(Boolean);
+  const fields = [...new Set(policy.nodes.flatMap((n) => (n.kind === "condition" ? [conditionFields[n.field]?.label ?? n.field] : [])))];
+  const more = templates.filter((x) => x.slug !== t.slug).slice(0, 3);
   return (
     <>
-      <Opening eyebrow="Templates" title={`${policy.name}.`} sub={t.description}>
-        <div className="landing-hero__ctas">
-          <Link href={`/sign-up?template=${t.slug}`} className="pill pill--filled pill--lg">
-            Use this template
-          </Link>
-          <Link href="/templates" className="pill pill--soft pill--lg">
-            All templates →
-          </Link>
+      <section className="landing-hero landing-container tpl-hero" aria-labelledby="page-title">
+        <Link href="/templates" className="journal-back">
+          ← Templates
+        </Link>
+        <div className="tpl-hero__grid">
+          <div>
+            <p className="product-eyebrow mt-6">
+              {kind}, {t.category}
+            </p>
+            <h1 id="page-title" className="tpl-title">
+              {policy.name}
+            </h1>
+            <p className="tpl-lead">{t.description}</p>
+            <div className="landing-hero__ctas">
+              <Link href={`/sign-up?template=${t.slug}`} className="pill pill--filled pill--lg">
+                Use this template
+              </Link>
+              <Link href="/docs/policies" className="pill pill--soft pill--lg">
+                How policies work →
+              </Link>
+            </div>
+          </div>
+          <dl className="tpl-facts">
+            <div>
+              <dt>Applies to</dt>
+              <dd>{actions.join(", ")}</dd>
+            </div>
+            <div>
+              <dt>Checks</dt>
+              <dd>{fields.join(", ")}</dd>
+            </div>
+            <div>
+              <dt>Steps</dt>
+              <dd>{rulesOf(policy.nodes).length}</dd>
+            </div>
+            <div>
+              <dt>Covers</dt>
+              <dd>{t.covers}</dd>
+            </div>
+          </dl>
         </div>
-      </Opening>
+        <Panel tone={t.tone} className="pp-still mt-12">
+          <div className="pp-still__frame" data-nosnippet>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/landing/screens/tpl-${t.slug}-light.webp`} alt={`${policy.name} in Warg's policy editor.`} fetchPriority="high" className="dark:hidden" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/landing/screens/tpl-${t.slug}-dark.webp`} alt="" aria-hidden loading="lazy" decoding="async" className="hidden dark:block" />
+          </div>
+        </Panel>
+      </section>
+
       <Section id="sentence" title="The policy, in one sentence." sub="This is what you write in Warg. The steps below are what Warg reads from it.">
-        <p className="pp-sentence__text text-ink">{latest?.sentence}</p>
+        <p className="tpl-sentence">{latest?.sentence}</p>
       </Section>
-      <Section id="steps" title="Its steps." sub="Checked from top to bottom. The first step that matches decides.">
+
+      <Section id="steps" title="Its steps." sub="Checked from top to bottom. The first step that matches decides; anything no step catches is approved within the agent's limits.">
         <Steps nodes={policy.nodes} />
       </Section>
-      <Section id="covers" title="What it covers." sub={t.covers}>
-        <p className="text-[17px] leading-7 text-ink-secondary">Anything a step does not catch is approved within the agent&apos;s limits and recorded. Change any step, and Warg shows what the new version would have done before you publish it.</p>
+
+      <Section id="examples" title="How it decides." sub="Example actions, run through this template by the same logic Warg runs in production.">
+        <ul className="tpl-examples">
+          {t.examples.map((ex) => {
+            const v = evaluate(policy.nodes, ex.facts);
+            return (
+              <li key={ex.action} className="tpl-example">
+                <span className="tpl-example__action">{ex.action}</span>
+                <span className="tpl-example__verdict" data-tone={VERDICT_TONE[v.outcome] ?? "approved"}>
+                  {v.text}
+                </span>
+                <span className="tpl-example__why">{v.rule ? `Step ${v.rule.step}: ${v.why.join(" and ")}.` : v.why.join(" ")}</span>
+              </li>
+            );
+          })}
+        </ul>
       </Section>
+
+      <Section id="tune" title="Make it yours." sub="Every step can change. Warg shows what the new version would have done over the last 30 days before you publish.">
+        <ul className="pp-list">
+          {t.tune.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="more" title="More templates.">
+        <ul className="tpl-grid">
+          {more.map((x) => (
+            <TemplateCard key={x.slug} t={x} />
+          ))}
+        </ul>
+      </Section>
+
       <Related products={t.products} integrationSlugs={t.integrations} />
       <Close title="Start from this template." href={`/sign-up?template=${t.slug}`} label="Use this template" />
     </>
   );
 }
 
+function TemplateCard({ t }: { t: Template }) {
+  const p = getPolicy(t.policyId)!;
+  return (
+    <li>
+      <Link href={`/templates/${t.slug}`} className="tpl-card">
+        <span className="tpl-card__meta">
+          {p.type === "customer_check" ? "Customer check" : "Action policy"}, {t.category}
+        </span>
+        <span className="tpl-card__title">{p.name}</span>
+        <span className="tpl-card__body">{t.covers}</span>
+        <RulePreview nodes={p.nodes} max={2} />
+      </Link>
+    </li>
+  );
+}
+
 export function TemplatesIndexView() {
+  const cats = ["Money", "Access", "Customers"] as const;
   return (
     <>
-      <Opening eyebrow="Templates" title="Policy templates for AI agents." sub="Start from a policy Warg already runs, then change any step. Each one is written as a sentence and checked step by step." />
-      <Section id="all" title="Every template.">
-        <ul className="pp-template-list">
-          {templates.map((t) => {
-            const p = getPolicy(t.policyId);
-            return (
-              <li key={t.slug}>
-                <Link href={`/templates/${t.slug}`} className="pp-template-list__item">
-                  <span className="block text-[17px] text-ink">{p?.name}</span>
-                  <span className="mt-1 block text-[15px] leading-6 text-ink-secondary">{t.covers}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </Section>
+      <section className="landing-hero landing-container" aria-labelledby="page-title">
+        <h1 id="page-title" className="journal-title">
+          Templates
+        </h1>
+        <p className="journal-sub">Policies Warg already runs, ready to start from. Each is a sentence, checked step by step, and yours to change.</p>
+        <div className="landing-hero__ctas mt-8">
+          <Link href="/sign-up?source=templates" className="pill pill--filled pill--lg">
+            Start in shadow
+          </Link>
+          <Link href="/docs/policies" className="pill pill--soft pill--lg">
+            How policies work →
+          </Link>
+        </div>
+      </section>
+      {cats.map((c) => (
+        <Section key={c} id={`cat-${c.toLowerCase()}`} title={`${c}.`} sub={{ Money: "Refunds, credits, discounts and purchase orders.", Access: "What agents may grant inside your company.", Customers: "What agents promise and say to customers." }[c]}>
+          <ul className="tpl-grid">
+            {templates
+              .filter((t) => t.category === c)
+              .map((t) => (
+                <TemplateCard key={t.slug} t={t} />
+              ))}
+          </ul>
+        </Section>
+      ))}
       <Close title="Write your first rule in a sentence." href="/sign-up?source=templates" label="Start in shadow" />
     </>
   );

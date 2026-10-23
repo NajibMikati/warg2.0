@@ -1,0 +1,88 @@
+import Link from "next/link";
+import { Panel } from "@/components/landing/motion/panel";
+import { docTabs } from "@/content/docs-nav";
+import { siteHref } from "@/lib/seo";
+
+const start = [
+  { title: "Quickstart", body: "Connect your first agent and read what Warg would have decided, in ten minutes.", href: "/docs/quickstart" },
+  { title: "How Warg works", body: "The path every action takes: policy, limit, person, record.", href: "/docs/how-warg-works" },
+  { title: "Core concepts", body: "Actions, decisions, limits, approval authority and the record.", href: "/docs/concepts" },
+];
+
+const areas = [
+  { title: "Approvals", body: "Send risky actions to someone who may decide them, with the whole case.", href: "/docs/approvals" },
+  { title: "Policies", body: "Rules written as sentences, checked step by step, tested before you publish.", href: "/docs/policies" },
+  { title: "Agents and limits", body: "What each agent may do alone, and how limits follow the record.", href: "/docs/agents-and-limits" },
+  { title: "Money checks", body: "Every payment matched against what the system of record really did.", href: "/docs/money-checks" },
+  { title: "Customers", body: "One history per customer, with promises and personal data on the record.", href: "/docs/customers" },
+  { title: "Reports", body: "A month's record that writes itself and closes with two signatures.", href: "/docs/reports" },
+];
+
+/** The docs home: what Warg is, the product at work, where to start, and every area of the docs. */
+export function DocsHome() {
+  const build = docTabs.filter((t) => t.id !== "guides");
+  return (
+    <div className="docs-home">
+      <p className="docs-home__lead">
+        Warg is the control layer for the AI agents your company runs. It approves, checks and records every action they take, across Decagon, Sierra, Intercom Fin and the agents you build.
+      </p>
+      <Panel tone="petrol" className="docs-home__hero">
+        <video className="docs-home__video" src="/changelog/warg-1.mp4" poster="/changelog/warg-1.jpg" autoPlay muted loop playsInline preload="metadata" aria-label="The Warg approvals queue: a refund over its limit, why it needs a person, and the decision." />
+      </Panel>
+
+      <h2 id="start-here">Start here</h2>
+      <div className="docs-cards docs-cards--3">
+        {start.map((c) => (
+          <Link key={c.href} href={c.href} className="docs-card">
+            <span className="docs-card__title">{c.title}</span>
+            <span className="docs-card__body">{c.body}</span>
+          </Link>
+        ))}
+      </div>
+
+      <h2 id="what-you-can-do">What you can do with Warg</h2>
+      <div className="docs-cards">
+        {areas.map((c) => (
+          <Link key={c.href} href={c.href} className="docs-card">
+            <span className="docs-card__title">{c.title}</span>
+            <span className="docs-card__body">{c.body}</span>
+          </Link>
+        ))}
+      </div>
+
+      <h2 id="build">Build with Warg</h2>
+      <div className="docs-cards docs-cards--3">
+        {build.map((t) => (
+          <Link key={t.id} href={`/docs/${t.groups[0]!.pages[0]!.slug}`} className="docs-card">
+            <span className="docs-card__title">{t.label}</span>
+            <span className="docs-card__body">{t.groups.map((g) => g.title).join(", ")}</span>
+          </Link>
+        ))}
+      </div>
+
+      <h2 id="more-resources">More resources</h2>
+      <ul className="docs-links">
+        {[
+          ["Changelog", "/changelog", "What shipped, with a video of each change."],
+          ["Templates", "/templates", "Policies Warg already runs, ready to start from."],
+          ["Research", "/research", "Publications from the Warg research team."],
+          ["Blog", "/blog", "Notes on running AI agents with control."],
+        ].map(([t, h, b]) => (
+          <li key={h}>
+            <Link href={siteHref(h!)}>
+              <span>{t}</span>
+              <span>{b}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export const homeOutline = [
+  { id: "start-here", title: "Start here" },
+  { id: "what-you-can-do", title: "What you can do with Warg" },
+  { id: "build", title: "Build with Warg" },
+  { id: "more-resources", title: "More resources" },
+];

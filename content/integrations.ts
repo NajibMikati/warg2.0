@@ -217,3 +217,35 @@ export const integrations: Integration[] = [
 ];
 
 export const integrationBySlug = (slug: string) => integrations.find((i) => i.slug === slug);
+
+/** The access Warg asks for, by kind of integration. */
+export const accessFor: Record<Integration["kind"], string[]> = {
+  agent: ["Read the actions the agent proposes, before it takes them.", "Answer each one: go ahead, wait for a person, or stop.", "Read the conversation an action came from, to show the person deciding."],
+  system: ["Read-only access to payments, refunds and orders.", "No permission to move money, change records or contact customers."],
+  chat: ["Post approval requests to the channels you choose.", "Read the decision made on Warg's own messages. Nothing else in your workspace."],
+  sdk: ["A workspace API key, scoped to checking actions.", "Keys can be rotated or revoked at any time."],
+};
+
+/** Questions every page of a kind answers. */
+export const faqFor: Record<Integration["kind"], { q: string; a: string }[]> = {
+  agent: [
+    { q: "Does connecting Warg change how the agent behaves?", a: "Not until you want it to. Agents start in Watch only: every action runs as before, and Warg records what it would have decided." },
+    { q: "What happens if Warg is unreachable?", a: "You choose per agent: hold actions until Warg answers, or let them through and record them for review." },
+    { q: "Can different agents on the same platform have different limits?", a: "Yes. Limits, policies and owners are set per agent." },
+  ],
+  system: [
+    { q: "Does Warg move money?", a: "No. Your agents and payment systems move money. Warg reads what happened and compares it with what was approved." },
+    { q: "How quickly does a mismatch show up?", a: "As soon as the system reports the payment, usually the same day." },
+    { q: "What happens to an exception?", a: "It is assigned to a person or explained with a reason, and stays on the month's report either way." },
+  ],
+  chat: [
+    { q: "Is a decision made in Slack recorded?", a: "Yes, with who decided, when and why, exactly like a decision made in Warg." },
+    { q: "Can anyone in the channel approve?", a: "No. Only people whose approval authority covers the action can approve it." },
+  ],
+  sdk: [
+    { q: "Which languages are supported?", a: "TypeScript today, with Python and Go on the way. Any language can call the HTTP API." },
+    { q: "Does a check add latency?", a: "A check is one HTTP call before the action. Actions that wait for a person return immediately with that outcome." },
+  ],
+};
+
+export const kindLabel: Record<Integration["kind"], string> = { agent: "Agent platform", system: "System of record", chat: "Where your team decides", sdk: "Agents you build" };

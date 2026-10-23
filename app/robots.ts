@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { DOCS_HOST, SITE_HOST, SITE_URL } from "@/lib/seo";
 
 /** The app itself, sign-in and onboarding: never in search. */
-const PRIVATE = ["/sign-in", "/sign-up", "/forgot-password", "/verify", "/welcome", "/download", "/share", "/dev", "/approvals", "/decisions", "/customers", "/agents", "/policies", "/audits", "/notifications", "/settings", "/shadow", "/research"];
+const PRIVATE = ["/sign-in", "/sign-up", "/forgot-password", "/verify", "/welcome", "/download", "/share", "/dev", "/approvals", "/decisions", "/customers", "/agents", "/policies", "/audits", "/notifications", "/settings", "/shadow", "/research/ai-agent-refunds"];
 
 /** Only trywarg.com is crawled. Every other host (warg2.vercel.app, previews) asks crawlers to stay out. */
 export default async function robots(): Promise<MetadataRoute.Robots> {
