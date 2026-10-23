@@ -43,12 +43,6 @@ export function initials(name: string) {
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : "")).toUpperCase();
 }
 
-function hash(s: string) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h;
-}
-
 /** People are circles: an Apple Contacts style monogram, one hue per person, or their photo. */
 export function Avatar({ name, src, size = 28, className, pending }: { name: string; src?: string; size?: AvatarSize; className?: string; pending?: boolean }) {
   if (pending) {

@@ -37,7 +37,6 @@ export async function homeOgImage() {
     dataUrl("logos/intercom.svg", "image/svg+xml"),
   ]);
   const vendor = (src: string, i: number, fill = false) => (
-    // eslint-disable-next-line @next/next/no-img-element
     <div key={src} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, marginLeft: i ? -12 : 0, borderRadius: 999, background: "#ffffff", border: `3px solid ${CHIP}`, overflow: "hidden" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} width={fill ? 44 : 24} height={fill ? 44 : 24} alt="" style={{ width: fill ? 44 : 24, height: fill ? 44 : 24 }} />
