@@ -114,7 +114,9 @@ export function warningsFor(nodes: PolicyNode[], noun: string): RuleWarning[] {
     }
     for (const e of rules.slice(0, i)) {
       const disjoint = r.conditions.some((c) => e.conditions.some((d) => c.field === d.field && conflict(c, d)));
-      if (!disjoint && e.outcome.outcome !== r.outcome.outcome && e.conditions.length && r.conditions.length) {
+      // A block that comes first is meant to win, and a narrower step above a broader one is a tier: neither warns.
+      const tier = e.outcome.outcome === "block" || r.conditions.every((c) => implies(e.conditions, c));
+      if (!disjoint && !tier && e.outcome.outcome !== r.outcome.outcome && e.conditions.length && r.conditions.length) {
         out.push({
           step: r.step,
           kind: "overlap",
@@ -135,4 +137,26 @@ function conflict(a: Condition, b: Condition) {
   const lower = (c: Condition, v: number) => (c.operator === "gt" || c.operator === "gte" ? v : -Infinity);
   const upper = (c: Condition, v: number) => (c.operator === "lt" || c.operator === "lte" ? v : Infinity);
   return Math.max(lower(a, x), lower(b, y)) >= Math.min(upper(a, x), upper(b, y));
+}
+
+/**
+ * Where a new rule goes: above the first step that would otherwise catch every case of it, so it can run; at the
+ * end when no step does. Returns the new nodes and the step number the rule now has.
+ */
+export function placeRule(nodes: PolicyNode[], added: PolicyNode[]): { nodes: PolicyNode[]; step: number } {
+  const rule = rulesOf(added)[0];
+  const existing = rulesOf(nodes);
+  const catcher = rule ? existing.find((e) => e.conditions.length > 0 && e.conditions.every((c) => implies(rule.conditions, c))) : undefined;
+  if (!catcher) return { nodes: [...nodes, ...added], step: existing.length + 1 };
+  // The catching step starts at its first condition: count outcomes until it.
+  let seen = 0;
+  let at = nodes.length;
+  for (let i = 0; i < nodes.length; i++) {
+    if (seen === catcher.step - 1 && nodes[i]!.kind === "condition") {
+      at = i;
+      break;
+    }
+    if (nodes[i]!.kind === "outcome") seen++;
+  }
+  return { nodes: [...nodes.slice(0, at), ...added, ...nodes.slice(at)], step: catcher.step };
 }

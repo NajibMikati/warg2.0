@@ -147,7 +147,7 @@ export function ReportPage({ period, readOnly, share }: { period: string; readOn
                   rows={recs
                     .filter((r) => r.status === "exception" || r.status === "explained")
                     .map((r) => [
-                      `${checkLabels[r.check]}, ${r.decisionId}`,
+                      checkLabels[r.check],
                       resolutions[r.id] ? `Explained: ${resolutions[r.id]!.note}` : r.explanation ? `Explained: ${r.explanation.note}` : <span className="text-rejected">Open. {getDecision(r.decisionId)?.action.summary}</span>,
                     ])}
                 />

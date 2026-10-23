@@ -211,6 +211,8 @@ export function LiveWindow({
   const k = crop ?? (phone ? Math.min(0.6, Math.max(0.38, boxW / PHONE_SPAN)) : place.width / viewport);
   // The sidebar folds to its rail on a phone, so the part of the app that matters is in view.
   const railed = compact || phone;
+  // A phone shows the screen without its sidebar, so its still is the same bare screen (public/landing/screens).
+  const still = phone && !compact ? `${poster}-bare` : poster;
   // The app loads only after the page knows whether it is on a phone, so it starts with the right sidebar.
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const serverHtml = useServerHtml();
@@ -856,9 +858,9 @@ export function LiveWindow({
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: appW * k, height: appH * k }}>
                 {/* The same screen as a picture, so the window is never blank while the app loads. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${poster}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: appW * k }} />
+                <img src={`/landing/screens/${still}-light.webp`} alt="" aria-hidden className="browser__poster dark:hidden" style={{ width: appW * k }} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${poster}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: appW * k }} />
+                <img src={`/landing/screens/${still}-dark.webp`} alt="" aria-hidden className="browser__poster hidden dark:block" style={{ width: appW * k }} />
                 <iframe
                   key={`${visit}-${railed}`}
                   ref={iframeRef}

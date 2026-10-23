@@ -77,7 +77,7 @@ export function RuleWriter({ onAdd, nextId }: { onAdd: (nodes: PolicyNode[]) => 
               >
                 Add {steps.length} {steps.length === 1 ? "step" : "steps"}
               </Button>
-              <span className="text-label text-ink-secondary">Added at the end. Drag to reorder.</span>
+              <span className="text-label text-ink-secondary">Placed where it can run. Drag to reorder.</span>
             </div>
           </div>
         )}

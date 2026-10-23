@@ -53,6 +53,8 @@ const heroTour: TourStep[] = [
  * The card or row around an element, so the camera frames a whole thing a person would read, not a word. Climbs
  * until it reaches something card-sized (in the app's own pixels).
  */
+/** The first open exception in the money checks table for a check. */
+const openRow = (d: Document, check: RegExp) => [...d.querySelectorAll("tr")].find((t) => check.test(t.textContent ?? "") && /Exception/.test(t.textContent ?? "")) ?? null;
 const region = (el: Element | null | undefined) => {
   let n = el;
   while (n && n.parentElement) {
@@ -258,7 +260,7 @@ const historyTour: TourStep[] = [
 
 /** A refund paid at a different amount than approved: opened, the two amounts read, and given to someone to fix. */
 const assignTour: TourStep[] = [
-  { find: (d) => smallest(d, "tr", /dec_XVWV9/), act: "click", shot: "wide", wait: 1000 },
+  { find: (d) => openRow(d, /Amount differs/), act: "click", shot: "wide", wait: 1000 },
   // The amount the payment system paid: the last cell of the Amount row.
   { find: (d) => (dialog(d) && smallest(dialog(d)!, "td, div, span", /^Amount$/))?.parentElement?.lastElementChild, act: "hover", shot: { zoom: 1.45, find: dialog }, wait: 1700 },
   { find: (d) => inDialogButton(d, /Choose a person/), act: "click", wait: 700 },
@@ -329,7 +331,7 @@ const dataRequestTour: TourStep[] = [
 
 /** Money: a payment with no valid approval behind it, and its evidence pack for the auditors. */
 const evidenceTour: TourStep[] = [
-  { find: (d) => smallest(d, "tr", /dec_SY49K/), act: "click", shot: { zoom: 1.4 }, wait: 1000 },
+  { find: (d) => openRow(d, /No valid approval/), act: "click", shot: { zoom: 1.4 }, wait: 1000 },
   { find: (d) => dialog(d) && smallest(dialog(d)!, "p, div", /^No valid approval/), act: "hover", wait: 1700 },
   { find: (d) => inDialogButton(d, /Download evidence pack/), act: "click", wait: 700 },
   { find: toast, act: "hover", shot: toastShot, wait: 1900 },

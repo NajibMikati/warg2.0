@@ -287,7 +287,7 @@ function AuditsWorkspace() {
       {/* Reconciliation drawer */}
       <Drawer open={!!rec} onOpenChange={(o) => !o && setRec(null)}>
         <DrawerContent>
-          {rec && <ReconciliationPanel rec={recs.find((r) => r.id === rec.id) ?? rec} assignedTo={assignments[rec.id]} onAssign={(u) => { assign(rec.id, u); toast("Assigned.", { body: `${getUser(u)?.name} will review ${rec.decisionId}.` }); }} onExplain={() => startExplain(rec.id, `${checkLabels[rec.check]} on ${rec.decisionId}`)} />}
+          {rec && <ReconciliationPanel rec={recs.find((r) => r.id === rec.id) ?? rec} assignedTo={assignments[rec.id]} onAssign={(u) => { assign(rec.id, u); toast("Assigned.", { body: `${getUser(u)?.name} will review it.` }); }} onExplain={() => startExplain(rec.id, `${checkLabels[rec.check]}: ${getDecision(rec.decisionId)?.action.summary ?? "this payment"}`)} />}
         </DrawerContent>
       </Drawer>
 

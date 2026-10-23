@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { AgentAvatar, Badge, InlineState, Tooltip, type Tone } from "@/components/ui";
+import { AgentAvatar, Badge, InlineState, type Tone } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { controlFor, getAgent, getCustomer, getDecision, getVendor } from "@/lib/data";
-import { useAppState } from "@/lib/store";
+import { getAgent, getCustomer, getDecision, getVendor } from "@/lib/data";
 import { formatMoney, formatShortDate, formatWeekday, formatWhen } from "@/lib/format";
 import type { Commitment, CustomerCheck, DataAccess, Reconciliation } from "@/lib/types";
 import { CheckCircle2 } from "lucide-react";
@@ -85,20 +84,6 @@ function Row({ onClick, children, tone }: { onClick?: () => void; children: Reac
   );
 }
 
-/** The internal control a check satisfies: its id, with the full name on hover (ADDENDUM-02 B4.32). */
-function ControlCell({ k }: { k: string }) {
-  const { controlMap } = useAppState();
-  const c = controlFor(k, controlMap);
-  if (!c) return null;
-  return (
-    <Tooltip content={c.name}>
-      <span tabIndex={0} className="focus-ring rounded-tiny font-mono text-label text-ink-secondary">
-        {c.id}
-      </span>
-    </Tooltip>
-  );
-}
-
 function Empty({ text }: { text: string }) {
   return <InlineState icon={<CheckCircle2 />} title={text} />;
 }
@@ -116,10 +101,10 @@ export function MoneyTable({ rows, onOpen, grouped }: { rows: Reconciliation[]; 
   const groups = grouped ? moneyGroups.map((g) => ({ ...g, items: rows.filter((r) => r.status === g.status) })).filter((g) => g.items.length) : [{ status: "all", label: null, tone: "neutral", items: rows }];
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-260 border-separate border-spacing-0 text-body">
+      <table className="w-full min-w-220 border-separate border-spacing-0 text-body">
         <thead className="sticky top-0 z-10">
           <tr>
-            {["Action", "Customer", "Record", "Warg amount", "System amount", "System", "Check", "Control", "Status", "Time"].map((h) => (
+            {["Action", "Customer", "Warg amount", "System amount", "System", "Check", "Status", "Time"].map((h) => (
               <th key={h} className={cn(th, h.includes("amount") && "text-right")}>
                 {h}
               </th>
@@ -128,7 +113,7 @@ export function MoneyTable({ rows, onOpen, grouped }: { rows: Reconciliation[]; 
         </thead>
         <tbody>
           {groups.map((g) => (
-            <GroupBlock key={g.status} label={g.label} tone={g.tone} count={g.items.length} colSpan={10} items={g.items}>
+            <GroupBlock key={g.status} label={g.label} tone={g.tone} count={g.items.length} colSpan={8} items={g.items}>
               {(r) => {
                 const dec = getDecision(r.decisionId);
                 const differs = r.systemAmount != null && Math.abs(r.systemAmount - r.wargAmount) > 0.001;
@@ -143,7 +128,6 @@ export function MoneyTable({ rows, onOpen, grouped }: { rows: Reconciliation[]; 
                     <td className={cn(td, "max-w-44")}>
                       <CustomerLink id={r.customerId} />
                     </td>
-                    <td className={cn(td, "font-mono text-label text-ink-secondary")}>{r.decisionId}</td>
                     <td className={cn(td, "tabular text-right")}>{formatMoney(r.wargAmount)}</td>
                     <td className={cn(td, "tabular text-right", differs && "text-rejected")}>{r.systemAmount != null ? formatMoney(r.systemAmount) : <span className="text-ink-secondary">Pending</span>}</td>
                     <td className={td}>
@@ -153,9 +137,6 @@ export function MoneyTable({ rows, onOpen, grouped }: { rows: Reconciliation[]; 
                       </span>
                     </td>
                     <td className={cn(td, r.check !== "matched" && r.status === "exception" && "text-rejected")}>{checkLabels[r.check]}</td>
-                    <td className={td}>
-                      <ControlCell k={r.check} />
-                    </td>
                     <td className={td}>
                       <ResultChip value={r.status} />
                     </td>
@@ -220,7 +201,7 @@ export function ChecksTable({ rows, onOpen, grouped }: { rows: CustomerCheck[]; 
       <table className="w-full min-w-240 border-separate border-spacing-0 text-body">
         <thead className="sticky top-0 z-10">
           <tr>
-            {["Check", "Control", "Customer", "Agent", "What happened", "Evidence", "Result", "Time"].map((h) => (
+            {["Check", "Customer", "Agent", "What happened", "Evidence", "Result", "Time"].map((h) => (
               <th key={h} className={th}>
                 {h}
               </th>
@@ -229,13 +210,10 @@ export function ChecksTable({ rows, onOpen, grouped }: { rows: CustomerCheck[]; 
         </thead>
         <tbody>
           {groups.map((g) => (
-            <GroupBlock key={g.result} label={g.label} tone={g.tone} count={g.items.length} colSpan={8} items={g.items}>
+            <GroupBlock key={g.result} label={g.label} tone={g.tone} count={g.items.length} colSpan={7} items={g.items}>
               {(c) => (
                 <Row key={c.id} onClick={onOpen ? () => onOpen(c) : undefined}>
                   <td className={cn(td, "whitespace-nowrap")}>{ruleLabels[c.rule]}</td>
-                  <td className={td}>
-                    <ControlCell k={c.rule} />
-                  </td>
                   <td className={cn(td, "max-w-40")}>
                     <CustomerLink id={c.customerId} />
                   </td>

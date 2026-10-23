@@ -42,7 +42,7 @@ export const integrationsRow = ["Decagon", "Sierra", "Intercom", "Zendesk", "Sal
 export const MONEY_REASON = "Stripe retried after a timeout. The duplicate was returned on Oct 17.";
 /** The auditor October is shared with on the reports page. A fictional firm. */
 export const AUDITOR_EMAIL = "r.ahmed@harlowpartners.com";
-export const POLICY_RULE = "Refunds over $250.00 to new customers go to Support leads.";
+export const POLICY_RULE = "Refunds over $2,000.00 from customers under a year go to the Controller.";
 /** The rule typed on the policies page, into Spend over limit. */
 export const SPEND_RULE = "Purchase orders over $50,000.00 are blocked.";
 /** The question asked of the procurement agent on the approvals page. */

@@ -257,13 +257,13 @@ export function AgentDetail({ id }: { id: string }) {
             </Banner>
           )}
           <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 max-xl:grid-cols-2 max-md:grid-cols-1">
-            <MetricCard label="Autonomy" icon={<Gauge />} help="Share of actions decided by policy, without a person." value={autonomy} format={{ style: "percent", maximumFractionDigits: 0 }} detail={<><b>{formatCount(s.byPolicy)}</b> of {formatCount(s.actions)} decided by policy</>}>
+            <MetricCard label="Autonomy" icon={<Gauge />} help="Share of actions decided by policy, without a person." value={autonomy} format={{ style: "percent", maximumFractionDigits: 0 }} detail={`of ${formatCount(s.actions)} actions in the period`}>
               <MetricCard nested dotClassName="bg-approved-solid" label="By policy" value={s.byPolicy} detail="automatic" />
               <MetricCard nested dotClassName="bg-changed-solid" label="By people" value={s.byPeople} detail="in Approvals" />
             </MetricCard>
-            <MetricCard label="Approved unchanged" icon={<CheckCircle2 />} help="Actions people approved exactly as proposed." value={s.approvedUnchanged} detail={<><b>{s.approvedUnchanged}</b> of {s.decided} approved</>} />
-            <MetricCard label="Bad outcomes" icon={<ShieldAlert />} help="Approved actions later found wrong: disputes, repeat contacts, reversals." value={s.bad} detail={s.bad ? <><b>{s.bad}</b> need a look</> : "Nothing to report"} />
-            <MetricCard label="Reversed" icon={<Undo2 />} value={s.reversed} detail={<><b>{s.reversed}</b> in the period</>} />
+            <MetricCard label="Approved unchanged" icon={<CheckCircle2 />} help="Actions people approved exactly as proposed." value={s.approvedUnchanged} detail={`of ${formatCount(s.decided)} approved by people`} />
+            <MetricCard label="Bad outcomes" icon={<ShieldAlert />} help="Approved actions later found wrong: disputes, repeat contacts, reversals." value={s.bad} detail={s.bad ? "need a look" : "Nothing to report"} />
+            <MetricCard label="Reversed" icon={<Undo2 />} value={s.reversed} detail="in the period" />
           </div>
           <section aria-label="Weekly autonomy" className="flex gap-8 rounded-card border border-border bg-panel p-5 max-lg:flex-col">
             <div className="min-w-0 max-w-170 flex-1">

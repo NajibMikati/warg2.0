@@ -23,6 +23,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { placeRule, rulesOf } from "@/lib/policy-eval";
 import {
   AgentAvatar,
   Avatar,
@@ -306,8 +307,10 @@ export function PolicyEditor({ id }: { id: string }) {
                   <RuleWriter
                     nextId={() => `new_${nextId.current++}`}
                     onAdd={(added) => {
-                      change([...nodes, ...added]);
-                      toast("Rule added.", { body: `${added.length} ${added.length === 1 ? "step" : "steps"} at the end of the policy. The sentence and the impact preview are updated.` });
+                      const placed = placeRule(nodes, added);
+                      change(placed.nodes);
+                      const where = placed.step > rulesOf(nodes).length ? "at the end of the policy" : `as step ${placed.step}, above the step that would have caught it first`;
+                      toast("Rule added.", { body: `${where.charAt(0).toUpperCase() + where.slice(1)}. The sentence and the impact preview are updated.` });
                     }}
                   />
                 )}
@@ -366,11 +369,8 @@ export function PolicyEditor({ id }: { id: string }) {
                     </>
                   }
                 >
-                  This policy has unpublished changes.
+                  Unpublished changes.{source.waitingAffected > 0 && ` Publishing re-checks ${source.waitingAffected} actions waiting in Approvals.`}
                 </Banner>
-              )}
-              {hasDraft && source.waitingAffected > 0 && (
-                <Banner tone="waiting">Publishing will re-check {source.waitingAffected} actions waiting in Approvals.</Banner>
               )}
             </div>
             <div className="flex flex-col items-center px-6 pb-16 pt-4">
