@@ -19,11 +19,13 @@ function agentGlyphKey(name: string) {
 
 function AgentGlyph({ name, size }: { name: string; size: number }) {
   const Icon = glyphs[agentGlyphKey(name)]!;
-  return <Icon aria-hidden strokeWidth={size >= 32 ? 1.75 : 2.25} className={glyphSize[size]} />;
+  const px = glyphPx[size] ?? Math.round(size * 0.42);
+  // Sized inline: a parent that sizes its icons (the sidebar, menus) must never stretch the glyph to fill the tile.
+  return <Icon aria-hidden strokeWidth={size >= 32 ? 1.75 : 2} style={{ width: px, height: px, flex: "none" }} />;
 }
 
-/** About 45% of the tile, so the glyph sits inside it like an app icon instead of filling it. */
-const glyphSize: Record<number, string> = { 16: "size-2", 20: "size-2.5", 24: "size-3", 28: "size-3", 32: "size-3.5", 40: "size-4.5", 56: "size-6" };
+/** About 42% of the tile, so the glyph sits inside it like an app icon instead of filling it. */
+const glyphPx: Record<number, number> = { 16: 8, 20: 9, 24: 10, 28: 12, 32: 13, 40: 16, 56: 22 };
 
 const sizes = {
   16: "size-4 text-avatar",
@@ -57,8 +59,7 @@ export function Avatar({ name, src, size = 28, className, pending }: { name: str
       role="img"
       aria-label={name}
       className={cn(
-        "avatar-shine inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold tracking-wide text-on-solid",
-        `avatar-person-${(hash(name) % 8) + 1}`,
+        "avatar-person inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-medium tracking-wide text-ink-secondary",
         sizes[size],
         className,
       )}
@@ -73,8 +74,10 @@ export function Avatar({ name, src, size = 28, className, pending }: { name: str
   );
 }
 
+/** Every agent wears the same calm tile; its glyph, not a color, says what it does. */
 export function agentHue(id: string) {
-  return `avatar-agent-${(hash(id) % 6) + 1}`;
+  void id;
+  return "avatar-agent";
 }
 
 const agentRadius: Record<AvatarSize, string> = {
@@ -108,7 +111,7 @@ export function AgentAvatar({
       <span
         role="img"
         aria-label={vendor ? `${name}, ${vendor}` : name}
-        className={cn("avatar-shine inline-flex select-none items-center justify-center font-semibold text-on-solid", agentHue(id), sizes[size], agentRadius[size])}
+        className={cn("inline-flex select-none items-center justify-center font-semibold text-ink-secondary", agentHue(id), sizes[size], agentRadius[size])}
       >
         <AgentGlyph name={name} size={size} />
       </span>

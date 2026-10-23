@@ -104,6 +104,9 @@
   --agent-5-to: #7b4733;
   --agent-6-from: #4d7389;
   --agent-6-to: #365669;
+  /* Avatars: one neutral fill and edge for people and agents. */
+  --avatar-fill: #ebe8e2;
+  --avatar-edge: rgba(28, 27, 25, 0.1);
   /* Agent avatar hues, muted, all pass AA with a white letter */
   --agent-1: #4d5f7d;
   --agent-2: #2f6a66;
@@ -136,6 +139,8 @@
   color-scheme: dark;
 
   --bg-app: #121110;
+  --avatar-fill: #2a2826;
+  --avatar-edge: rgba(255, 255, 255, 0.08);
   --bg-panel: #1a1917;
   --bg-section: #161513;
   --bg-sunken: #22201e;
@@ -597,21 +602,13 @@
 /* Avatars. The one place a gradient is allowed: a same-hue light-to-deep fill   */
 /* that reads like Apple Contacts and app icons (owner direction, Oct 19).      */
 /* -------------------------------------------------------------------------- */
-.avatar-person-1 { background: linear-gradient(180deg, var(--person-1-from), var(--person-1-to)); }
-.avatar-person-2 { background: linear-gradient(180deg, var(--person-2-from), var(--person-2-to)); }
-.avatar-person-3 { background: linear-gradient(180deg, var(--person-3-from), var(--person-3-to)); }
-.avatar-person-4 { background: linear-gradient(180deg, var(--person-4-from), var(--person-4-to)); }
-.avatar-person-5 { background: linear-gradient(180deg, var(--person-5-from), var(--person-5-to)); }
-.avatar-person-6 { background: linear-gradient(180deg, var(--person-6-from), var(--person-6-to)); }
-.avatar-person-7 { background: linear-gradient(180deg, var(--person-7-from), var(--person-7-to)); }
-.avatar-person-8 { background: linear-gradient(180deg, var(--person-8-from), var(--person-8-to)); }
-.avatar-agent-1 { background: linear-gradient(180deg, var(--agent-1-from), var(--agent-1-to)); }
-.avatar-agent-2 { background: linear-gradient(180deg, var(--agent-2-from), var(--agent-2-to)); }
-.avatar-agent-3 { background: linear-gradient(180deg, var(--agent-3-from), var(--agent-3-to)); }
-.avatar-agent-4 { background: linear-gradient(180deg, var(--agent-4-from), var(--agent-4-to)); }
-.avatar-agent-5 { background: linear-gradient(180deg, var(--agent-5-from), var(--agent-5-to)); }
-.avatar-agent-6 { background: linear-gradient(180deg, var(--agent-6-from), var(--agent-6-to)); }
-.avatar-shine { box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+/* People are circles and agents are rounded squares, both on one calm neutral fill with an ink mark: shape says
+   person or agent, the initials or the glyph say who. No hues (owner direction, Oct 23). */
+.avatar-person,
+.avatar-agent {
+  background: var(--avatar-fill);
+  box-shadow: inset 0 0 0 0.5px var(--avatar-edge);
+}
 
 /* Tabs that scroll sideways: no scrollbar, and a short fade on the clipped edge (ADDENDUM-02 A5.15). */
 .tabs-scroll {
