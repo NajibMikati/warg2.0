@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { WargLogo } from "@/components/brand/warg-mark";
 import { changelogCopy, cta, footer, footerLine, hero, integrations, pause, type Feature } from "@/content/landing";
-import { posts } from "@/content/posts";
+import { blog } from "@/content/blog";
+import { changelog } from "@/content/changelog";
+import { longDate } from "@/lib/dates";
 import { testimonials } from "@/content/testimonials";
-import { changelog, integrationsRow } from "@/lib/mock/landing";
+import { integrationsRow } from "@/lib/mock/landing";
 import { Panel, type PanelTone } from "./motion/panel";
 import { InstallLine, ThemeSwitcher } from "./controls";
 
@@ -130,43 +132,49 @@ export function Testimonials() {
 }
 
 
-/** Real product updates, newest first, like Cursor's changelog row. Renders nothing until real releases exist. */
+/** The latest releases, newest first, like Cursor's changelog row (content/changelog.ts). */
 export function Changelog() {
-  if (changelog.length === 0) return null;
+  const latest = changelog.slice(0, 4);
   return (
     <section className="landing-section landing-container" aria-labelledby="changelog-title">
       <h2 id="changelog-title" className="type-feature">
         {changelogCopy.title}
       </h2>
       <ul className="changelog__grid">
-        {changelog.map((c) => (
-          <li key={c.title} className="changelog__tile">
-            <p className="text-[14px] text-ink-secondary">{c.date}</p>
-            <p className="mt-1 text-[16px] text-ink">{c.title}</p>
+        {latest.map((c) => (
+          <li key={c.slug}>
+            <Link href={`/changelog/${c.slug}`} className="changelog__tile block">
+              <p className="text-[14px] text-ink-secondary">{longDate(c.date)}</p>
+              <p className="mt-1 text-[16px] text-ink">{c.title}</p>
+            </Link>
           </li>
         ))}
       </ul>
+      <Link href="/changelog" className="learn-link mt-4 inline-block">
+        See what&apos;s new in Warg <span className="arrow">→</span>
+      </Link>
     </section>
   );
 }
 
-/** Renders nothing until real posts exist (content/posts.ts). */
+/** The latest posts from the blog (content/blog.ts), with their covers. */
 export function Highlights() {
-  if (posts.length === 0) return null;
+  const latest = blog.slice(0, 3);
   return (
     <section className="landing-section landing-container" aria-labelledby="highlights-title">
       <h2 id="highlights-title" className="type-feature">
         Recent highlights
       </h2>
-      <ul className="mt-6 grid grid-cols-4 gap-2.5 max-[899px]:grid-cols-1">
-        {posts.map((p) => (
-          <li key={p.href}>
-            <Link href={p.href} className="block rounded-[8px] bg-[var(--landing-card)] p-5">
-              <p className="text-[13px] text-ink-secondary">
-                {p.date}, {p.category}
-              </p>
-              <p className="mt-2 text-[16px] text-ink">{p.title}</p>
-              <p className="mt-4 text-[13px] text-ink-secondary">{p.minutes} min read</p>
+      <ul className="journal-grid !mt-6">
+        {latest.map((p) => (
+          <li key={p.slug}>
+            <Link href={`/blog/${p.slug}`} className="journal-card">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/og/blog/${p.slug}`} alt="" width={1200} height={630} loading="lazy" decoding="async" className="journal-card__cover" />
+              <span className="journal-card__meta">
+                {longDate(p.date)}, {p.category}
+              </span>
+              <span className="journal-card__title">{p.title}</span>
             </Link>
           </li>
         ))}
@@ -208,6 +216,7 @@ export function Footer() {
           <div className="landing-footer__brand">
             <WargLogo size="sm" />
             <p className="mt-4 max-w-56 text-[14px] leading-6 text-ink-secondary">{footerLine}</p>
+            <p className="mt-4 text-[14px] text-ink-secondary">{footer.location}</p>
           </div>
           <div className="landing-footer__cols">
             {footer.columns.map((col) => (

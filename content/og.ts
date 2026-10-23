@@ -1,8 +1,11 @@
 import type { OgCard } from "@/lib/og";
+import { blogBySlug } from "./blog";
+import { changelogBySlug } from "./changelog";
 import { integrationBySlug } from "./integrations";
 import { productPages, type ProductPage } from "./product";
 import { templateBySlug } from "./templates";
 import { getPolicy } from "@/lib/data";
+import { longDate } from "@/lib/dates";
 
 /** The share card for each marketing page. Titles stay within two lines at 60px in a 560px column. */
 export const cards = {
@@ -40,6 +43,27 @@ export const cards = {
     tone: "stone",
     crop: "agents",
     alt: "Warg share card: Every agent, one record, beside Warg's list of connected agents.",
+  },
+  docs: {
+    title: "Warg documentation",
+    line: "Connect agents, write policies, read the record",
+    tone: "stone",
+    crop: "policies",
+    alt: "Warg share card: Warg documentation, beside Warg's policy editor.",
+  },
+  changelog: {
+    title: "Changelog",
+    line: "What shipped in Warg, and when",
+    tone: "ink",
+    crop: "approvals",
+    alt: "Warg share card: Changelog, beside the Warg approvals queue.",
+  },
+  blog: {
+    title: "Blog",
+    line: "On running AI agents with control",
+    tone: "sage",
+    crop: "home",
+    alt: "Warg share card: Blog, beside a decision approved in Warg.",
   },
   templates: {
     title: "Policy templates",
@@ -82,4 +106,14 @@ export const templateCardFor = (slug: string): OgCard => {
   if (!t) return cards.templates;
   const name = getPolicy(t.policyId)?.name ?? "Policy template";
   return { title: name, line: "A policy template for AI agents", tone: t.tone, crop: "policies", alt: `Warg share card: the ${name} policy template, beside Warg's policy editor.` };
+};
+
+export const blogCardFor = (slug: string): OgCard => {
+  const b = blogBySlug(slug);
+  return b ? { title: b.title, line: b.category === "Company" ? "From the Warg team" : `Warg ${b.category.toLowerCase()}`, tone: b.tone, crop: b.crop, alt: `Warg blog: ${b.title}.` } : cards.blog;
+};
+
+export const changelogCardFor = (slug: string): OgCard => {
+  const c = changelogBySlug(slug);
+  return c ? { title: c.title, line: `Changelog, ${longDate(c.date)}`, tone: c.tone, crop: c.crop, alt: `Warg changelog: ${c.title}.` } : cards.changelog;
 };

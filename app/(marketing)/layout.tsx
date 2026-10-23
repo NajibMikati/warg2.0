@@ -1,4 +1,6 @@
+import { AnnouncementBar } from "@/components/landing/announcement-bar";
 import { FIT_SCRIPT } from "@/components/landing/motion/fit-script";
+import { announcementScript } from "@/content/announcement";
 import "./landing.css";
 
 /** The marketing site. Its own calm page color, header and footer; the app keeps its shell under its own routes. */
@@ -8,7 +10,8 @@ const stayInApp = `if(window.self!==window.top){location.replace("/approvals")}`
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="landing">
-      <script dangerouslySetInnerHTML={{ __html: stayInApp + FIT_SCRIPT }} />
+      <script dangerouslySetInnerHTML={{ __html: stayInApp + FIT_SCRIPT + announcementScript }} />
+      <AnnouncementBar />
       {children}
     </div>
   );

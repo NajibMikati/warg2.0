@@ -1,4 +1,7 @@
 import type { MetadataRoute } from "next";
+import { blog } from "@/content/blog";
+import { changelog } from "@/content/changelog";
+import { docPath, docs } from "@/content/docs";
 import { integrations } from "@/content/integrations";
 import { productPages } from "@/content/product";
 import { templates } from "@/content/templates";
@@ -13,6 +16,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...integrations.map((i) => `/integrations/${i.slug}`),
     "/templates",
     ...templates.map((t) => `/templates/${t.slug}`),
+    ...docs.map(docPath),
+    "/changelog",
+    ...changelog.map((c) => `/changelog/${c.slug}`),
+    "/blog",
+    ...blog.map((b) => `/blog/${b.slug}`),
     "/pricing",
     "/contact",
   ];

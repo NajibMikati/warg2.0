@@ -96,6 +96,8 @@ export async function buildPdf(doc: PdfDoc): Promise<Blob> {
 
   /** The band every page starts with: the mark, the wordmark and what the document is. */
   const header = () => {
+    // A petrol strip along the top edge of every page: the document is Warg's at a glance.
+    page.drawRectangle({ x: 0, y: H - 5, width: W, height: 5, color: C.accent });
     const top = H - M;
     page.drawImage(logo, { x: M, y: top - 16, width: 16 * (logo.width / logo.height), height: 16 });
     text("Warg", M + 16 * (logo.width / logo.height) + 7, top - 13, 13, B, C.ink);
@@ -104,9 +106,17 @@ export async function buildPdf(doc: PdfDoc): Promise<Blob> {
     rule(top - 28);
     y = top - 56;
   };
+  /** The section being drawn, so a page that starts in its middle says which section continues. */
+  let current: string | null = null;
+  let fresh = false;
   const newPage = () => {
     page = pdf.addPage([W, H]);
     header();
+    if (current) {
+      text(`${current}, continued`, M, y, 9.5, R, C.tertiary);
+      y -= 22;
+    }
+    fresh = true;
   };
   /** Room for `h` points of content on this page, or a new page. */
   const room = (h: number) => {
@@ -140,7 +150,10 @@ export async function buildPdf(doc: PdfDoc): Promise<Blob> {
     const cw = CONTENT / figs.length;
     figs.forEach((f, i) => {
       const x = M + 16 + i * cw;
-      text(f.value, x, y - 28, 16, B, C.ink);
+      // A long figure shrinks to fit its cell rather than running into the next one.
+      let size = 16;
+      while (size > 10 && B.widthOfTextAtSize(f.value, size) > cw - 28) size -= 0.5;
+      text(f.value, x, y - 28, size, B, C.ink);
       const label = wrap(f.label, R, 8.5, cw - 24)[0] ?? "";
       text(label, x, y - 44, 8.5, R, C.secondary);
       if (i > 0) page.drawLine({ start: { x: M + i * cw, y: y - 12 }, end: { x: M + i * cw, y: y - bandH + 12 }, thickness: 0.6, color: C.border });
@@ -153,11 +166,14 @@ export async function buildPdf(doc: PdfDoc): Promise<Blob> {
   const valueX = M + labelW + 16;
   const valueW = CONTENT - labelW - 16;
   for (const s of doc.sections) {
+    current = null;
     y -= 26;
     room(40);
     text(s.heading, M, y, 11.5, B, C.ink);
     page.drawRectangle({ x: M, y: y - 9, width: 18, height: 1.6, color: C.accent });
     y -= 22;
+    current = s.heading;
+    fresh = false;
     const rows = s.rows ?? [];
     if (!rows.length && !s.paragraphs?.length && s.empty) {
       room(16);
@@ -169,7 +185,8 @@ export async function buildPdf(doc: PdfDoc): Promise<Blob> {
       const vs = wrap(r.value, R, 9.5, valueW);
       const h = Math.max(ls.length, vs.length) * 13 + 10;
       room(h);
-      if (i > 0) rule(y + 13);
+      if (i > 0 && !fresh) rule(y + 13);
+      fresh = false;
       ls.forEach((l, k) => text(l, M, y - k * 13, 9.5, R, C.secondary));
       vs.forEach((v, k) => text(v, valueX, y - k * 13, 9.5, R, TONE[r.tone ?? "ink"]));
       y -= h;

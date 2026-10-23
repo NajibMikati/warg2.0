@@ -3,7 +3,8 @@
 import { Download } from "lucide-react";
 import { Button, toast } from "@/components/ui";
 import { MINUTES_PER_REVIEW, valueReport } from "@/lib/data";
-import { formatCount, formatMoneyShort, formatPercent, formatPeriod } from "@/lib/format";
+import { NOW } from "@/lib/clock";
+import { formatCount, formatLongDate, formatMoneyShort, formatPercent, formatPeriod } from "@/lib/format";
 import { buildPdf, downloadBlob } from "@/lib/pdf";
 import { useIdentity } from "@/lib/store";
 
@@ -35,7 +36,7 @@ export function ValueReport() {
               await buildPdf({
                 kind: "Value report",
                 title: `Value report, ${ident.company}`,
-                meta: [`Counted from the record. Time saved assumes about ${MINUTES_PER_REVIEW} minutes per review.`],
+                meta: [ident.company, `Generated ${formatLongDate(NOW.toISOString())}. Counted from the record; time saved assumes about ${MINUTES_PER_REVIEW} minutes per review.`],
                 figures: [
                   { value: formatCount(v.last.actions), label: `actions in ${formatPeriod(v.lastPeriod)}` },
                   { value: formatPercent(v.last.automaticShare), label: "decided automatically" },

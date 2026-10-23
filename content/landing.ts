@@ -24,12 +24,14 @@ export const NAV: NavItem[] = [
   { label: "Pricing", href: "/pricing" },
   {
     label: "Resources",
-    href: "/integrations",
-    rows: 3,
+    href: "/docs",
+    rows: 5,
     menu: [
+      { label: "Docs", href: "/docs" },
+      { label: "Changelog", href: "/changelog" },
+      { label: "Blog", href: "/blog" },
       { label: "Integrations", href: "/integrations" },
       { label: "Templates", href: "/templates" },
-      { label: "Contact", href: "/contact" },
     ],
   },
 ];
@@ -131,6 +133,8 @@ export const cta = {
 };
 
 export const footer = {
+  /** Where Warg is based, under the brand line. */
+  location: "New York, NY",
   columns: [
     {
       title: "Product",
@@ -147,13 +151,19 @@ export const footer = {
     {
       title: "Resources",
       links: [
+        { label: "Docs", href: "/docs" },
+        { label: "Changelog", href: "/changelog" },
+        { label: "Blog", href: "/blog" },
         { label: "Integrations", href: "/integrations" },
         { label: "Templates", href: "/templates" },
       ],
     },
     {
       title: "Company",
-      links: [{ label: "Contact", href: "/contact" }],
+      links: [
+        { label: "Contact", href: "/contact" },
+        { label: "Enterprise", href: "/contact?source=enterprise" },
+      ],
     },
   ] as { title: string; links: NavLink[] }[],
   copyright: "© 2026 Warg",

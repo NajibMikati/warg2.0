@@ -54,7 +54,7 @@ export function ShadowReport() {
                       { value: formatCount(r.actions), label: "actions watched" },
                       { value: formatCount(r.automatic), label: "would decide automatically" },
                       { value: formatCount(r.people), label: "would send to people" },
-                      { value: formatMoney(r.held), label: "would hold for review" },
+                      { value: formatMoneyShort(r.held), label: "would hold for review" },
                     ],
                     sections: [
                       {

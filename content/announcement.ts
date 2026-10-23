@@ -1,0 +1,19 @@
+/**
+ * The bar above the navigation on every marketing page. Change `id` with each new announcement, so visitors who
+ * dismissed the last one see the new one. Set `enabled: false` to hide it.
+ *
+ * For a funding announcement, for example:
+ *   { id: "seed-round", enabled: true, text: "Warg raises its seed round", link: { label: "Read the announcement", href: "/blog/seed-round" } }
+ * (publish the post first, so the link never leads nowhere).
+ */
+export const announcement = {
+  id: "introducing-warg",
+  enabled: true,
+  text: "Introducing Warg: control for every AI agent",
+  link: { label: "Read the post", href: "/blog/introducing-warg" },
+};
+
+/** Runs before the first paint: shows the bar unless this announcement was dismissed, so nothing shifts. */
+export const announcementScript = announcement.enabled
+  ? `try{if(localStorage.getItem("warg-announce-dismissed")!==${JSON.stringify(announcement.id)})document.documentElement.setAttribute("data-announce","")}catch(e){document.documentElement.setAttribute("data-announce","")}`
+  : "";
