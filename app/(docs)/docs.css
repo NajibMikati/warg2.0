@@ -1,6 +1,8 @@
 /* The docs site, at the quality of cursor.com/docs: one header row, a tinted sidebar, a calm article column, and an
    outline with page actions. Shares the landing tokens (landing.css) and the long-form blocks (.prose-doc). */
 .docs-site {
+  /* The docs have their own sticky header and no announcement bar: none of the marketing site's offsets apply. */
+  --announce-h: 0px;
   --dx-header: 64px;
   --dx-side: 300px;
   background: var(--landing-bg);
@@ -470,4 +472,8 @@
 .dx-crumb span {
   margin: 0 6px;
   color: var(--ink-tertiary);
+}
+
+.docs-site main {
+  padding-top: 0;
 }
