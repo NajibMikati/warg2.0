@@ -384,11 +384,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* Open, the list covers the page below the bar and scrolls by itself. dvh keeps its end above Safari's toolbar. */
   .dx-sidebar__inner {
     display: none;
-    position: static;
-    max-height: calc(100vh - var(--dx-header) - 48px);
-    padding: 8px 16px 24px;
+    position: fixed;
+    inset: calc(var(--dx-header) + 48px) 0 0 0;
+    max-height: none;
+    height: calc(100dvh - var(--dx-header) - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 8px 16px calc(32px + env(safe-area-inset-bottom));
+    background: var(--landing-bg);
+    border-top: 1px solid var(--landing-hairline);
   }
   .dx-sidebar[data-open] .dx-sidebar__inner {
     display: block;

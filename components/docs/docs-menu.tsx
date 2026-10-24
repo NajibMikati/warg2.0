@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * The sections list. On a desktop it is the sidebar; on a phone it folds into a bar under the header that names the
@@ -11,6 +11,16 @@ export function DocsMenu({ label, children }: { label: string; children: React.R
   const path = usePathname();
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === path;
+  // While the list is open the page under it holds still, so a swipe always scrolls the list.
+  useEffect(() => {
+    if (!open) return;
+    const html = document.documentElement;
+    const before = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => {
+      html.style.overflow = before;
+    };
+  }, [open]);
   return (
     <div className="dx-sidebar" data-open={open || undefined}>
       <button type="button" className="dx-menu-btn" aria-expanded={open} onClick={() => setOpenOn(open ? null : path)}>

@@ -16,3 +16,5 @@ skills-lock.json
 
 # Pitch deck, kept local
 pitch/
+app/dev/deck/
+public/_deck/
