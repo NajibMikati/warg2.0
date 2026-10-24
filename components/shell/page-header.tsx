@@ -79,9 +79,10 @@ export function DetailHeader({
           <h1 className="truncate text-title font-semibold text-ink">{title}</h1>
           {chips}
         </div>
-        {meta && <div className="flex min-w-0 items-center gap-2.5 text-small text-ink-secondary">{meta}</div>}
+        {/* On a phone the facts wrap whole, one under another, without the dividers between them. */}
+        {meta && <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-small text-ink-secondary [&>span]:whitespace-nowrap max-md:[&>span[aria-hidden]]:hidden">{meta}</div>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2 max-md:w-full max-md:pl-11">{actions}</div>}
+      {actions && <div className="flex shrink-0 items-center gap-2 max-md:w-full max-md:flex-wrap max-md:pl-11">{actions}</div>}
     </header>
   );
 }

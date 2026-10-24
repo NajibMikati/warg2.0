@@ -54,8 +54,9 @@ function AgentRow({ agent, onPause, fresh }: { agent: Agent; onPause: (a: Agent)
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <AgentAvatar id={agent.id} name={agent.name} size={32} vendor={getVendor(agent.vendorId)?.name} />
         <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <Link href={`/agents/${agent.id}`} className="focus-ring truncate rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">
+          {/* On a phone the badges wrap under the name instead of squeezing it out. */}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <Link href={`/agents/${agent.id}`} className="focus-ring max-w-full truncate rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">
               {agent.name}
             </Link>
             <Badge>{getVendor(agent.vendorId)?.name}</Badge>
@@ -69,8 +70,8 @@ function AgentRow({ agent, onPause, fresh }: { agent: Agent; onPause: (a: Agent)
           </div>
           <div className="mt-0.5 flex items-center gap-2.5 text-small text-ink-secondary">
             <span className="truncate">Owner {owner?.name}</span>
-            <VDivider />
-            <span className="whitespace-nowrap">Model {agent.modelVersion}</span>
+            <VDivider className="max-sm:hidden" />
+            <span className="whitespace-nowrap max-sm:hidden">Model {agent.modelVersion}</span>
           </div>
         </div>
       </div>
