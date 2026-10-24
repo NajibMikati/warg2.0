@@ -8,6 +8,7 @@ import { conditionFields, conditionText, outcomeText } from "@/lib/policy-langua
 import { evaluate, rulesOf } from "@/lib/policy-eval";
 import type { PolicyNode } from "@/lib/types";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { brandFor } from "@/lib/brands";
 import { WargMark } from "@/components/brand/warg-mark";
 import { Panel } from "./motion/panel";
 import { Call } from "./product/sdk-call";
@@ -264,7 +265,8 @@ function IntegrationTiles({ list }: { list: Integration[] }) {
         <li key={i.slug}>
           <Link href={`/integrations/${i.slug}`} className="int-tile">
             <span className="int-tile__mark">
-              {i.mark ? <VendorMark id={i.mark} name={i.name} /> : i.logo ? <BrandLogo name={i.logo} size={32} className="int-logo__icon" /> : <span className="int-tile__blank" aria-hidden />}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {i.mark ? <VendorMark id={i.mark} name={i.name} /> : i.logo && brandFor(i.logo)?.wordmark ? <img src={brandFor(i.logo)!.wordmark} alt={i.name} className="int-wordmark" /> : i.logo ? <BrandLogo name={i.logo} size={32} className="int-logo__icon" /> : <span className="int-tile__blank" aria-hidden />}
             </span>
             <span className="int-tile__name">{i.name}</span>
             <span className="int-tile__body">{i.description}</span>

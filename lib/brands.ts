@@ -1,15 +1,19 @@
 import {
+  siAdyen,
   siAfterpay,
   siAircall,
   siBrex,
   siGmail,
+  siGusto,
   siHelpscout,
+  siHubspot,
   siKlarna,
   siMailchimp,
   siPagerduty,
   siQuickbooks,
   siStripe,
   siWhatsapp,
+  siXero,
   siZapier,
 } from "simple-icons";
 
@@ -18,9 +22,10 @@ import {
  * - `src`: an official mark saved in public/logos (from gilbarbara/logos, CC0, or the brand's own site icon).
  * - `path`: a single-color mark from simple-icons, drawn in the brand's color.
  * - `fill`: the mark is a full app icon with its own background, so it fills the tile.
+ * - `wordmark`: the brand is known by its name, not a symbol; the site shows this file instead of a squeezed tile.
  * There is no monogram fallback: every brand Warg shows has a real mark.
  */
-export type Brand = { name: string; src?: string; path?: string; color?: string; fill?: boolean };
+export type Brand = { name: string; src?: string; path?: string; color?: string; fill?: boolean; wordmark?: string };
 
 const si = (name: string, i: { hex: string; path: string }): Brand => ({ name, path: i.path, color: `#${i.hex}` });
 const file = (name: string, f: string, fill = false): Brand => ({ name, src: `/logos/${f}`, fill });
@@ -47,7 +52,7 @@ export const brands: Record<string, Brand> = {
   twilio: file("Twilio", "twilio.svg"),
   // Payments and money
   stripe: si("Stripe", siStripe),
-  adyen: file("Adyen", "adyen.svg"),
+  adyen: { ...si("Adyen", siAdyen), wordmark: "/logos/adyen.svg" },
   paypal: file("PayPal", "paypal.svg"),
   square: file("Square", "square.svg"),
   klarna: si("Klarna", siKlarna),
@@ -60,16 +65,16 @@ export const brands: Record<string, Brand> = {
   shopify: file("Shopify", "shopify.svg"),
   netsuite: file("NetSuite", "netsuite.png", true),
   quickbooks: si("QuickBooks", siQuickbooks),
-  xero: file("Xero", "xero.svg"),
+  xero: si("Xero", siXero),
   // CRM and marketing
-  hubspot: file("HubSpot", "hubspot.svg"),
+  hubspot: si("HubSpot", siHubspot),
   klaviyo: file("Klaviyo", "klaviyo.png", true),
-  braze: file("Braze", "braze.svg"),
+  braze: { ...file("Braze", "braze.svg"), wordmark: "/logos/braze.svg" },
   mailchimp: si("Mailchimp", siMailchimp),
   // People, IT, and work
   okta: file("Okta", "okta.svg"),
   jira: file("Jira", "jira.svg"),
-  gusto: file("Gusto", "gusto.svg"),
+  gusto: { ...si("Gusto", siGusto), wordmark: "/logos/gusto.svg" },
   rippling: file("Rippling", "rippling.png", true),
   notion: file("Notion", "notion.svg"),
   asana: file("Asana", "asana.svg"),

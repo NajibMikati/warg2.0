@@ -3608,6 +3608,20 @@ html[data-announce] .announce {
   filter: grayscale(1) contrast(1.05);
   box-shadow: inset 0 0 0 1px var(--landing-hairline);
 }
+/* A mark on a tile is drawn in ink, like the wordmarks beside it; a full app icon keeps its own tones in grey. */
+span.int-logo__icon {
+  filter: none;
+}
+span.int-logo__icon svg path {
+  fill: var(--ink);
+}
+span.int-logo__icon img {
+  filter: brightness(0);
+}
+.dark span.int-logo__icon img,
+[data-theme="dark"] span.int-logo__icon img {
+  filter: brightness(0) invert(1);
+}
 .int-logo__name {
   font-size: 17px;
   font-weight: 500;
@@ -3625,6 +3639,16 @@ html[data-announce] .announce {
   align-items: center;
 }
 
+.int-wordmark {
+  display: block;
+  height: 22px;
+  width: auto;
+  max-width: 120px;
+  filter: brightness(0);
+}
+[data-theme="dark"] .int-wordmark {
+  filter: brightness(0) invert(1);
+}
 .int-tile__blank {
   width: 32px;
   height: 32px;
