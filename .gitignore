@@ -13,3 +13,6 @@ next-env.d.ts
 .agents/
 .claude/skills/
 skills-lock.json
+
+# Pitch deck, kept local
+pitch/
