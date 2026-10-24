@@ -3,7 +3,6 @@ import { blog } from "@/content/blog";
 import { changelog } from "@/content/changelog";
 import { allDocs } from "@/content/docs-nav";
 import { integrations } from "@/content/integrations";
-import { papers } from "@/content/research";
 import { productPages } from "@/content/product";
 import { templates } from "@/content/templates";
 import { CONTENT_UPDATED, docUrl, SITE_URL } from "@/lib/seo";
@@ -21,8 +20,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...changelog.map((c) => `/changelog/${c.slug}`),
     "/blog",
     ...blog.map((b) => `/blog/${b.slug}`),
-    "/research",
-    ...papers.map((p) => `/research/${p.slug}`),
     "/pricing",
     "/contact",
   ];

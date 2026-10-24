@@ -160,7 +160,6 @@ export function DocsShell({ page }: { page: DocEntry }) {
         <span>
           <Link href={siteHref("/")}>trywarg.com</Link>
           <Link href={siteHref("/changelog")}>Changelog</Link>
-          <Link href={siteHref("/research")}>Research</Link>
           <Link href={siteHref("/contact")}>Contact</Link>
         </span>
       </footer>

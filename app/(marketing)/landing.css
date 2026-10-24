@@ -2581,16 +2581,15 @@
 }
 .changelog-item__stage {
   margin-top: 20px;
-  padding: 28px 28px 0;
-  border-radius: 14px;
+  overflow: hidden;
+  border-radius: 12px;
 }
 .changelog-item__video {
   display: block;
   width: 100%;
-  aspect-ratio: 1600 / 886;
-  border-radius: 10px 10px 0 0;
+  aspect-ratio: 1600 / 1000;
+  border-radius: 12px;
   object-fit: cover;
-  object-position: top;
   background: var(--landing-card);
 }
 .changelog-item__summary {
@@ -2624,9 +2623,7 @@
   .changelog-item__title {
     font-size: 22px;
   }
-  .changelog-item__stage {
-    padding: 12px 12px 0;
-  }
+
   .changelog-item__summary {
     font-size: 16px;
   }
@@ -3450,122 +3447,6 @@ html[data-announce] .announce {
   }
 }
 
-/* Research (app/(marketing)/research). */
-.research-list {
-  margin-top: 48px;
-  border-top: 1px solid var(--landing-hairline);
-}
-.research-item {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  grid-template-areas: "meta title" "meta abstract" "meta topics";
-  column-gap: 40px;
-  padding: 36px 0;
-  border-bottom: 1px solid var(--landing-hairline);
-}
-.research-item__meta {
-  grid-area: meta;
-  font-size: 14px;
-  color: var(--ink-tertiary);
-}
-.research-item__title {
-  grid-area: title;
-  font-size: 26px;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  transition: color 140ms ease;
-}
-.research-item:hover .research-item__title {
-  color: var(--accent);
-}
-.research-item__abstract {
-  grid-area: abstract;
-  margin-top: 12px;
-  max-width: 760px;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--ink-secondary);
-}
-.research-item__topics {
-  grid-area: topics;
-  display: flex;
-  gap: 6px;
-  margin-top: 16px;
-}
-.research-item__topics span {
-  padding: 2px 10px;
-  border-radius: 9999px;
-  border: 1px solid var(--landing-outline);
-  font-size: 13px;
-  color: var(--ink-secondary);
-}
-.paper {
-  display: grid;
-  grid-template-columns: minmax(0, 760px) 220px;
-  justify-content: space-between;
-  gap: 64px;
-  padding-top: 56px;
-  padding-bottom: 32px;
-}
-.paper__abstract,
-.paper__cite {
-  margin-top: 28px;
-  padding: 20px 22px;
-  border-radius: 12px;
-  background: var(--landing-card);
-  font-size: 16px;
-  line-height: 1.65;
-  color: var(--ink);
-}
-.paper__cite {
-  margin-top: 48px;
-  font-size: 14.5px;
-  color: var(--ink-secondary);
-  word-break: break-word;
-}
-.paper__abstract-label {
-  margin-bottom: 6px;
-  font-size: 13px;
-  color: var(--ink-tertiary);
-}
-.paper__toc {
-  position: sticky;
-  top: calc(var(--landing-header-h) + var(--announce-h, 0px) + 32px);
-  align-self: start;
-  padding-top: 120px;
-}
-.paper__toc ul {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 14px;
-}
-.paper__toc a {
-  color: var(--ink-secondary);
-}
-.paper__toc a:hover {
-  color: var(--ink);
-}
-@media (max-width: 899px) {
-  .research-item {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "meta" "title" "abstract" "topics";
-    padding: 28px 0;
-  }
-  .research-item__title {
-    margin-top: 6px;
-    font-size: 21px;
-  }
-  .paper {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding-top: 32px;
-  }
-  .paper__toc {
-    display: none;
-  }
-}
 
 /* Code blocks (components/landing/code-block.tsx): a calm ink panel, tabs, copy, quiet syntax colors. */
 .code {
@@ -3716,4 +3597,37 @@ html[data-announce] .announce {
   .api-section__code {
     position: static;
   }
+}
+
+.int-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.int-logo__icon {
+  filter: grayscale(1) contrast(1.05);
+  box-shadow: inset 0 0 0 1px var(--landing-hairline);
+}
+.int-logo__name {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.int-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 32px;
+}
+.int-cats .journal-filter {
+  display: inline-flex;
+  align-items: center;
+}
+
+.int-tile__blank {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--landing-hairline);
 }

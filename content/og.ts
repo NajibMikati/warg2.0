@@ -93,7 +93,7 @@ export const productCardFor = (slug: string) => {
 };
 
 /** The crop an integration's card shows: the screen that kind of integration lives on. */
-const INTEGRATION_CROP = { agent: "agents", system: "money", chat: "approvals", sdk: "agents" } as const;
+const INTEGRATION_CROP = { agent: "agents", system: "money", chat: "approvals", sdk: "agents", comms: "policies", it: "agents", data: "reports" } as const;
 
 export const integrationCardFor = (slug: string): OgCard => {
   const i = integrationBySlug(slug);

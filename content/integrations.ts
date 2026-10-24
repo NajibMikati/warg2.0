@@ -6,14 +6,21 @@
 import type { PanelTone } from "@/components/landing/motion/panel";
 import type { ProductSlug } from "./product";
 
-export type IntegrationKind = "agent" | "system" | "chat" | "sdk";
+export type IntegrationKind = "agent" | "system" | "chat" | "sdk" | "comms" | "it" | "data";
+
+/** How the integrations index and docs group them. */
+export const categories = ["Agent platforms", "Payments", "Commerce and finance", "Notifications", "CRM and messaging", "People and IT", "Data", "Agents you build"] as const;
+export type IntegrationCategory = (typeof categories)[number];
 
 export type Integration = {
   slug: string;
   name: string;
   kind: IntegrationKind;
-  /** A mark in components/landing/product/kit.tsx (VendorMark); plain wordmark otherwise. */
+  category: IntegrationCategory;
+  /** A mark in components/landing/product/kit.tsx (VendorMark). */
   mark?: string;
+  /** Otherwise a brand in lib/brands.ts, shown as its app icon; plain wordmark when neither exists. */
+  logo?: string;
   seoTitle: string;
   /** Under 155 characters. */
   description: string;
@@ -55,9 +62,10 @@ const checks = { heading: "What Warg checks", items: ["The amount matches what w
 
 const customerActions = "refunds, store credit, goodwill payments and promises";
 
-export const integrations: Integration[] = [
+const core: Integration[] = [
   {
     slug: "decagon",
+    category: "Agent platforms",
     name: "Decagon",
     kind: "agent",
     mark: "decagon",
@@ -74,6 +82,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "sierra",
+    category: "Agent platforms",
     name: "Sierra",
     kind: "agent",
     mark: "sierra",
@@ -90,6 +99,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "intercom-fin",
+    category: "Agent platforms",
     name: "Intercom Fin",
     kind: "agent",
     mark: "intercom",
@@ -106,6 +116,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "zendesk",
+    category: "Agent platforms",
     name: "Zendesk",
     kind: "agent",
     mark: "zendesk",
@@ -122,6 +133,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "salesforce",
+    category: "Agent platforms",
     name: "Salesforce",
     kind: "agent",
     mark: "salesforce",
@@ -138,6 +150,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "stripe",
+    category: "Payments",
     name: "Stripe",
     kind: "system",
     mark: "stripe",
@@ -154,6 +167,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "shopify",
+    category: "Commerce and finance",
     name: "Shopify",
     kind: "system",
     mark: "shopify",
@@ -170,6 +184,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "netsuite",
+    category: "Commerce and finance",
     name: "NetSuite",
     kind: "system",
     seoTitle: "NetSuite reconciliation for AI agent purchase orders",
@@ -185,6 +200,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "slack",
+    category: "Notifications",
     name: "Slack",
     kind: "chat",
     mark: "slack",
@@ -201,6 +217,7 @@ export const integrations: Integration[] = [
   },
   {
     slug: "sdk",
+    category: "Agents you build",
     name: "Your own agents (SDK)",
     kind: "sdk",
     seoTitle: "Approvals and audit for the AI agents you build",
@@ -216,10 +233,13 @@ export const integrations: Integration[] = [
   },
 ];
 
-export const integrationBySlug = (slug: string) => integrations.find((i) => i.slug === slug);
+
 
 /** The access Warg asks for, by kind of integration. */
 export const accessFor: Record<Integration["kind"], string[]> = {
+  comms: ["Read each campaign or message before it sends: audience, content and sender.", "Hold it for a person or let it through. Nothing else in your account."],
+  it: ["Read the access requests agents propose, and the roles and managers they depend on.", "Carry out a grant only after it is approved, when you allow it."],
+  data: ["Write-only access to the destination you choose.", "Warg sends decisions and checks; it never reads your data back."],
   agent: ["Read the actions the agent proposes, before it takes them.", "Answer each one: go ahead, wait for a person, or stop.", "Read the conversation an action came from, to show the person deciding."],
   system: ["Read-only access to payments, refunds and orders.", "No permission to move money, change records or contact customers."],
   chat: ["Post approval requests to the channels you choose.", "Read the decision made on Warg's own messages. Nothing else in your workspace."],
@@ -228,6 +248,18 @@ export const accessFor: Record<Integration["kind"], string[]> = {
 
 /** Questions every page of a kind answers. */
 export const faqFor: Record<Integration["kind"], { q: string; a: string }[]> = {
+  comms: [
+    { q: "Does Warg write our campaigns?", a: "No. Your agents and tools write them. Warg checks each one against your policies before it sends." },
+    { q: "What happens to a held campaign?", a: "It waits for a person with the authority to approve it, with the audience and content in front of them." },
+  ],
+  it: [
+    { q: "Can an agent grant itself access?", a: "No. Access grants are actions like any other: limits, policies and a person above them." },
+    { q: "Is every grant recorded?", a: "Yes, with who approved it, when, and the system it opened." },
+  ],
+  data: [
+    { q: "What does Warg send?", a: "Every decision, money check and customer check, as structured records, as they happen." },
+    { q: "Can we stop the export?", a: "Yes. Disconnect the destination at any time; nothing already sent is changed." },
+  ],
   agent: [
     { q: "Does connecting Warg change how the agent behaves?", a: "Not until you want it to. Agents start in Watch only: every action runs as before, and Warg records what it would have decided." },
     { q: "What happens if Warg is unreachable?", a: "You choose per agent: hold actions until Warg answers, or let them through and record them for review." },
@@ -248,4 +280,61 @@ export const faqFor: Record<Integration["kind"], { q: string; a: string }[]> = {
   ],
 };
 
-export const kindLabel: Record<Integration["kind"], string> = { agent: "Agent platform", system: "System of record", chat: "Where your team decides", sdk: "Agents you build" };
+export const kindLabel: Record<Integration["kind"], string> = { agent: "Agent platform", system: "System of record", chat: "Where your team decides", sdk: "Agents you build", comms: "Messages and campaigns", it: "People and IT", data: "Data destination" };
+
+/* ---------------------------------------------------------------- The wider catalog, as the app's Settings lists it */
+
+type Entry = { slug: string; name: string; kind: IntegrationKind; category: IntegrationCategory; line: string; mark?: string; logo?: string; acts?: Integration["acts"]; reads?: string[] };
+
+const catalog: Entry[] = [
+  { slug: "ada", name: "Ada", kind: "agent", category: "Agent platforms", mark: "ada", line: "Ada help center agents ask Warg before they refund, credit or promise." },
+  { slug: "kustomer", name: "Kustomer", kind: "agent", category: "Agent platforms", mark: "kustomer", line: "Kustomer AI agents ask Warg before they act for a customer." },
+  { slug: "gorgias", name: "Gorgias", kind: "agent", category: "Agent platforms", mark: "gorgias", line: "Gorgias automations for commerce support run under one set of rules." },
+  { slug: "freshdesk", name: "Freshdesk", kind: "agent", category: "Agent platforms", logo: "freshdesk", line: "Freddy AI agents ask Warg before they act, and their tickets feed customer audits." },
+  { slug: "adyen", name: "Adyen", kind: "system", category: "Payments", logo: "adyen", line: "Refunds and payouts across regions are matched against what was approved." },
+  { slug: "paypal", name: "PayPal", kind: "system", category: "Payments", logo: "paypal", line: "PayPal refunds and disputes are matched against what was approved." },
+  { slug: "square", name: "Square", kind: "system", category: "Payments", logo: "square", line: "In-store refunds and credits are matched against what was approved." },
+  { slug: "klarna", name: "Klarna", kind: "system", category: "Payments", line: "Buy-now-pay-later refunds are matched against what was approved." },
+  { slug: "afterpay", name: "Afterpay", kind: "system", category: "Payments", line: "Buy-now-pay-later refunds are matched against what was approved." },
+  { slug: "plaid", name: "Plaid", kind: "system", category: "Payments", logo: "plaid", line: "Payouts are matched against your bank feed, through Plaid." },
+  { slug: "brex", name: "Brex", kind: "system", category: "Payments", line: "Card spend is matched to the purchase orders it pays for." },
+  { slug: "ramp", name: "Ramp", kind: "system", category: "Payments", logo: "ramp", line: "Card spend is matched to the purchase orders it pays for." },
+  { slug: "quickbooks", name: "QuickBooks", kind: "system", category: "Commerce and finance", line: "Approved refunds and credits are posted to the ledger.", acts: { heading: "What Warg posts", items: ["Approved refunds", "Approved store credit", "Goodwill payments", "Explained exceptions, with their reasons"] } },
+  { slug: "xero", name: "Xero", kind: "system", category: "Commerce and finance", logo: "xero", line: "Approved refunds and credits are posted to the ledger.", acts: { heading: "What Warg posts", items: ["Approved refunds", "Approved store credit", "Goodwill payments", "Explained exceptions, with their reasons"] } },
+  { slug: "microsoft-teams", name: "Microsoft Teams", kind: "chat", category: "Notifications", logo: "microsoftteams", line: "Approvals and alerts reach the right Teams channel, and are decided there." },
+  { slug: "pagerduty", name: "PagerDuty", kind: "chat", category: "Notifications", line: "The on-call approver is paged when an action is about to time out." },
+  { slug: "hubspot", name: "HubSpot", kind: "comms", category: "CRM and messaging", logo: "hubspot", line: "Sales agents' discounts and emails are checked, with the contact and deal in front of the approver." },
+  { slug: "klaviyo", name: "Klaviyo", kind: "comms", category: "CRM and messaging", logo: "klaviyo", line: "Email campaigns are checked before they send." },
+  { slug: "braze", name: "Braze", kind: "comms", category: "CRM and messaging", logo: "braze", line: "Campaigns and journeys are checked before they send." },
+  { slug: "mailchimp", name: "Mailchimp", kind: "comms", category: "CRM and messaging", line: "Campaigns are checked before they send." },
+  { slug: "twilio", name: "Twilio", kind: "comms", category: "CRM and messaging", logo: "twilio", line: "Texts and calls agents send to customers are checked and recorded." },
+  { slug: "aircall", name: "Aircall", kind: "comms", category: "CRM and messaging", line: "Call records feed customer audits: what a voice agent promised, and to whom." },
+  { slug: "okta", name: "Okta", kind: "it", category: "People and IT", logo: "okta", line: "Access the IT agent proposes is approved before Okta grants it." },
+  { slug: "rippling", name: "Rippling", kind: "it", category: "People and IT", logo: "rippling", line: "Roles and managers come from Rippling, so access requests reach the right approver." },
+  { slug: "gusto", name: "Gusto", kind: "it", category: "People and IT", logo: "gusto", line: "Payroll access and changes always go to a person." },
+  { slug: "jira", name: "Jira", kind: "it", category: "People and IT", logo: "jira", line: "Access requests and incidents link to the Jira issue they came from." },
+  { slug: "snowflake", name: "Snowflake", kind: "data", category: "Data", logo: "snowflake", line: "The full decision record lands in your warehouse." },
+  { slug: "segment", name: "Segment", kind: "data", category: "Data", logo: "segment", line: "Decisions stream as events to every tool you already send to." },
+  { slug: "datadog", name: "Datadog", kind: "data", category: "Data", logo: "datadog", line: "Warg's health and latency, next to the rest of your monitoring." },
+];
+
+const tones: PanelTone[] = ["petrol", "sage", "clay", "stone", "mist", "ink"];
+
+const byKind: Record<IntegrationKind, (e: Entry) => Pick<Integration, "seoTitle" | "reads" | "acts" | "setup" | "shot" | "products" | "templates">> = {
+  agent: (e) => ({ seoTitle: `Approvals and audit for ${e.name} agents`, reads: agentReads, acts: { heading: "What Warg can approve or block", items: ["Refunds", "Store credit", "Goodwill payments", "Promises to customers"] }, setup: agentSetup(e.name, customerActions), shot: { still: "w-connect", label: "Warg's Connect agent dialog, choosing where the agent runs." }, products: ["agents", "approvals", "customers"], templates: ["refund-approval", "return-terms-in-refund-messages"] }),
+  system: (e) => ({ seoTitle: `${e.name} reconciliation for AI agent actions`, reads: systemReads("payment"), acts: checks, setup: systemSetup(e.name), shot: { still: "w-audits", label: "Warg's money checks: matched payments and exceptions." }, products: ["money", "reports"], templates: ["refund-approval"] }),
+  chat: (e) => ({ seoTitle: `Approve AI agent actions in ${e.name}`, reads: [`Nothing from your ${e.name} workspace beyond Warg's own messages and the decisions made on them.`], acts: { heading: `What reaches ${e.name}`, items: ["Approvals assigned to you", "Approvals close to timing out", "Limit suggestions", "Audit exceptions"] }, setup: [`In Warg, open Settings, then Notifications, and connect ${e.name}.`, "Choose what reaches it, and for whom.", "Decide from the message, or open the case in Warg."], shot: { still: "notifications", label: "Warg's notification settings." }, products: ["approvals"], templates: ["refund-approval"] }),
+  sdk: () => ({ seoTitle: "", reads: [], acts: { heading: "", items: [] }, setup: [], shot: { terminal: true }, products: [], templates: [] }),
+  comms: (e) => ({ seoTitle: `Check AI agent campaigns and messages in ${e.name}`, reads: e.reads ?? ["Each campaign or message before it sends: the audience, the content and who it is from.", "What the agent promised, so it is tracked as a commitment."], acts: e.acts ?? { heading: "What Warg checks", items: ["Audience size over your limit", "Required wording, such as terms", "Statements an agent must never make", "Promises with a date"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose which campaigns and messages Warg checks.", "Start from a template, such as Promises and mass email, and change any step."], shot: { still: "w-policies", label: "Warg's policies, including customer checks." }, products: ["customers", "policies"], templates: ["promises-and-mass-email", "return-terms-in-refund-messages"] }),
+  it: (e) => ({ seoTitle: `Approvals for AI agent access requests in ${e.name}`, reads: ["The access an agent proposes: the system, the person and the level.", "The person's role and manager, to find who may approve it."], acts: { heading: "What Warg can approve or block", items: ["Access to sensitive systems", "Changes to payroll and finance tools", "Removals, when someone leaves"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose the systems that always need a person.", "Start from the Sensitive system access template."], shot: { still: "w-agents", label: "Warg's agents, including the IT agent." }, products: ["agents", "policies"], templates: ["sensitive-system-access"] }),
+  data: (e) => ({ seoTitle: `Send AI agent decisions to ${e.name}`, reads: ["Nothing. Warg only writes to the destination you choose."], acts: { heading: "What Warg sends", items: ["Every decision, with who or what decided and why", "Money checks and their results", "Customer checks and commitments", "Signed monthly reports"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose what to send.", "Records arrive as they happen."], shot: { still: "w-audits", label: "The record Warg sends: decisions, checks and reports." }, products: ["reports"], templates: [] }),
+};
+
+const more: Integration[] = catalog.map((e, n) => {
+  const k = byKind[e.kind](e);
+  const description = `${e.line} Warg approves, checks and records it, on one record with every other agent.`.slice(0, 154).replace(/\s\S*$/, "") + ".";
+  return { slug: e.slug, name: e.name, kind: e.kind, category: e.category, mark: e.mark, logo: e.logo, seoTitle: k.seoTitle, description: e.line.length < 150 ? e.line : description, sub: e.line, reads: k.reads, acts: e.acts ?? k.acts, setup: k.setup, shot: k.shot, tone: tones[n % tones.length]!, products: k.products, templates: k.templates };
+});
+
+export const integrations: Integration[] = [...core, ...more];
+export const integrationBySlug = (slug: string) => integrations.find((i) => i.slug === slug);

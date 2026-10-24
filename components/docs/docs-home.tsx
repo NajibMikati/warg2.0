@@ -68,7 +68,6 @@ export function DocsHome() {
         {[
           ["Changelog", "/changelog", "What shipped, with a video of each change."],
           ["Templates", "/templates", "Policies Warg already runs, ready to start from."],
-          ["Research", "/research", "Publications from the Warg research team."],
           ["Blog", "/blog", "Notes on running AI agents with control."],
         ].map(([t, h, b]) => (
           <li key={h}>

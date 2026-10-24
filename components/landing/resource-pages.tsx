@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { cta } from "@/content/landing";
-import { accessFor, faqFor, integrationBySlug, integrations, kindLabel, type Integration } from "@/content/integrations";
+import { accessFor, categories, faqFor, integrationBySlug, integrations, kindLabel, type Integration, type IntegrationCategory } from "@/content/integrations";
 import { productPages } from "@/content/product";
 import { templateBySlug, templates, type Template } from "@/content/templates";
 import { getActionType, getPolicy } from "@/lib/data";
 import { conditionFields, conditionText, outcomeText } from "@/lib/policy-language";
 import { evaluate, rulesOf } from "@/lib/policy-eval";
 import type { PolicyNode } from "@/lib/types";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { WargMark } from "@/components/brand/warg-mark";
 import { Panel } from "./motion/panel";
 import { Call } from "./product/sdk-call";
@@ -84,6 +85,19 @@ export function ProductRelated({ slug }: { slug: string }) {
   return <Related integrationSlugs={integrations.filter((i) => i.products.includes(slug as never)).map((i) => i.slug)} templateSlugs={templates.filter((t) => t.products.includes(slug as never)).map((t) => t.slug)} />;
 }
 
+/** An integration's mark: its monochrome wordmark, its real app icon in grey, or its name. */
+function Mark({ i, big }: { i: Integration; big?: boolean }) {
+  if (i.mark) return <VendorMark id={i.mark} name={i.name} />;
+  if (i.logo)
+    return (
+      <span className="int-logo">
+        <BrandLogo name={i.logo} size={big ? 40 : 32} className="int-logo__icon" />
+        <span className="int-logo__name">{i.name}</span>
+      </span>
+    );
+  return <span className="int-logo__name">{i.name}</span>;
+}
+
 /** The integration as a flow: where actions come from, Warg in the middle, where they land. */
 function Flow({ i }: { i: Integration }) {
   const node = (label: string, sub: string, mark?: React.ReactNode, on?: boolean) => (
@@ -92,7 +106,7 @@ function Flow({ i }: { i: Integration }) {
       <span className="int-flow__sub">{sub}</span>
     </div>
   );
-  const self = i.mark ? <VendorMark id={i.mark} name={i.name} /> : undefined;
+  const self = <Mark i={i} />;
   const warg = (
     <span className="inline-flex items-center gap-2">
       <WargMark size={18} />
@@ -105,8 +119,14 @@ function Flow({ i }: { i: Integration }) {
       : i.kind === "system"
         ? [node("Your agents", "Approved by Warg"), node(i.name, "Money moves", self), node("Warg", "Matched against what was approved", warg, true)]
         : i.kind === "chat"
-          ? [node("Your agents", "An action over its limit"), node("Warg", "Finds who may decide it", warg, true), node(i.name, "Decided in the thread", self)]
-          : [node("Your agent", "Calls warg.check()"), node("Warg", "Policy, limits, a person if needed", warg, true), node("Your agent", "Acts on the answer")];
+          ? [node("Your agents", "An action over its limit"), node("Warg", "Finds who may decide it", warg, true), node(i.name, "Decided where your team works", self)]
+          : i.kind === "comms"
+            ? [node("Your agents", "Write a campaign or message"), node("Warg", "Checked against your policies", warg, true), node(i.name, "Sends what was approved", self)]
+            : i.kind === "it"
+              ? [node("IT agent", "Proposes an access grant"), node("Warg", "Approved by someone who may", warg, true), node(i.name, "Access granted", self)]
+              : i.kind === "data"
+                ? [node("Your agents", "Act through Warg"), node("Warg", "Decides, checks, records", warg, true), node(i.name, "The record, as it happens", self)]
+                : [node("Your agent", "Calls warg.check()"), node("Warg", "Policy, limits, a person if needed", warg, true), node("Your agent", "Acts on the answer")];
   return (
     <div className="int-flow" aria-hidden>
       {a}
@@ -120,7 +140,7 @@ function Flow({ i }: { i: Integration }) {
 
 export function IntegrationPageView({ i }: { i: Integration }) {
   const tpls = i.templates.map(templateBySlug).filter(Boolean) as Template[];
-  const others = integrations.filter((x) => x.kind === i.kind && x.slug !== i.slug);
+  const others = integrations.filter((x) => x.category === i.category && x.slug !== i.slug).slice(0, 6);
   return (
     <>
       <section className="landing-hero landing-container" aria-labelledby="page-title">
@@ -143,7 +163,9 @@ export function IntegrationPageView({ i }: { i: Integration }) {
               </Link>
             </div>
           </div>
-          <div className="int-hero__logo">{i.mark ? <VendorMark id={i.mark} name={i.name} /> : <span className="text-[28px] text-ink">{i.name}</span>}</div>
+          <div className="int-hero__logo">
+            <Mark i={i} big />
+          </div>
         </div>
         <Flow i={i} />
         <div className="mt-12">
@@ -224,13 +246,13 @@ export function IntegrationPageView({ i }: { i: Integration }) {
       </section>
 
       {others.length > 0 && (
-        <Section id="others" title={`More ${kindLabel[i.kind].toLowerCase()}s.`}>
+        <Section id="others" title={`More in ${i.category.toLowerCase()}.`}>
           <IntegrationTiles list={others} />
         </Section>
       )}
 
       <Related products={i.products} />
-      <Close title={`Bring ${i.kind === "system" ? "your payments" : "your agents"} under one set of rules.`} href={`/sign-up?source=integration-${i.slug}`} label="Start in shadow" />
+      <Close title={i.kind === "system" ? "Match every payment to its approval." : "Bring your agents under one set of rules."} href={`/sign-up?source=integration-${i.slug}`} label="Start in shadow" />
     </>
   );
 }
@@ -241,7 +263,9 @@ function IntegrationTiles({ list }: { list: Integration[] }) {
       {list.map((i) => (
         <li key={i.slug}>
           <Link href={`/integrations/${i.slug}`} className="int-tile">
-            <span className="int-tile__mark">{i.mark ? <VendorMark id={i.mark} name={i.name} /> : <span className="text-[17px] text-ink">{i.name}</span>}</span>
+            <span className="int-tile__mark">
+              {i.mark ? <VendorMark id={i.mark} name={i.name} /> : i.logo ? <BrandLogo name={i.logo} size={32} className="int-logo__icon" /> : <span className="int-tile__blank" aria-hidden />}
+            </span>
             <span className="int-tile__name">{i.name}</span>
             <span className="int-tile__body">{i.description}</span>
           </Link>
@@ -251,15 +275,27 @@ function IntegrationTiles({ list }: { list: Integration[] }) {
   );
 }
 
+const CATEGORY_SUB: Record<IntegrationCategory, string> = {
+  "Agent platforms": "Warg answers before the agent acts.",
+  Payments: "Every payment matched to the approval behind it.",
+  "Commerce and finance": "Orders, purchase orders and the ledger.",
+  Notifications: "Decide where your team already works.",
+  "CRM and messaging": "Campaigns and messages checked before they send.",
+  "People and IT": "Access grants approved by someone who may.",
+  Data: "The record, wherever you keep yours.",
+  "Agents you build": "One call before the action.",
+};
+
 export function IntegrationsIndexView() {
-  const kinds = ["agent", "system", "chat", "sdk"] as const;
   return (
     <>
       <section className="landing-hero landing-container" aria-labelledby="page-title">
         <h1 id="page-title" className="journal-title">
           Integrations
         </h1>
-        <p className="journal-sub">The agents you run, the systems money moves through, and the places your team decides. Warg sits between them, with one set of rules and one record.</p>
+        <p className="journal-sub">
+          {integrations.length} integrations across the agents you run, the systems money moves through, and the places your team decides. Warg sits between them, with one set of rules and one record.
+        </p>
         <div className="landing-hero__ctas mt-8">
           <Link href="/sign-up?source=integrations" className="pill pill--filled pill--lg">
             Start in shadow
@@ -268,10 +304,17 @@ export function IntegrationsIndexView() {
             Request an integration →
           </Link>
         </div>
+        <nav className="int-cats" aria-label="Categories">
+          {categories.map((c) => (
+            <a key={c} href={`#cat-${c.toLowerCase().replace(/[^a-z]+/g, "-")}`} className="journal-filter">
+              {c}
+            </a>
+          ))}
+        </nav>
       </section>
-      {kinds.map((k) => (
-        <Section key={k} id={`kind-${k}`} title={`${{ agent: "Agent platforms", system: "Where money moves", chat: "Where your team decides", sdk: "Agents you build" }[k]}.`} sub={{ agent: "Warg answers before the agent acts.", system: "Warg reads what really happened and matches it to what was approved.", chat: "Decide where the work already is.", sdk: "One call before the action." }[k]}>
-          <IntegrationTiles list={integrations.filter((i) => i.kind === k)} />
+      {categories.map((c) => (
+        <Section key={c} id={`cat-${c.toLowerCase().replace(/[^a-z]+/g, "-")}`} title={`${c}.`} sub={CATEGORY_SUB[c]}>
+          <IntegrationTiles list={integrations.filter((i) => i.category === c)} />
         </Section>
       ))}
       <Close title="Run Warg in shadow." href="/sign-up?source=integrations" label="Start in shadow" />

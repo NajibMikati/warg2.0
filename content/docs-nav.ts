@@ -7,7 +7,7 @@ import type { Block } from "@/components/landing/prose";
 import { written, type DocPage as WrittenPage } from "./docs";
 import { errorCodes, resourceBlocks, resources, webhookEvents } from "./api-spec";
 import { guides } from "./docs-guides";
-import { integrations } from "./integrations";
+import { categories, integrations } from "./integrations";
 
 export type DocEntry = {
   /** Path under the docs root: "" is the home page, "api/checks" is /api/checks. */
@@ -271,9 +271,7 @@ export const docTabs: DocTab[] = [
           },
         ],
       },
-      { title: "Agent platforms", pages: integrationPages.filter((p) => integrations.find((i) => `integrations/${i.slug}` === p.slug)?.kind === "agent") },
-      { title: "Where money moves", pages: integrationPages.filter((p) => integrations.find((i) => `integrations/${i.slug}` === p.slug)?.kind === "system") },
-      { title: "Where your team works", pages: integrationPages.filter((p) => ["chat", "sdk"].includes(integrations.find((i) => `integrations/${i.slug}` === p.slug)?.kind ?? "")) },
+      ...categories.map((c) => ({ title: c, pages: integrationPages.filter((p) => integrations.find((i) => `integrations/${i.slug}` === p.slug)?.category === c) })).filter((g) => g.pages.length),
     ],
   },
 ];

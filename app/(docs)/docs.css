@@ -222,17 +222,14 @@
   color: var(--ink);
 }
 .docs-home__hero {
-  padding: 40px 40px 0;
+  overflow: hidden;
   border-radius: 14px;
 }
 .docs-home__video {
   display: block;
   width: 100%;
-  aspect-ratio: 1600 / 886;
-  border-radius: 10px 10px 0 0;
+  aspect-ratio: 1600 / 1000;
   object-fit: cover;
-  object-position: top;
-  box-shadow: var(--window-shadow-dark);
 }
 .docs-home h2 {
   margin-top: 64px;
@@ -414,9 +411,7 @@
   .docs-home__lead {
     font-size: 17px;
   }
-  .docs-home__hero {
-    padding: 16px 16px 0;
-  }
+
   .docs-cards,
   .docs-cards--3 {
     grid-template-columns: minmax(0, 1fr);

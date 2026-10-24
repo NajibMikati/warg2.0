@@ -8,24 +8,27 @@ import type { PersonKey } from "@/lib/mock/landing";
 export const metadata: Metadata = { title: "Record", robots: { index: false, follow: false } };
 
 /**
- * One product window playing one story at 1300 by 720, on its painted panel: the stage the changelog videos are
- * recorded from (scripts record it with a headless browser). Not linked from anywhere.
+ * One product window playing one story at 1300 by 812, on its painted panel: the stage the changelog videos are
+ * recorded from (scripts record it with a headless browser). The whole window shows with a margin all round, the
+ * camera holds still, and the app is drawn a little larger than on the landing page so it reads in a video.
+ * Not linked from anywhere.
  */
 export default async function RecordPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const q = await searchParams;
   const tone = (q.tone ?? "petrol") as PanelTone;
   return (
-    <div className="landing" style={{ width: 1300, height: 720, overflow: "hidden" }}>
-      <Panel tone={tone} className="hero-panel !mt-0" style={{ height: 720, borderRadius: 0 }}>
+    <div className="landing" style={{ width: 1300, height: 812, overflow: "hidden" }}>
+      <Panel tone={tone} className="hero-panel !mt-0 !h-[812px]" style={{ borderRadius: 0 }}>
         <LiveWindow
           src={q.src ?? "/approvals"}
           tour={(q.tour ?? "queue") as TourName}
           poster={q.poster ?? "hero"}
           person={(q.person ?? "priya") as PersonKey}
           label="Recording"
-          frame={{ width: 1300, height: 720 }}
-          place={{ left: 50, top: 50, width: 1200, height: 620 }}
-          viewport={1360}
+          frame={{ width: 1300, height: 812 }}
+          place={{ left: 44, top: 44, width: 1212, height: 724 }}
+          viewport={1180}
+          camera={q.camera === "1"}
           compact={q.compact !== "0"}
           dark={tone !== "stone" && tone !== "mist"}
         />
