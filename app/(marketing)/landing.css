@@ -2256,7 +2256,15 @@
 .prose-shot__frame img {
   width: 100%;
 }
-.prose-shot__frame img:not(.hidden) {
+/* The light and dark stills sit side by side in the markup; only the theme's own shows. */
+.prose-shot__frame img {
+  display: block;
+}
+.prose-shot__frame img.hidden,
+[data-theme="dark"] .prose-shot__frame img.dark\:hidden {
+  display: none;
+}
+[data-theme="dark"] .prose-shot__frame img.dark\:block {
   display: block;
 }
 .prose-live .pp-live--wide {
@@ -3612,15 +3620,12 @@ html[data-announce] .announce {
 span.int-logo__icon {
   filter: none;
 }
+/* The tile stays light in both themes, so its mark is always the light theme's ink. */
 span.int-logo__icon svg path {
-  fill: var(--ink);
+  fill: #1c1b19;
 }
 span.int-logo__icon img {
   filter: brightness(0);
-}
-.dark span.int-logo__icon img,
-[data-theme="dark"] span.int-logo__icon img {
-  filter: brightness(0) invert(1);
 }
 .int-logo__name {
   font-size: 17px;
