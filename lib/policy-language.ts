@@ -50,6 +50,7 @@ export function formatConditionValue(field: string, value: string) {
 }
 
 export function conditionText(n: Extract<PolicyNode, { kind: "condition" }>) {
+  if (n.field === "date_confirmed") return n.value === "no" ? "The order system has not confirmed the date" : "The order system has confirmed the date";
   const f = conditionFields[n.field]?.label ?? n.field;
   return `${f} ${operatorLabels[n.operator] ?? n.operator} ${formatConditionValue(n.field, n.value)}`;
 }
