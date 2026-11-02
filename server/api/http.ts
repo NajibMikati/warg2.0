@@ -8,6 +8,8 @@ export const ERROR_STATUS = {
   forbidden: 403,
   not_found: 404,
   idempotency_conflict: 409,
+  already_decided: 409,
+  undo_expired: 409,
   rate_limited: 429,
   server_error: 500,
   service_unavailable: 503,

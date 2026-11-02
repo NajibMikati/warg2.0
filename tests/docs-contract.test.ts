@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { errorCodes, examples, RATE_LIMITS_DOC, recordEndpoints, resources, samples } from "@/content/api-spec";
+import { agentQuestionEndpoints, errorCodes, examples, peopleEndpoints, RATE_LIMITS_DOC, recordEndpoints, resources, samples } from "@/content/api-spec";
 import { allDocs } from "@/content/docs-nav";
 import { RATE_LIMITS, SCOPES } from "@/server/api/auth";
 import { ERROR_STATUS } from "@/server/api/http";
@@ -43,8 +43,8 @@ describe("the documented check", () => {
   it("gives the documented answer when sent to the real API", async () => {
     const res = await check(s.liveKey, endpoint.body);
     expect(res.status).toBe(200);
-    const { id: _a, hash: _b, ...real } = res.body;
-    const { id: _c, hash: _d, ...documented } = examples.check;
+    const { id: _a, hash: _b, timeout_at: _t, ...real } = res.body;
+    const { id: _c, hash: _d, timeout_at: _u, ...documented } = examples.check;
     expect(real).toEqual(documented);
   });
   it("has the documented fields, and none undocumented", async () => {
@@ -77,9 +77,9 @@ describe("the documented objects", () => {
 });
 
 describe("every built endpoint", () => {
-  const all = [...built.flatMap((r) => r.endpoints), ...recordEndpoints];
-  it.each(all.map((e) => [e.id, e] as const))("%s exists at its documented path", async (_id, e) => {
-    const path = e.path.replace("{id}", e.id.startsWith("agents") ? "agt_support" : "act_none");
+  const all = [...built.flatMap((r) => r.endpoints), ...recordEndpoints, ...agentQuestionEndpoints];
+  it.each([...all, ...peopleEndpoints].map((e) => [e.id, e] as const))("%s exists at its documented path", async (_id, e) => {
+    const path = e.path.replace("{id}", e.id.startsWith("agents") ? "agt_support" : "none");
     const res = await dispatch(new Request(`http://warg.test${path}`, { method: e.method, headers: { Authorization: `Bearer ${s.testKey}` }, body: e.body ? JSON.stringify(e.body) : undefined }));
     expect(await res.text()).not.toBe("no route");
   });
@@ -104,10 +104,11 @@ describe("what the docs may claim", () => {
     const files: string[] = [];
     const walk = (dir: string) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
     walk("app/v1");
-    for (const e of [...built.flatMap((r) => r.endpoints), ...recordEndpoints]) {
+    for (const e of [...built.flatMap((r) => r.endpoints), ...recordEndpoints, ...peopleEndpoints, ...agentQuestionEndpoints]) {
       const file = join("app", e.path.replace("{id}", "[id]"), "route.ts");
       expect(files, e.path).toContain(file);
       expect(readFileSync(file, "utf8"), e.path).toContain(`as ${e.method}`);
+      expect(new RegExp(`export \\{[^}]*as ${e.method}`).test(readFileSync(file, "utf8")), e.path).toBe(true);
     }
   });
 });

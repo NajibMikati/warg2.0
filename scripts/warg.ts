@@ -5,11 +5,12 @@
  *   npm run warg -- seed                 Create the demo company, and print test and live keys.
  *   npm run warg -- key <workspace> <test|live> <name>
  *   npm run warg -- verify <workspace> <test|live>
+ *   npm run warg -- session <workspace> <person> <test|live>   Sign a person in, until WorkOS is connected.
  *
  * Uses DATABASE_URL if set, otherwise the local database in .data/. Stop `npm run dev` first when using the local one:
  * the embedded Postgres takes one process at a time.
  */
-import { createApiKey } from "@/server/admin";
+import { createApiKey, createSession } from "@/server/admin";
 import { asCaller, type Mode } from "@/server/api/auth";
 import { verifyRecord } from "@/server/api/ledger";
 import { getDb, migrate } from "@/server/db/client";
@@ -38,6 +39,12 @@ async function main() {
       console.log((await createApiKey(db, workspace, mode, name.join(" ") || "Unnamed key")).key);
       break;
     }
+    case "session": {
+      const [workspace, person, mode] = args;
+      if (!workspace || !person || (mode !== "test" && mode !== "live")) throw new Error("Usage: session <workspace> <person> <test|live>");
+      console.log((await createSession(db, workspace, person, mode)).token);
+      break;
+    }
     case "verify": {
       const [workspace, mode] = args;
       if (!workspace || (mode !== "test" && mode !== "live")) throw new Error("Usage: verify <workspace> <test|live>");
@@ -45,7 +52,7 @@ async function main() {
       break;
     }
     default:
-      throw new Error("Commands: migrate, seed, key, verify. See the top of scripts/warg.ts.");
+      throw new Error("Commands: migrate, seed, key, session, verify. See the top of scripts/warg.ts.");
   }
   await db.close();
 }

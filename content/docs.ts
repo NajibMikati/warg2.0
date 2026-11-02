@@ -106,8 +106,8 @@ export const written: DocPage[] = [
         },
       },
       { h2: "Timeouts" },
-      { p: "If nobody decides in time, the action is rejected and the agent is told. You set the timeout for the workspace, from one hour to a day. Items close to timing out are marked in the queue and can reach you in Slack." },
-      { note: "A decision can be undone for a few seconds after it is made. After that, reversing it is its own action, with its own approval and record." },
+      { p: "If nobody decides in time, the action goes once to the next person in the chain able to decide it. If they do not decide either, it is rejected and the agent is told. Silence never approves. You set the timeout for the workspace, from one hour to a day. Items close to timing out are marked in the queue and can reach you in Slack." },
+      { note: "A decision can be undone for 10 seconds after it is made, and an agent is told not to act until then. After that, reversing it is its own action, with its own approval and record." },
     ],
   },
   {
@@ -165,7 +165,7 @@ export const written: DocPage[] = [
     blocks: [
       { p: "In **Settings**, **Approval authority**, each person has the kinds of actions they may approve and the most they may approve. An action goes to the first person in the chain whose authority covers it." },
       { still: "authority", label: "Approval authority: each person's actions and the most they may approve.", tone: "stone" },
-      { note: "If an action is above everyone's authority, it climbs the chain to the last person in it, so it always reaches someone." },
+      { note: "If an action is above everyone's authority, it does not go ahead: it is blocked, with the reason that no one here can approve it. Raise someone's authority if it should be possible. No one can approve beyond what they are allowed." },
     ],
   },
   {
@@ -287,14 +287,23 @@ switch (result.outcome) {
           head: ["outcome", "What to do"],
           rows: [
             ["`approve`", "Go ahead."],
-            ["`send_to_person`", "Do not act. `to` is the person deciding."],
+            ["`send_to_person`", "Do not act yet. `to` is the person deciding. Wait for the answer."],
             ["`safer`", "Go ahead only with the version in `instead`."],
             ["`block`", "Do not act. `reason` says why, in a sentence you can show the customer."],
           ],
         },
       },
       { p: "Treat anything else as `block`, so a future outcome cannot make your agent act by accident. [How Warg decides](/docs/api/checks) explains each step, and what happens when Warg cannot be sure." },
-      { note: "Reporting a person's decision back to your agent arrives in the next release. Until then, an action sent to a person stays `waiting`. Do not carry it out." },
+      { h2: "When a person decides" },
+      { p: "After `send_to_person`, wait for the answer. See [Approvals](/docs/api/approvals)." },
+      {
+        code: `const answer = await warg.waitForDecision(result.id, { timeoutMs: 5 * 60_000 });
+
+if (answer.status === "approved") await carryOut(answer.decision.instead ?? params);
+else if (answer.status !== "waiting") await tellCustomer(answer.decision.reason);`,
+        title: "Needs a key with records:read",
+      },
+      { p: "It returns only once the decision can no longer be undone. If your own time runs out first, `status` is `waiting`: the action is undecided, so do not carry it out." },
       { h2: "Options" },
       {
         table: {

@@ -10,6 +10,7 @@ import { appendEvent } from "./ledger";
 const MAX_BODY = 64 * 1024;
 const MAX_METADATA = 8 * 1024;
 const IDEMPOTENCY_HOURS = 24;
+const DEFAULT_TIMEOUT_MINUTES = 240;
 
 /** Strings Postgres cannot keep in jsonb: a NUL character or half of a surrogate pair. */
 const storable = (v: unknown): boolean => {
@@ -67,21 +68,33 @@ async function loadPolicies(tx: Tx, caller: Caller, agentId: string, action: str
   return rows;
 }
 
-async function loadChain(tx: Tx, caller: Caller): Promise<DecidePerson[]> {
-  const { rows } = await tx.query<{ id: string; name: string; groups: string[]; action_type: string | null; max_amount: unknown }>(
-    `SELECT p.id, p.name, p.groups, a.action_type, a.max_amount
+export async function loadChain(tx: Tx, caller: Caller): Promise<DecidePerson[]> {
+  const { rows } = await tx.query<{ id: string; name: string; groups: string[]; chain_position: number | null; delegate_to: string | null; delegate_until: unknown; action_type: string | null; max_amount: unknown }>(
+    `SELECT p.id, p.name, p.groups, p.chain_position, p.delegate_to, p.delegate_until, a.action_type, a.max_amount
      FROM people p LEFT JOIN authority a ON a.workspace_id = p.workspace_id AND a.person_id = p.id
-     WHERE p.workspace_id = $1 AND p.chain_position IS NOT NULL
-     ORDER BY p.chain_position, p.id`,
+     WHERE p.workspace_id = $1
+     ORDER BY p.chain_position NULLS LAST, p.id`,
     [caller.workspaceId],
   );
-  const chain = new Map<string, DecidePerson>();
+  const everyone = new Map<string, DecidePerson & { inChain: boolean; delegateTo?: string }>();
   for (const r of rows) {
-    const person = chain.get(r.id) ?? { id: r.id, name: r.name, groups: r.groups, authority: {} };
+    const running = r.delegate_to && (!r.delegate_until || new Date(r.delegate_until as string) > new Date());
+    const person = everyone.get(r.id) ?? { id: r.id, name: r.name, groups: r.groups, authority: {}, inChain: r.chain_position !== null, delegateTo: running ? r.delegate_to! : undefined };
     if (r.action_type) person.authority[r.action_type] = r.max_amount === null ? null : Number(r.max_amount);
-    chain.set(r.id, person);
+    everyone.set(r.id, person);
   }
-  return [...chain.values()];
+  const chain = [...everyone.values()].filter((p) => p.inChain);
+  for (const p of chain) {
+    const d = p.delegateTo ? everyone.get(p.delegateTo) : undefined;
+    if (d) p.delegate = { id: d.id, name: d.name, authority: d.authority };
+  }
+  return chain;
+}
+
+/** How long a person has to decide, for this workspace. */
+async function timeoutMinutes(tx: Tx, caller: Caller) {
+  const { rows } = await tx.query<{ approval_timeout_minutes: number }>("SELECT approval_timeout_minutes FROM workspace_settings WHERE workspace_id = $1", [caller.workspaceId]);
+  return rows[0]?.approval_timeout_minutes ?? DEFAULT_TIMEOUT_MINUTES;
 }
 
 /**
@@ -125,17 +138,18 @@ export const createCheck = endpoint(async (req: Request) => {
     const summary = summarize(body.action, body.amount, body.customer);
     const waiting = d.outcome === "send_to_person";
     const status = waiting ? "waiting" : d.outcome === "block" ? "blocked" : "approved";
+    const timeoutAt = waiting ? new Date(now.getTime() + (await timeoutMinutes(tx, caller)) * 60_000) : null;
 
     await tx.query(
-      "INSERT INTO actions (workspace_id, mode, id, agent_id, type, amount, currency, customer, summary, metadata, status, assigned_to, reason, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14)",
-      [caller.workspaceId, caller.mode, actionId, agent.id, body.action, body.amount ?? null, body.amount !== undefined ? (body.currency ?? "usd") : null, body.customer ?? null, summary, JSON.stringify(body.metadata ?? {}), status, d.to?.id ?? null, d.reason, now],
+      "INSERT INTO actions (workspace_id, mode, id, agent_id, type, amount, currency, customer, summary, metadata, status, assigned_to, assigned_for, reason, created_at, timeout_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16)",
+      [caller.workspaceId, caller.mode, actionId, agent.id, body.action, body.amount ?? null, body.amount !== undefined ? (body.currency ?? "usd") : null, body.customer ?? null, summary, JSON.stringify(body.metadata ?? {}), status, d.to?.id ?? null, d.to?.for ?? null, d.reason, now, timeoutAt],
     );
     const proposed = await appendEvent(tx, caller, { type: "action.proposed", subject: actionId, occurredAt: now, payload: { agent: agent.id, action: body.action, amount: body.amount, customer: body.customer, metadata: body.metadata, key_id: caller.keyId } });
 
     let decisionId: string | undefined;
     let hash = proposed.hash;
     if (waiting) {
-      hash = (await appendEvent(tx, caller, { type: "action.waiting", subject: actionId, occurredAt: now, payload: { to: d.to, reason: d.reason, why: d.why, policy: d.policy } })).hash;
+      hash = (await appendEvent(tx, caller, { type: "action.waiting", subject: actionId, occurredAt: now, payload: { to: d.to, reason: d.reason, why: d.why, policy: d.policy, timeout_at: timeoutAt?.toISOString() } })).hash;
     } else {
       decisionId = newId("dec");
       const outcome = d.outcome === "safer" ? "safer" : d.outcome === "block" ? "block" : "approve";
@@ -145,6 +159,7 @@ export const createCheck = endpoint(async (req: Request) => {
         "INSERT INTO decisions (workspace_id, mode, id, action_id, outcome, decided_by_kind, decided_by_id, reason, why, instead, policy_id, policy_version, policy_step, watch_only, would_have, decided_at, hash) VALUES ($1, $2, $3, $4, $5, 'policy', $6, $7, $8::jsonb, $9::jsonb, $10, $11, $12, $13, $14::jsonb, $15, $16)",
         [caller.workspaceId, caller.mode, decisionId, actionId, outcome, d.policy?.id ?? null, d.reason, JSON.stringify(d.why), d.instead ? JSON.stringify(d.instead) : null, d.policy?.id ?? null, d.policy?.version ?? null, d.policy?.step ?? null, d.watch_only, d.would_have ? JSON.stringify(d.would_have) : null, now, hash],
       );
+      await tx.query("UPDATE actions SET decision_id = $1 WHERE id = $2", [decisionId, actionId]);
     }
 
     const response = {
@@ -155,6 +170,7 @@ export const createCheck = endpoint(async (req: Request) => {
       ...(d.to ? { to: d.to.name, to_id: d.to.id } : {}),
       ...(d.instead ? { instead: d.instead } : {}),
       decision: decisionId ?? null,
+      ...(timeoutAt ? { timeout_at: timeoutAt.toISOString() } : {}),
       hash,
       ...(d.watch_only ? { watch_only: true, would_have: { outcome: d.would_have!.outcome, reason: d.would_have!.reason, ...(d.would_have!.to ? { to: d.would_have!.to.name } : {}) } } : {}),
       livemode: caller.mode === "live",

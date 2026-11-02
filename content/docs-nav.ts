@@ -5,7 +5,7 @@
  */
 import type { Block } from "@/components/landing/prose";
 import { written, type DocPage as WrittenPage } from "./docs";
-import { errorCodes, RATE_LIMITS_DOC, recordEndpoints, resourceBlocks, resources, samples, webhookEvents } from "./api-spec";
+import { agentQuestionEndpoints, errorCodes, peopleEndpoints, personSample, RATE_LIMITS_DOC, recordEndpoints, resourceBlocks, resources, samples, webhookEvents } from "./api-spec";
 import { guides } from "./docs-guides";
 import { categories, integrations } from "./integrations";
 
@@ -20,7 +20,7 @@ export type DocEntry = {
   /** Written, but describing something not built yet. The page says so at the top and in the sidebar. */
   planned?: boolean;
   /** For API pages: the method and path the page documents. */
-  endpoint?: { method: "GET" | "POST" | "PATCH" | "DELETE"; path: string };
+  endpoint?: { method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string };
 };
 export type DocGroup = { title: string; pages: DocEntry[] };
 export type DocTab = { id: string; label: string; groups: DocGroup[] };
@@ -156,7 +156,7 @@ export const docTabs: DocTab[] = [
             { h2: "Your first call" },
             { tabs: [{ label: "cURL", code: 'curl -X POST https://api.trywarg.com/v1/checks \\\n  -H "Authorization: Bearer $WARG_API_KEY" \\\n  -H "Idempotency-Key: $(uuidgen)" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"agent":"agt_support","action":"refund","amount":86000,"customer":"cus_7HX2Q"}\'' }, { label: "TypeScript", code: 'import { Warg } from "@warg/sdk";\n\nconst warg = new Warg();\n\nconst result = await warg.check({ agent: "agt_support", action: "refund", amount: 86000, customer: "cus_7HX2Q" });' }] },
             { h2: "What is built" },
-            { table: { head: ["Area", "State"], rows: [["Checks, actions, decisions", "Built"], ["Agents: list and update", "Built"], ["The record: verify and export", "Built"], ["Keys, scopes, idempotency, rate limits", "Built"], ["TypeScript SDK", "Built, not yet on npm"], ["People deciding waiting actions", "Next"], ["Policies, customers, reconciliations, reports, webhooks", "Planned"], ["Python and Go SDKs, CLI, MCP server", "Planned"]] } },
+            { table: { head: ["Area", "State"], rows: [["Checks, actions, decisions", "Built"], ["Agents: list and update", "Built"], ["The record: verify and export", "Built"], ["Keys, scopes, idempotency, rate limits", "Built"], ["TypeScript SDK", "Built, not yet on npm"], ["People deciding, undo, delegation, timeouts, questions", "Built"], ["Sign-in through WorkOS, and the dashboard on this data", "Next"], ["Slack", "Next"], ["Policies, customers, reconciliations, reports, webhooks", "Planned"], ["Python and Go SDKs, CLI, MCP server", "Planned"]] } },
             { h2: "Resources" },
             { cards: resources.map((r) => ({ title: r.title, body: r.description, href: `/docs/api/${r.slug}` })) },
             { h2: "Versioning" },
@@ -168,12 +168,14 @@ export const docTabs: DocTab[] = [
             { p: "A key is shown once, when it is created. Warg keeps only its SHA-256 hash, so a key cannot be recovered, and a copy of Warg's database does not contain usable keys." },
             { h2: "Scopes" },
             { p: "Give each key the least it needs. An agent's key should have only `checks:write`, so a leaked key cannot read your record or raise a limit." },
-            { table: { head: ["Scope", "Allows"], rows: [["`checks:write`", "`POST /v1/checks`."], ["`records:read`", "Reading actions, decisions, agents and the record."], ["`agents:write`", "Changing limits, Watch only and status."]] } },
+            { table: { head: ["Scope", "Allows"], rows: [["`checks:write`", "`POST /v1/checks`, and reading and answering questions."], ["`records:read`", "Reading actions, decisions, agents and the record."], ["`agents:write`", "Changing limits, Watch only and status."]] } },
             { p: "A key without the scope a call needs gets `403 forbidden`." },
             { h2: "Test and live keys" },
             { p: "`wk_test_` keys use your real agents, limits, policies and people, but keep separate actions, decisions and their own record. A test key cannot read live data, and a live key cannot read test data; the database enforces this, not just the API." },
             { h2: "Rotating a key" },
             { p: "Create the new key, deploy it, then revoke the old one. A revoked key stops working on the next request." },
+            { h2: "A key cannot approve" },
+            { p: "Only a signed-in person can decide an action. No scope lets a key do it, so an agent holding its own key can never approve what it proposed. See [Approvals](/docs/api/approvals)." },
             { h2: "Separation between workspaces" },
             { p: "Every request runs in a database role that can see only its own workspace and mode, through Postgres row level security. A query that forgets a filter still returns only your rows. That role has no access to keys at all." },
           ]),
@@ -212,6 +214,24 @@ export const docTabs: DocTab[] = [
             { p: "Each key is counted separately, in one-second windows. Requests refused for a bad key do not count." },
             { h2: "Retry-After" },
             { p: "Above the limit, Warg returns `429 rate_limited` with a `Retry-After` header in seconds. The TypeScript SDK waits that long and retries." },
+          ]),
+          page("api/approvals", "Approvals", "How people decide what agents cannot, and how an agent hears the answer.", [
+            { p: "A check that returns `send_to_person` creates a waiting action. From there a person decides it, it times out, or the agent is asked a question first. The agent must not act until it has an answer." },
+            { h2: "How an agent hears the answer" },
+            { code: 'const result = await warg.check(params);\n\nif (result.outcome === "send_to_person") {\n  const answer = await warg.waitForDecision(result.id, { timeoutMs: 5 * 60_000 });\n\n  if (answer.status === "approved") {\n    await carryOut(answer.decision.instead ?? params); // A change says what to do instead.\n  } else if (answer.status === "waiting") {\n    await tellCustomer("We are still reviewing this.");\n  } else {\n    await tellCustomer(answer.decision.reason);\n  }\n}', title: "Waiting for a person" },
+            { p: "`waitForDecision` needs a key with `records:read`, and it returns only once a decision can no longer be undone. If you read the API yourself, do not act on a person\'s decision before its `final_at`. Webhooks, so you need not poll, are planned." },
+            { h2: "Signing in" },
+            { p: "Everything below needs a person. It takes a session, from the dashboard\'s cookie or an `Authorization: Bearer ws_...` header, and an API key is refused whatever its scopes. A cookie is accepted only from Warg\'s own pages. Sign-in through WorkOS, and the dashboard using these calls, are not connected yet." },
+            { h2: "Who may decide" },
+            { list: ["Anyone whose approval authority covers the kind of action at this size. It does not have to be the person it was assigned to.", "For a change, the check applies to the new amount, so no one can approve a version beyond their authority.", "Rejecting needs authority for the kind of action, at any size.", "Two people deciding at once get one decision. The second gets `409 already_decided`.", "Every decision needs a reason."] },
+            ...peopleEndpoints.flatMap((e): Block[] => [{ h2: e.title }, { api: { method: e.method, path: e.path, desc: e.desc, fields: e.params, samples: personSample(e), response: JSON.stringify(e.response, null, 2) } }]),
+            { h2: "When nobody decides" },
+            { p: "Each waiting action has a `timeout_at`, four hours by default, and from one hour to a day per workspace. When it passes, the action goes once to the next person in the chain able to decide it, with a fresh timeout. If that person does not decide either, or there is no one else, it is rejected with `decided_by.kind` of `timeout`, and the reason `No one decided in time.` Silence never approves." },
+            { h2: "Delegation" },
+            { p: "While a delegation runs, actions that would reach you reach your delegate, up to the lower of your authority and theirs. Above that it climbs the chain past them. Decisions they make record both names, with yours in `decided_by.on_behalf_of`." },
+            { h2: "Questions from a person" },
+            { p: "A person can ask your agent something before deciding. Check for open questions and answer them with the agent\'s own key." },
+            ...agentQuestionEndpoints.flatMap((e): Block[] => [{ h2: e.title }, { api: { method: e.method, path: e.path, desc: e.desc, fields: e.params, samples: samples(e), response: JSON.stringify(e.response, null, 2) } }]),
           ]),
           page("api/record", "The record", "How Warg's record shows a change, and how to check it without trusting Warg.", [
             { p: "Every action, answer, limit change and policy version is an event on the record. Each event's hash covers its content and the hash of the event before it, so changing one event breaks every hash after it. Each workspace has one chain for live and one for test." },

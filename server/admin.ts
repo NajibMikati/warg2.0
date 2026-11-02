@@ -2,7 +2,7 @@ import { newId } from "@/server/core/ids";
 import { conditionFields } from "@/lib/policy-language";
 import { rulesOf } from "@/lib/policy-eval";
 import type { PolicyNode } from "@/lib/types";
-import { mintKey, asCaller, SCOPES, type Mode, type Scope } from "@/server/api/auth";
+import { asCaller, mintKey, mintSession, SCOPES, type Mode } from "@/server/api/auth";
 import { appendEvent } from "@/server/api/ledger";
 import type { Db } from "@/server/db/client";
 
@@ -18,12 +18,25 @@ export async function createWorkspace(db: Db, name: string, id: string = newId("
 }
 
 /** Returns the key once. Only its hash is kept, so it can never be shown again. */
-export async function createApiKey(db: Db, workspaceId: string, mode: Mode, name: string, scopes: readonly Scope[] = SCOPES) {
+export async function createApiKey(db: Db, workspaceId: string, mode: Mode, name: string, scopes: readonly (typeof SCOPES)[number][] = SCOPES) {
   const { key, hash, hint } = mintKey(mode);
   const id = newId("key");
   await db.query("INSERT INTO api_keys (id, workspace_id, mode, name, hint, hash, scopes) VALUES ($1, $2, $3, $4, $5, $6, $7)", [id, workspaceId, mode, name, hint, hash, [...scopes]]);
   return { id, key, hint };
 }
+
+/** Signs a person in. WorkOS will call this after checking who they are; until then the command line does. */
+export async function createSession(db: Db, workspaceId: string, personId: string, mode: Mode = "live", hours = 12) {
+  const { token, hash } = mintSession();
+  const id = newId("ses");
+  await db.query("INSERT INTO sessions (id, hash, workspace_id, person_id, mode, expires_at) VALUES ($1, $2, $3, $4, $5, now() + make_interval(hours => $6))", [id, hash, workspaceId, personId, mode, hours]);
+  return { id, token };
+}
+
+export const endSession = (db: Db, id: string) => db.query("UPDATE sessions SET revoked_at = now() WHERE id = $1", [id]);
+
+export const setApprovalTimeout = (db: Db, workspaceId: string, minutes: number) =>
+  db.query("INSERT INTO workspace_settings (workspace_id, approval_timeout_minutes) VALUES ($1, $2) ON CONFLICT (workspace_id) DO UPDATE SET approval_timeout_minutes = EXCLUDED.approval_timeout_minutes", [workspaceId, minutes]);
 
 export const revokeApiKey = (db: Db, id: string) => db.query("UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL", [id]);
 

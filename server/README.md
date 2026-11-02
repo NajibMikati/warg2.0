@@ -52,7 +52,12 @@ needs a GitHub login with the `workflow` permission.
 3. In Vercel, set `DATABASE_URL` to that login's connection string. Without it, `/v1` answers
    `503 service_unavailable`, by design.
 4. Point `api.trywarg.com` at the deployment, once trywarg.com is connected.
-5. Check it, from a machine holding the owner URL:
+5. Schedule the timeout sweep, every minute, or nothing times out. Set `WARG_CRON_SECRET` in Vercel, and have Inngest or
+   any scheduler call it. It is safe to run at any interval and from two places at once:
+   ```bash
+   curl -X POST https://api.trywarg.com/internal/sweep -H "Authorization: Bearer $WARG_CRON_SECRET"
+   ```
+6. Check it, from a machine holding the owner URL:
    ```bash
    DATABASE_URL="<owner url>" npm run warg -- key <workspace> test "First key"
    ```
@@ -68,3 +73,7 @@ needs a GitHub login with the `workflow` permission.
 - **Facts come from the agent.** Warg records what the agent asserts in `metadata`. Comparing it with the system of
   record comes with money checks.
 - **Limits per day are not enforced yet.** Only limits per action are.
+- **Sign-in is not connected.** `createSession` is the seam: WorkOS calls it once it has checked who someone is. Until
+  then `npm run warg -- session <workspace> <person> <mode>` prints a session token for testing.
+- **The dashboard still runs on demo data in the browser.** Everything people do is built as API, not yet wired to the
+  screens. Slack is not built.

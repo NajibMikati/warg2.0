@@ -15,7 +15,14 @@ export type ActionType = (typeof ACTION_TYPES)[number];
 
 export type DecideAgent = { status: "active" | "paused"; watch_only: boolean; limits: Record<string, number> };
 export type DecidePolicy = { id: string; name: string; version: number; nodes: PolicyNode[] };
-export type DecidePerson = { id: string; name: string; groups: string[]; authority: Record<string, number | null> };
+export type DecidePerson = {
+  id: string;
+  name: string;
+  groups: string[];
+  authority: Record<string, number | null>;
+  /** Someone standing in for this person, while the delegation runs. */
+  delegate?: { id: string; name: string; authority: Record<string, number | null> };
+};
 export type DecideInput = {
   action: ActionType;
   /** In cents, for money actions. */
@@ -38,7 +45,7 @@ export type Answer = {
   /** Every fact that led here, for the record. */
   why: string[];
   policy?: PolicyRef;
-  to?: { id: string; name: string };
+  to?: { id: string; name: string; for?: string };
   instead?: { description: string };
 };
 export type Decision = Answer & { watch_only: boolean; would_have?: Answer };
@@ -111,18 +118,38 @@ function runPolicy(p: DecidePolicy, facts: Facts): PolicyResult {
   }
 }
 
-const covers = (p: DecidePerson, action: ActionType, amount: number | undefined) => {
-  const max = p.authority[action];
+/** Whether this authority lets someone decide this action at this size. */
+export const covers = (authority: Record<string, number | null>, action: string, amount: number | undefined | null) => {
+  const max = authority[action];
   if (max === undefined) return false;
-  return max === null || amount === undefined || amount <= max;
+  return max === null || amount === undefined || amount === null || amount <= max;
 };
+
+/**
+ * Who stands in the chain for an action at this size. A person away with a delegate is replaced by them, who may decide
+ * up to the lower of the two authorities. Above that it climbs past them, as for anyone else.
+ */
+export function eligible(chain: DecidePerson[], action: string, amount: number | undefined | null) {
+  return chain.flatMap((p): { person: DecidePerson; to: { id: string; name: string; for?: string } }[] => {
+    if (!covers(p.authority, action, amount)) return [];
+    if (!p.delegate) return [{ person: p, to: { id: p.id, name: p.name } }];
+    return covers(p.delegate.authority, action, amount) ? [{ person: p, to: { id: p.delegate.id, name: p.delegate.name, for: p.id } }] : [];
+  });
+}
 
 /** The first person allowed to decide: from the named group if there is one, otherwise up the chain. */
 function whoDecides(input: DecideInput, target?: string) {
-  const able = input.chain.filter((p) => covers(p, input.action, input.amount));
+  const able = eligible(input.chain, input.action, input.amount);
   const t = target?.toLowerCase();
-  const named = t ? able.find((p) => p.id.toLowerCase() === t || p.name.toLowerCase() === t || p.groups.some((g) => g.toLowerCase() === t)) : undefined;
-  return named ?? able[0];
+  const named = t ? able.find(({ person: p }) => p.id.toLowerCase() === t || p.name.toLowerCase() === t || p.groups.some((g) => g.toLowerCase() === t)) : undefined;
+  return (named ?? able[0])?.to;
+}
+
+/** Who an action goes to next when its person does not decide in time: the next able person after them, if any. */
+export function nextInChain(chain: DecidePerson[], action: string, amount: number | undefined | null, currentId: string | null) {
+  const able = eligible(chain, action, amount);
+  const at = able.findIndex((e) => e.to.id === currentId || e.person.id === currentId);
+  return able.slice(at + 1).find((e) => e.to.id !== currentId)?.to;
 }
 
 /** The real answer, before Watch only is considered. */
@@ -159,7 +186,7 @@ function answer(input: DecideInput): Answer {
 
   const person = whoDecides(input, target);
   if (!person) return { ...rest, outcome: "block", reason: "No one here can approve this.", why: [...rest.why, "No one's approval authority covers this action at this size, so it does not go ahead."] };
-  return { ...rest, to: { id: person.id, name: person.name } };
+  return { ...rest, to: person };
 }
 
 /** Watch only records what Warg would have decided and lets the action through. */

@@ -20,7 +20,7 @@ export type Block =
   | { tabs: { label: string; lang?: string; code: string }[] }
   | {
       api: {
-        method?: "GET" | "POST" | "PATCH" | "DELETE";
+        method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
         path?: string;
         desc?: string;
         fields?: { name: string; type: string; required?: boolean; desc: string }[];

@@ -1,4 +1,5 @@
 import { createApiKey } from "@/server/admin";
+import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQuestions, setDelegation, undoDecision } from "@/server/api/approvals";
 import { createCheck } from "@/server/api/checks";
 import { getAction, getDecision, listActions, listAgents, listDecisions, listRecordEvents, updateAgent, verifyTheRecord } from "@/server/api/records";
 import { migrate, openLocal, setDb, type Db } from "@/server/db/client";
@@ -23,6 +24,14 @@ export async function dispatch(req: Request): Promise<Response> {
   const m = req.method;
   let hit: RegExpExecArray | null;
   if (m === "POST" && path === "/v1/checks") return createCheck(req, undefined);
+  if (m === "POST" && (hit = /^\/v1\/actions\/([^/]+)\/decide$/.exec(path))) return decideAction(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/actions\/([^/]+)\/questions$/.exec(path))) return askQuestion(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/decisions\/([^/]+)\/undo$/.exec(path))) return undoDecision(req, withId(hit[1]!));
+  if (m === "GET" && path === "/v1/questions") return listQuestions(req, undefined);
+  if (m === "POST" && (hit = /^\/v1\/questions\/([^/]+)\/answer$/.exec(path))) return answerQuestion(req, withId(hit[1]!));
+  if (m === "GET" && path === "/v1/me") return getMe(req, undefined);
+  if (m === "PUT" && path === "/v1/me/delegation") return setDelegation(req, undefined);
+  if (m === "DELETE" && path === "/v1/me/delegation") return endDelegation(req, undefined);
   if (m === "GET" && path === "/v1/actions") return listActions(req, undefined);
   if (m === "GET" && (hit = /^\/v1\/actions\/([^/]+)$/.exec(path))) return getAction(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/decisions") return listDecisions(req, undefined);

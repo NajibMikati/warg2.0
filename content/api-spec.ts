@@ -6,7 +6,7 @@
 import type { Block } from "@/components/landing/prose";
 
 export type Field = { name: string; type: string; required?: boolean; desc: string };
-export type Endpoint = { id: string; method: "GET" | "POST" | "PATCH" | "DELETE"; path: string; title: string; desc: string; params?: Field[]; body?: Record<string, unknown>; response: unknown };
+export type Endpoint = { id: string; method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string; title: string; desc: string; params?: Field[]; body?: Record<string, unknown>; response: unknown };
 export type Resource = { slug: string; title: string; description: string; built?: boolean; intro?: Block[]; object: { name: string; fields: Field[]; example: unknown }; endpoints: Endpoint[] };
 
 const BASE = "https://api.trywarg.com";
@@ -20,7 +20,7 @@ export function samples(e: Endpoint): { label: string; lang: string; code: strin
   const resource = e.path.split("/")[2] ?? "";
   const verb = e.id.split(".")[1] ?? "list";
   const idArg = e.path.includes("{") ? `"${String((e.response as { id?: string })?.id ?? "id")}"${e.body ? ", " : ""}` : "";
-  const ts = e.id === "checks.create" ? `const result = await warg.check(${json(e.body)});` : e.id === "record.verify" ? "const result = await warg.record.verify();" : e.id === "record.events" ? "const page = await warg.record.events({ limit: 100 });" : `const result = await warg.${camel(resource)}.${verb}(${idArg}${e.body ? json(e.body) : ""});`;
+  const ts = e.id === "checks.create" ? `const result = await warg.check(${json(e.body)});` : e.id === "record.verify" ? "const result = await warg.record.verify();" : e.id === "record.events" ? "const page = await warg.record.events({ limit: 100 });" : e.id === "questions.open" ? 'const { data } = await warg.questions.open({ agent: "agt_procurement" });' : e.id === "questions.answer" ? 'await warg.questions.answer("qst_01k7xs2a8mvq4h7tn3b6p9", "Yes. Arden can ship half in November.");' : `const result = await warg.${camel(resource)}.${verb}(${idArg}${e.body ? json(e.body) : ""});`;
   return [
     { label: "cURL", lang: "bash", code: `curl -X ${e.method} ${url} \\\n  -H "Authorization: Bearer $WARG_API_KEY"${curlBody}` },
     { label: "TypeScript", lang: "ts", code: `import { Warg } from "@warg/sdk";\n\nconst warg = new Warg({ apiKey: process.env.WARG_API_KEY });\n\n${ts}` },
@@ -35,10 +35,12 @@ const pageParams: Field[] = [
 
 const HASH = "9f2c1e04b7a35d68c1e0f4a27b96d3058ea14c7f20d6b38e91a5c07f3d2e4b16";
 export const examples = {
-  check: { id: "act_01k7xq4m9pzt3h8wvn2c6r", object: "check", outcome: "send_to_person", reason: "A person needs to review this.", to: "Daniel Okafor", to_id: "usr_daniel", decision: null, hash: HASH, livemode: true },
-  action: { id: "act_01k7xq4m9pzt3h8wvn2c6r", object: "action", type: "refund", agent: "agt_support", amount: 86000, currency: "usd", customer: "cus_7HX2Q", summary: "Refund $860.00 for cus_7HX2Q", status: "waiting", reason: "A person needs to review this.", assigned_to: "usr_maya", metadata: { order: "1042" }, created_at: "2026-10-18T13:02:11.204Z", livemode: true },
-  decision: { id: "dec_01k7xq7b3yfh2m6tq9d4s8", object: "decision", action: "act_01k7xq7b2kd8w5n3rc7g1j", outcome: "approve", decided_by: { kind: "policy", id: "pol_refunds" }, reason: "Refunds over limit allows this.", why: ["Refunds over limit: No step matches, so the policy approves it on its own."], policy: "pol_refunds", policy_version: 1, policy_step: null, watch_only: false, decided_at: "2026-10-18T13:44:02.118Z", hash: HASH, livemode: true },
+  check: { id: "act_01k7xq4m9pzt3h8wvn2c6r", object: "check", outcome: "send_to_person", reason: "A person needs to review this.", to: "Daniel Okafor", to_id: "usr_daniel", decision: null, timeout_at: "2026-10-18T17:02:11.204Z", hash: HASH, livemode: true },
+  action: { id: "act_01k7xq4m9pzt3h8wvn2c6r", object: "action", type: "refund", agent: "agt_support", amount: 86000, currency: "usd", customer: "cus_7HX2Q", summary: "Refund $860.00 for cus_7HX2Q", status: "waiting", reason: "A person needs to review this.", assigned_to: "usr_maya", assigned_for: null, decision: null, timeout_at: "2026-10-18T17:02:11.204Z", metadata: { order: "1042" }, created_at: "2026-10-18T13:02:11.204Z", livemode: true },
+  decision: { id: "dec_01k7xq7b3yfh2m6tq9d4s8", object: "decision", action: "act_01k7xq7b2kd8w5n3rc7g1j", outcome: "approve", decided_by: { kind: "policy", id: "pol_refunds" }, final_at: "2026-10-18T13:44:02.118Z", reason: "Refunds over limit allows this.", why: ["Refunds over limit: No step matches, so the policy approves it on its own."], policy: "pol_refunds", policy_version: 1, policy_step: null, watch_only: false, decided_at: "2026-10-18T13:44:02.118Z", hash: HASH, livemode: true },
   agent: { id: "agt_support", object: "agent", name: "Support agent", vendor: "decagon", model: "2026-10-02", owner: "usr_maya", status: "active", watch_only: false, limits: { refund: 50000, store_credit: 75000, goodwill_payment: 10000 } },
+  question: { id: "qst_01k7xs2a8mvq4h7tn3b6p9", object: "question", action: "act_01k7xq4m9pzt3h8wvn2c6r", agent: "agt_procurement", question: "Can the supplier split this into two orders?", asked_by: "usr_priya", asked_at: "2026-10-18T13:10:00.000Z", answer: null, answered_at: null, livemode: true },
+  person: { object: "person", id: "usr_maya", name: "Maya Chen", email: "maya@fieldstone.com", authority: { refund: 200000, store_credit: 200000 }, delegation: null, livemode: true },
   event: { object: "record_event", workspace_id: "wsp_fieldstone", mode: "live", seq: 1, id: "evt_01k7xq4m9qa2h6pv4n8c3t", type: "action.proposed", subject: "act_01k7xq4m9pzt3h8wvn2c6r", occurred_at: "2026-10-18T13:02:11.204Z", payload: { agent: "agt_support", action: "refund", amount: 86000 }, prev_hash: "0".repeat(64), hash: HASH },
   verification: { object: "record_verification", valid: true, events: 1284, head_hash: HASH, checked_at: "2026-10-18T14:00:00.000Z", livemode: true },
 };
@@ -91,6 +93,7 @@ export const resources: Resource[] = [
         { name: "to_id", type: "string", desc: "With `send_to_person`: that person's id." },
         { name: "instead", type: "object", desc: "With `safer`: `{ description }`, the version to carry out." },
         { name: "decision", type: "string or null", desc: "The decision's id. Null while a person has yet to decide." },
+        { name: "timeout_at", type: "timestamp", desc: "With `send_to_person`: when it moves on if nobody decides." },
         { name: "hash", type: "string", desc: "This answer's hash on the record." },
         { name: "watch_only", type: "boolean", desc: "Present and true when the agent is in Watch only." },
         { name: "would_have", type: "object", desc: "With Watch only: `{ outcome, reason, to }`, what Warg would have said." },
@@ -133,9 +136,12 @@ export const resources: Resource[] = [
         { name: "customer", type: "string", desc: "The customer, when there is one." },
         { name: "currency", type: "string or null", desc: "`usd`, when there is an amount." },
         { name: "summary", type: "string", desc: "The action in words." },
-        { name: "status", type: "enum", desc: "`waiting`, `approved` or `blocked` today. `rejected` and `reversed` arrive with people's decisions." },
+        { name: "status", type: "enum", desc: "`waiting`, `approved`, `rejected` or `blocked`. `reversed` arrives later." },
         { name: "reason", type: "string", desc: "The answer the agent was given." },
-        { name: "assigned_to", type: "string or null", desc: "While waiting: the person deciding." },
+        { name: "assigned_to", type: "string or null", desc: "The person it went to." },
+        { name: "assigned_for", type: "string or null", desc: "When they are standing in: who for." },
+        { name: "decision", type: "string or null", desc: "The decision that stands." },
+        { name: "timeout_at", type: "timestamp or null", desc: "While waiting: when it moves on." },
         { name: "metadata", type: "object", desc: "What the agent sent." },
         { name: "created_at", type: "timestamp", desc: "When the agent proposed it." },
         { name: "livemode", type: "boolean", desc: "False for a test key." },
@@ -158,7 +164,8 @@ export const resources: Resource[] = [
         { name: "id", type: "string", desc: "Unique id, starting `dec_`." },
         { name: "action", type: "string", desc: "The action decided." },
         { name: "outcome", type: "enum", desc: "`approve`, `reject`, `change`, `safer` or `block`." },
-        { name: "decided_by", type: "object", desc: "`{ kind: \"policy\" | \"user\", id }`." },
+        { name: "decided_by", type: "object", desc: "`{ kind, id }`, with `kind` as `policy`, `user` or `timeout`. A delegate's also has `on_behalf_of`." },
+        { name: "final_at", type: "timestamp", desc: "When it can no longer be undone. Do not act on a person's decision before this." },
         { name: "reason", type: "string", desc: "The sentence the agent was given." },
         { name: "why", type: "array", desc: "Every fact that led here, in sentences." },
         { name: "instead", type: "object", desc: "With `safer`: the version to carry out." },
@@ -174,7 +181,7 @@ export const resources: Resource[] = [
       example: decision,
     },
     endpoints: [
-      { id: "decisions.list", method: "GET", path: "/v1/decisions", title: "List decisions", desc: "Newest first.", params: [{ name: "outcome", type: "enum", desc: "Only this outcome." }, { name: "decided_by", type: "enum", desc: "`policy` or `user`." }, ...pageParams], response: listOf(decision) },
+      { id: "decisions.list", method: "GET", path: "/v1/decisions", title: "List decisions", desc: "Newest first.", params: [{ name: "outcome", type: "enum", desc: "Only this outcome." }, { name: "decided_by", type: "enum", desc: "`policy`, `user` or `timeout`." }, ...pageParams], response: listOf(decision) },
       { id: "decisions.retrieve", method: "GET", path: "/v1/decisions/{id}", title: "Retrieve a decision", desc: "One decision. An action waiting on a person has no decision yet.", response: decision },
     ],
   },
@@ -295,6 +302,8 @@ export const errorCodes: [string, string, string][] = [
   ["403", "forbidden", "The key's scope does not allow this call."],
   ["404", "not_found", "No object with that id in this workspace."],
   ["409", "idempotency_conflict", "The same key was sent with a different body."],
+  ["409", "already_decided", "Someone decided this first, or the question is already answered."],
+  ["409", "undo_expired", "The seconds in which this decision could be undone have passed."],
   ["429", "rate_limited", "Too many requests. Wait for `Retry-After` seconds."],
   ["500", "server_error", "Something failed on Warg's side, and nothing was saved. Safe to retry with the same idempotency key."],
   ["503", "service_unavailable", "The API is not available on this deployment. Hold the action and retry."],
@@ -305,6 +314,26 @@ export const recordEndpoints: Endpoint[] = [
   { id: "record.verify", method: "GET", path: "/v1/record/verify", title: "Verify the record", desc: "Recomputes every hash from the first event on. When a chain is broken, `valid` is false, with `first_invalid_seq` and `problem`. Needs the `records:read` scope.", response: examples.verification },
   { id: "record.events", method: "GET", path: "/v1/record/events", title: "List events", desc: "The events themselves, oldest first. Needs the `records:read` scope.", params: pageParams, response: { object: "list", data: [examples.event], has_more: true, next_cursor: "cur_MQ" } },
 ];
+
+/** What signed-in people call, and agents' side of a question. Their page is written by hand, around these. */
+export const peopleEndpoints: Endpoint[] = [
+  { id: "actions.decide", method: "POST", path: "/v1/actions/{id}/decide", title: "Decide an action", desc: "Approve, reject or change. Warg checks that your authority covers the action at this size, the changed size for a change. If someone decided first, you get `409 already_decided`.", params: [{ name: "outcome", type: "enum", required: true, desc: "`approve`, `reject` or `change`." }, { name: "reason", type: "string", required: true, desc: "Why, up to 500 characters. It stays on the record." }, { name: "amount", type: "integer", desc: "With `change`: the new amount, in cents." }, { name: "description", type: "string", desc: "With `change`: the new version, in words." }], body: { outcome: "change", reason: "A smaller credit covers the damage.", amount: 60000 }, response: { ...decision, outcome: "change", decided_by: { kind: "user", id: "usr_maya" }, reason: "A smaller credit covers the damage.", why: [], instead: { amount: 60000 }, policy: null, policy_version: null } },
+  { id: "decisions.undo", method: "POST", path: "/v1/decisions/{id}/undo", title: "Undo a decision", desc: "Within 10 seconds, by the person who made it. The action waits again with a fresh timeout, and both the decision and the undo stay on the record.", response: action },
+  { id: "actions.ask", method: "POST", path: "/v1/actions/{id}/questions", title: "Ask the agent", desc: "Adds a question to the case. It does not stop the clock, so you can still decide without an answer.", params: [{ name: "question", type: "string", required: true, desc: "Up to 1,000 characters." }], body: { question: "Can the supplier split this into two orders?" }, response: examples.question },
+  { id: "me.retrieve", method: "GET", path: "/v1/me", title: "Who you are", desc: "Your name, your approval authority and your delegation.", response: examples.person },
+  { id: "me.delegate", method: "PUT", path: "/v1/me/delegation", title: "Delegate your approvals", desc: "Sends what would reach you to someone else, until a date.", params: [{ name: "to", type: "string", required: true, desc: "The person's id." }, { name: "until", type: "timestamp", required: true, desc: "When it ends, in ISO 8601." }], body: { to: "usr_jonah", until: "2026-11-02T09:00:00Z" }, response: { object: "delegation", to: "usr_jonah", until: "2026-11-02T09:00:00.000Z" } },
+  { id: "me.undelegate", method: "DELETE", path: "/v1/me/delegation", title: "End a delegation", desc: "Takes effect on the next action.", response: { object: "delegation", to: null, until: null } },
+];
+export const agentQuestionEndpoints: Endpoint[] = [
+  { id: "questions.open", method: "GET", path: "/v1/questions", title: "Read questions", desc: "An agent's key with `checks:write` can read these. Add `status=open`, and `agent` or `action` to narrow it.", response: { object: "list", data: [examples.question], has_more: false, next_cursor: null } },
+  { id: "questions.answer", method: "POST", path: "/v1/questions/{id}/answer", title: "Answer a question", desc: "Once. The answer joins the case and stays on the record.", params: [{ name: "answer", type: "string", required: true, desc: "Up to 4,000 characters." }], body: { answer: "Yes. Arden can ship half in November." }, response: { ...examples.question, answer: "Yes. Arden can ship half in November.", answered_at: "2026-10-18T13:12:00.000Z" } },
+];
+
+/** A person's call: cURL only, with their session, since no SDK acts as a person. */
+export function personSample(e: Endpoint) {
+  const body = e.body ? ` \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(e.body)}'` : "";
+  return [{ label: "cURL", lang: "bash", code: `curl -X ${e.method} ${BASE}${e.path} \\\n  -H "Authorization: Bearer $WARG_SESSION"${body}` }];
+}
 
 export const webhookEvents: [string, string][] = [
   ["action.waiting", "An action went to a person."],

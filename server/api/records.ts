@@ -35,8 +35,8 @@ function listOf<T extends { id: string }>(rows: T[], limit: number, format: (r: 
 
 /* ---------------------------------------------------------------- Actions */
 
-type ActionRow = { id: string; agent_id: string; type: string; amount: unknown; currency: string | null; customer: string | null; summary: string; status: string; reason: string; assigned_to: string | null; metadata: unknown; created_at: unknown; mode: string };
-const formatAction = (r: ActionRow) => ({ id: r.id, object: "action", type: r.type, agent: r.agent_id, amount: num(r.amount), currency: r.currency, customer: r.customer, summary: r.summary, status: r.status, reason: r.reason, assigned_to: r.assigned_to, metadata: r.metadata, created_at: iso(r.created_at), livemode: r.mode === "live" });
+export type ActionRow = { id: string; agent_id: string; type: string; amount: unknown; currency: string | null; customer: string | null; summary: string; status: string; reason: string; assigned_to: string | null; assigned_for: string | null; decision_id: string | null; timeout_at: unknown; metadata: unknown; created_at: unknown; mode: string };
+export const formatAction = (r: ActionRow) => ({ id: r.id, object: "action", type: r.type, agent: r.agent_id, amount: num(r.amount), currency: r.currency, customer: r.customer, summary: r.summary, status: r.status, reason: r.reason, assigned_to: r.assigned_to, assigned_for: r.assigned_for, decision: r.decision_id, timeout_at: r.timeout_at ? iso(r.timeout_at) : null, metadata: r.metadata, created_at: iso(r.created_at), livemode: r.mode === "live" });
 const ACTION_STATUSES = ["waiting", "approved", "rejected", "blocked", "reversed"];
 
 export const listActions = endpoint(async (req: Request) => {
@@ -58,8 +58,8 @@ export const getAction = endpoint(async (req: Request, ctx: IdCtx) => {
 
 /* ---------------------------------------------------------------- Decisions */
 
-type DecisionRow = { id: string; action_id: string; outcome: string; decided_by_kind: string; decided_by_id: string | null; reason: string; why: unknown; instead: unknown; policy_id: string | null; policy_version: number | null; policy_step: number | null; watch_only: boolean; would_have: unknown; decided_at: unknown; hash: string; mode: string };
-const formatDecision = (r: DecisionRow) => ({ id: r.id, object: "decision", action: r.action_id, outcome: r.outcome, decided_by: { kind: r.decided_by_kind, id: r.decided_by_id }, reason: r.reason, why: r.why, ...(r.instead ? { instead: r.instead } : {}), policy: r.policy_id, policy_version: r.policy_version, policy_step: r.policy_step, watch_only: r.watch_only, ...(r.would_have ? { would_have: r.would_have } : {}), decided_at: iso(r.decided_at), hash: r.hash, livemode: r.mode === "live" });
+export type DecisionRow = { id: string; action_id: string; outcome: string; decided_by_kind: string; decided_by_id: string | null; on_behalf_of: string | null; final_at: unknown; reason: string; why: unknown; instead: unknown; policy_id: string | null; policy_version: number | null; policy_step: number | null; watch_only: boolean; would_have: unknown; decided_at: unknown; hash: string; mode: string };
+export const formatDecision = (r: DecisionRow) => ({ id: r.id, object: "decision", action: r.action_id, outcome: r.outcome, decided_by: { kind: r.decided_by_kind, id: r.decided_by_id, ...(r.on_behalf_of ? { on_behalf_of: r.on_behalf_of } : {}) }, final_at: iso(r.final_at ?? r.decided_at), reason: r.reason, why: r.why, ...(r.instead ? { instead: r.instead } : {}), policy: r.policy_id, policy_version: r.policy_version, policy_step: r.policy_step, watch_only: r.watch_only, ...(r.would_have ? { would_have: r.would_have } : {}), decided_at: iso(r.decided_at), hash: r.hash, livemode: r.mode === "live" });
 const OUTCOMES = ["approve", "reject", "change", "safer", "block"];
 
 export const listDecisions = endpoint(async (req: Request) => {
@@ -68,7 +68,7 @@ export const listDecisions = endpoint(async (req: Request) => {
   const outcome = q.get("outcome");
   if (outcome !== null && !OUTCOMES.includes(outcome)) throw new ApiError("invalid_request", `outcome must be one of ${OUTCOMES.join(", ")}.`, "outcome");
   const by = q.get("decided_by");
-  if (by !== null && by !== "policy" && by !== "user") throw new ApiError("invalid_request", "decided_by must be policy or user.", "decided_by");
+  if (by !== null && by !== "policy" && by !== "user" && by !== "timeout") throw new ApiError("invalid_request", "decided_by must be policy, user or timeout.", "decided_by");
   const rows = await asCaller(db, caller, async (tx) => (await tx.query<DecisionRow>("SELECT * FROM decisions WHERE ($1::text IS NULL OR outcome = $1) AND ($2::text IS NULL OR decided_by_kind = $2) AND ($3::text IS NULL OR id < $3) ORDER BY id DESC LIMIT $4", [outcome, by, after ?? null, limit + 1])).rows);
   return listOf(rows, limit, formatDecision);
 });

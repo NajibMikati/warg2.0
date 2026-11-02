@@ -33,6 +33,8 @@ export type CheckResult = {
   instead?: { description: string };
   /** The decision's id, or null while a person has not decided. */
   decision: string | null;
+  /** With `send_to_person`: when it times out if nobody decides. */
+  timeout_at?: string;
   /** This event's hash on the record. */
   hash: string | null;
   watch_only?: boolean;
@@ -42,8 +44,11 @@ export type CheckResult = {
   unrecorded?: boolean;
 };
 
-export type Action = { id: string; object: "action"; type: ActionType; agent: string; amount: number | null; currency: string | null; customer: string | null; summary: string; status: "waiting" | "approved" | "rejected" | "blocked" | "reversed"; reason: string; assigned_to: string | null; metadata: Record<string, unknown>; created_at: string; livemode: boolean };
-export type Decision = { id: string; object: "decision"; action: string; outcome: "approve" | "reject" | "change" | "safer" | "block"; decided_by: { kind: "policy" | "user"; id: string | null }; reason: string; why: string[]; instead?: { description: string }; policy: string | null; policy_version: number | null; policy_step: number | null; watch_only: boolean; would_have?: unknown; decided_at: string; hash: string; livemode: boolean };
+export type Action = { id: string; object: "action"; type: ActionType; agent: string; amount: number | null; currency: string | null; customer: string | null; summary: string; status: "waiting" | "approved" | "rejected" | "blocked" | "reversed"; reason: string; assigned_to: string | null; assigned_for: string | null; decision: string | null; timeout_at: string | null; metadata: Record<string, unknown>; created_at: string; livemode: boolean };
+export type Decision = { id: string; object: "decision"; action: string; outcome: "approve" | "reject" | "change" | "safer" | "block"; decided_by: { kind: "policy" | "user" | "timeout"; id: string | null; on_behalf_of?: string }; final_at: string; reason: string; why: string[]; instead?: { description?: string; amount?: number }; policy: string | null; policy_version: number | null; policy_step: number | null; watch_only: boolean; would_have?: unknown; decided_at: string; hash: string; livemode: boolean };
+export type Question = { id: string; object: "question"; action: string; agent: string; question: string; asked_by: string; asked_at: string; answer: string | null; answered_at: string | null; livemode: boolean };
+/** How a wait ended. `waiting` means your own time ran out first: the action is still undecided, so do not act on it. */
+export type WaitResult = { status: "waiting" } | { status: "approved" | "rejected" | "blocked" | "reversed"; decision: Decision };
 export type Agent = { id: string; object: "agent"; name: string; vendor: string; model: string | null; owner: string | null; status: "active" | "paused"; watch_only: boolean; limits: Record<string, number> };
 export type RecordVerification = { object: "record_verification"; valid: boolean; events: number; head_hash: string; first_invalid_seq?: number; problem?: string; checked_at: string; livemode: boolean };
 export type RecordEventItem = { object: "record_event"; workspace_id: string; mode: "live" | "test"; seq: number; id: string; type: string; subject: string; occurred_at: string; payload: unknown; prev_hash: string; hash: string };
@@ -129,6 +134,34 @@ export class Warg {
     }
   }
 
+  /**
+   * After `send_to_person`, waits until someone has decided and the decision can no longer be undone, and returns it.
+   * This needs a key with `records:read`. An approved outcome is the go-ahead; with a change, `decision.instead` says what to carry out.
+   */
+  async waitForDecision(actionId: string, options: { timeoutMs?: number; intervalMs?: number } = {}): Promise<WaitResult> {
+    const deadline = Date.now() + (options.timeoutMs ?? 60_000);
+    const every = options.intervalMs ?? 2000;
+    for (;;) {
+      const action = await this.actions.retrieve(actionId);
+      if (action.status !== "waiting" && action.decision) {
+        const decision = await this.decisions.retrieve(action.decision);
+        const left = new Date(decision.final_at).getTime() - Date.now();
+        if (left <= 0) return { status: action.status, decision };
+        if (Date.now() + left > deadline) return { status: "waiting" };
+        await sleep(left + 50);
+        continue; // It may have been undone in those seconds, so read it again.
+      }
+      if (Date.now() + every > deadline) return { status: "waiting" };
+      await sleep(every);
+    }
+  }
+
+  readonly questions = {
+    /** What people have asked your agent. An agent's own key can read these. */
+    open: (params: { agent?: string; action?: string } = {}) => this.request<Page<Question>>("GET", `/v1/questions${query({ ...params, status: "open" })}`),
+    answer: (id: string, answer: string) => this.request<Question>("POST", `/v1/questions/${encodeURIComponent(id)}/answer`, { answer }),
+  };
+
   readonly actions = {
     list: (params: PageParams & { status?: Action["status"]; agent?: string } = {}) => this.request<Page<Action>>("GET", `/v1/actions${query(params)}`),
     retrieve: (id: string) => this.request<Action>("GET", `/v1/actions/${encodeURIComponent(id)}`),
@@ -136,9 +169,9 @@ export class Warg {
   };
 
   readonly decisions = {
-    list: (params: PageParams & { outcome?: Decision["outcome"]; decided_by?: "policy" | "user" } = {}) => this.request<Page<Decision>>("GET", `/v1/decisions${query(params)}`),
+    list: (params: PageParams & { outcome?: Decision["outcome"]; decided_by?: "policy" | "user" | "timeout" } = {}) => this.request<Page<Decision>>("GET", `/v1/decisions${query(params)}`),
     retrieve: (id: string) => this.request<Decision>("GET", `/v1/decisions/${encodeURIComponent(id)}`),
-    iterate: (params: { outcome?: Decision["outcome"]; decided_by?: "policy" | "user"; limit?: number } = {}) => this.all((cursor) => this.decisions.list({ ...params, cursor })),
+    iterate: (params: { outcome?: Decision["outcome"]; decided_by?: "policy" | "user" | "timeout"; limit?: number } = {}) => this.all((cursor) => this.decisions.list({ ...params, cursor })),
   };
 
   readonly agents = {
