@@ -87,6 +87,8 @@ function withStats(p: Omit<Policy, "stats">): Policy {
 }
 
 export function listPolicies() {
+  const l = liveData();
+  if (l) return l.policies as unknown as Policy[];
   return policies.map(withStats);
 }
 
@@ -180,16 +182,17 @@ export function isBulkApprovable(action: { agentId: string; type: string; amount
 
 /** The full decision record, newest first. */
 export function listDecisions(): DecisionRow[] {
-  return decisionRows;
+  return liveData()?.records ?? decisionRows;
 }
 
 const decisionById = new Map(decisionRows.map((d) => [d.id, d]));
 export function getDecision(id: string) {
-  return decisionById.get(id);
+  const l = liveData();
+  return l ? l.records.find((r) => r.id === id) : decisionById.get(id);
 }
 
 export function getDecisionTimeline(row: DecisionRow) {
-  return timelineFor(row);
+  return liveData() ? row.timeline : timelineFor(row);
 }
 
 

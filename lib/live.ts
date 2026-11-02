@@ -1,3 +1,4 @@
+import type { DecisionRow } from "./mock/decisions";
 import type { Action, Agent, User } from "./types";
 
 /**
@@ -16,6 +17,8 @@ export type LiveData = {
   track: Record<string, { proposed: number; unchanged: number; changed: number; rejected: number }>;
   next: Record<string, { id: string; name: string } | undefined>;
   answers: Record<string, string>;
+  /** The record, loaded when a screen that shows it is open. */
+  records: DecisionRow[];
 };
 
 let current: LiveData | null = null;

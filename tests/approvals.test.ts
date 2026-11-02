@@ -446,3 +446,36 @@ describe("a typed change", () => {
   ])("reads %s", (text, expected) => expect(parseChange(text)).toEqual(expected));
   it("adds no floating point error", () => expect(parseChange("19.99")).toEqual({ amount: 1999 }));
 });
+
+describe("the history a person sees", () => {
+  type H = { rows: { action: { id: string; status: string }; decision: { id: string; outcome: string; hash: string } | null; events: { type: string; payload: { reason?: string } }[] }[]; truncated: boolean };
+  const history = async (t: string) => (await (await dispatch(new Request("http://warg.test/v1/history", { headers: { Authorization: `Bearer ${t}` } }))).json()) as H;
+  it("tells an action's whole story, in order, including an undone decision", async () => {
+    const a = await waiting();
+    const first = await decide(maya, a.id, approve);
+    await call(maya, "POST", `/v1/decisions/${first.body.id}/undo`);
+    const second = await decide(priya, a.id, { outcome: "reject", reason: "On reflection, no." });
+    const row = (await history(maya)).rows.find((r) => r.action.id === a.id)!;
+    expect(row.action.status).toBe("rejected");
+    expect(row.decision).toMatchObject({ id: second.body.id, outcome: "reject" });
+    expect(row.events.map((e) => e.type)).toEqual(["action.proposed", "action.waiting", "decision.made", "decision.undone", "decision.made"]);
+  });
+  it("shows what still waits, with no decision", async () => {
+    const a = await waiting();
+    expect((await history(maya)).rows.find((r) => r.action.id === a.id)).toMatchObject({ decision: null, action: { status: "waiting" } });
+  });
+  it("gives the decision that the record holds", async () => {
+    const a = await waiting();
+    const d = await decide(maya, a.id, approve);
+    const { rows } = await s.db.query<{ hash: string }>("SELECT hash FROM record_events WHERE subject = $1", [d.body.id]);
+    expect((await history(maya)).rows.find((r) => r.action.id === a.id)!.decision!.hash).toBe(rows[0]!.hash);
+  });
+  it("is for people, in their own workspace and mode", async () => {
+    const a = await waiting();
+    expect((await dispatch(new Request("http://warg.test/v1/history", { headers: { Authorization: `Bearer ${s.liveKey}` } }))).status).toBe(403);
+    expect((await history(await session("usr_maya", "test"))).rows.map((r) => r.action.id)).not.toContain(a.id);
+    const other = await createWorkspace(s.db, "Elsewhere");
+    await addPerson(s.db, other, { id: "usr_e", name: "E", email: "e@e" });
+    expect((await history((await createSession(s.db, other, "usr_e")).token)).rows).toEqual([]);
+  });
+});

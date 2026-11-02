@@ -26,6 +26,7 @@ import {
   toast,
 } from "@/components/ui";
 import { ActorAvatar, actorName } from "@/components/shell/actor";
+import { liveData } from "@/lib/live";
 import { getActionType, getAgent, getDecisionTimeline, getPolicyHeader, getVendor, type DecisionRow } from "@/lib/data";
 import { dayKey, formatLongDate, formatMoney, formatShortDate, formatTime } from "@/lib/format";
 import type { TimelineEvent } from "@/lib/types";
@@ -196,10 +197,12 @@ export function RecordDrawer({
                       >
                         Export record
                       </MenuItem>
-                      <MenuItem icon={<Flag />}>Flag for review</MenuItem>
-                      <MenuItem icon={<Undo2 />} disabled>
-                        Reverse
-                      </MenuItem>
+                      {!liveData() && <MenuItem icon={<Flag />}>Flag for review</MenuItem>}
+                      {!liveData() && (
+                        <MenuItem icon={<Undo2 />} disabled>
+                          Reverse
+                        </MenuItem>
+                      )}
                     </MenuContent>
                   </Menu>
                 </div>
@@ -231,9 +234,13 @@ export function RecordDrawer({
                     <FieldRow label="Decided by">{decidedByText(row) || <Blank />}</FieldRow>
                     <FieldRow label="Reason">{row.reason ?? <Blank />}</FieldRow>
                     <FieldRow label="Policy version">
-                      <Link href={`/policies/${row.policyId}`} className="focus-ring rounded-tiny underline decoration-1 underline-offset-3 hover:decoration-accent">
-                        {getPolicyHeader(row.policyId)?.name}, version {row.policyVersion}
-                      </Link>
+                      {getPolicyHeader(row.policyId) ? (
+                        <Link href={`/policies/${row.policyId}`} className="focus-ring rounded-tiny underline decoration-1 underline-offset-3 hover:decoration-accent">
+                          {getPolicyHeader(row.policyId)?.name}, version {row.policyVersion}
+                        </Link>
+                      ) : (
+                        <Blank />
+                      )}
                     </FieldRow>
                     <FieldRow label="Outcome">
                       <span className={row.outcome?.status === "bad" ? "text-rejected" : undefined}>{outcomeText(row) || <Blank />}</span>
@@ -256,7 +263,7 @@ export function RecordDrawer({
                     ))}
                   </div>
                   <p className="mt-8 break-all text-label text-ink-secondary">
-                    Record hash <span className="font-mono">{row.hash}</span>
+                    Record hash <span className="font-mono">{row.hash || "Not decided yet"}</span>
                   </p>
                 </TabsContent>
                 <TabsContent value="evidence" className="px-6 py-6">

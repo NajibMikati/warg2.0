@@ -90,7 +90,12 @@ export function Cell({ id, row }: { id: ColumnId; row: DecisionRow }) {
         <span className="block truncate text-ink-secondary">{row.action.subject.name}</span>
       );
     case "record":
-      return <span className="font-mono text-label text-ink-secondary">{row.id}</span>;
+      return (
+        // Real ids are long and start with their time, so the start is kept and the full id is a hover away.
+        <span title={row.id} className="block truncate font-mono text-label text-ink-secondary">
+          {row.id}
+        </span>
+      );
     case "amount":
       return row.action.amount != null ? <span className="tabular">{formatMoney(row.action.amount, row.action.currency)}</span> : <Blank />;
     case "status":

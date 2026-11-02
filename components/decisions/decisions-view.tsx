@@ -64,6 +64,8 @@ import { NOW } from "@/lib/clock";
 import { getAgent, getPolicyHeader, getUser, listActionTypes, listAgents, listDecisions, listPolicies, listUsers, listVendors, movedMoney, type DecisionRow } from "@/lib/data";
 import { formatCount, formatDuration, formatMoney, formatMoneyShort, formatPercent } from "@/lib/format";
 import type { DecisionStatus } from "@/lib/types";
+import { liveData } from "@/lib/live";
+import { useLive } from "@/components/live/live-provider";
 import { useAppState } from "@/lib/store";
 import { ActionCell, Cell, columnLabels, columnWidths, decidedByText, outcomeText, type ColumnId } from "./columns";
 import { RecordDrawer } from "./record-drawer";
@@ -219,7 +221,10 @@ export function DecisionsView() {
   const params = useSearchParams();
   const router = useRouter();
   const { decisions: local, savedViews, saveView, workspaceMode } = useAppState();
+  const live = useLive();
+  const liveRecords = live?.records;
   const all = useMemo(() => {
+    if (liveRecords) return liveRecords;
     if (params.get("state") === "empty" || workspaceMode === "new") return [];
     // Decisions made in Approvals in this demo update their record here, in every tab.
     return listDecisions().map((r) => {
@@ -228,11 +233,13 @@ export function DecisionsView() {
         ? { ...r, status: d.status, reason: d.change ? `${d.reason}. Changed to: ${d.change}` : d.reason, decidedAt: d.at, decidedBy: { kind: "user" as const, userId: d.userId } }
         : r;
     });
-  }, [params, local, workspaceMode]);
+  }, [liveRecords, params, local, workspaceMode]);
 
   const [tab, setTab] = useState<TabId>((params.get("tab") as TabId) ?? "all");
   const [filters, setFilters] = useState<Filters>(() => readFilters(params));
-  const views: SavedView[] = useMemo(() => [...builtInViews, ...savedViews.map((v) => ({ ...v, filters: v.filters as Filters }))], [savedViews]);
+  const isLive = !!live;
+  // A view named for a demo person, and views saved in the demo, mean nothing in a real workspace.
+  const views: SavedView[] = useMemo(() => (isLive ? builtInViews.filter((v) => v.id !== "maya") : [...builtInViews, ...savedViews.map((v) => ({ ...v, filters: v.filters as Filters }))]), [isLive, savedViews]);
   const [viewId, setViewId] = useState("all");
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [searchOpen, setSearchOpen] = useState(!!params.get("q"));
@@ -723,7 +730,8 @@ function SummaryStrip({ rows }: { rows: DecisionRow[] }) {
   const median = times.length ? times[Math.floor(times.length / 2)]! : undefined;
   const stats = [
     { label: "Decisions", value: formatCount(rows.length) },
-    { label: "Money moved", value: <Tooltip content={formatMoney(moved)}><button type="button" className="focus-ring cursor-default rounded-tiny">{formatMoneyShort(moved)}</button></Tooltip> },
+    // Until money checks are connected, a real workspace knows what was approved, not what actually moved.
+    { label: liveData() ? "Money approved" : "Money moved", value: <Tooltip content={formatMoney(moved)}><button type="button" className="focus-ring cursor-default rounded-tiny">{formatMoneyShort(moved)}</button></Tooltip> },
     { label: "Decided by policy", value: decided.length ? formatPercent(byPolicy / decided.length) : "None" },
     { label: "Median time for a person", value: median != null ? formatDuration(median) : "None" },
   ];

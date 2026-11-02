@@ -7,13 +7,14 @@ import { actionTypeById } from "@/lib/mock/registry";
 import { setNow } from "@/lib/clock";
 import { LIVE_COOKIE, setLiveData, type LiveData } from "@/lib/live";
 import type { LocalDecision } from "@/lib/store";
-import type { Action, Agent, User } from "@/lib/types";
+import type { DecisionRow } from "@/lib/data";
+import type { Action, Agent, DecisionStatus, TimelineEvent, User } from "@/lib/types";
 import { parseChange } from "./parse-change";
 
 /** How often the queue is read again while the page is on screen. */
 const POLL_MS = 8000;
 
-type QueueAction = { id: string; type: string; agent: string; amount: number | null; currency: string | null; customer: string | null; summary: string; reason: string; assigned_to: string | null; timeout_at: string | null; created_at: string; metadata: Record<string, unknown>; why: string[]; policy: string | null; policy_version: number | null; questions: { question: string; asked_by: string; asked_at: string; answer: string | null }[]; next: { id: string; name: string } | null };
+type QueueAction = { id: string; status: string; type: string; agent: string; amount: number | null; currency: string | null; customer: string | null; summary: string; reason: string; assigned_to: string | null; timeout_at: string | null; created_at: string; metadata: Record<string, unknown>; why: string[]; policy: string | null; policy_version: number | null; questions: { question: string; asked_by: string; asked_at: string; answer: string | null }[]; next: { id: string; name: string } | null };
 type Person = { id: string; name: string; email: string; title: string; team: string };
 type QueueAgent = { id: string; name: string; vendor: string; model: string | null; owner: string | null; status: "active" | "paused"; limits: Record<string, number> };
 type Queue = { workspace: { name: string }; me: Person & { delegation: { to: string; until: string } | null }; people: Person[]; agents: QueueAgent[]; policies: LiveData["policies"]; actions: QueueAction[]; track: LiveData["track"]; livemode: boolean };
@@ -56,7 +57,58 @@ function toAction(a: QueueAction, people: Person[], agents: QueueAgent[]): Actio
   } as Action;
 }
 
-function toLive(q: Queue): LiveData {
+type HistoryEvent = { id: string; type: string; at: string; payload: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+type History = { rows: { action: QueueAction; decision: { id: string; outcome: string; decided_by: { kind: string; id: string | null }; reason: string; instead?: { amount?: number; description?: string }; policy: string | null; policy_version: number | null; decided_at: string; hash: string } | null; events: HistoryEvent[] }[]; truncated: boolean };
+
+const STATUS: Record<string, DecisionStatus> = { approve: "approved", safer: "approved", change: "approved_with_changes", reject: "rejected", block: "blocked" };
+
+/** The record's events as the screen's timeline. Only what really happened, in the record's own order. */
+function toTimeline(row: History["rows"][number], people: Person[]): TimelineEvent[] {
+  const name = (id?: string) => people.find((p) => p.id === id)?.name ?? "someone";
+  const out: TimelineEvent[] = [];
+  for (const e of row.events) {
+    const p = e.payload;
+    const base = { id: e.id, at: e.at, type: "action" as const };
+    if (e.type === "action.proposed") out.push({ ...base, actor: { kind: "agent", agentId: row.action.agent }, subtype: "proposed", text: "" });
+    else if (e.type === "action.waiting") out.push({ ...base, actor: { kind: "system", name: "Warg" }, text: `Warg sent it to ${p.to?.name ?? "a person"}. ${sentence(p.reason ?? "")}` });
+    else if (e.type === "action.escalated") out.push({ ...base, actor: { kind: "system", name: "Warg" }, text: `No one decided in time, so it went to ${p.to?.name ?? "the next person"}.` });
+    else if (e.type === "question.asked") out.push({ ...base, actor: { kind: "user", userId: p.asked_by }, text: `${name(p.asked_by)} asked the agent: ${p.question}` });
+    else if (e.type === "question.answered") out.push({ ...base, actor: { kind: "agent", agentId: row.action.agent }, text: `The agent answered: ${p.answer}` });
+    else if (e.type === "decision.undone") out.push({ ...base, actor: { kind: "user", userId: p.undone_by }, text: `${name(p.undone_by)} undid a decision.` });
+    else if (e.type === "decision.made") {
+      const by = p.decided_by?.kind === "user" ? (p.decided_by.on_behalf_of ? `${p.decided_by.name}, for ${name(p.decided_by.on_behalf_of)},` : p.decided_by.name) : p.decided_by?.kind === "timeout" ? "Warg" : "Policy";
+      const did = { approve: "approved it", safer: "approved a safer version", change: "approved it with changes", reject: "rejected it", block: "blocked it" }[p.outcome as string] ?? "decided it";
+      const actor: TimelineEvent["actor"] = p.decided_by?.kind === "user" ? { kind: "user", userId: p.decided_by.id } : { kind: "system", name: "Warg" };
+      out.push({ ...base, type: "decision", actor, text: `${by} ${did}. ${sentence(p.reason ?? "")}` });
+    }
+  }
+  return out;
+}
+
+function toRecords(h: History, q: Queue): DecisionRow[] {
+  return h.rows.map((row) => {
+    const d = row.decision;
+    const action = toAction({ ...row.action, questions: [], next: null }, q.people, q.agents);
+    const change = d?.instead?.amount != null ? dollars(d.instead.amount) : d?.instead?.description;
+    const decidedBy: DecisionRow["decidedBy"] = !d ? undefined : d.decided_by.kind === "user" ? { kind: "user", userId: d.decided_by.id ?? "" } : d.decided_by.kind === "policy" && d.policy ? { kind: "policy", policyId: d.policy, version: d.policy_version ?? 0 } : { kind: "system", name: d.decided_by.kind === "timeout" ? "Timed out" : "Warg" };
+    return {
+      id: d?.id ?? row.action.id,
+      actionId: row.action.id,
+      status: d ? (STATUS[d.outcome] ?? "approved") : (row.action.status as DecisionStatus),
+      decidedBy,
+      policyId: d?.policy ?? row.action.policy ?? "",
+      policyVersion: d?.policy_version ?? row.action.policy_version ?? 0,
+      reason: d ? (change ? `${d.reason} Changed to: ${change}` : d.reason) : undefined,
+      decidedAt: d?.decided_at,
+      customerId: row.action.customer ?? undefined,
+      timeline: toTimeline(row, q.people),
+      hash: d?.hash ?? "",
+      action,
+    } as DecisionRow;
+  });
+}
+
+function toLive(q: Queue, records: DecisionRow[] = []): LiveData {
   return {
     me: toUser(q.me),
     workspaceName: q.workspace.name,
@@ -68,6 +120,7 @@ function toLive(q: Queue): LiveData {
     track: q.track,
     next: Object.fromEntries(q.actions.map((a) => [a.id, a.next ?? undefined])),
     answers: Object.fromEntries(q.actions.flatMap((a) => { const last = a.questions.at(-1); return last?.answer ? [[a.id, last.answer]] : []; })),
+    records,
   };
 }
 
@@ -81,6 +134,8 @@ async function send(path: string, method: string, body?: unknown) {
 
 export type LiveApi = {
   mode: "live" | "test";
+  records: DecisionRow[];
+  recordsCut: boolean;
   offline: boolean;
   actions: Action[];
   decisions: Record<string, LocalDecision>;
@@ -98,7 +153,7 @@ const Ctx = createContext<LiveApi | null>(null);
 export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
-const WIRED = ["/approvals"];
+const WIRED = ["/approvals", "/decisions"];
 export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const subscribeNever = () => () => {};
@@ -115,7 +170,10 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
 }
 
 function Live({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const showsRecord = path === "/decisions" || path.startsWith("/decisions/");
   const [queue, setQueue] = useState<Queue | null>(null);
+  const [history, setHistory] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
   const [offline, setOffline] = useState(false);
   const [decisions, setDecisions] = useState<Record<string, LocalDecision>>({});
@@ -134,9 +192,12 @@ function Live({ children }: { children: React.ReactNode }) {
       }
       if (!res.ok) throw new Error(String(res.status));
       const q = (await res.json()) as Queue;
+      // The record is the larger read, so only a screen showing it pays for it.
+      const h = showsRecord ? ((await (await fetch("/v1/history", { cache: "no-store" })).json()) as History) : null;
       setNow(new Date());
-      setLiveData(toLive(q));
+      setLiveData(toLive(q, h ? toRecords(h, q) : []));
       setQueue(q);
+      setHistory(h);
       setOffline(false);
       setFailed(false);
       document.documentElement.dataset.live = "on";
@@ -147,7 +208,7 @@ function Live({ children }: { children: React.ReactNode }) {
         return had;
       });
     }
-  }, []);
+  }, [showsRecord]);
 
   useEffect(() => {
     const first = window.setTimeout(load, 0);
@@ -157,11 +218,13 @@ function Live({ children }: { children: React.ReactNode }) {
     return () => {
       window.clearTimeout(first);
       window.clearInterval(t);
-      setLiveData(null);
     };
   }, [load]);
+  // Only on leaving altogether: between screens the real records must stay in place, or the demo's could show through.
+  useEffect(() => () => setLiveData(null), []);
 
-  const data = useMemo(() => (queue ? toLive(queue) : null), [queue]);
+  const records = useMemo(() => (queue && history ? toRecords(history, queue) : []), [queue, history]);
+  const data = useMemo(() => (queue ? toLive(queue, records) : null), [queue, records]);
   const decide = useCallback(
     (d: LocalDecision) => {
       const action = (data?.actions ?? []).find((a) => a.id === d.actionId);
@@ -240,6 +303,8 @@ function Live({ children }: { children: React.ReactNode }) {
     );
     return {
       mode: data.mode,
+      records,
+      recordsCut: !!history?.truncated,
       offline,
       actions,
       decisions,
@@ -252,7 +317,7 @@ function Live({ children }: { children: React.ReactNode }) {
       answered: (id) => !!data.answers[id],
       signOut,
     };
-  }, [queue, data, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, signOut]);
+  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, signOut]);
 
   if (failed && !queue) {
     return (

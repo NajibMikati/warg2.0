@@ -80,5 +80,6 @@ needs a GitHub login with the `workflow` permission.
 - **Sign-in is not connected.** `createSession` is the seam: WorkOS calls it once it has checked who someone is. Until
   then `/auth/dev` signs a seeded person in on a laptop, and `npm run warg -- session <workspace> <person> <mode>` prints
   a token for testing the API directly.
-- **Only Approvals reads real data so far.** For a signed-in person, every other screen says it is not connected rather
-  than show sample records. `WIRED` in `components/live/live-provider.tsx` lists what is. Slack is not built.
+- **Only Approvals and Decisions read real data so far.** For a signed-in person, every other screen says it is not connected rather
+  than show sample records. Decisions loads the newest 1,000 actions into the browser, so larger workspaces will need
+  server-side filtering. `WIRED` in `components/live/live-provider.tsx` lists what is. Slack is not built.

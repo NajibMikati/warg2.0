@@ -1,6 +1,7 @@
 import { createApiKey } from "@/server/admin";
 import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQuestions, setDelegation, undoDecision } from "@/server/api/approvals";
 import { createCheck } from "@/server/api/checks";
+import { getHistory } from "@/server/api/history";
 import { getQueue } from "@/server/api/queue";
 import { getAction, getDecision, listActions, listAgents, listDecisions, listRecordEvents, updateAgent, verifyTheRecord } from "@/server/api/records";
 import { migrate, openLocal, setDb, type Db } from "@/server/db/client";
@@ -31,6 +32,7 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "GET" && path === "/v1/questions") return listQuestions(req, undefined);
   if (m === "POST" && (hit = /^\/v1\/questions\/([^/]+)\/answer$/.exec(path))) return answerQuestion(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/queue") return getQueue(req, undefined);
+  if (m === "GET" && path === "/v1/history") return getHistory(req, undefined);
   if (m === "GET" && path === "/v1/me") return getMe(req, undefined);
   if (m === "PUT" && path === "/v1/me/delegation") return setDelegation(req, undefined);
   if (m === "DELETE" && path === "/v1/me/delegation") return endDelegation(req, undefined);
