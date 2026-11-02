@@ -2,6 +2,7 @@
  * The only door to data. Components never import from lib/mock directly.
  * Today these read typed mock data; a real API replaces this file without touching components.
  */
+import { liveData } from "./live";
 import { NOW } from "./clock";
 import { actionTypeById, actionTypes, vendorById, vendors } from "./mock/registry";
 import { agentById, agents } from "./mock/agents";
@@ -24,27 +25,33 @@ import type { ActionTypeId, Agent, AuditPeriod, CustomerCheck, Policy, PolicyNod
 import { evaluate, impactOf, type Facts } from "./policy-eval";
 
 export function getWorkspace() {
+  const l = liveData();
+  if (l) return { ...workspace, id: "live", name: l.workspaceName };
   return workspace;
 }
 
 export function getCurrentUser(): User {
+  const l = liveData();
+  if (l) return l.me;
   return userById[CURRENT_USER_ID]!;
 }
 
 export function listUsers() {
-  return users;
+  return liveData()?.people ?? users;
 }
 
-export function getUser(id: string) {
-  return userById[id];
+export function getUser(id: string): User | undefined {
+  const l = liveData();
+  return l ? l.people.find((p) => p.id === id) : userById[id];
 }
 
 export function listAgents() {
-  return agents;
+  return liveData()?.agents ?? agents;
 }
 
 export function getAgent(id: string): Agent | undefined {
-  return agentById[id];
+  const l = liveData();
+  return l ? l.agents.find((a) => a.id === id) : agentById[id];
 }
 
 export function listVendors() {
@@ -52,7 +59,7 @@ export function listVendors() {
 }
 
 export function getVendor(id: VendorId) {
-  return vendorById[id];
+  return vendorById[id] ?? (liveData() ? { id, name: id === "in_house" ? "In-house" : id.charAt(0).toUpperCase() + id.slice(1), kind: "vendor" as const } : undefined);
 }
 
 export function listActionTypes() {
@@ -64,7 +71,7 @@ export function getActionType(id: ActionTypeId) {
 }
 
 export function listWaitingActions() {
-  return waitingActions;
+  return liveData()?.actions ?? waitingActions;
 }
 
 /** Customer check policies and the rule each one checks. */
@@ -90,7 +97,8 @@ export function getPolicy(id: string) {
 
 /** Kept for call sites that only need the name and version. */
 export function getPolicyHeader(id: string) {
-  return getPolicy(id);
+  const l = liveData();
+  return l ? (l.policies.find((p) => p.id === id) as ReturnType<typeof getPolicy>) : getPolicy(id);
 }
 
 export function listNotifications() {
@@ -99,6 +107,8 @@ export function listNotifications() {
 
 /** Counts shown in the sidebar. Audits: items that block sign-off (money exceptions, customer flags, overdue commitments). */
 export function getNavCounts() {
+  const l = liveData();
+  if (l) return { approvals: l.actions.length, audits: 0, notifications: 0 };
   return {
     approvals: waitingActions.length,
     audits: auditSummary(currentPeriod()).openItems,
@@ -122,7 +132,7 @@ export function queueMarkers(a: { agentId: string; type: string; amount?: number
   if (limit?.kind === "amount" && a.amount != null && a.amount > limit.value) {
     out.push({ kind: "over_limit", label: `Over limit by ${new Intl.NumberFormat("en-US", { style: "currency", currency: a.currency ?? "USD" }).format(a.amount - limit.value)}` });
   }
-  if (a.customerId && !decisionRows.some((x) => x.customerId === a.customerId && x.status !== "waiting" && (x.decidedAt ?? "") < a.requestedAt)) {
+  if (!liveData() && a.customerId && !decisionRows.some((x) => x.customerId === a.customerId && x.status !== "waiting" && (x.decidedAt ?? "") < a.requestedAt)) {
     out.push({ kind: "new_customer", label: "New customer" });
   }
   if (a.timesOutAt && new Date(a.timesOutAt).getTime() - NOW.getTime() < 30 * 60_000) out.push({ kind: "times_out", label: "Times out soon" });
@@ -131,7 +141,7 @@ export function queueMarkers(a: { agentId: string; type: string; amount?: number
 
 /** What a reviewer needs about the customer: the numbers are counted from the record, the recent lines are authored events. */
 export function getCustomerContext(customerId?: string) {
-  if (!customerId) return undefined;
+  if (!customerId || liveData()) return undefined;
   const recent = customerContexts[customerId]?.recent;
   const c = customerById[customerId];
   if (!c && !recent) return undefined;
@@ -148,6 +158,8 @@ export function getCustomerContext(customerId?: string) {
 
 /** An agent's 30-day track record for one action type, as the review card shows it. */
 export function getTrackRecord(agentId: string, actionTypeId: string) {
+  const l = liveData();
+  if (l) return { rejected: 0, changed: 0, proposed: 0, unchanged: 0, ...l.track[`${agentId}|${actionTypeId}`], bad: 0 };
   const r = getLimitRows(agentId)[actionTypeId];
   return r ? { proposed: r.decided, unchanged: r.approved, changed: r.changed, rejected: r.rejected, bad: r.bad } : { proposed: 0, unchanged: 0, changed: 0, rejected: 0, bad: 0 };
 }
@@ -280,6 +292,7 @@ export * as onboarding from "./mock/onboarding-slides";
  * The summary counts every case in that band over 90 days; the list shows the closest five.
  */
 export function similarDecisions(a: { id: string; agentId: string; type: string; amount?: number }) {
+  if (liveData()) return { total: 0, approved: 0, bad: 0, closest: [] as typeof decisionRows };
   const band = decisionRows.filter((x) => {
     if (x.action.agentId !== a.agentId || x.action.type !== a.type || x.status === "waiting" || x.id === `dec_${a.id.slice(4)}` || !withinDays(x.decidedAt, 90)) return false;
     if (a.amount == null || x.action.amount == null) return true;
@@ -295,7 +308,9 @@ export function similarDecisions(a: { id: string; agentId: string; type: string;
 }
 
 /** Who gets an item if nobody decides before it times out: the policy's escalation, or the next person up. */
-export function escalationFor(a: { policyId: string; assignedTo?: string }) {
+export function escalationFor(a: { id?: string; policyId: string; assignedTo?: string }) {
+  const l = liveData();
+  if (l) return a.id ? l.next[a.id] : undefined;
   const to = getPolicy(a.policyId)?.escalateTo;
   const id = to && to !== a.assignedTo ? to : "usr_jonah";
   return getUser(id);
@@ -311,6 +326,7 @@ export function changeEffect(effect?: { measure: string; before: number; after: 
 
 /** A customer is long-term after a year with the business. */
 export function isLongTermCustomer(customerId?: string) {
+  if (liveData()) return false;
   const c = customerId ? customerById[customerId] : undefined;
   return !!c && NOW.getTime() - new Date(c.since).getTime() >= 365 * 86_400_000;
 }
@@ -329,6 +345,8 @@ export function similarWaiting(a: { id: string; agentId: string; type: string; a
 
 /** The agent's answer to a question asked from Approvals. */
 export function agentReply(actionId: string) {
+  const l = liveData();
+  if (l) return l.answers[actionId] ?? "";
   return agentReplies[actionId] ?? defaultAgentReply;
 }
 
@@ -387,6 +405,7 @@ export const MINUTES_PER_REVIEW = 3;
 
 /** Time saved this week: actions policy decided in the last 7 days, at the review time above (ADDENDUM-02 B2.24). */
 export function timeSavedThisWeek(agentId?: string) {
+  if (liveData()) return { actions: 0, minutes: 0 };
   const from = NOW.getTime() - WEEK;
   const actions = decisionRows.filter((x) => (!agentId || x.action.agentId === agentId) && x.decidedBy?.kind === "policy" && x.status !== "blocked" && x.decidedAt && new Date(x.decidedAt).getTime() >= from && x.decidedAt <= NOW.toISOString()).length;
   return { actions, minutes: actions * MINUTES_PER_REVIEW };
@@ -523,7 +542,8 @@ export function authorityFor(userId: string, overrides: Record<string, { max: nu
 
 /** Whether the assignee can approve this item, and if not, who it routes up to. */
 export function authorityCheck(a: { type: string; amount?: number; assignedTo?: string }, overrides: Record<string, { max: number | null; types: string[] }> = {}) {
-  if (!a.assignedTo) return { ok: true as const };
+  // The server only assigns an action to someone able to decide it.
+  if (!a.assignedTo || liveData()) return { ok: true as const };
   const can = (u: string) => {
     const x = authorityFor(u, overrides);
     return x.types.includes(a.type) && (x.max == null || a.amount == null || a.amount <= x.max);

@@ -11,6 +11,7 @@ import { authorityCheck, escalationFor, getActionType, getAgent, getCustomerCont
 import { formatMoney, formatTime, formatWhen, minutesUntil, plural, timeLeft, waitedFor } from "@/lib/format";
 import type { Action } from "@/lib/types";
 import { isCloseToTimeout } from "./queue";
+import { liveData } from "@/lib/live";
 import { useMaybeAppState } from "@/lib/store";
 import { SlackPreview } from "./slack-preview";
 
@@ -60,6 +61,7 @@ export function ReviewCard({
   const escalation = action.timesOutAt ? escalationFor(action) : undefined;
   const authorityOverrides = useMaybeAppState()?.authority ?? {};
   const auth = authorityCheck(action, authorityOverrides);
+  const live = !!liveData();
 
   return (
     <article
@@ -105,11 +107,17 @@ export function ReviewCard({
       {/* 3. Why it is here */}
       <Section title="Why this needs you">
         <p className="text-body text-ink">
-          {action.whyNeedsYou} Policy:{" "}
-          <Link href={`/policies/${action.policyId}`} className="focus-ring rounded-tiny underline decoration-1 underline-offset-3 hover:decoration-accent">
-            {policy?.name}, version {action.policyVersion}
-          </Link>
-          .
+          {action.whyNeedsYou}
+          {policy && (
+            <>
+              {" "}
+              Policy:{" "}
+              <Link href={`/policies/${action.policyId}`} className="focus-ring rounded-tiny underline decoration-1 underline-offset-3 hover:decoration-accent">
+                {policy.name}, version {action.policyVersion}
+              </Link>
+              .
+            </>
+          )}
         </p>
         {!auth.ok && (
           <p className="mt-2 rounded-control bg-waiting-tint px-3 py-2 text-small text-ink">
@@ -130,9 +138,9 @@ export function ReviewCard({
             </span>
           )}
         </p>
-        {action.timesOutAt && escalation && (
+        {action.timesOutAt && (
           <p className="mt-1 text-small text-ink-secondary">
-            If no one decides by {formatTime(action.timesOutAt)}, this goes to {escalation.name}.
+            If no one decides by {formatTime(action.timesOutAt)}, {escalation ? `this goes to ${escalation.name}` : "it is rejected"}.
           </p>
         )}
       </Section>
@@ -152,13 +160,15 @@ export function ReviewCard({
       </Section>
 
       {/* 6. The agent's own reasoning */}
-      <Section title="The agent's reasoning">
-        <div className="flex flex-col gap-3 text-body text-ink">
-          {action.reasoning.split("\n\n").map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
-      </Section>
+      {action.reasoning && (
+        <Section title="The agent's reasoning">
+          <div className="flex flex-col gap-3 text-body text-ink">
+            {action.reasoning.split("\n\n").map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {/* 7. This customer (ADDENDUM-01 C) */}
       {customer && action.customerId && (
@@ -200,7 +210,7 @@ export function ReviewCard({
       )}
 
       {/* 8. Evidence */}
-      <Section title="Evidence" className="pb-2">
+      {action.evidence.length > 0 && <Section title="Evidence" className="pb-2">
         <ul className="-mx-3 -mt-1">
           {action.evidence.map((e, i) => {
             const Icon = evidenceIcons[e.kind];
@@ -223,7 +233,7 @@ export function ReviewCard({
             );
           })}
         </ul>
-      </Section>
+      </Section>}
 
       {/* 9. Similar past decisions (ADDENDUM-02 B1.17) */}
       {similar && similar.total > 0 && (
@@ -249,7 +259,7 @@ export function ReviewCard({
       )}
 
       {/* 11. In Slack (ADDENDUM-02 B5.36) */}
-      {!preview && (
+      {!preview && !live && (
         <details className="group/slack border-t border-border px-5 py-4">
           <summary className="focus-ring cursor-pointer list-none rounded-tiny text-label text-ink-secondary marker:hidden hover:text-ink">
             <span className="underline decoration-1 underline-offset-3">How this looks in Slack</span>
@@ -261,16 +271,16 @@ export function ReviewCard({
       )}
 
       {/* 10. Track record */}
-      <Section title="Track record" className="pb-5">
+      {(!live || record.proposed > 0) && <Section title="Track record" className="pb-5">
         <p className="flex items-start gap-2.5 text-body text-ink">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-ink-secondary" aria-hidden strokeWidth={1.5} />
           <span>
             This agent proposed {plural(record.proposed, type?.noun ?? "action", `${type?.noun ?? "action"}s`)} in the last 30 days.{" "}
             {record.unchanged} {record.unchanged === 1 ? "was" : "were"} approved without changes.{" "}
-            {record.bad === 0 ? "None had a bad outcome." : `${plural(record.bad, "had a bad outcome", "had bad outcomes")}.`}
+            {live ? "" : record.bad === 0 ? "None had a bad outcome." : `${plural(record.bad, "had a bad outcome", "had bad outcomes")}.`}
           </span>
         </p>
-      </Section>
+      </Section>}
 
     </article>
   );

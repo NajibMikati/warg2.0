@@ -1,6 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { addAgent, addPerson, createApiKey, createSession, createWorkspace, endSession, setApprovalTimeout } from "@/server/admin";
 import { sweepEndpoint, sweepTimeouts } from "@/server/api/approvals";
+import { devSignIn, signOut } from "@/server/api/session-routes";
+import { parseChange } from "@/components/live/parse-change";
 import { Warg } from "@/packages/sdk/src";
 import { call, check, dispatch, setup, type Setup } from "./helpers";
 
@@ -365,4 +367,82 @@ describe("isolation of the new tables", () => {
     const k = (await createApiKey(s.db, other, "live", "K")).key;
     expect(((await (await call(k, "GET", "/v1/questions")).json()) as { data: unknown[] }).data).toEqual([]);
   });
+});
+
+describe("the queue a person sees", () => {
+  type Q = { me: { id: string; title: string; delegation: unknown }; workspace: { name: string }; people: { id: string; title: string }[]; agents: { id: string }[]; policies: { id: string; version: number }[]; actions: { id: string; why: string[]; policy: string; next: { name: string } | null; questions: { question: string; answer: string | null }[] }[]; track: Record<string, { proposed: number }>; livemode: boolean };
+  const queue = async (t: string) => (await (await dispatch(new Request("http://warg.test/v1/queue", { headers: { Authorization: `Bearer ${t}` } }))).json()) as Q;
+  it("has everything for the case, from real rows", async () => {
+    const a = await waiting();
+    await call(maya, "POST", `/v1/actions/${a.id}/questions`, { question: "Delivered?" });
+    const q = await queue(maya);
+    expect(q).toMatchObject({ me: { id: "usr_maya", title: "Support lead" }, workspace: { name: "Fieldstone" }, livemode: true });
+    const row = q.actions.find((x) => x.id === a.id)!;
+    expect(row.policy).toBe("pol_refunds");
+    expect(row.why.join(" ")).toMatch(/Amount/);
+    expect(row.next?.name).toBe("Jonah Weiss");
+    expect(row.questions[0]).toMatchObject({ question: "Delivered?", answer: null });
+    expect(q.track["agt_support|refund"]!.proposed).toBeGreaterThan(0);
+    expect(q.policies.find((p) => p.id === "pol_refunds")?.version).toBe(1);
+  });
+  it("leaves out what was decided", async () => {
+    const a = await waiting();
+    await decide(maya, a.id, approve);
+    expect((await queue(maya)).actions.map((x) => x.id)).not.toContain(a.id);
+  });
+  it("is for people, not keys", async () => {
+    const res = await dispatch(new Request("http://warg.test/v1/queue", { headers: { Authorization: `Bearer ${s.liveKey}` } }));
+    expect(res.status).toBe(403);
+  });
+  it("keeps test apart from live", async () => {
+    const a = await waiting();
+    expect((await queue(await session("usr_maya", "test"))).actions.map((x) => x.id)).not.toContain(a.id);
+  });
+  it("says it is the last step when already escalated", async () => {
+    const a = await waiting();
+    await pastTimeout();
+    await sweepTimeouts();
+    expect((await queue(maya)).actions.find((x) => x.id === a.id)!.next).toBeNull();
+  });
+});
+
+describe("signing in and out", () => {
+  it("refuses the local sign-in on any deployed server", async () => {
+    vi.stubEnv("VERCEL", "1");
+    expect((await devSignIn(new Request("http://warg.test/auth/dev?person=usr_priya"))).status).toBe(404);
+    vi.unstubAllEnvs();
+    vi.stubEnv("NODE_ENV", "production");
+    expect((await devSignIn(new Request("http://warg.test/auth/dev?person=usr_priya"))).status).toBe(404);
+    vi.unstubAllEnvs();
+  });
+  it("sets a hidden session and a harmless hint, in test mode by default", async () => {
+    const res = await devSignIn(new Request("http://warg.test/auth/dev?person=usr_maya"));
+    expect(res.status).toBe(303);
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.find((c) => c.startsWith("warg_session="))).toMatch(/HttpOnly/);
+    expect(cookies.find((c) => c.startsWith("warg_live="))).toMatch(/^warg_live=1;/);
+    const token = /warg_session=([^;]+)/.exec(cookies[0]!)![1]!;
+    expect(((await (await call(token, "GET", "/v1/me")).json()) as { livemode: boolean }).livemode).toBe(false);
+  });
+  it("ends the session on the server, from our own pages only", async () => {
+    const c = await createSession(s.db, s.workspace, "usr_maya");
+    const post = (origin: string) => signOut(new Request("http://warg.test/auth/signout", { method: "POST", headers: { Cookie: `warg_session=${c.token}`, Origin: origin, Host: "warg.test" } }));
+    expect((await post("https://evil.example")).status).toBe(403);
+    expect((await call(c.token, "GET", "/v1/me")).status).toBe(200);
+    expect((await post("http://warg.test")).status).toBe(204);
+    expect((await call(c.token, "GET", "/v1/me")).status).toBe(401);
+  });
+});
+
+describe("a typed change", () => {
+  it.each([
+    ["600", { amount: 60000 }],
+    ["$600.50", { amount: 60050 }],
+    ["$1,200", { amount: 120000 }],
+    ["1200.5", { amount: 120050 }],
+    ["Store credit instead", { description: "Store credit instead" }],
+    ["$12 off next order", { description: "$12 off next order" }],
+    ["1,2,3", { description: "1,2,3" }],
+  ])("reads %s", (text, expected) => expect(parseChange(text)).toEqual(expected));
+  it("adds no floating point error", () => expect(parseChange("19.99")).toEqual({ amount: 1999 }));
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLive } from "@/components/live/live-provider";
 import { DropdownMenu as M } from "radix-ui";
 import { Keyboard, LogOut, RotateCcw, Monitor, Moon, Settings, Sun, SunMoon, User, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { toast } from "@/components/ui";
 export function AvatarMenu({ children }: { children: React.ReactNode }) {
   const container = usePortalContainer();
   const router = useRouter();
+  const live = useLive();
   const ident = useIdentity();
   const ws = { ...getWorkspace(), name: ident.company };
   const me = { email: ident.email };
@@ -82,6 +84,7 @@ export function AvatarMenu({ children }: { children: React.ReactNode }) {
               Settings
             </Link>
           </M.Item>
+          {!live && (
           <M.Item
             className={menuItem}
             onSelect={() => {
@@ -92,8 +95,9 @@ export function AvatarMenu({ children }: { children: React.ReactNode }) {
             <RotateCcw aria-hidden />
             Reset demo
           </M.Item>
+          )}
           <M.Separator className={menuSeparator} />
-          <M.Item className={menuItem} onSelect={() => router.push("/sign-in")}>
+          <M.Item className={menuItem} onSelect={() => (live ? live.signOut() : router.push("/sign-in"))}>
             <LogOut aria-hidden />
             Sign out
           </M.Item>

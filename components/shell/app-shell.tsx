@@ -14,6 +14,7 @@ import { CommandDialog } from "./command-dialog";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { Sidebar } from "./sidebar";
 import { Tour } from "./tour";
+import { LiveProvider, NotConnected, TestDataBanner, useLive, wiredToLive } from "@/components/live/live-provider";
 
 const COLLAPSE_KEY = "warg-sidebar-collapsed";
 
@@ -35,6 +36,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [commandInstant, setCommandInstant] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { shortcutsOpen, setShortcutsOpen } = useAppState();
+  const live = !!useLive();
   const router = useRouter();
   const pathname = usePathname();
   const gPressed = useRef(0);
@@ -108,7 +110,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-app text-ink">
+    <div className="warg-app flex h-dvh overflow-hidden bg-app text-ink">
       <a href="#main" className="focus-ring sr-only z-50 rounded-control bg-panel px-3 py-2 focus:not-sr-only focus:absolute focus:left-2 focus:top-2">
         Skip to content
       </a>
@@ -138,13 +140,13 @@ function Shell({ children }: { children: React.ReactNode }) {
           </IconButton>
         </div>
         <PortalContainerProvider value={panel}>
-          <IncidentBanner />
-          {children}
-          <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} instant={commandInstant} />
+          {live ? <TestDataBanner /> : <IncidentBanner />}
+          {live && !wiredToLive(pathname) ? <NotConnected /> : children}
+          {!live && <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} instant={commandInstant} />}
           <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
           <Toaster inPanel />
-          <Tour />
-          <DemoMode />
+          {!live && <Tour />}
+          {!live && <DemoMode />}
         </PortalContainerProvider>
       </div>
     </div>
@@ -153,8 +155,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <AppStateProvider>
-      <Shell>{children}</Shell>
-    </AppStateProvider>
+    <LiveProvider>
+      <AppStateProvider>
+        <Shell>{children}</Shell>
+      </AppStateProvider>
+    </LiveProvider>
   );
 }

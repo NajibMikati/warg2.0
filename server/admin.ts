@@ -40,10 +40,10 @@ export const setApprovalTimeout = (db: Db, workspaceId: string, minutes: number)
 
 export const revokeApiKey = (db: Db, id: string) => db.query("UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL", [id]);
 
-export type NewPerson = { id: string; name: string; email: string; groups?: string[]; chainPosition?: number; authority?: Record<string, number | null> };
+export type NewPerson = { id: string; name: string; email: string; title?: string; team?: string; groups?: string[]; chainPosition?: number; authority?: Record<string, number | null> };
 
 export async function addPerson(db: Db, workspaceId: string, p: NewPerson) {
-  await db.query("INSERT INTO people (workspace_id, id, name, email, groups, chain_position) VALUES ($1, $2, $3, $4, $5, $6)", [workspaceId, p.id, p.name, p.email, p.groups ?? [], p.chainPosition ?? null]);
+  await db.query("INSERT INTO people (workspace_id, id, name, email, groups, chain_position, title, team) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)", [workspaceId, p.id, p.name, p.email, p.groups ?? [], p.chainPosition ?? null, p.title ?? "", p.team ?? ""]);
   for (const [type, max] of Object.entries(p.authority ?? {})) await db.query("INSERT INTO authority (workspace_id, person_id, action_type, max_amount) VALUES ($1, $2, $3, $4)", [workspaceId, p.id, type, max]);
 }
 

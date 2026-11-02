@@ -1,5 +1,6 @@
 "use client";
 
+import { liveData } from "./live";
 import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
 import { NOW } from "./clock";
 import { getCurrentUser, getWorkspace, listAgents, listUsers } from "./data";
@@ -316,6 +317,7 @@ export function useIdentity() {
   const { account } = useAppState();
   const me = getCurrentUser();
   const ws = getWorkspace();
+  if (liveData()) return { name: me.name, title: me.title, email: me.email, company: ws.name };
   return {
     name: account?.name || me.name,
     title: account?.role || me.title,
@@ -326,6 +328,7 @@ export function useIdentity() {
 
 /** Every agent: the seeded ones plus any connected in this demo. */
 export function useAgents() {
+  if (liveData()) return listAgents();
   const { connectedAgents } = useAppState();
   return useMemo(() => [...listAgents(), ...connectedAgents], [connectedAgents]);
 }

@@ -8,7 +8,7 @@ export const SCOPES = ["checks:write", "records:read", "agents:write"] as const;
 export const PERSON_SCOPE = "people:decide";
 export type Scope = (typeof SCOPES)[number] | typeof PERSON_SCOPE;
 export type Mode = "live" | "test";
-export type Caller = { keyId: string; workspaceId: string; mode: Mode; scopes: string[]; person?: { id: string; name: string } };
+export type Caller = { keyId: string; workspaceId: string; mode: Mode; scopes: string[]; person?: { id: string; name: string }; workspaceName?: string };
 
 const KEY_SHAPE = /^wk_(live|test)_[A-Za-z0-9]{32}$/;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -72,10 +72,10 @@ export async function authenticate(req: Request, scope: Scope | readonly Scope[]
   if (sessionToken) {
     if (!SESSION_SHAPE.test(sessionToken)) throw new ApiError("unauthorized", "This session is not valid. Sign in again.");
     if (cookie) refuseCrossSite(req);
-    const { rows } = await db.query<{ session_id: string; workspace_id: string; person_id: string; person_name: string; mode: Mode }>("SELECT * FROM warg_session($1)", [sha256(sessionToken)]);
+    const { rows } = await db.query<{ session_id: string; workspace_id: string; workspace_name: string; person_id: string; person_name: string; mode: Mode }>("SELECT * FROM warg_session($1)", [sha256(sessionToken)]);
     const row = rows[0];
     if (!row) throw new ApiError("unauthorized", "This session has ended. Sign in again.");
-    caller = { keyId: row.session_id, workspaceId: row.workspace_id, mode: row.mode, scopes: ["records:read", PERSON_SCOPE], person: { id: row.person_id, name: row.person_name } };
+    caller = { keyId: row.session_id, workspaceId: row.workspace_id, mode: row.mode, scopes: ["records:read", PERSON_SCOPE], person: { id: row.person_id, name: row.person_name }, workspaceName: row.workspace_name };
   } else {
     const { rows } = await db.query<{ key_id: string; workspace_id: string; mode: Mode; scopes: string[] }>("SELECT * FROM warg_authenticate($1)", [sha256(bearer)]);
     const row = rows[0];

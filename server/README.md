@@ -18,6 +18,10 @@ npm run warg -- seed     # The demo company, and prints a test key and a live ke
 npm run dev -- --port 3100
 ```
 
+To use the real Approvals screen, open `http://localhost:3100/auth/dev?person=usr_maya`. It signs you in as that seeded
+person, with test data unless you add `&mode=live`, and a deployed server answers it with 404. Other seeded people:
+`usr_priya`, `usr_jonah`, `usr_daniel`. Sign out from the account menu to get the public demo back.
+
 ```bash
 curl -X POST http://localhost:3100/v1/checks \
   -H "Authorization: Bearer $WARG_API_KEY" \
@@ -74,6 +78,7 @@ needs a GitHub login with the `workflow` permission.
   record comes with money checks.
 - **Limits per day are not enforced yet.** Only limits per action are.
 - **Sign-in is not connected.** `createSession` is the seam: WorkOS calls it once it has checked who someone is. Until
-  then `npm run warg -- session <workspace> <person> <mode>` prints a session token for testing.
-- **The dashboard still runs on demo data in the browser.** Everything people do is built as API, not yet wired to the
-  screens. Slack is not built.
+  then `/auth/dev` signs a seeded person in on a laptop, and `npm run warg -- session <workspace> <person> <mode>` prints
+  a token for testing the API directly.
+- **Only Approvals reads real data so far.** For a signed-in person, every other screen says it is not connected rather
+  than show sample records. `WIRED` in `components/live/live-provider.tsx` lists what is. Slack is not built.

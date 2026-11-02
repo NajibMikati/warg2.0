@@ -46,6 +46,7 @@ import {
 import { formatEffort, formatMoney, formatWeekday, greetingWord, plural } from "@/lib/format";
 import { AGENT_REPLY_MS, useAppState, useIdentity, type LocalDecision } from "@/lib/store";
 import type { Action } from "@/lib/types";
+import { useLive } from "@/components/live/live-provider";
 import { ChangeSheet } from "./change-sheet";
 import { isHeld } from "@/components/shell/incident";
 import { DecisionBar, type ReasonMode } from "./decision-bar";
@@ -95,7 +96,12 @@ export function ApprovalsView() {
   const params = useSearchParams();
   const router = useRouter();
   const demoState = params.get("state"); // loading | error | empty, for reviewing every state
-  const { decisions, decide, undoDecision, delegation, setDelegation, asks, askAgent, incident } = useAppState();
+  const demo = useAppState();
+  // A signed-in person's decisions go to the server. Everything else about this screen is the same.
+  const liveSrc = useLive();
+  const live = !!liveSrc;
+  const { decisions, decide, undoDecision, delegation, setDelegation, asks, askAgent } = liveSrc ?? demo;
+  const incident = live ? null : demo.incident;
   const me = getCurrentUser();
 
   const [segment, setSegment] = useState<"mine" | "everyone">("everyone");
@@ -124,12 +130,13 @@ export function ApprovalsView() {
   const askState = (id: string) => {
     const a = asks[id];
     if (!a) return undefined;
+    if (liveSrc) return liveSrc.answered(id) ? ("replied" as const) : ("waiting" as const);
     return Date.now() - a.askedMs >= AGENT_REPLY_MS ? ("replied" as const) : ("waiting" as const);
   };
   const [mobileDetail, setMobileDetail] = useState(false);
   const { setupOpen: setupStored, setSetupOpen, setTourOpen, tourSeen, tourOpen } = useAppState();
   // Never both at once: guided setup waits while the tour is open.
-  const setupOpen = (setupStored || params.get("setup") === "1") && !tourOpen && !(params.get("tour") === "1" && !tourSeen);
+  const setupOpen = !live && (setupStored || params.get("setup") === "1") && !tourOpen && !(params.get("tour") === "1" && !tourSeen);
   const wantsTour = params.get("tour") === "1";
   useEffect(() => {
     if (wantsTour && !tourSeen) {
@@ -141,8 +148,9 @@ export function ApprovalsView() {
   const armed = useArmed(mode != null);
 
   const { workspaceMode } = useAppState();
-  const fresh = workspaceMode === "new";
-  const all = useMemo(() => (demoState === "empty" || fresh ? [] : listWaitingActions()), [demoState, fresh]);
+  const fresh = !live && workspaceMode === "new";
+  const liveActions = liveSrc?.actions;
+  const all = useMemo(() => liveActions ?? (demoState === "empty" || fresh ? [] : listWaitingActions()), [liveActions, demoState, fresh]);
   const teams = useMemo(() => [...new Set(all.map((a) => a.team))].sort(), [all]);
 
   const filtered = all.filter(
@@ -293,6 +301,7 @@ export function ApprovalsView() {
   const similarItems = similar.items as Action[];
   const formatYear = (iso?: string) => (iso ? new Date(iso).getUTCFullYear() : "");
 
+  const showSaved = !fresh && !live;
   const agentOptions = listAgents().filter((a) => all.some((x) => x.agentId === a.id));
   const typeOptions = listActionTypes().filter((t) => all.some((x) => x.type === t.id));
   const delegate = delegation ? getUser(delegation.userId) : undefined;
@@ -326,8 +335,8 @@ export function ApprovalsView() {
           ) : (
             <span className="flex items-center gap-3">
               {waiting.length} waiting
-              {!fresh && <span aria-hidden className="h-4.5 w-px bg-border max-md:hidden" />}
-              {!fresh && <Tooltip content={`${saved.actions.toLocaleString("en-US")} actions decided by policy in 7 days, at about ${MINUTES_PER_REVIEW} minutes of review each.`}>
+              {showSaved && <span aria-hidden className="h-4.5 w-px bg-border max-md:hidden" />}
+              {showSaved && <Tooltip content={`${saved.actions.toLocaleString("en-US")} actions decided by policy in 7 days, at about ${MINUTES_PER_REVIEW} minutes of review each.`}>
                 <button type="button" className="focus-ring rounded-tiny max-md:hidden">
                   {formatEffort(saved.minutes)} saved this week
                 </button>
@@ -351,6 +360,12 @@ export function ApprovalsView() {
           />
         }
       />
+
+      {liveSrc?.offline && (
+        <Banner tone="rejected" bleed role="alert">
+          Warg cannot be reached. This queue may be out of date, and decisions will not go through until it is back.
+        </Banner>
+      )}
 
       {delegation && delegate && (
         <Banner tone="neutral" bleed actions={<TextButton onClick={() => setDelegation(null)}>End now</TextButton>}>
@@ -473,7 +488,7 @@ export function ApprovalsView() {
                 {agent?.name}
               </Link>
               <span className="truncate text-body text-ink-secondary">
-                {selected.team}, {getVendor(agent?.vendorId ?? "")?.name}
+                {[selected.team, getVendor(agent?.vendorId ?? "")?.name].filter(Boolean).join(", ")}
               </span>
               <div className="ml-auto flex items-center gap-1">
                 <Tooltip content="Open agent">

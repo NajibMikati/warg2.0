@@ -1,5 +1,10 @@
 /** Fixed "now" for the mock product, so screens and screenshots are stable and never mismatch on hydration. */
-export const NOW = new Date("2026-10-18T14:30:00-04:00");
+export let NOW = new Date("2026-10-18T14:30:00-04:00");
+
+/** A signed-in person sees real records, so their clock is the real one (components/live). The demo never calls this. */
+export function setNow(d: Date) {
+  NOW = d;
+}
 export const NOW_ISO = NOW.toISOString();
 export const TIME_ZONE = "America/New_York";
 

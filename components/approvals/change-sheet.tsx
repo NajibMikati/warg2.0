@@ -57,7 +57,7 @@ function ChangeForm({ action, onConfirm }: { action: Action; onConfirm: (change:
     <>
         <SheetHeader title={`Change ${type?.noun ?? "action"}`} description={action.summary} />
         <Banner tone="waiting" bleed>
-          {action.whyNeedsYou} {policy?.name}, version {action.policyVersion}.
+          {action.whyNeedsYou} {policy && `${policy.name}, version ${action.policyVersion}.`}
         </Banner>
         <SheetBody className="flex flex-col gap-6">
           <div>

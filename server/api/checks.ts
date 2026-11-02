@@ -141,8 +141,8 @@ export const createCheck = endpoint(async (req: Request) => {
     const timeoutAt = waiting ? new Date(now.getTime() + (await timeoutMinutes(tx, caller)) * 60_000) : null;
 
     await tx.query(
-      "INSERT INTO actions (workspace_id, mode, id, agent_id, type, amount, currency, customer, summary, metadata, status, assigned_to, assigned_for, reason, created_at, timeout_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16)",
-      [caller.workspaceId, caller.mode, actionId, agent.id, body.action, body.amount ?? null, body.amount !== undefined ? (body.currency ?? "usd") : null, body.customer ?? null, summary, JSON.stringify(body.metadata ?? {}), status, d.to?.id ?? null, d.to?.for ?? null, d.reason, now, timeoutAt],
+      "INSERT INTO actions (workspace_id, mode, id, agent_id, type, amount, currency, customer, summary, metadata, status, assigned_to, assigned_for, reason, created_at, timeout_at, why, policy_id, policy_version) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15, $16, $17::jsonb, $18, $19)",
+      [caller.workspaceId, caller.mode, actionId, agent.id, body.action, body.amount ?? null, body.amount !== undefined ? (body.currency ?? "usd") : null, body.customer ?? null, summary, JSON.stringify(body.metadata ?? {}), status, d.to?.id ?? null, d.to?.for ?? null, d.reason, now, timeoutAt, JSON.stringify(d.why), d.policy?.id ?? null, d.policy?.version ?? null],
     );
     const proposed = await appendEvent(tx, caller, { type: "action.proposed", subject: actionId, occurredAt: now, payload: { agent: agent.id, action: body.action, amount: body.amount, customer: body.customer, metadata: body.metadata, key_id: caller.keyId } });
 

@@ -25,6 +25,7 @@ import { cn } from "@/lib/cn";
 import { getNavCounts, getUser, listWaitingActions } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
 import { useAgents, useAppState, useIdentity } from "@/lib/store";
+import { useLive } from "@/components/live/live-provider";
 import { openAuditItems } from "@/lib/audit-status";
 import { AvatarMenu } from "./avatar-menu";
 import { footerIcons, mainNav } from "./nav-config";
@@ -111,10 +112,11 @@ export function Sidebar({
   const stillWaiting = listWaitingActions().filter((a) => !decisions[a.id]);
   const { workspaceMode } = useAppState();
   const fresh = workspaceMode === "new";
-  const counts = { ...baseCounts, approvals: fresh ? 0 : stillWaiting.length, audits: fresh ? 0 : openAuditItems(resolutions).total, notifications: inbox.unread };
+  const live = useLive();
+  const counts = live ? { ...baseCounts, approvals: live.actions.filter((a) => !live.decisions[a.id]).length } : { ...baseCounts, approvals: fresh ? 0 : stillWaiting.length, audits: fresh ? 0 : openAuditItems(resolutions).total, notifications: inbox.unread };
   const waitingByAgent = new Set(fresh ? [] : stillWaiting.map((a) => a.agentId));
   const watched = allAgents.filter((a) => watching.has(a.id) && (!fresh || a.id === "agt_support")).slice(0, 5);
-  const delegate = delegation ? getUser(delegation.userId) : undefined;
+  const delegate = delegation && !live ? getUser(delegation.userId) : undefined;
 
   return (
     <nav
@@ -143,7 +145,7 @@ export function Sidebar({
                   {workspace.name}
                 </MenuItem>
                 <MenuSeparator />
-                {incident ? (
+                {live ? null : incident ? (
                   <MenuItem icon={<OctagonPause />} disabled>
                     Agents are paused
                   </MenuItem>
@@ -249,7 +251,7 @@ export function Sidebar({
 
       {/* Notifications, Help, Settings */}
       <ul className="flex shrink-0 flex-col gap-1">
-        {setupDone.length < setupItems.length && (
+        {!live && setupDone.length < setupItems.length && (
           <li className="embed-hide">
             <SidebarItem
               label="Getting started"

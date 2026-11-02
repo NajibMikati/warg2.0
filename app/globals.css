@@ -812,3 +812,8 @@ html[data-bare] #main {
     transition: none;
   }
 }
+
+/* Hidden until a signed-in person's real records have replaced the demo's (components/live). */
+html[data-live="pending"] .warg-app {
+  visibility: hidden;
+}

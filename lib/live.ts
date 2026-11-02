@@ -1,0 +1,30 @@
+import type { Action, Agent, User } from "./types";
+
+/**
+ * A signed-in person's real records. The screens read everything through lib/data's getters, and those look here first,
+ * so one screen serves both the public demo and real data. Nothing is set here in the demo, or inside a landing page's
+ * window, so the demo is untouched.
+ */
+export type LiveData = {
+  me: User;
+  workspaceName: string;
+  mode: "live" | "test";
+  people: User[];
+  agents: Agent[];
+  policies: { id: string; name: string; version: number }[];
+  actions: Action[];
+  track: Record<string, { proposed: number; unchanged: number; changed: number; rejected: number }>;
+  next: Record<string, { id: string; name: string } | undefined>;
+  answers: Record<string, string>;
+};
+
+let current: LiveData | null = null;
+export const liveData = () => current;
+export const setLiveData = (d: LiveData | null) => {
+  current = d;
+};
+
+export const LIVE_COOKIE = "warg_live";
+
+/** Set by the server at sign-in, and only a hint: every request is still checked against the real, hidden session. */
+export const LIVE_HINT_SCRIPT = `try{if(window.self===window.top&&/(^|; )${LIVE_COOKIE}=1/.test(document.cookie))document.documentElement.dataset.live="pending"}catch(e){}`;
