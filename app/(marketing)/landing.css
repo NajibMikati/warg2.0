@@ -2934,6 +2934,7 @@ html[data-announce] .announce {
   color: var(--changed-ink);
   background: var(--accent-soft);
 }
+.docs-method[data-method="PUT"],
 .docs-method[data-method="PATCH"] {
   color: var(--waiting-ink);
   background: var(--waiting-tint);
@@ -3685,6 +3686,22 @@ span.int-logo__icon img {
     aspect-ratio: var(--lw-w) / var(--lw-h);
     overflow: hidden;
     border-radius: 8px 0 0 0;
+  }
+  .lw-phone__screen {
+    position: relative;
+  }
+  /* The recording sits on its first frame's own still, and shows only once it is really playing. */
+  .lw-phone__video {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: auto;
+    opacity: 0;
+    transition: opacity 160ms linear;
+  }
+  .lw-phone__video[data-playing] {
+    opacity: 1;
   }
   .lw-phone__screen img {
     display: block;

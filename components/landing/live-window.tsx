@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { people, type PersonKey } from "@/lib/mock/landing";
 import { FIT_NOW } from "./motion/fit-script";
+import { PHONE_VIDEOS, PhoneVideo } from "./phone-video";
 import { useFit, useServerHtml } from "./motion/use-fit";
 import { useReducedMotion } from "./motion/use-reduced-motion";
 import { heroPageTours, tours, type TourName } from "./tours";
@@ -117,11 +118,11 @@ const DEFAULT_PLACE = { left: 36, top: 36, width: 768, height: 608 };
 const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 /**
- * A phone gets the screen as a picture from its very first paint: no app to start, nothing to swap in, nothing running
- * while the visitor scrolls. CSS sizes it (landing.css, .lw-phone), so it is right before any code loads. About
- * 760 of the app's pixels fill the panel, a real piece of the desktop app, cropped at the right.
+ * A phone gets the screen as a picture from its very first paint: no app to start and nothing to swap in. CSS sizes it
+ * (landing.css, .lw-phone), so it is right before any code loads. About 760 of the app's pixels fill the panel, a real
+ * piece of the desktop app, cropped at the right. Motion comes from PhoneVideo, a recording of the same tour on top.
  */
-function PhoneStill({ poster, compact, crop, viewport, appH, loop, dark }: { poster: string; compact: boolean; crop?: number; viewport: number; appH: number; loop: boolean; dark: boolean }) {
+function PhoneStill({ poster, tour, compact, crop, viewport, appH, loop, dark }: { poster: string; tour: string; compact: boolean; crop?: number; viewport: number; appH: number; loop: boolean; dark: boolean }) {
   const still = compact ? poster : `${poster}-bare`;
   const eager = loop ? ({ fetchPriority: "high", loading: "eager" } as const) : ({ loading: "lazy" } as const);
   return (
@@ -142,6 +143,7 @@ function PhoneStill({ poster, compact, crop, viewport, appH, loop, dark }: { pos
           { }
           <img src={`/landing/screens/${still}-dark.webp`} alt="" decoding="async" loading="lazy" />
         </picture>
+        {PHONE_VIDEOS.has(tour) && <PhoneVideo tour={tour} loop={loop} />}
       </div>
     </div>
   );
@@ -158,7 +160,7 @@ export function LiveWindow(props: LiveWindowProps) {
           <DesktopWindow {...props} />
         </div>
       )}
-      <PhoneStill poster={poster ?? tour} compact={compact} crop={crop} viewport={viewport} appH={Math.round((place.height - CHROME) / (place.width / viewport))} loop={loop} dark={dark} />
+      <PhoneStill poster={poster ?? tour} tour={tour} compact={compact} crop={crop} viewport={viewport} appH={Math.round((place.height - CHROME) / (place.width / viewport))} loop={loop} dark={dark} />
     </>
   );
 }
@@ -775,7 +777,8 @@ function DesktopWindow({
           await sleep(320);
           if (run !== playing) return;
         }
-        if (window.matchMedia(NARROW).matches && outside(el.getBoundingClientRect())) {
+        // Something the layout hides, like a sidebar link on a bare screen: it happens, with no pointer to show.
+        if (!el.getBoundingClientRect().width || (window.matchMedia(NARROW).matches && outside(el.getBoundingClientRect()))) {
           if (s.act === "click" && here()) press(el);
           await sleep(s.wait ?? 1000);
           continue;

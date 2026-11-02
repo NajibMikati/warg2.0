@@ -16,6 +16,20 @@ export const metadata: Metadata = { title: "Record", robots: { index: false, fol
 export default async function RecordPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const q = await searchParams;
   const tone = (q.tone ?? "petrol") as PanelTone;
+  // The phones' recordings (components/landing/phone-video.tsx): only the screen, at its true size, with its still's framing.
+  if (q.phone) {
+    const width = Number(q.w);
+    const height = Number(q.h);
+    return (
+      <div className="landing" style={{ width, height, overflow: "hidden" }}>
+        {/* The fit code clears a panel's inline height, so this one is pinned from a stylesheet. */}
+        <style>{`[data-cue-trigger]{height:${height}px!important;width:${width}px}`}</style>
+        <Panel tone="stone" className="!mt-0" style={{ borderRadius: 0 }}>
+          <LiveWindow src={q.src ?? "/approvals"} tour={(q.tour ?? "hero") as TourName} poster={q.poster ?? "hero"} person={(q.person ?? "priya") as PersonKey} label="Recording" frame={{ width, height }} place={{ left: 0, top: 0, width, height }} viewport={width} camera={false} loop={q.tour === "hero"} compact />
+        </Panel>
+      </div>
+    );
+  }
   return (
     <div className="landing" style={{ width: 1300, height: 812, overflow: "hidden" }}>
       <Panel tone={tone} className="hero-panel !mt-0 !h-[812px]" style={{ borderRadius: 0 }}>
