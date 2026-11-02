@@ -1,10 +1,10 @@
-import { OG_SIZE, OG_TYPE } from "@/lib/og";
-import { homeOgImage } from "@/lib/og-home";
+import { cards } from "@/content/og";
+import { OG_SIZE, OG_TYPE, ogImage } from "@/lib/og";
 
 export const size = OG_SIZE;
 export const contentType = OG_TYPE;
-export const alt = "Warg: every action your agents take, approved, checked and on the record.";
+export const alt = cards.docs.alt;
 
 export default function Image() {
-  return homeOgImage();
+  return ogImage(cards.docs);
 }
