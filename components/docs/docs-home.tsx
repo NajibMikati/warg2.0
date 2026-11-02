@@ -20,6 +20,7 @@ const areas = [
 /** The docs home: what Warg is, the product at work, where to start, and every area of the docs. */
 export function DocsHome() {
   const build = [
+    { title: "Architecture", body: "The decision engine, the hash chain, tenant isolation and every failure mode, in depth.", href: "/docs/architecture" },
     { title: "API reference", body: "Check actions before agents take them, and read the record over HTTP.", href: "/docs/api" },
     { title: "SDKs", body: "TypeScript, Python and Go libraries, a CLI and an MCP server.", href: "/docs/sdks" },
     { title: "Integrations", body: "Decagon, Sierra, Intercom Fin, Stripe, Shopify, NetSuite, Slack and more.", href: "/docs/integrations" },

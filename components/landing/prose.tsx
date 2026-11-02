@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import type { PersonKey } from "@/lib/mock/landing";
+import { decisionCases } from "@/content/docs-engineering";
 import { Panel, type PanelTone } from "./motion/panel";
 import { CodeBlock } from "./code-block";
 import { Shot } from "./product/kit";
@@ -31,6 +32,9 @@ export type Block =
   | { note: string; tone?: "info" | "warning" }
   | { table: { head: string[]; rows: string[][] } }
   | { still: string; label: string; tone?: PanelTone }
+  | { flow: { caption: string; rows: { title: string; body: string; accent?: boolean }[][] } }
+  | { seq: SeqDiagram }
+  | { decisionTable: true }
   | { live: { src: string; tour: TourName; poster: string; label: string; tone: PanelTone; person: PersonKey } }
   | { cards: { title: string; body: string; href: string }[] };
 
@@ -64,6 +68,63 @@ export function Inline({ text }: { text: string }) {
   }
   if (last < text.length) parts.push(text.slice(last));
   return <>{parts}</>;
+}
+
+export type SeqDiagram = {
+  caption: string;
+  actors: string[];
+  steps: ({ from: number; to: number; label: string; back?: boolean; accent?: boolean } | { self: number; label: string })[];
+};
+
+/** A sequence diagram, drawn from data, so it follows the theme and stays sharp. It scrolls sideways on a phone. */
+function Sequence({ d }: { d: SeqDiagram }) {
+  const W = 760;
+  const PAD = 66;
+  const ROW = 34;
+  const TOP = 46;
+  const H = TOP + d.steps.length * ROW + 18;
+  const x = (i: number) => PAD + (i * (W - PAD * 2)) / (d.actors.length - 1);
+  return (
+    <figure className="prose-seq">
+      <div className="prose-seq__scroll" tabIndex={0} role="group" aria-label={d.caption}>
+        <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={d.caption}>
+          {d.actors.map((a, i) => (
+            <g key={a}>
+              <line x1={x(i)} x2={x(i)} y1={30} y2={H - 6} className="prose-seq__life" />
+              <text x={x(i)} y={18} textAnchor="middle" className="prose-seq__actor">
+                {a}
+              </text>
+            </g>
+          ))}
+          {d.steps.map((s, n) => {
+            const y = TOP + n * ROW + 14;
+            if ("self" in s)
+              return (
+                <g key={n}>
+                  <rect x={x(s.self) - 5} y={y - 15} width={10} height={20} rx={2} className="prose-seq__self" />
+                  <text x={x(s.self) + 12} y={y - 1} className="prose-seq__label">
+                    {s.label}
+                  </text>
+                </g>
+              );
+            const dir = s.to > s.from ? 1 : -1;
+            const tip = x(s.to) - dir * 2;
+            const left = Math.min(x(s.from), x(s.to));
+            return (
+              <g key={n} data-accent={s.accent || undefined}>
+                <text x={left + 8} y={y - 6} className="prose-seq__label">
+                  {s.label}
+                </text>
+                <line x1={x(s.from)} x2={tip} y1={y} y2={y} className="prose-seq__arrow" strokeDasharray={s.back ? "4 3" : undefined} />
+                <path d={`M ${tip} ${y} l ${-dir * 7} -4 v 8 z`} className="prose-seq__head" />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <figcaption>{d.caption}</figcaption>
+    </figure>
+  );
 }
 
 export function Prose({ blocks }: { blocks: Block[] }) {
@@ -203,6 +264,31 @@ function renderBlock(b: Block): ReactNode {
         <figcaption>{b.label}</figcaption>
       </figure>
     );
+  if ("flow" in b)
+    return (
+      <figure className="prose-flow">
+        <div className="prose-flow__rows">
+          {b.flow.rows.map((row, i) => (
+            <div key={i} className="prose-flow__row" style={{ ["--cols" as string]: row.length }}>
+              {row.map((c) => (
+                <div key={c.title} className="prose-flow__box" data-accent={c.accent || undefined}>
+                  <p className="prose-flow__title">
+                    <Inline text={c.title} />
+                  </p>
+                  <p>
+                    <Inline text={c.body} />
+                  </p>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <figcaption>{b.flow.caption}</figcaption>
+      </figure>
+    );
+  if ("seq" in b) return <Sequence d={b.seq} />;
+  if ("decisionTable" in b)
+    return renderBlock({ table: { head: ["Case", "Answer", "Why"], rows: decisionCases.map((c) => [c.name, `\`${c.outcome}\``, c.why]) } });
   if ("live" in b)
     return (
       <figure className="prose-live">

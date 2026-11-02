@@ -11,7 +11,7 @@ import { DocsSearch } from "./docs-search";
 import { DocsToc } from "./docs-toc";
 
 const href = (slug: string) => (slug ? `/docs/${slug}` : "/docs");
-const TAB_LABEL: Record<string, string> = { guides: "Docs", api: "API", sdks: "SDKs", integrations: "Integrations" };
+const TAB_LABEL: Record<string, string> = { guides: "Docs", architecture: "Architecture", api: "API", sdks: "SDKs", integrations: "Integrations" };
 
 /** The docs header, in one row as on cursor.com/docs: the mark, the sections, search, and sign in. */
 function Header({ active }: { active: string }) {

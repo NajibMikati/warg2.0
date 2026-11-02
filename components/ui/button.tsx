@@ -88,7 +88,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {loading ? <Spinner label="Working" /> : icon}
       {children}
       {shortcut != null && (
-        <span className="-mr-1 flex items-center gap-1">
+        <span className="-mr-1 flex items-center gap-1 max-md:hidden">
           {Array.isArray(shortcut) ? (
             shortcut.map((k, i) => (
               <Kbd key={i} tone={kbdTone[variant ?? "outline"]}>

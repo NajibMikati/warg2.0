@@ -71,10 +71,10 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
         if (!o) reset();
       }}
     >
-      <DialogContent width={880} height={600} className="flex-row" aria-describedby={undefined}>
-        <aside className="flex w-50 shrink-0 flex-col border-r border-border bg-section p-6">
+      <DialogContent width={880} height={600} className="flex-row max-md:flex-col" aria-describedby={undefined}>
+        <aside className="flex w-50 shrink-0 flex-col border-r border-border bg-section p-6 max-md:w-full max-md:border-b max-md:border-r-0 max-md:px-4 max-md:py-3">
           <D.Title className="text-title font-semibold text-ink">Connect agent</D.Title>
-          <ol className="mt-6 flex flex-col gap-1">
+          <ol className="mt-6 flex flex-col gap-1 max-md:hidden">
             {steps.map((s, i) => (
               <li
                 key={s}
@@ -94,7 +94,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
             ))}
           </ol>
         </aside>
-        <section className="flex min-w-0 flex-1 flex-col">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="flex h-13 shrink-0 items-center border-b border-border pl-6 pr-3">
             <h3 className="flex-1 text-body font-medium">{steps[step]}</h3>
             <D.Close asChild>
@@ -108,7 +108,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
               <>
                 <p className="text-body font-medium">Where does this agent run?</p>
                 <p className="mb-4 text-body text-ink-secondary">Warg works the same way for every vendor and for agents you build.</p>
-                <RadioGroup value={source} onValueChange={setSource} className="grid grid-cols-2 gap-4" aria-label="Agent source">
+                <RadioGroup value={source} onValueChange={setSource} className="grid grid-cols-2 gap-4 max-md:grid-cols-1" aria-label="Agent source">
                   {sources.map((s) => (
                     <ChoiceCard key={s.id} value={s.id} icon={s.icon} title={s.name} description={s.description} className="min-h-24" />
                   ))}

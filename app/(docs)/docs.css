@@ -150,16 +150,16 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 8px;
-  font-size: 44px;
-  line-height: 1.1;
-  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.15;
+  font-weight: 450;
   letter-spacing: -0.03em;
   color: var(--ink);
 }
 .dx-lead {
-  margin: 20px 0 28px;
-  font-size: 19px;
-  line-height: 1.6;
+  margin: 12px 0 28px;
+  font-size: 17px;
+  line-height: 1.55;
   color: var(--ink);
 }
 .dx-toc {
@@ -201,7 +201,8 @@
   color: var(--ink);
 }
 .docs-site .prose-doc {
-  font-size: 16.5px;
+  font-size: 15.5px;
+  line-height: 1.65;
   color: var(--ink);
 }
 .docs-site .prose-doc p,
@@ -209,14 +210,53 @@
   color: color-mix(in srgb, var(--ink) 82%, var(--landing-bg));
 }
 .docs-site .prose-doc h2 {
-  margin-top: 56px;
-  font-size: 28px;
-  letter-spacing: -0.02em;
+  margin-top: 44px;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
   scroll-margin-top: calc(var(--dx-header) + 24px);
 }
 .docs-site .prose-doc h3 {
-  font-size: 19px;
-  font-weight: 400;
+  margin-top: 28px;
+  font-size: 16px;
+  font-weight: 500;
+}
+/* Numbered steps read as a list, and screenshots as figures, not as posters. */
+.docs-site .prose-steps {
+  gap: 10px;
+}
+.docs-site .prose-steps li {
+  gap: 10px;
+}
+.docs-site .prose-steps__n {
+  width: auto;
+  height: auto;
+  min-width: 18px;
+  justify-content: flex-start;
+  margin-top: 0;
+  border: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-tertiary);
+}
+.docs-site .prose-steps__title {
+  font-weight: 500;
+}
+.docs-site .prose-shot__panel {
+  padding: 0 !important;
+  background: none !important;
+  border-radius: 0 !important;
+}
+.docs-site .prose-shot__panel > .panel-grain {
+  display: none;
+}
+.docs-site .prose-shot__frame {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.docs-site .prose-doc table {
+  font-size: 14px;
 }
 
 /* Docs home */
@@ -506,5 +546,108 @@ html:has(.docs-site) {
 @media (max-width: 899px) {
   html:has(.docs-site) {
     scroll-padding-top: 120px;
+  }
+}
+
+/* Long technical pages: a reading size, and diagrams drawn from data. */
+.prose-flow,
+.prose-seq {
+  margin: 28px 0;
+}
+.prose-flow figcaption,
+.prose-seq figcaption {
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--ink-secondary);
+}
+.prose-flow__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.prose-flow__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 8px;
+}
+.prose-flow__row + .prose-flow__row::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -18px;
+  height: 18px;
+  border-left: 1px solid var(--border-strong);
+}
+.prose-flow__box {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface, transparent);
+}
+.prose-flow__box[data-accent] {
+  border-color: var(--accent);
+}
+.prose-doc .prose-flow__box p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.prose-doc .prose-flow__box p.prose-flow__title {
+  margin-bottom: 3px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.prose-seq__scroll {
+  overflow-x: auto;
+  padding: 16px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.prose-seq__scroll svg {
+  display: block;
+  margin: 0 auto;
+  min-width: 640px;
+  max-width: 100%;
+  height: auto;
+}
+.prose-seq__life {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+.prose-seq__actor {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.prose-seq__label {
+  fill: var(--ink-secondary);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--bg-page, var(--app, #fff));
+  stroke-width: 4px;
+}
+.prose-seq__arrow {
+  stroke: var(--ink-tertiary);
+  stroke-width: 1;
+}
+.prose-seq__head,
+.prose-seq__self {
+  fill: var(--ink-tertiary);
+}
+[data-accent] > .prose-seq__label {
+  fill: var(--accent);
+}
+[data-accent] > .prose-seq__arrow {
+  stroke: var(--accent);
+}
+[data-accent] > .prose-seq__head {
+  fill: var(--accent);
+}
+@media (max-width: 640px) {
+  .prose-flow__row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

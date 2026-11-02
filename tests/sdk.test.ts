@@ -27,6 +27,12 @@ describe("check", () => {
     expect((err as WargError).requestId).toMatch(/^req_/);
     expect(f).toHaveBeenCalledTimes(1);
   });
+  it("a key of your own survives a restart: two clients, one action", async () => {
+    const idempotencyKey = `refund:${crypto.randomUUID()}`;
+    const first = await client().check(params, { idempotencyKey });
+    const second = await client().check(params, { idempotencyKey });
+    expect(second.id).toBe(first.id);
+  });
   it("needs a key", () => {
     vi.stubEnv("WARG_API_KEY", "");
     expect(() => new Warg({ fetch: api })).toThrow(/API key/);

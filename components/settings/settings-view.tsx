@@ -3,7 +3,7 @@
 import { Bell, BookOpen, Bot, Building2, Clock, Globe, MapPin, Plug, Search, Trash2, UserRound, UserRoundCheck, Users, Briefcase, ChevronRight, ShieldCheck, Activity, Scale, History } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Avatar,
   Toggle,
@@ -56,13 +56,21 @@ const nav = [
 
 export function SettingsView({ section }: { section: string }) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+  // On a phone, the row of sections starts with the current one in view.
+  useEffect(() => {
+    const nav = navRef.current;
+    const on = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav && on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+  }, [pathname]);
   return (
     <div className="flex min-h-0 flex-1 max-md:flex-col">
-      <nav aria-label="Settings" className="w-50 shrink-0 overflow-y-auto border-r border-border px-3 py-5 max-md:w-full max-md:border-b max-md:border-r-0">
+      {/* On a phone the sections are one row that scrolls sideways, so the page keeps the screen. */}
+      <nav ref={navRef} aria-label="Settings" className="w-50 shrink-0 overflow-y-auto border-r border-border px-3 py-5 max-md:flex max-md:w-full max-md:items-center max-md:gap-1 max-md:overflow-x-auto max-md:overflow-y-hidden max-md:border-b max-md:border-r-0 max-md:py-2">
         {nav.map((g) => (
-          <div key={g.group} className="mb-5">
-            <p className="px-2 pb-1.5 text-label text-ink-secondary">{g.group}</p>
-            <ul className="flex flex-col gap-0.5">
+          <div key={g.group} className="mb-5 max-md:mb-0 max-md:shrink-0">
+            <p className="px-2 pb-1.5 text-label text-ink-secondary max-md:hidden">{g.group}</p>
+            <ul className="flex flex-col gap-0.5 max-md:flex-row max-md:gap-1">
               {g.items.map(([id, label, Icon]) => {
                 const href = id === "agents" ? "/agents" : `/settings/${id}`;
                 const active = pathname === href;
@@ -71,7 +79,7 @@ export function SettingsView({ section }: { section: string }) {
                     <Link
                       href={href}
                       aria-current={active ? "page" : undefined}
-                      className={cn("focus-ring flex h-8.5 items-center gap-2.5 rounded-control px-2 text-body [&_svg]:size-4", active ? "bg-selected text-ink" : "text-ink-secondary hover:bg-hover hover:text-ink")}
+                      className={cn("focus-ring flex h-8.5 items-center gap-2.5 whitespace-nowrap rounded-control px-2 text-body [&_svg]:size-4 max-md:[&_svg]:hidden", active ? "bg-selected text-ink" : "text-ink-secondary hover:bg-hover hover:text-ink")}
                     >
                       <Icon aria-hidden strokeWidth={1.5} />
                       {label}
@@ -95,7 +103,7 @@ export function SettingsView({ section }: { section: string }) {
           {section === "health" && <HealthSection />}
           {section === "authority" && <AuthoritySection />}
           {section === "activity" && <ActivitySection />}
-          {!["profile", "notifications", "delegation", "general", "team", "integrations"].includes(section) && <InlineState title="This settings page does not exist." />}
+          {!["profile", "notifications", "delegation", "general", "team", "integrations", "controls", "health", "authority", "activity"].includes(section) && <InlineState title="This settings page does not exist." />}
         </div>
       </div>
     </div>

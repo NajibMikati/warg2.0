@@ -122,10 +122,13 @@ export class Warg {
     this.doFetch = options.fetch ?? fetch;
   }
 
-  /** Ask before acting. Act only on the outcome returned. */
-  async check(params: CheckParams): Promise<CheckResult> {
+  /**
+   * Ask before acting. Act only on the outcome returned. Pass your own `idempotencyKey`, derived from a durable id such as
+   * an order, if your process can restart between checking and acting, so that the restart gets the same answer.
+   */
+  async check(params: CheckParams, options: { idempotencyKey?: string } = {}): Promise<CheckResult> {
     try {
-      return await this.request<CheckResult>("POST", "/v1/checks", params, crypto.randomUUID());
+      return await this.request<CheckResult>("POST", "/v1/checks", params, options.idempotencyKey ?? crypto.randomUUID());
     } catch (e) {
       if (e instanceof WargError && !RETRYABLE.has(e.status)) throw e;
       if (this.onUnreachable === "hold") throw new WargUnreachableError(e);

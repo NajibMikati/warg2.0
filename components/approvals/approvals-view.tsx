@@ -133,7 +133,8 @@ export function ApprovalsView() {
     if (liveSrc) return liveSrc.answered(id) ? ("replied" as const) : ("waiting" as const);
     return Date.now() - a.askedMs >= AGENT_REPLY_MS ? ("replied" as const) : ("waiting" as const);
   };
-  const [mobileDetail, setMobileDetail] = useState(false);
+  // A link to one item opens it, on a phone too.
+  const [mobileDetail, setMobileDetail] = useState(() => !!params.get("item"));
   const { setupOpen: setupStored, setSetupOpen, setTourOpen, tourSeen, tourOpen } = useAppState();
   // Never both at once: guided setup waits while the tour is open.
   const setupOpen = !live && (setupStored || params.get("setup") === "1") && !tourOpen && !(params.get("tour") === "1" && !tourSeen);

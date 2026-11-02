@@ -390,6 +390,68 @@ export const tours = {
 export type TourName = keyof typeof tours;
 
 /**
+ * Workflows on a phone, recorded for phones (components/landing/phone-video.tsx). The app has a different shape there:
+ * one column, a list that opens into a screen, tables that scroll sideways. A tour left out here uses its desktop steps.
+ */
+const queueItem = (d: Document, name: RegExp) => byText(d, "li", name);
+const approveButton = (d: Document) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop();
+const backToQueue = (d: Document) => d.querySelector('button[aria-label="Back to queue"]');
+const pageActions = (d: Document) => d.querySelector('button[aria-label="Page actions"]');
+const why = (d: Document) => smallest(d, "h2, h3, p, div", /^Why this needs you$/);
+const ifApproved = (d: Document) => smallest(d, "h2, h3, p, div", /^If approved$/);
+
+export const phoneTours: Partial<Record<TourName, TourStep[]>> = {
+  /** The phone's own story: a list that opens into a case, decided with a thumb, then back to the list. */
+  hero: [
+    { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 900 },
+    { find: why, act: "hover", wait: 1300 },
+    { find: ifApproved, act: "hover", wait: 1200 },
+    { find: approveButton, act: "click", wait: 800 },
+    { find: (d) => button(d, /^Confirm/), act: "click", wait: 1500 },
+    { find: backToQueue, act: "click", wait: 1000 },
+    { find: (d) => queueItem(d, /^Place purchase order/), act: "click", wait: 1000 },
+    { find: why, act: "hover", wait: 1300 },
+    { find: backToQueue, act: "click", wait: 1200 },
+  ],
+  queue: [
+    { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 900 },
+    { find: why, act: "hover", wait: 1500 },
+    { find: approveButton, act: "click", wait: 800 },
+    { find: (d) => button(d, /^Confirm/), act: "click", wait: 600 },
+    { find: toast, act: "hover", wait: 1800 },
+    { find: backToQueue, act: "click", wait: 1200 },
+  ],
+  ask: [
+    { find: (d) => queueItem(d, /^Place purchase order/), act: "click", wait: 900 },
+    { find: why, act: "hover", wait: 1400 },
+    { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Ask\s*Q?$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop(), act: "click", wait: 700 },
+    { find: (d) => d.querySelector('input[placeholder="What should the agent check?"]'), act: { type: ASK_QUESTION }, wait: 500 },
+    { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Send$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop(), act: "click", wait: 700 },
+    { find: toast, act: "hover", wait: 1800 },
+    { find: backToQueue, act: "click", wait: 1000 },
+  ],
+  agents: [
+    { find: pageActions, act: "click", wait: 600 },
+    ...agentsTour.map((s) => ({ ...s, shot: undefined })),
+  ],
+  shadow: [
+    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 1300 },
+    { find: (d) => smallest(d, "div", /^Money held for review/), act: "hover", wait: 1300 },
+    { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", wait: 1300 },
+    { find: pageActions, act: "click", wait: 600 },
+    { find: (d) => button(d, /Export PDF/), act: "click", wait: 600 },
+    { find: toast, act: "hover", wait: 1700 },
+  ],
+  shadowPeriod: [
+    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 1200 },
+    { find: pageActions, act: "click", wait: 600 },
+    { find: (d) => byText(d, "button", /to Oct 18, 2026$/), act: "click", wait: 800 },
+    { find: (d) => [...d.querySelectorAll("button")].find((b) => /^This month$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length), act: "click", wait: 1300 },
+    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 1500 },
+  ],
+};
+
+/**
  * Hero, after the visitor takes over: each page has a short walk-through that plays when the visitor arrives on it,
  * and again whenever they come back to it. Any click, scroll or key from the visitor stops it at once. Walk-throughs
  * click through the page itself (its tabs, rows and drawers); a list page ends by opening one of its items, and that

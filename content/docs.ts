@@ -248,7 +248,7 @@ export const written: DocPage[] = [
     title: "TypeScript SDK",
     description: "Ask Warg before your own agent acts, and act on its answer.",
     blocks: [
-      { p: "Agents you build call Warg before each action. The answer tells the agent whether to go ahead, wait for a person or stop. The SDK has no dependencies, and runs anywhere with `fetch` and Web Crypto: Node 18 and later, Bun, Deno and edge runtimes." },
+      { p: "Agents you build call Warg before each action. The answer tells the agent whether to go ahead, wait for a person or stop. The SDK has no dependencies, and runs anywhere with `fetch` and Web Crypto: Node 20 and later, Bun, Deno and edge runtimes." },
       { note: "The SDK is built and tested, and is not on npm yet. Until it is, the Warg team will share it with you directly.", tone: "warning" },
       { code: "npm install @warg/sdk", title: "Install" },
       {

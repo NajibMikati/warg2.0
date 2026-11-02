@@ -6,7 +6,7 @@ import { FIT_NOW } from "./motion/fit-script";
 import { PHONE_VIDEOS, PhoneVideo } from "./phone-video";
 import { useFit, useServerHtml } from "./motion/use-fit";
 import { useReducedMotion } from "./motion/use-reduced-motion";
-import { heroPageTours, tours, type TourName } from "./tours";
+import { heroPageTours, phoneTours, tours, type TourName } from "./tours";
 
 type Point = { x: number; y: number };
 
@@ -118,30 +118,22 @@ const DEFAULT_PLACE = { left: 36, top: 36, width: 768, height: 608 };
 const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 /**
- * A phone gets the screen as a picture from its very first paint: no app to start and nothing to swap in. CSS sizes it
- * (landing.css, .lw-phone), so it is right before any code loads. About 760 of the app's pixels fill the panel, a real
- * piece of the desktop app, cropped at the right. Motion comes from PhoneVideo, a recording of the same tour on top.
+ * A phone gets the app as a phone shows it: the real phone layout, recorded with its own workflow, its first frame as
+ * the picture. It is there from the very first paint, with no app to start and nothing to swap in, and CSS sizes it
+ * (landing.css, .lw-phone), so it is right before any code loads. Motion comes from PhoneVideo, on top.
  */
-function PhoneStill({ poster, tour, compact, crop, viewport, appH, loop, dark }: { poster: string; tour: string; compact: boolean; crop?: number; viewport: number; appH: number; loop: boolean; dark: boolean }) {
-  const still = compact ? poster : `${poster}-bare`;
+function PhoneStill({ tour, crop, loop, dark }: { tour: string; crop?: number; loop: boolean; dark: boolean }) {
   const eager = loop ? ({ fetchPriority: "high", loading: "eager" } as const) : ({ loading: "lazy" } as const);
   return (
-    <div
-      aria-hidden
-      data-nosnippet
-      className={crop === undefined ? "lw-phone" : "lw-phone lw-phone--card"}
-      style={{ ["--lw-w" as string]: viewport, ["--lw-h" as string]: appH, ["--lw-crop" as string]: crop ?? 0 }}
-    >
+    <div aria-hidden data-nosnippet className={crop === undefined ? "lw-phone" : "lw-phone lw-phone--card"}>
       <div className="lw-phone__screen bg-app" style={{ boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
         <picture className="dark:hidden">
           <source media="(min-width: 900px)" srcSet={NOTHING} />
-          { }
-          <img src={`/landing/screens/${still}-light.webp`} alt="" decoding="async" {...eager} />
+          <img src={`/landing/phone/${tour}-light.webp`} alt="" decoding="async" {...eager} />
         </picture>
         <picture className="hidden dark:block">
           <source media="(min-width: 900px)" srcSet={NOTHING} />
-          { }
-          <img src={`/landing/screens/${still}-dark.webp`} alt="" decoding="async" loading="lazy" />
+          <img src={`/landing/phone/${tour}-dark.webp`} alt="" decoding="async" loading="lazy" />
         </picture>
         {PHONE_VIDEOS.has(tour) && <PhoneVideo tour={tour} loop={loop} />}
       </div>
@@ -152,7 +144,7 @@ function PhoneStill({ poster, tour, compact, crop, viewport, appH, loop, dark }:
 /** The real app on a desktop, its picture on a phone. CSS chooses before the first paint; the code only drops the other. */
 export function LiveWindow(props: LiveWindowProps) {
   const phone = useNarrow();
-  const { place = DEFAULT_PLACE, viewport = 1280, poster, tour, compact = true, crop, loop = false, dark = false } = props;
+  const { tour, crop, loop = false, dark = false } = props;
   return (
     <>
       {!phone && (
@@ -160,7 +152,7 @@ export function LiveWindow(props: LiveWindowProps) {
           <DesktopWindow {...props} />
         </div>
       )}
-      <PhoneStill poster={poster ?? tour} tour={tour} compact={compact} crop={crop} viewport={viewport} appH={Math.round((place.height - CHROME) / (place.width / viewport))} loop={loop} dark={dark} />
+      <PhoneStill tour={tour} crop={crop} loop={loop} dark={dark} />
     </>
   );
 }
@@ -188,7 +180,9 @@ function DesktopWindow({
   dark = false,
 }: LiveWindowProps) {
   const who = people[person];
-  const tour = tours[tourName];
+  // The stage the phone clips are recorded on lays the app out at a phone's width, where the workflows differ.
+  const phoneStage = viewport < 600;
+  const tour = (phoneStage && phoneTours[tourName]) || tours[tourName];
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -491,6 +485,48 @@ function DesktopWindow({
       for (const type of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.addEventListener(type, takeOver, { passive: true });
     };
 
+    /** On the phone stage: scrolls whatever holds the element, gently, until it sits clear of the screen's edges. */
+    const glide = async (el: Element) => {
+      const w = iframe.contentWindow as (Window & typeof globalThis) | null;
+      if (!w) return;
+      const margin = { top: 72, bottom: 112, side: 12 };
+      const moves: { box: Element; left: number; top: number; dx: number; dy: number }[] = [];
+      for (let box = el.parentElement; box && box !== el.ownerDocument.documentElement; box = box.parentElement) {
+        const cs = w.getComputedStyle(box);
+        const canY = /(auto|scroll)/.test(cs.overflowY) && box.scrollHeight > box.clientHeight + 1;
+        const canX = /(auto|scroll)/.test(cs.overflowX) && box.scrollWidth > box.clientWidth + 1;
+        if (!canY && !canX) continue;
+        const b = box.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const top = Math.max(b.top, margin.top);
+        const bottom = Math.min(b.bottom, vh - margin.bottom);
+        let dy = 0;
+        if (canY && (r.top < top || r.bottom > bottom)) dy = r.height > bottom - top ? r.top - top : r.top + r.height / 2 - (top + bottom) / 2;
+        let dx = 0;
+        if (canX && (r.left < b.left + margin.side || r.right > Math.min(b.right, viewport) - margin.side)) dx = r.left - b.left - margin.side;
+        dy = Math.max(-box.scrollTop, Math.min(box.scrollHeight - box.clientHeight - box.scrollTop, dy));
+        dx = Math.max(-box.scrollLeft, Math.min(box.scrollWidth - box.clientWidth - box.scrollLeft, dx));
+        if (Math.abs(dy) > 1 || Math.abs(dx) > 1) moves.push({ box, left: box.scrollLeft, top: box.scrollTop, dx, dy });
+      }
+      if (!moves.length) return;
+      const ms = Math.min(720, Math.max(380, Math.max(...moves.map((m) => Math.hypot(m.dx, m.dy))) * 1.1));
+      const t0 = performance.now();
+      await new Promise<void>((done) => {
+        const frame = () => {
+          const p = Math.min(1, (performance.now() - t0) / ms);
+          const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+          for (const m of moves) {
+            m.box.scrollTop = m.top + m.dy * e;
+            m.box.scrollLeft = m.left + m.dx * e;
+          }
+          if (p < 1 && !stopped) requestAnimationFrame(frame);
+          else done();
+        };
+        requestAnimationFrame(frame);
+      });
+      await sleep(140);
+    };
+
     const type = async (el: Element, text: string) => {
       const w = iframe.contentWindow as (Window & typeof globalThis) | null;
       if (!w) return;
@@ -532,6 +568,8 @@ function DesktopWindow({
       }
       if (stopped) return;
       setReady(true);
+      // The recording stage holds the tour until the recorder has taken over the clock.
+      while (!stopped && (window as { __tourHold?: boolean }).__tourHold) await sleep(50);
       await sleep(250);
       let i = 0;
       while (!stopped) {
@@ -565,7 +603,9 @@ function DesktopWindow({
           await sleep(s.wait ?? 500);
           continue;
         }
-        if (s.scroll) {
+        if (phoneStage) {
+          if (el.getClientRects().length) await glide(el);
+        } else if (s.scroll) {
           el.scrollIntoView({ block: "center" });
           await sleep(350);
           el = (doc ? s.find(doc) : null) ?? el;
@@ -610,7 +650,9 @@ function DesktopWindow({
         if (stopped) return;
         // Where the pointer goes, in the window's own coordinates (the camera moves both together).
         const r = el.getBoundingClientRect();
-        const to = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
+        const aim = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
+        // On the phone stage the pointer and its name always stay on the screen.
+        const to = phoneStage ? { x: Math.max(8, Math.min(viewport - 34, aim.x)), y: Math.max(8, Math.min(vh - 44, aim.y)) } : aim;
         const from = pos ?? { x: (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
         const dist = Math.hypot(to.x - from.x, to.y - from.y);
         const duration = Math.min(760, Math.max(420, dist * 0.95));
@@ -633,6 +675,13 @@ function DesktopWindow({
         await sleep(220);
         if (s.act === "click" || (typeof s.act === "object" && s.act)) {
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
+          // A tap on the phone stage shows where the finger landed.
+          if (phoneStage) {
+            const ring = document.createElement("span");
+            ring.style.cssText = "position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:var(--accent);pointer-events:none;";
+            m.appendChild(ring);
+            void ring.animate([{ transform: "scale(0.35)", opacity: 0.4 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 420, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }).finished.then(() => ring.remove()).catch(() => ring.remove());
+          }
           await sleep(90);
           if (stopped) return;
           // The press is about to change the page: pull back to the wide shot as it lands, so the result arrives

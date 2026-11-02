@@ -6,6 +6,8 @@
 import type { Block } from "@/components/landing/prose";
 import { written, type DocPage as WrittenPage } from "./docs";
 import { agentQuestionEndpoints, errorCodes, peopleEndpoints, personSample, RATE_LIMITS_DOC, recordEndpoints, resourceBlocks, resources, samples, webhookEvents } from "./api-spec";
+import { deepen } from "./docs-deep";
+import { engineeringPages } from "./docs-engineering";
 import { guides } from "./docs-guides";
 import { categories, integrations } from "./integrations";
 
@@ -140,6 +142,14 @@ export const docTabs: DocTab[] = [
       },
       { title: "Reference", pages: [w("glossary"), w("faq")] },
     ],
+  },
+  {
+    id: "architecture",
+    label: "Architecture",
+    groups: ["Overview", "Core", "Operating it", "Security", "Reference"].map((title) => ({
+      title,
+      pages: engineeringPages.filter((p) => p.group === title).map(({ slug, title: t, description, blocks }) => ({ slug, title: t, description, blocks })),
+    })),
   },
   {
     id: "api",
@@ -334,6 +344,17 @@ export const docTabs: DocTab[] = [
     ],
   },
 ];
+
+for (const tab of docTabs) {
+  for (const group of tab.groups) {
+    for (const p of group.pages) {
+      if (!deepen[p.slug]) continue;
+      // The SDK page's reference is replaced whole; every other page keeps its overview and gains the detail after it.
+      const end = p.slug === "sdks" ? p.blocks.findIndex((b) => "h2" in b && b.h2 === "Options") : -1;
+      p.blocks = [...(end === -1 ? p.blocks : p.blocks.slice(0, end)), ...deepen[p.slug]!];
+    }
+  }
+}
 
 export const allDocs = docTabs.flatMap((t) => t.groups.flatMap((g) => g.pages.map((p) => ({ ...p, tab: t.id, group: g.title }))));
 export const findDoc = (slug: string) => allDocs.find((d) => d.slug === slug);

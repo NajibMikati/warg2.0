@@ -20,11 +20,18 @@ export const viewport: Viewport = {
   ],
 };
 
+/**
+ * Links to the docs open in a new tab from anywhere outside the docs, wherever the link was drawn. Setting the target
+ * during the click's capture is also what tells Next's <Link> to leave the navigation to the browser.
+ */
+const docsNewTabScript = `document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||location.pathname==="/docs"||location.pathname.indexOf("/docs/")===0||location.hostname.indexOf("docs.")===0)return;var u=new URL(a.href,location.href);if(u.pathname==="/docs"||u.pathname.indexOf("/docs/")===0||u.hostname.indexOf("docs.")===0){a.target="_blank";a.rel="noopener"}},true);`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="light" className={GeistSans.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: docsNewTabScript }} />
       </head>
       <body>
         <TooltipProvider>{children}</TooltipProvider>
