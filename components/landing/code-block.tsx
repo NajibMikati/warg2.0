@@ -60,7 +60,7 @@ export function CodeBlock({ samples, title }: { samples: CodeSample[]; title?: s
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="code__body">
+      <pre className="code__body" tabIndex={0}>
         <code>{highlight(cur.code)}</code>
       </pre>
     </figure>

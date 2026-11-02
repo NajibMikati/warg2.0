@@ -464,6 +464,7 @@
 }
 .site-header__brand {
   display: inline-flex;
+  padding-block: 4px;
   align-items: center;
   gap: 8px;
   color: var(--ink);
@@ -2129,27 +2130,6 @@
   }
 }
 
-/* The research draft's empty slots (app/(marketing)/research). */
-.research-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.research-slot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 320px;
-  border: 1px dashed var(--landing-outline);
-  border-radius: var(--radius-landing);
-  color: var(--ink-tertiary);
-}
-@media (max-width: 899px) {
-  .research-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* Long-form pages: docs, blog posts and changelog entries (components/landing/prose.tsx). */
 .prose-doc {
   font-size: 16px;
@@ -2578,6 +2558,8 @@
   padding-bottom: 32px;
 }
 .journal-back {
+  display: inline-block;
+  padding-block: 4px;
   font-size: 14px;
   color: var(--ink-secondary);
 }
@@ -2719,6 +2701,7 @@ html[data-announce] .announce {
 }
 .announce__link {
   display: inline-flex;
+  padding-block: 4px;
   align-items: center;
   gap: 12px;
   min-width: 0;
@@ -3565,6 +3548,11 @@ html[data-announce] .announce {
 .code__copy:hover {
   background: rgba(255, 255, 255, 0.09);
   color: #f2f1ee;
+}
+.code__body:focus-visible,
+.pp-term__body:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .code__body {
   margin: 0;

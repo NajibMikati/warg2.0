@@ -41,6 +41,26 @@ export function PageHeader({ title, count, actions, className }: { title: string
   );
 }
 
+/** What a page sends before its script runs, so a slow phone shows the page's name and shape instead of nothing. */
+export function PageLoading({ title }: { title: string }) {
+  return (
+    <>
+      <PageHeader title={title} />
+      <div aria-busy className="flex flex-col gap-2 p-8 max-md:p-4">
+        {Array.from({ length: 7 }).map((_, i) => (
+          <div key={i} className="flex h-14 items-center gap-3">
+            <span className="size-8 rounded-control bg-sunken" />
+            <span className="flex flex-1 flex-col gap-2">
+              <span className="h-3 w-3/5 rounded-tiny bg-sunken" />
+              <span className="h-3 w-2/5 rounded-tiny bg-sunken" />
+            </span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 /** BRIEF 5.6: 56px toolbar row with 8px between controls. */
 export function Toolbar({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("flex h-14 shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-8 max-md:px-4", className)}>{children}</div>;

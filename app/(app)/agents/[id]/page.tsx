@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageLoading } from "@/components/shell/page-header";
 import { AgentDetail } from "@/components/agents/agent-detail";
 import { getAgent, listAgents } from "@/lib/data";
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <Suspense>
+    <Suspense fallback={<PageLoading title="Agents" />}>
       <AgentDetail id={id} />
     </Suspense>
   );

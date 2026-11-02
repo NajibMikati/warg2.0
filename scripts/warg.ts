@@ -5,6 +5,7 @@
  *   npm run warg -- seed                 Create the demo company, and print test and live keys.
  *   npm run warg -- key <workspace> <test|live> <name>
  *   npm run warg -- verify <workspace> <test|live>
+ *   npm run warg -- leads                What people sent through the contact form.
  *   npm run warg -- session <workspace> <person> <test|live>   Sign a person in, until WorkOS is connected.
  *
  * Uses DATABASE_URL if set, otherwise the local database in .data/. Stop `npm run dev` first when using the local one:
@@ -37,6 +38,10 @@ async function main() {
       const [workspace, mode, ...name] = args;
       if (!workspace || (mode !== "test" && mode !== "live")) throw new Error("Usage: key <workspace> <test|live> <name>");
       console.log((await createApiKey(db, workspace, mode, name.join(" ") || "Unnamed key")).key);
+      break;
+    }
+    case "leads": {
+      console.table((await db.query("SELECT created_at, name, email, company, agents, source, message FROM leads ORDER BY created_at DESC LIMIT 100")).rows);
       break;
     }
     case "session": {

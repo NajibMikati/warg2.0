@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { addAgent, addPerson, createApiKey, createSession, createWorkspace, endSession, setApprovalTimeout } from "@/server/admin";
 import { sweepEndpoint, sweepTimeouts } from "@/server/api/approvals";
 import { devSignIn, signOut } from "@/server/api/session-routes";
+import { submitLead } from "@/server/api/contact";
 import { parseChange } from "@/components/live/parse-change";
 import { Warg } from "@/packages/sdk/src";
 import { call, check, dispatch, setup, type Setup } from "./helpers";
@@ -477,5 +478,36 @@ describe("the history a person sees", () => {
     const other = await createWorkspace(s.db, "Elsewhere");
     await addPerson(s.db, other, { id: "usr_e", name: "E", email: "e@e" });
     expect((await history((await createSession(s.db, other, "usr_e")).token)).rows).toEqual([]);
+  });
+});
+
+describe("the contact form", () => {
+  const send = (body: unknown, origin = "http://warg.test") => submitLead(new Request("http://warg.test/api/contact", { method: "POST", headers: { Origin: origin, Host: "warg.test" }, body: JSON.stringify(body) }), undefined);
+  it("saves what someone sends", async () => {
+    expect((await send({ name: "Sam", email: "sam@acme.com", company: "Acme", agents: "1 to 2", message: "Refunds", source: "demo" })).status).toBe(200);
+    const { rows } = await s.db.query("SELECT * FROM leads WHERE email = 'sam@acme.com'");
+    expect(rows[0]).toMatchObject({ name: "Sam", company: "Acme", source: "demo" });
+  });
+  it("refuses a bad email or a missing name, and says why", async () => {
+    expect((await send({ name: "Sam", email: "nope" })).status).toBe(400);
+    expect((await send({ email: "a@b.co" })).status).toBe(400);
+  });
+  it("quietly drops a bot, and refuses other sites", async () => {
+    expect((await send({ name: "Bot", email: "bot@spam.com", website: "http://spam" })).status).toBe(200);
+    expect((await s.db.query("SELECT 1 FROM leads WHERE email = 'bot@spam.com'")).rows).toEqual([]);
+    expect((await send({ name: "X", email: "x@y.co" }, "https://evil.example")).status).toBe(403);
+  });
+  it("cannot be read by the app role", async () => {
+    const res = await s.db.transaction(async (tx) => {
+      await tx.query("SET LOCAL ROLE warg_app");
+      return tx.query("SELECT * FROM leads").catch((e: Error) => e.message);
+    });
+    expect(res).toMatch(/permission denied/);
+  });
+  it("does not say thanks when it could not be saved", async () => {
+    await s.db.query("ALTER TABLE leads RENAME TO leads_gone");
+    const res = await send({ name: "Sam", email: "s@a.co" });
+    await s.db.query("ALTER TABLE leads_gone RENAME TO leads");
+    expect(res.status).toBe(500);
   });
 });

@@ -19,7 +19,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const c = changelogBySlug((await params).slug);
   if (!c) return {};
-  const m = pageMetadata({ title: `${c.title}: changelog`, description: c.summary, path: `/changelog/${c.slug}` });
+  const m = pageMetadata({ title: c.title, description: c.summary, path: `/changelog/${c.slug}` });
   return { ...m, openGraph: { ...m.openGraph, type: "article", publishedTime: c.date } };
 }
 

@@ -277,7 +277,7 @@ export const guides: Record<string, Guide> = {
       { h2: "Sessions" },
       { p: "Sessions expire after inactivity, and admins can end any session." },
       { h2: "Encryption" },
-      { p: "Data is encrypted in transit and at rest. Records are hash-chained, so a change after the fact shows." },
+      { p: "Records are hash-chained, so a change after the fact shows, and you can [verify them yourself](/docs/api/record). Traffic uses HTTPS. Encryption at rest comes from the database provider, and is confirmed here once the hosted service is live." },
       { h2: "Sub-processors" },
       { p: "The current list is available on request from [our team](/contact?source=security)." },
     ],

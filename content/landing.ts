@@ -215,7 +215,9 @@ export const contact = {
   fields: { name: "Name", email: "Work email", company: "Company", agents: "Agents you run", message: "What would you like Warg to control?" },
   agentsOptions: ["1 to 2", "3 to 10", "More than 10", "Not yet, planning"],
   submit: "Send",
+  sending: "Sending",
   thanks: "Thanks. We will reply within one business day.",
+  notSent: "This did not go through, and nothing was sent. Please try again in a moment.",
   other: [
     { title: "Run Warg in shadow", line: "Connect your agents and see what Warg would have decided on your last 90 days.", link: "Start in shadow", href: "/sign-up?source=contact" },
     { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Ask our team", href: "/contact?source=security" },

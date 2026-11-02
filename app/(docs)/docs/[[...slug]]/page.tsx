@@ -15,7 +15,8 @@ const find = async (params: Promise<{ slug?: string[] }>) => findDoc((await para
 export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
   const d = await find(params);
   if (!d) return {};
-  const title = d.slug ? `${d.title} | Warg docs` : "Warg documentation";
+  const name = d.slug.startsWith("api/") && !/\bapi\b/i.test(d.title) ? `${d.title} API` : d.title;
+  const title = d.slug ? `${name} | Warg docs` : "Warg documentation";
   const url = docUrl(d.slug);
   return {
     title: { absolute: title },

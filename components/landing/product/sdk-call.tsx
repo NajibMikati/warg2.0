@@ -15,7 +15,7 @@ export function Call() {
           </span>
           <span className="ml-2 font-mono text-[11px] text-ink-tertiary">{terminalTitle}</span>
         </div>
-        <pre className="pp-term__body">
+        <pre className="pp-term__body" tabIndex={0}>
           <span className="text-ink-tertiary">$ {installLine}</span>
           {"\n\n"}
           <span className="text-ink">{SDK_CALL}</span>

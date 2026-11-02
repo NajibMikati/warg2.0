@@ -18,6 +18,8 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
   const path = request.nextUrl.pathname;
+  // Internal pages (recording stages, the component sheet) exist for a laptop, never for the public.
+  if (process.env.VERCEL && (path === "/dev" || path.startsWith("/dev/"))) return new NextResponse("Not found", { status: 404 });
   // The docs on their own host: docs.trywarg.com/sdks is the /docs/sdks page.
   if (host.startsWith("docs.") && !path.startsWith("/docs") && !SHARED.test(path)) {
     const url = request.nextUrl.clone();
