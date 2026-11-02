@@ -47,11 +47,11 @@ export function DecisionBar({
         role="toolbar"
         data-tour="decide"
         aria-label={`Decide on ${label}`}
-        className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-panel p-1 shadow-bar max-md:w-full max-md:justify-between max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:px-3 max-md:py-2.5 max-md:shadow-none"
+        className="pointer-events-auto flex min-w-0 max-w-full items-center gap-1 rounded-full border border-border bg-panel p-1 shadow-bar max-md:w-full max-md:justify-between max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:px-3 max-md:py-2.5 max-md:shadow-none"
       >
         {mode ? (
           <form
-            className="motion-reason flex items-center gap-1"
+            className="motion-reason flex min-w-0 items-center gap-1 max-md:w-full"
             onSubmit={(e) => {
               e.preventDefault();
               if (armed && mode.text.trim()) onConfirm();
@@ -59,7 +59,7 @@ export function DecisionBar({
           >
             <span
               className={cn(
-                "ml-1 flex h-9 items-center rounded-full px-3 text-body font-medium",
+                "ml-1 flex h-9 shrink-0 items-center rounded-full px-3 text-body font-medium",
                 mode.kind === "approve" ? "bg-approved-tint text-approved" : mode.kind === "ask" ? "bg-accent-soft text-accent" : "bg-rejected-tint text-rejected",
               )}
             >
@@ -81,7 +81,7 @@ export function DecisionBar({
                 }
               }}
               placeholder={mode.kind === "ask" ? "What should the agent check?" : "Why? Every decision needs a reason."}
-              className="h-9 w-90 max-md:w-40 rounded-full border border-border-strong bg-panel px-4 text-body text-ink outline-none placeholder:text-ink-tertiary focus-visible:border-accent"
+              className="h-9 w-90 min-w-0 shrink rounded-full border max-md:w-auto max-md:flex-1 border-border-strong bg-panel px-4 text-body text-ink outline-none placeholder:text-ink-tertiary focus-visible:border-accent"
             />
             <Button
               type="submit"
