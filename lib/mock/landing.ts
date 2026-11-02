@@ -28,8 +28,8 @@ export const slackMessage = {
   replies: "1 reply",
 };
 
-export const SDK_CALL = 'await warg.check({ agent: "agt_sales", action: "discount", amount: 16_800_00 })';
-export const SDK_RESULT_LINES = ['{ outcome: "send_to_person",', '  to: "Daniel Okafor",', '  reason: "Over the $2,500.00 limit",', '  id: "act_3B7QW" }'] as const;
+export const SDK_CALL = 'await warg.check({\n  agent: "agt_sales",\n  action: "discount",\n  amount: 12_000_00,\n  metadata: { rate: 35 },\n})';
+export const SDK_RESULT_LINES = ['{ outcome: "send_to_person",', '  to: "Daniel Okafor",', '  reason: "A person needs to review this." }'];
 export const terminalTitle = "sales-agent";
 
 /* -------------------------------------------------------------------------------------- Integrations */

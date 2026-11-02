@@ -41,6 +41,11 @@ export function Tile({ title, line, children, className }: { title?: string; lin
   );
 }
 
+/** Two demos side by side, each with its one line, at one size. */
+export function Pair({ children }: { children: ReactNode }) {
+  return <div className="pp-grid-2">{children}</div>;
+}
+
 /** A row of large numbers with their labels. */
 export function Figures({ items, note }: { items: { value: string; label: string }[]; note?: string }) {
   return (

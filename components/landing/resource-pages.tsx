@@ -81,11 +81,6 @@ function IntegrationShot({ i }: { i: Integration }) {
   );
 }
 
-/** A product page's links to the integrations and templates that belong with it. */
-export function ProductRelated({ slug }: { slug: string }) {
-  return <Related integrationSlugs={integrations.filter((i) => i.products.includes(slug as never)).map((i) => i.slug)} templateSlugs={templates.filter((t) => t.products.includes(slug as never)).map((t) => t.slug)} />;
-}
-
 /** An integration's mark: its monochrome wordmark, its real app icon in grey, or its name. */
 function Mark({ i, big }: { i: Integration; big?: boolean }) {
   if (i.mark) return <VendorMark id={i.mark} name={i.name} />;

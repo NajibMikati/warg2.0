@@ -1888,6 +1888,98 @@
   }
 }
 
+/* The SDK call beside a live window, at that window's exact proportions. */
+.pp-call {
+  aspect-ratio: 840 / 680;
+  padding: 7%;
+}
+.pp-call .pp-term {
+  height: 100%;
+}
+/* Beside a window on a small laptop, the panel is short, so what it holds tightens to fit. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .pp-call {
+    padding: 12px;
+  }
+  .pp-call .pp-term--fill .pp-term__body {
+    padding: 10px 14px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .pp-call .pp-term__bar {
+    padding: 6px 12px;
+  }
+  .pp-versions__card {
+    padding: 14px 16px 4px;
+  }
+  .pp-versions__title {
+    padding-bottom: 8px;
+    font-size: 14px;
+  }
+  .pp-versions__card li {
+    padding: 7px 0;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .pp-versions__who {
+    font-size: 11.5px;
+  }
+}
+@media (min-width: 900px) and (max-width: 959px) {
+  .pp-versions__who {
+    display: none;
+  }
+}
+/* Once stacked there is no window beside it to match, so it takes the height of what it holds. */
+@media (max-width: 899px) {
+  .pp-call {
+    aspect-ratio: auto;
+    padding: 16px;
+  }
+  .pp-call .pp-term {
+    height: auto;
+  }
+}
+
+.pp-versions > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pp-versions__card {
+  width: 100%;
+  padding: 22px 24px 8px;
+  border-radius: 12px;
+  background: var(--bg-panel);
+  box-shadow: var(--window-shadow-dark);
+}
+.pp-versions__title {
+  padding-bottom: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.pp-versions__card li {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--landing-hairline);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.pp-versions__n {
+  grid-row: span 2;
+  color: var(--ink-tertiary);
+}
+.pp-versions__what {
+  color: var(--ink);
+}
+.pp-versions__who {
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+}
+
 /* A live screen in a product page section: the feature window's size, fitted to its column. */
 .pp-live {
   height: 680px;
@@ -1903,26 +1995,6 @@
 }
 
 /* Product page openings: each page opens in its own shape (content/product.ts, layout). */
-.product-split {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 48px;
-  align-items: center;
-}
-.product-split[data-reverse] .product-split__text {
-  order: 2;
-}
-.product-split__text .product-title {
-  font-size: 32px;
-}
-.product-centered {
-  text-align: center;
-}
-.product-centered .product-eyebrow,
-.product-centered .product-title {
-  margin-left: auto;
-  margin-right: auto;
-}
 .product-statement {
   max-width: 980px;
   font-size: 60px;
@@ -1936,9 +2008,6 @@
   font-size: 20px;
   line-height: 1.5;
   color: var(--ink-secondary);
-}
-.product-hero__wide {
-  height: 780px;
 }
 .product-lead {
   margin-top: 56px;
@@ -1966,21 +2035,11 @@
   margin-top: 28px;
 }
 @media (max-width: 899px) {
-  .product-split {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-  }
-  .product-split[data-reverse] .product-split__text {
-    order: 0;
-  }
   .product-statement {
     font-size: 38px;
   }
   .product-steps {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .product-hero__wide {
-    height: 580px;
   }
 }
 

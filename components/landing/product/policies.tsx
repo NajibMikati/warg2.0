@@ -1,27 +1,10 @@
-import { getLimit, getPolicy } from "@/lib/data";
-import { formatMoney } from "@/lib/format";
-import { Section, Shot } from "./kit";
+import { getLimit, getPolicy, getUser } from "@/lib/data";
+import { formatMoney, formatShortDate } from "@/lib/format";
+import { Panel } from "../motion/panel";
+import { Pair, Section, Shot, Tile } from "./kit";
 
 type Node = { id: string; kind: string; text?: string; field?: string; operator?: string; value?: string; outcome?: string; target?: string };
 
-/** The published sentence of Refunds over limit beside the real editor reading it as steps. */
-function SentenceToSteps() {
-  const p = getPolicy("pol_refunds")!;
-  const v = p.versions[0]!;
-  return (
-    <div className="pp-split pp-split--even">
-      <div className="pp-sentence">
-        <p className="text-[13px] text-ink-tertiary">
-          {p.name}, version {v.version}
-        </p>
-        <p className="pp-sentence__text">{v.sentence}</p>
-      </div>
-      <Shot src="/policies/pol_refunds" tour="policySteps" person="leah" poster="policies" tone="clay" label="Warg's policy editor for Refunds over limit: the policy in one sentence, and the steps Warg read from it." />
-    </div>
-  );
-}
-
-/** The four things a step can do, each with the example the refund policy uses. */
 /** A condition as the policy editor writes it. */
 function conditionText(n: Node) {
   if (n.field === "amount") return `Amount is ${n.operator === "gt" ? "over" : "under"} ${formatMoney(Number(n.value))}`;
@@ -45,10 +28,10 @@ function Outcomes() {
   const block = pick("block");
   const limit = getLimit("agt_support", "refund")!;
   const items = [
-    { name: "Approve", tone: "approved", line: "Inside every limit, the action runs and is recorded.", when: `Amount is ${formatMoney(limit.value)} or less`, then: "Approve" },
-    { name: "Send to a person", tone: "waiting", line: "Someone with the authority decides, with the case in front of them.", when: route.when, then: `Send to ${route.then.target}` },
-    { name: "Approve a safer version", tone: "accent", line: "The action runs in a form you are comfortable with.", when: safer.when, then: safer.then.target },
-    { name: "Block", tone: "rejected", line: "The action never runs, and the agent is told why.", when: block.when, then: "Block" },
+    { name: "Approve", tone: "approved", line: "Inside every limit, it runs.", when: `Amount is ${formatMoney(limit.value)} or less`, then: "Approve" },
+    { name: "Send to a person", tone: "waiting", line: "Someone allowed to decide it does.", when: route.when, then: `Send to ${route.then.target}` },
+    { name: "Approve a safer version", tone: "accent", line: "It runs in a form you accept.", when: safer.when, then: safer.then.target },
+    { name: "Block", tone: "rejected", line: "It never runs, and the agent is told why.", when: block.when, then: "Block" },
   ];
   return (
     <ul className="pp-grid-4 pp-outcomes">
@@ -72,20 +55,47 @@ function Outcomes() {
   );
 }
 
+/** The real versions of Refunds over limit, as a card sized to what it holds, on a panel the size of the window beside it. */
+function Versions() {
+  const p = getPolicy("pol_refunds")!;
+  return (
+    <Panel tone="sage" className="pp-call pp-versions">
+      <div className="pp-versions__card">
+        <p className="pp-versions__title">{p.name}</p>
+        <ol>
+          {p.versions.map((v) => (
+            <li key={v.version}>
+              <span className="pp-versions__n">Version {v.version}</span>
+              <span className="pp-versions__what">{v.summary}</span>
+              <span className="pp-versions__who">
+                {getUser(v.publishedBy)?.name}, {formatShortDate(v.publishedAt)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Panel>
+  );
+}
+
 export function PoliciesSections() {
   return (
     <>
-      <Section id="sentence" title="The sentence is the policy." sub="What you write is what runs. Warg shows the steps it read, so nothing is lost between the two.">
-        <SentenceToSteps />
-      </Section>
-      <Section id="outcomes" title="Four ways a step can decide." sub="Not only yes or no. A step can send the action to a person, or let a safer version through.">
+      <Section id="outcomes" title="Four ways to decide." sub="Not only yes or no.">
         <Outcomes />
       </Section>
-      <Section id="impact" title="Every policy, measured." sub="What each one decided on its own, what it sent to people, and what it stopped.">
-        <Shot wide src="/policies" tour="policiesList" person="jonah" poster="w-policies" tone="stone" label="Warg's policies list: each policy's version, share decided automatically, sent to people and blocked, filtered by kind." />
+      <Section id="sentence" title="Policies anyone can read.">
+        <Pair>
+          <Tile title="Readable by anyone" line="The sentence and its steps, side by side.">
+            <Shot src="/policies/pol_refunds" tour="policySteps" person="leah" poster="policies" tone="clay" label="Warg's policy editor for Refunds over limit: the policy in one sentence, and the steps Warg read from it." />
+          </Tile>
+          <Tile title="Every version kept" line="Who changed a policy, when, and what it said before.">
+            <Versions />
+          </Tile>
+        </Pair>
       </Section>
-      <Section id="versions" title="Every version, kept." sub="Who changed a policy, when, and what it said before.">
-        <Shot wide src="/policies/pol_refunds" tour="versions" person="priya" poster="w-policy" tone="sage" label="The versions of Refunds over limit in Warg: who published each one, when, and what changed." />
+      <Section id="impact" title="See what each policy does." sub="What it decided alone, sent to people, and stopped.">
+        <Shot wide src="/policies" tour="policiesList" person="jonah" poster="w-policies" tone="stone" label="Warg's policies list: each policy's version, share decided automatically, sent to people and blocked, filtered by kind." />
       </Section>
     </>
   );

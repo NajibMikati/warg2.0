@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { cta, hero } from "@/content/landing";
 import { productCta, type ProductPage, type ProductSlug } from "@/content/product";
-import { cn } from "@/lib/cn";
 import { LiveWindow } from "./live-window";
 import { Panel } from "./motion/panel";
 import { AgentsSections } from "./product/agents";
@@ -10,7 +9,6 @@ import { CustomersSections } from "./product/customers";
 import { MoneySections } from "./product/money";
 import { PoliciesSections } from "./product/policies";
 import { ReportsSections } from "./product/reports";
-import { ProductRelated } from "./resource-pages";
 
 /** Each product's own story below the opening, built from the app's real data. */
 const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
@@ -25,9 +23,9 @@ const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
 /** Dark panels hold the stronger window shadow. */
 const DARK_TONES = new Set(["petrol", "ink", "sage", "clay"]);
 
-function Buttons({ centered }: { centered?: boolean }) {
+function Buttons() {
   return (
-    <div className={cn("landing-hero__ctas", centered && "justify-center")}>
+    <div className="landing-hero__ctas">
       <Link href={productCta.href} className="pill pill--filled pill--lg">
         {hero.primary.label}
       </Link>
@@ -38,18 +36,11 @@ function Buttons({ centered }: { centered?: boolean }) {
   );
 }
 
-/** The real app playing the page's story: wide under the title, or the feature-sized window beside the text. */
-function HeroWindow({ page, side }: { page: ProductPage; side?: boolean }) {
+/** The real app playing the page's story, at the same size on every page. */
+function HeroWindow({ page }: { page: ProductPage }) {
   const w = page.window;
-  if (side) {
-    return (
-      <Panel tone={w.tone} className="feature-panel product-split__panel">
-        <LiveWindow src={w.src} tour={w.tour} poster={w.sidePoster ?? w.poster} person={w.person} label={w.label} focus={{ x: 90, y: 40 }} dark={DARK_TONES.has(w.tone)} />
-      </Panel>
-    );
-  }
   return (
-    <Panel tone={w.tone} className={cn("hero-panel", page.layout === "statement" && "product-hero__wide")}>
+    <Panel tone={w.tone} className="hero-panel">
       <LiveWindow
         src={w.src}
         tour={w.tour}
@@ -68,50 +59,24 @@ function HeroWindow({ page, side }: { page: ProductPage; side?: boolean }) {
 }
 
 /**
- * A product page. Each opens in its own shape, as Cursor's do: the window under the title, text beside the window,
- * a short centred opening, or one large statement. Then the product's own sections, questions where a page has
- * some worth answering, and its own last line.
+ * A product page, in one shape throughout, as on cursor.com: the product's name, what it does in a few words, one
+ * sentence, the real app at work. Then a few sections of one line and a demo each, questions, and a plain last line.
  */
 export function ProductPageView({ page }: { page: ProductPage }) {
   const Sections = SECTIONS[page.slug];
-  const split = page.layout === "split" || page.layout === "split-reverse";
-  const centered = page.layout === "centered";
   return (
     <>
-      {split ? (
-        <section className="landing-hero landing-container product-split" data-reverse={page.layout === "split-reverse" || undefined} aria-labelledby="product-title">
-          <div className="product-split__text">
-            <p className="product-eyebrow">{page.name}</p>
-            <h1 id="product-title" className="product-title">
-              <span className="text-ink">{page.title}</span> <span className="text-ink-secondary">{page.sub}</span>
-            </h1>
-            <Buttons />
-          </div>
-          <HeroWindow page={page} side />
-        </section>
-      ) : (
-        <section className={cn("landing-hero landing-container", centered && "product-centered")} aria-labelledby="product-title">
-          <p className="product-eyebrow">{page.name}</p>
-          {page.layout === "statement" ? (
-            <>
-              <h1 id="product-title" className="product-statement text-ink">
-                {page.title}
-              </h1>
-              <p className="product-statement__sub">{page.sub}</p>
-            </>
-          ) : (
-            <h1 id="product-title" className="product-title">
-              <span className="text-ink">{page.title}</span> <span className="text-ink-secondary">{page.sub}</span>
-            </h1>
-          )}
-          <Buttons centered={centered} />
-          <HeroWindow page={page} />
-        </section>
-      )}
+      <section className="landing-hero landing-container" aria-labelledby="product-title">
+        <p className="product-eyebrow">{page.name}</p>
+        <h1 id="product-title" className="product-statement text-ink">
+          {page.title}
+        </h1>
+        <p className="product-statement__sub">{page.sub}</p>
+        <Buttons />
+        <HeroWindow page={page} />
+      </section>
 
       <Sections />
-
-      <ProductRelated slug={page.slug} />
 
       {page.faq && (
         <section className="landing-section landing-container faq" aria-labelledby="faq-title">
