@@ -88,8 +88,9 @@
 .dx-sidebar__inner {
   position: sticky;
   top: var(--dx-header);
-  max-height: calc(100vh - var(--dx-header));
+  height: calc(100dvh - var(--dx-header));
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 32px 24px 64px 28px;
   scrollbar-width: thin;
 }
@@ -165,7 +166,10 @@
   position: sticky;
   top: var(--dx-header);
   align-self: start;
-  padding-top: 56px;
+  max-height: calc(100dvh - var(--dx-header));
+  overflow-y: auto;
+  padding: 56px 0 32px;
+  scrollbar-width: none;
 }
 .dx-toc ul {
   display: flex;
@@ -177,7 +181,8 @@
   color: var(--ink-secondary);
   transition: color 140ms ease;
 }
-.dx-toc a:hover {
+.dx-toc a:hover,
+.dx-toc a[aria-current="true"] {
   color: var(--ink);
 }
 .dx-toc__actions {
@@ -389,7 +394,6 @@
     display: none;
     position: fixed;
     inset: calc(var(--dx-header) + 48px) 0 0 0;
-    max-height: none;
     height: calc(100dvh - var(--dx-header) - 48px);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -479,4 +483,28 @@
 
 .docs-site main {
   padding-top: 0;
+}
+
+/* The page holds still: the frame stays put, only the article scrolls, and nothing can drift sideways or bounce the
+   header. The scrollbar's space is always kept, so pages of different lengths line up exactly. */
+html:has(.docs-site) {
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: none;
+  scroll-padding-top: 88px;
+}
+.docs-site {
+  overflow-x: clip;
+}
+.docs-site .prose-shot__frame img,
+.docs-site .pp-still__frame img {
+  height: auto;
+}
+.docs-site pre,
+.docs-site .prose-table {
+  overscroll-behavior-x: contain;
+}
+@media (max-width: 899px) {
+  html:has(.docs-site) {
+    scroll-padding-top: 120px;
+  }
 }

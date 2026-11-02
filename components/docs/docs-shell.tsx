@@ -8,6 +8,7 @@ import { CopyPage } from "./copy-page";
 import { DocsHome, homeOutline } from "./docs-home";
 import { DocsMenu } from "./docs-menu";
 import { DocsSearch } from "./docs-search";
+import { DocsToc } from "./docs-toc";
 
 const href = (slug: string) => (slug ? `/docs/${slug}` : "/docs");
 const TAB_LABEL: Record<string, string> = { guides: "Docs", api: "API", sdks: "SDKs", integrations: "Integrations" };
@@ -141,13 +142,7 @@ export function DocsShell({ page }: { page: DocEntry }) {
           </article>
           <aside className="dx-toc" aria-label="On this page">
             {toc.length > 0 && (
-              <ul>
-                {toc.map((t) => (
-                  <li key={t.id}>
-                    <a href={`#${t.id}`}>{t.title}</a>
-                  </li>
-                ))}
-              </ul>
+              <DocsToc items={toc} />
             )}
             <div className="dx-toc__actions">
               <CopyPage />

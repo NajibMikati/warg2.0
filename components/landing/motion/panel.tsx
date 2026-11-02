@@ -47,7 +47,7 @@ export function Panel({
         }}
       />
       {/* Grain, never animated. */}
-      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full opacity-[0.07] mix-blend-overlay">
+      <svg aria-hidden className="panel-grain pointer-events-none absolute inset-0 size-full opacity-[0.07] mix-blend-overlay">
         <filter id={`grain-${tone}`}>
           <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
         </filter>

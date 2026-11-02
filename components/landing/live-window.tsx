@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { people, type PersonKey } from "@/lib/mock/landing";
 import { FIT_NOW } from "./motion/fit-script";
 import { useFit, useServerHtml } from "./motion/use-fit";
@@ -37,7 +37,7 @@ function arc(a: Point, b: Point, samples = 16): Point[] {
 /** The screens are shown as the platform itself: no window or browser bar above them. */
 const CHROME = 0;
 
-/** Phones and small tablets: the app runs at the window's own width, so the visitor sees its real mobile layout. */
+/** Phones and small tablets see a picture of the app (PhoneStill) instead of running it. */
 const NARROW = "(max-width: 899px)";
 const subscribeNarrow = (fn: () => void) => {
   const mq = window.matchMedia(NARROW);
@@ -49,13 +49,6 @@ const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.match
 /** A cropped card sits in the same frame as every drawn card piece (.buy-piece in landing.css): centered, 28px down, off the bottom. */
 const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transform: "translateX(-50%)", top: 28, bottom: -18 } as const;
 
-/**
- * On a phone the app runs at its full desktop size, the same screen a desktop sees, and is drawn so about PHONE_SPAN
- * of its pixels fill the panel: a real piece of the desktop app, cropped at the right and bottom.
- */
-const PHONE_SPAN = 760;
-/** The panel shows above and left of the window on a phone. */
-const PHONE_INSET = 16;
 
 /**
  * Presses an element the way a hand does: pointer and mouse down, up, then click. The app's tabs and menus act on
@@ -99,7 +92,7 @@ export type LiveWindowProps = {
   /** The window's size and place inside its frame, and the frame's size. */
   frame?: { width: number; height: number };
   place?: { left: number; top: number; width: number; height: number };
-  /** Under 900px the frame keeps its size and slides to show this point. */
+  /** Where the frame slides to if a panel is too small for it. */
   focus?: { x: number; y: number };
   /** "compact" starts the app's sidebar as a rail, for feature windows. */
   compact?: boolean;
@@ -118,20 +111,72 @@ export type LiveWindowProps = {
   dark?: boolean;
 };
 
+const DEFAULT_PLACE = { left: 36, top: 36, width: 768, height: 608 };
+
+/** A transparent pixel, so a <picture> fetches nothing at the width it does not show at. */
+const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+/**
+ * A phone gets the screen as a picture from its very first paint: no app to start, nothing to swap in, nothing running
+ * while the visitor scrolls. CSS sizes it (landing.css, .lw-phone), so it is right before any code loads. About
+ * 760 of the app's pixels fill the panel, a real piece of the desktop app, cropped at the right.
+ */
+function PhoneStill({ poster, compact, crop, viewport, appH, loop, dark }: { poster: string; compact: boolean; crop?: number; viewport: number; appH: number; loop: boolean; dark: boolean }) {
+  const still = compact ? poster : `${poster}-bare`;
+  const eager = loop ? ({ fetchPriority: "high", loading: "eager" } as const) : ({ loading: "lazy" } as const);
+  return (
+    <div
+      aria-hidden
+      data-nosnippet
+      className={crop === undefined ? "lw-phone" : "lw-phone lw-phone--card"}
+      style={{ ["--lw-w" as string]: viewport, ["--lw-h" as string]: appH, ["--lw-crop" as string]: crop ?? 0 }}
+    >
+      <div className="lw-phone__screen bg-app" style={{ boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
+        <picture className="dark:hidden">
+          <source media="(min-width: 900px)" srcSet={NOTHING} />
+          { }
+          <img src={`/landing/screens/${still}-light.webp`} alt="" decoding="async" {...eager} />
+        </picture>
+        <picture className="hidden dark:block">
+          <source media="(min-width: 900px)" srcSet={NOTHING} />
+          { }
+          <img src={`/landing/screens/${still}-dark.webp`} alt="" decoding="async" loading="lazy" />
+        </picture>
+      </div>
+    </div>
+  );
+}
+
+/** The real app on a desktop, its picture on a phone. CSS chooses before the first paint; the code only drops the other. */
+export function LiveWindow(props: LiveWindowProps) {
+  const phone = useNarrow();
+  const { place = DEFAULT_PLACE, viewport = 1280, poster, tour, compact = true, crop, loop = false, dark = false } = props;
+  return (
+    <>
+      {!phone && (
+        <div className="lw-desk">
+          <DesktopWindow {...props} />
+        </div>
+      )}
+      <PhoneStill poster={poster ?? tour} compact={compact} crop={crop} viewport={viewport} appH={Math.round((place.height - CHROME) / (place.width / viewport))} loop={loop} dark={dark} />
+    </>
+  );
+}
+
 /**
  * A window running the real Warg app. A person's pointer walks a tour through it, and in feature windows a camera
  * zooms to the part that matters. The moment the visitor clicks, scrolls or types inside, the tour stops and the
  * product is theirs. Each load is a fresh private demo (lib/store.tsx). Leaving the section and coming back
  * reloads the page and plays the tour again.
  */
-export function LiveWindow({
+function DesktopWindow({
   src,
   tour: tourName,
   poster = tourName,
   person,
   label,
   frame = { width: 840, height: 680 },
-  place = { left: 36, top: 36, width: 768, height: 608 },
+  place = DEFAULT_PLACE,
   viewport = 1280,
   focus,
   compact = true,
@@ -193,31 +238,16 @@ export function LiveWindow({
     io.observe(el);
     return () => io.disconnect();
   }, [boot]);
-  const phone = useNarrow();
-  // A cropped card behaves like a phone at every width.
-  const narrow = phone || crop !== undefined;
-  // The panel's width on a phone, so the desktop app can be drawn at a scale that shows a real piece of it.
-  // Measured before the first paint, so the window never shows at a guessed size and then jumps.
-  const [boxW, setBoxW] = useState(360);
-  useLayoutEffect(() => {
-    const el = root.current;
-    if (!phone || !el) return;
-    setBoxW(el.clientWidth || 360);
-    const ro = new ResizeObserver(() => setBoxW(el.clientWidth || 360));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [phone]);
-  // Phones see the desktop app, smaller and cropped at the right and bottom; desktops see it fitted to its frame.
-  const k = crop ?? (phone ? Math.min(0.6, Math.max(0.38, boxW / PHONE_SPAN)) : place.width / viewport);
-  // The sidebar folds to its rail on a phone, so the part of the app that matters is in view.
-  const railed = compact || phone;
-  // A phone shows the screen without its sidebar, so its still is the same bare screen (public/landing/screens).
-  const still = phone && !compact ? `${poster}-bare` : poster;
-  // The app loads only after the page knows whether it is on a phone, so it starts with the right sidebar.
+  // A cropped card is a small window onto the app, at every width.
+  const narrow = crop !== undefined;
+  const k = crop ?? place.width / viewport;
+  const railed = compact;
+  const still = poster;
+  // The app loads only once the page is running in the browser.
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const serverHtml = useServerHtml();
   const at = narrow ? { left: 0, top: 0 } : { left: place.left, top: place.top };
-  // The app is always laid out at its desktop size; on a phone it is shown at that size, not shrunk.
+  // The app is always laid out at its desktop size.
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
   // The app's own size: the desktop window it is laid out in, on every screen.
   const appW = viewport;
@@ -232,20 +262,6 @@ export function LiveWindow({
     return x < 8 || y < 8 || x > box.clientWidth - 24 || y > box.clientHeight - 24;
   };
   useFit(root, frame.width, frame.height, !narrow);
-  // On a phone the panel is exactly as tall as the app drawn in it (16px of panel above, the app running to the
-  // bottom edge), so no empty panel shows under a smaller screen.
-  useLayoutEffect(() => {
-    const panel = root.current?.closest<HTMLElement>("[data-cue-trigger]");
-    if (!phone || crop !== undefined || !panel) return;
-    panel.style.height = `${Math.round(PHONE_INSET + appH * k)}px`;
-    return () => {
-      panel.style.height = "";
-    };
-  }, [phone, crop, appH, k]);
-  // Before the page's code runs, a phone hides the desktop-shaped window (FIT_NOW); it shows once drawn for the phone.
-  useLayoutEffect(() => {
-    if (narrow && root.current) root.current.style.visibility = "";
-  }, [narrow]);
 
   // Each new visit to the section remounts the app (a fresh demo) and plays the tour from the start.
   useEffect(() => {
@@ -846,20 +862,23 @@ export function LiveWindow({
       suppressHydrationWarning
       className={narrow ? "absolute inset-0" : "mockup-anchor"}
       style={narrow ? { pointerEvents: "none" } : { width: frame.width, height: frame.height, ...shift }}
-      // On a phone the window is a picture that plays: nothing in it can be tapped, scrolled or focused.
+      // A cropped card is a picture that plays: nothing in it can be tapped, scrolled or focused.
       inert={narrow || undefined}
     >
       <div className="relative size-full overflow-hidden">
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
           <div
             className="screen absolute overflow-hidden"
-            style={{ ...(crop !== undefined ? CARD_FRAME : narrow ? { left: PHONE_INSET, top: PHONE_INSET, right: -40, bottom: -40 } : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
+            style={{ ...(crop !== undefined ? CARD_FRAME : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
           >
             <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
               <div ref={panRef} className="absolute left-0 top-0" style={{ width: appW * k, height: appH * k }}>
                 {/* The same screen as a picture, so the window is never blank while the app loads. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/landing/screens/${still}-light.webp`} alt="" aria-hidden {...(loop ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} decoding="async" className="browser__poster dark:hidden" style={{ width: appW * k }} />
+                <picture>
+                  <source media="(max-width: 899px)" srcSet={NOTHING} />
+                  { }
+                  <img src={`/landing/screens/${still}-light.webp`} alt="" aria-hidden {...(loop ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} decoding="async" className="browser__poster dark:hidden" style={{ width: appW * k }} />
+                </picture>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/landing/screens/${still}-dark.webp`} alt="" aria-hidden loading="lazy" decoding="async" className="browser__poster hidden dark:block" style={{ width: appW * k }} />
                 <iframe
@@ -886,9 +905,6 @@ export function LiveWindow({
       </div>
       {/* Sized as the page is parsed, before its first paint, so the window never shrinks into place. */}
       {serverHtml && crop === undefined && <script dangerouslySetInnerHTML={{ __html: FIT_NOW }} />}
-      {/* iOS Safari hands a touch on an iframe to the app inside even when it is inert, so on a phone a plain layer
-          covers the window: a swipe on it scrolls the page, and a tap does nothing. */}
-      {narrow && <div aria-hidden className="absolute inset-0 z-20" />}
     </>
   );
 }

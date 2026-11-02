@@ -195,9 +195,9 @@ function renderBlock(b: Block): ReactNode {
         <Panel tone={b.tone ?? "stone"} className="prose-shot__panel">
           <div className="prose-shot__frame" data-nosnippet>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/landing/screens/${b.still}-light.webp`} alt={b.label} loading="lazy" decoding="async" className="dark:hidden" />
+            <img src={`/landing/screens/${b.still}-light.webp`} alt={b.label} loading="lazy" decoding="async" className="dark:hidden" {...stillSize(b.still)} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/landing/screens/${b.still}-dark.webp`} alt="" aria-hidden loading="lazy" decoding="async" className="hidden dark:block" />
+            <img src={`/landing/screens/${b.still}-dark.webp`} alt="" aria-hidden loading="lazy" decoding="async" className="hidden dark:block" {...stillSize(b.still)} />
           </div>
         </Panel>
         <figcaption>{b.label}</figcaption>
@@ -224,3 +224,8 @@ function renderBlock(b: Block): ReactNode {
 
 /** The h2 headings of a page, for its "On this page" list. */
 export const outline = (blocks: Block[]) => blocks.flatMap((b) => ("h2" in b ? [{ id: slugify(b.h2), title: b.h2 }] : []));
+
+/** A still's true size, so its space is held before it loads and the page never jumps under the reader. */
+function stillSize(still: string) {
+  return /^(hero|p-|w-|tpl-)/.test(still) ? { width: 2400, height: 1241 } : { width: 1536, height: 1216 };
+}

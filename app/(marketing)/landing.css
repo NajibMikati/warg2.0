@@ -3660,3 +3660,62 @@ span.int-logo__icon img {
   border-radius: 8px;
   box-shadow: inset 0 0 0 1px var(--landing-hairline);
 }
+
+/* Phones see a picture of the product, chosen and sized by CSS before any code runs (live-window.tsx, PhoneStill).
+   Its panel takes the picture's height, so nothing moves when the page's code arrives. */
+.lw-desk {
+  display: contents;
+}
+.lw-phone {
+  display: none;
+}
+@media (max-width: 899px) {
+  .lw-desk {
+    display: none;
+  }
+  .lw-phone {
+    display: block;
+    container-type: inline-size;
+    width: 100%;
+    padding: 16px 0 0 16px;
+    overflow: hidden;
+  }
+  .lw-phone__screen {
+    width: clamp(calc(var(--lw-w) * 0.38px), calc(100cqw * var(--lw-w) / 760), calc(var(--lw-w) * 0.6px));
+    aspect-ratio: var(--lw-w) / var(--lw-h);
+    overflow: hidden;
+    border-radius: 8px 0 0 0;
+  }
+  .lw-phone__screen img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: none;
+  }
+  [data-cue-trigger]:has(> * > .lw-phone:not(.lw-phone--card)) {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .lw-phone--card {
+    position: absolute;
+    left: 50%;
+    top: 28px;
+    bottom: -18px;
+    width: min(319px, calc(100% - 40px));
+    padding: 0;
+    transform: translateX(-50%);
+  }
+  .lw-phone--card .lw-phone__screen {
+    width: calc(var(--lw-w) * var(--lw-crop) * 1px);
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 8px 8px 0 0;
+  }
+  /* Phones keep scrolling smooth: no film grain to repaint, no blur on what fades in. */
+  .panel-grain {
+    display: none;
+  }
+  .reveal {
+    filter: none;
+  }
+}
