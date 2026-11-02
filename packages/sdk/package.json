@@ -1,0 +1,13 @@
+{
+  "name": "@warg/sdk",
+  "version": "0.1.0",
+  "description": "Ask Warg before your AI agent acts.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "engines": { "node": ">=18" },
+  "scripts": { "build": "tsc -p tsconfig.json" }
+}

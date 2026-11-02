@@ -5,7 +5,7 @@
  */
 import type { Block } from "@/components/landing/prose";
 import { written, type DocPage as WrittenPage } from "./docs";
-import { errorCodes, resourceBlocks, resources, webhookEvents } from "./api-spec";
+import { errorCodes, RATE_LIMITS_DOC, recordEndpoints, resourceBlocks, resources, samples, webhookEvents } from "./api-spec";
 import { guides } from "./docs-guides";
 import { categories, integrations } from "./integrations";
 
@@ -17,6 +17,8 @@ export type DocEntry = {
   blocks: Block[];
   /** A page still being written: its planned sections are shown as a frame. */
   draft?: boolean;
+  /** Written, but describing something not built yet. The page says so at the top and in the sidebar. */
+  planned?: boolean;
   /** For API pages: the method and path the page documents. */
   endpoint?: { method: "GET" | "POST" | "PATCH" | "DELETE"; path: string };
 };
@@ -30,6 +32,9 @@ const w = (slug: string): DocEntry => {
 };
 
 const page = (slug: string, title: string, description: string, blocks: Block[]): DocEntry => ({ slug, title, description, blocks });
+
+/** A page describing something not built yet. */
+const planned = (slug: string, title: string, description: string, blocks: Block[]): DocEntry => ({ ...page(slug, title, description, blocks), planned: true });
 
 /** A page being written: its sections, each marked as to come. */
 const draft = (slug: string, title: string, description: string, sections: string[], endpoint?: DocEntry["endpoint"]): DocEntry =>
@@ -144,59 +149,90 @@ export const docTabs: DocTab[] = [
         title: "Overview",
         pages: [
           page("api", "API reference", "Warg's HTTP API: check actions before agents take them, and read the record.", [
-            { p: "The API is organized around resources, accepts JSON, returns JSON, and uses standard HTTP verbs and status codes. Every request is made with a workspace API key." },
-            { note: "The API is in preview. Shapes may change before general availability; breaking changes will ship under a new version." },
+            { p: "The API accepts and returns JSON over HTTPS, uses standard verbs and status codes, and authenticates with a workspace key. Its center is one call, [`POST /v1/checks`](/docs/api/checks): your agent asks before it acts, and acts only on the answer." },
+            { note: "The API is in preview and not yet hosted at the address below. Keys are issued by the Warg team while the dashboard is connected to it. Everything marked **Soon** in this section is planned and not built.", tone: "warning" },
             { h2: "Base URL" },
             { code: "https://api.trywarg.com", title: "Base URL" },
             { h2: "Your first call" },
-            { tabs: [{ label: "cURL", code: 'curl -X POST https://api.trywarg.com/v1/checks \\\n  -H "Authorization: Bearer $WARG_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"agent":"agt_sales","action":"discount","amount":1680000}\'' }, { label: "TypeScript", code: 'const result = await warg.check({ agent: "agt_sales", action: "discount", amount: 16_800_00 });' }, { label: "Python", code: 'result = warg.check(agent="agt_sales", action="discount", amount=1680000)' }] },
+            { tabs: [{ label: "cURL", code: 'curl -X POST https://api.trywarg.com/v1/checks \\\n  -H "Authorization: Bearer $WARG_API_KEY" \\\n  -H "Idempotency-Key: $(uuidgen)" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"agent":"agt_support","action":"refund","amount":86000,"customer":"cus_7HX2Q"}\'' }, { label: "TypeScript", code: 'import { Warg } from "@warg/sdk";\n\nconst warg = new Warg();\n\nconst result = await warg.check({ agent: "agt_support", action: "refund", amount: 86000, customer: "cus_7HX2Q" });' }] },
+            { h2: "What is built" },
+            { table: { head: ["Area", "State"], rows: [["Checks, actions, decisions", "Built"], ["Agents: list and update", "Built"], ["The record: verify and export", "Built"], ["Keys, scopes, idempotency, rate limits", "Built"], ["TypeScript SDK", "Built, not yet on npm"], ["People deciding waiting actions", "Next"], ["Policies, customers, reconciliations, reports, webhooks", "Planned"], ["Python and Go SDKs, CLI, MCP server", "Planned"]] } },
             { h2: "Resources" },
             { cards: resources.map((r) => ({ title: r.title, body: r.description, href: `/docs/api/${r.slug}` })) },
             { h2: "Versioning" },
-            { p: "The version is part of the path, `/v1`. Additive changes, such as new fields, ship without a new version; your code should ignore fields it does not know." },
+            { p: "The version is part of the path, `/v1`. Additive changes, such as new fields, ship without a new version, so your code should ignore fields it does not recognize. While the API is in preview, breaking changes are possible and will be announced in the [changelog](/changelog)." },
           ]),
           page("api/authentication", "Authentication", "Workspace API keys, scopes and rotation.", [
-            { p: "Authenticate with a workspace API key in the `Authorization` header. Keys are created by admins in **Settings**, **API keys**." },
-            { code: "Authorization: Bearer wk_live_51Hc...", title: "Header" },
+            { p: "Send a workspace key in the `Authorization` header of every request." },
+            { code: "Authorization: Bearer wk_live_8fK2mQ...", title: "Header" },
+            { p: "A key is shown once, when it is created. Warg keeps only its SHA-256 hash, so a key cannot be recovered, and a copy of Warg's database does not contain usable keys." },
             { h2: "Scopes" },
-            { table: { head: ["Scope", "Allows"], rows: [["`checks:write`", "Checking actions. The only scope an agent needs."], ["`records:read`", "Reading actions, decisions, customers and reports."], ["`agents:write`", "Changing limits, Watch only and status."]] } },
+            { p: "Give each key the least it needs. An agent's key should have only `checks:write`, so a leaked key cannot read your record or raise a limit." },
+            { table: { head: ["Scope", "Allows"], rows: [["`checks:write`", "`POST /v1/checks`."], ["`records:read`", "Reading actions, decisions, agents and the record."], ["`agents:write`", "Changing limits, Watch only and status."]] } },
+            { p: "A key without the scope a call needs gets `403 forbidden`." },
             { h2: "Test and live keys" },
-            { p: "`wk_test_` keys run against a sandbox copy of your policies and never reach people. `wk_live_` keys are real." },
+            { p: "`wk_test_` keys use your real agents, limits, policies and people, but keep separate actions, decisions and their own record. A test key cannot read live data, and a live key cannot read test data; the database enforces this, not just the API." },
             { h2: "Rotating a key" },
-            { p: "Create the new key, deploy it, then revoke the old one. Revoked keys stop working immediately." },
+            { p: "Create the new key, deploy it, then revoke the old one. A revoked key stops working on the next request." },
+            { h2: "Separation between workspaces" },
+            { p: "Every request runs in a database role that can see only its own workspace and mode, through Postgres row level security. A query that forgets a filter still returns only your rows. That role has no access to keys at all." },
           ]),
           page("api/errors", "Errors", "Error codes and what to do about each.", [
-            { p: "Errors return a status code and a JSON body with a machine-readable `code` and a sentence you can log." },
+            { p: "Errors return a status code and a JSON body with a machine-readable `code`, and a sentence you can log. When a specific field is at fault, `param` names it." },
             { code: '{\n  "error": {\n    "code": "invalid_request",\n    "message": "amount must be a positive integer, in cents.",\n    "param": "amount"\n  }\n}', title: "Error body" },
             { h2: "Codes" },
             { table: { head: ["Status", "Code", "Meaning"], rows: errorCodes.map(([a, b, c]) => [a, `\`${b}\``, c]) } },
+            { h2: "Request ids" },
+            { p: "Every response, success or failure, has a `Warg-Request-Id` header. Include it when you contact us." },
+            { h2: "Unknown fields" },
+            { p: "A request with a field Warg does not recognize is refused with `invalid_request`, rather than ignored. A misspelled `ammount` must not look like an action with no amount." },
             { h2: "When Warg is unreachable" },
-            { p: "Decide per agent what happens: hold the action until Warg answers, or let it through and record it for review. The SDK retries with backoff before giving up." },
+            { p: "Your agent has to decide what an outage means. With the SDK, `onUnreachable: \"hold\"`, the default, throws `WargUnreachableError` after its retries, so the action does not happen. `\"allow\"` answers `approve` with `unrecorded: true` and calls your `onUnrecorded`. Nothing reaches the record in that case, so choose it only where a stopped agent costs more than an unchecked action." },
           ]),
           page("api/idempotency", "Idempotency", "Retry safely with an idempotency key.", [
-            { p: "Send an `Idempotency-Key` header with any `POST`. Retrying with the same key returns the first response instead of checking the action twice." },
-            { code: "Idempotency-Key: 6f1c2e4a-retry-safe", title: "Header" },
-            { h2: "How long keys last" },
-            { p: "24 hours. Reusing a key with a different body returns `409 idempotency_conflict`." },
+            { p: "A timeout does not tell you whether the server finished. Send an `Idempotency-Key` header with `POST /v1/checks`, and retrying with the same key returns the first answer instead of creating a second action. The TypeScript SDK sends one for every check and keeps it the same across its retries." },
+            { code: "Idempotency-Key: 6f1c2e4a-9b07-4d1e-8a35-2f7c1b9e0d44", title: "Header" },
+            { h2: "How it behaves" },
+            { table: { head: ["Situation", "Result"], rows: [["Same key, same body", "The first answer, with the header `Idempotent-Replayed: true`."], ["Same key, same body in a different key order", "Treated as the same request."], ["Same key, different body", "`409 idempotency_conflict`."], ["Same key, while the first is still running", "Waits for the first, then returns its answer."], ["The first attempt failed", "Nothing was saved, so the retry runs as new."], ["More than 24 hours later", "The key is free again, and the request runs as new."]] } },
+            { p: "The key and the action are saved in one transaction, so there is no moment when one exists without the other. Keys are 1 to 255 characters, and belong to one workspace and mode." },
           ]),
           page("api/pagination", "Pagination", "Cursor-based lists.", [
             { p: "List endpoints return a page and a cursor. Pass `next_cursor` back as `cursor` until `has_more` is false." },
-            { code: '{\n  "object": "list",\n  "data": [ ... ],\n  "has_more": true,\n  "next_cursor": "cur_9QK2"\n}', title: "A page" },
+            { code: '{\n  "object": "list",\n  "data": [ ... ],\n  "has_more": true,\n  "next_cursor": "cur_YWN0XzAxazd4"\n}', title: "A page" },
+            { p: "Treat a cursor as opaque. Because a cursor marks a position rather than a page number, new actions arriving while you read cannot make you see one twice or miss one." },
+            { h2: "Order" },
+            { p: "Actions and decisions come newest first. Agents come by id. Record events come oldest first, because the chain is verified from its start." },
             { h2: "Page size" },
             { p: "`limit` from 1 to 100, default 20." },
+            { h2: "In the SDK" },
+            { code: 'for await (const action of warg.actions.iterate({ status: "waiting" })) {\n  console.log(action.summary);\n}', title: "Every page" },
           ]),
           page("api/rate-limits", "Rate limits", "Limits per key and what happens above them.", [
-            { table: { head: ["Endpoint", "Limit"], rows: [["`POST /v1/checks`", "100 requests per second per key"], ["Everything else", "25 requests per second per key"]] } },
+            { table: { head: ["Endpoint", "Limit"], rows: [["`POST /v1/checks`", `${RATE_LIMITS_DOC.checks} requests per second per key`], ["Everything else", `${RATE_LIMITS_DOC.other} requests per second per key`]] } },
+            { p: "Each key is counted separately, in one-second windows. Requests refused for a bad key do not count." },
             { h2: "Retry-After" },
-            { p: "Above the limit, Warg returns `429` with a `Retry-After` header in seconds. The SDKs wait and retry for you." },
+            { p: "Above the limit, Warg returns `429 rate_limited` with a `Retry-After` header in seconds. The TypeScript SDK waits that long and retries." },
+          ]),
+          page("api/record", "The record", "How Warg's record shows a change, and how to check it without trusting Warg.", [
+            { p: "Every action, answer, limit change and policy version is an event on the record. Each event's hash covers its content and the hash of the event before it, so changing one event breaks every hash after it. Each workspace has one chain for live and one for test." },
+            { h2: "What protects it" },
+            { list: ["**Append only.** The database refuses to update or delete events, decisions and policy versions, for every role including the owner.", "**One transaction.** An event and the change it describes are saved together or not at all.", "**The chain.** Someone with enough access to switch off that protection and edit a row still leaves a broken chain.", "**Your own copy.** The events are yours to export and verify yourself."] },
+            ...recordEndpoints.flatMap((e): Block[] => [{ h2: e.title }, { api: { method: e.method, path: e.path, desc: e.desc, fields: e.params, samples: samples(e), response: JSON.stringify(e.response, null, 2) } }]),
+            { h2: "Verify it yourself" },
+            { p: "You do not have to take Warg's word for it. To check a chain:" },
+            { steps: [{ title: "Read events from the first", body: "Page through `GET /v1/record/events`. `seq` must count up from 1 with no gap." }, { title: "Check the link", body: "Each `prev_hash` must equal the `hash` before it. The first event's `prev_hash` is 64 zeros." }, { title: "Recompute the hash", body: "Remove `object`, `hash` and `prev_hash` from the event, and write what is left as JSON with keys sorted at every level and no added space. The hash is the SHA-256, in hex, of `prev_hash`, a newline, and that text." }] },
+            { code: 'import { createHash } from "node:crypto";\n\nconst canon = (v) =>\n  Array.isArray(v) ? `[${v.map(canon).join(",")}]`\n  : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(",")}}`\n  : JSON.stringify(v);\n\nlet prev = "0".repeat(64);\nlet seq = 1;\nfor await (const e of events) {\n  const { object, hash, prev_hash, ...content } = e;\n  if (e.seq !== seq++ || prev_hash !== prev) throw new Error(`Broken at ${e.seq}`);\n  const digest = createHash("sha256").update(`${prev}\\n${canon(content)}`).digest("hex");\n  if (digest !== hash) throw new Error(`Altered at ${e.seq}`);\n  prev = hash;\n}', title: "verify.js" },
+            { h2: "What the chain does not prove" },
+            { p: "A chain shows that what exists has not been altered. On its own it cannot show that the newest events were not cut off the end, because a shorter chain is still valid. To close that gap, keep `head_hash` and `events` from `GET /v1/record/verify` somewhere outside Warg, on a schedule. If a later chain does not contain the hash you kept at that position, it was rewritten." },
+            { p: "The record also shows what your agents told Warg, not that it was true. Comparing what was approved to what the payment system really did is the job of money checks, which are planned." },
           ]),
         ],
       },
-      { title: "Resources", pages: resources.map((r) => ({ slug: r.slug === "checks" ? "api/checks" : `api/${r.slug}`, title: r.title, description: r.description, blocks: resourceBlocks(r), endpoint: { method: r.endpoints[0]!.method, path: r.endpoints[0]!.path } })) },
+      { title: "Resources", pages: resources.map((r) => ({ slug: r.slug === "checks" ? "api/checks" : `api/${r.slug}`, title: r.title, description: r.description, blocks: resourceBlocks(r), planned: !r.built, endpoint: { method: r.endpoints[0]!.method, path: r.endpoints[0]!.path } })) },
       {
         title: "Webhooks",
         pages: [
-          page("api/webhooks", "Webhooks", "Hear about decisions and exceptions as they happen.", [
+          planned("api/webhooks", "Webhooks", "Hear about decisions and exceptions as they happen.", [
             { p: "Add an endpoint in **Settings**, **Webhooks**. Warg sends a `POST` with a JSON event for each event type you choose." },
             { code: '{\n  "id": "evt_1QK8",\n  "type": "decision.made",\n  "created_at": "2026-10-18T13:44:02Z",\n  "data": { "object": { "id": "dec_DVD88", "outcome": "approve", "action": "act_40H9C" } }\n}', title: "An event" },
             { h2: "Retries" },
@@ -204,10 +240,10 @@ export const docTabs: DocTab[] = [
             { h2: "Testing" },
             { p: "**Send test event** on an endpoint delivers a sample of each type." },
           ]),
-          page("api/webhooks/events", "Event types", "Every event Warg can send.", [{ table: { head: ["Type", "Sent when"], rows: webhookEvents.map(([a, b]) => [`\`${a}\``, b]) } }]),
-          page("api/webhooks/signatures", "Signatures", "Verify that an event came from Warg.", [
+          planned("api/webhooks/events", "Event types", "Every event Warg can send.", [{ table: { head: ["Type", "Sent when"], rows: webhookEvents.map(([a, b]) => [`\`${a}\``, b]) } }]),
+          planned("api/webhooks/signatures", "Signatures", "Verify that an event came from Warg.", [
             { p: "Each delivery has a `Warg-Signature` header: a timestamp and an HMAC-SHA256 of the timestamp and body, signed with your endpoint's secret." },
-            { tabs: [{ label: "TypeScript", code: 'import { verifyWebhook } from "@warg/sdk";\n\nconst event = verifyWebhook(body, req.headers["warg-signature"], process.env.WARG_WEBHOOK_SECRET);' }, { label: "Python", code: 'from warg import verify_webhook\n\nevent = verify_webhook(body, headers["Warg-Signature"], os.environ["WARG_WEBHOOK_SECRET"])' }] },
+            { code: 'import { verifyWebhook } from "@warg/sdk";\n\nconst event = verifyWebhook(body, req.headers["warg-signature"], process.env.WARG_WEBHOOK_SECRET);', title: "Verify a delivery" },
             { p: "Reject events whose timestamp is more than five minutes old." },
           ]),
         ],
@@ -222,14 +258,14 @@ export const docTabs: DocTab[] = [
         title: "Libraries",
         pages: [
           w("sdks"),
-          page("sdks/python", "Python SDK", "Check actions from agents written in Python.", [
+          planned("sdks/python", "Python SDK", "Check actions from agents written in Python.", [
             { code: "pip install warg", title: "Install" },
             { h2: "Check before acting" },
             { code: 'import os\nfrom warg import Warg\n\nwarg = Warg(api_key=os.environ["WARG_API_KEY"])\n\nresult = warg.check(agent="agt_support", action="refund", amount=86000, customer="cus_7HX2Q")\n\nif result.outcome == "approve":\n    issue_refund()\nelif result.outcome == "send_to_person":\n    tell_customer(f"{result.to} is reviewing this.")\nelse:\n    tell_customer(result.reason)', title: "agent.py" },
             { h2: "Async" },
             { code: "from warg import AsyncWarg\n\nwarg = AsyncWarg()\nresult = await warg.check(agent=\"agt_support\", action=\"refund\", amount=86000)", title: "Async" },
           ]),
-          page("sdks/go", "Go SDK", "Check actions from agents written in Go.", [
+          planned("sdks/go", "Go SDK", "Check actions from agents written in Go.", [
             { code: "go get github.com/warg/warg-go", title: "Install" },
             { h2: "Check before acting" },
             { code: 'client := warg.New(os.Getenv("WARG_API_KEY"))\n\nres, err := client.Check(ctx, warg.CheckParams{\n\tAgent:  "agt_support",\n\tAction: warg.Refund,\n\tAmount: 86000,\n})\nif err != nil {\n\treturn err\n}\nif res.Outcome == warg.Approve {\n\tissueRefund()\n}', title: "main.go" },
@@ -239,14 +275,14 @@ export const docTabs: DocTab[] = [
       {
         title: "Tools",
         pages: [
-          page("sdks/cli", "CLI", "Test policies and send test actions from your terminal.", [
+          planned("sdks/cli", "CLI", "Test policies and send test actions from your terminal.", [
             { code: "npm install -g @warg/cli\nwarg login", title: "Install" },
             { h2: "Send a test action" },
             { code: "warg check --agent agt_support --action refund --amount 860.00", title: "Terminal" },
             { h2: "Run a policy test" },
             { code: "warg policies test pol_refunds --amount 760 --customer-tenure 4", title: "Terminal" },
           ]),
-          page("sdks/mcp", "MCP server", "Give an agent Warg as a tool it must call before acting.", [
+          planned("sdks/mcp", "MCP server", "Give an agent Warg as a tool it must call before acting.", [
             { p: "For agents built on the Model Context Protocol, Warg's MCP server exposes one tool, `check_action`, with the same inputs and outputs as the API." },
             { code: '{\n  "mcpServers": {\n    "warg": {\n      "command": "npx",\n      "args": ["-y", "@warg/mcp"],\n      "env": { "WARG_API_KEY": "wk_live_..." }\n    }\n  }\n}', title: "MCP config" },
             { h2: "Tools it exposes" },

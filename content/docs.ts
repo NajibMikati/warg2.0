@@ -62,9 +62,10 @@ export const written: DocPage[] = [
           { title: "Policies decide", body: "Warg runs the action through the policies that apply to that agent and that kind of action. The first step that matches decides: approve, send to a person, approve a safer version, or block." },
           { title: "Limits apply", body: "Under the agent's limit for that action, an approved action runs on its own. Over it, the action goes to a person." },
           { title: "A person decides", body: "The action reaches the first person whose approval authority covers it, with the case: why it needs a person, what happens if it is approved, and similar past decisions." },
-          { title: "The record keeps it", body: "The decision, who made it and why, the policy version in force and what the payment system really did, all land on one record. Each record has a hash, so a later change shows." },
+          { title: "The record keeps it", body: "The decision, who made it and why, the policy version in force and what the payment system really did, all land on one record. Each record has a hash, so a later change shows, and you can [check that yourself](/docs/api/record)." },
         ],
       },
+      { note: "When Warg cannot be sure, it never approves. An action no rule covers, or a policy step depending on a fact Warg was not given, goes to a person. If no one has the authority to decide, the action is blocked." },
       { h2: "The words Warg uses" },
       {
         table: {
@@ -247,79 +248,100 @@ export const written: DocPage[] = [
     title: "TypeScript SDK",
     description: "Ask Warg before your own agent acts, and act on its answer.",
     blocks: [
-      { p: "Agents you build call Warg before each action. The answer tells the agent whether to go ahead, wait for a person or stop." },
+      { p: "Agents you build call Warg before each action. The answer tells the agent whether to go ahead, wait for a person or stop. The SDK has no dependencies, and runs anywhere with `fetch` and Web Crypto: Node 18 and later, Bun, Deno and edge runtimes." },
+      { note: "The SDK is built and tested, and is not on npm yet. Until it is, the Warg team will share it with you directly.", tone: "warning" },
       { code: "npm install @warg/sdk", title: "Install" },
       {
         code: `import { Warg } from "@warg/sdk";
 
-const warg = new Warg({ apiKey: process.env.WARG_API_KEY });
+// Reads WARG_API_KEY from the environment. Give an agent a key with only the checks:write scope.
+const warg = new Warg();
 
 const result = await warg.check({
-  agent: "agt_sales",
-  action: "discount",
-  amount: 16_800_00, // in cents
-  customer: "cus_8KQ1M",
+  agent: "agt_support",
+  action: "refund",
+  amount: 86000, // in cents
+  customer: "cus_7HX2Q",
+  metadata: { order: "1042" },
 });
 
-if (result.outcome === "approve") await applyDiscount();
-else if (result.outcome === "send_to_person") await tellCustomer(\`A manager will confirm this. \${result.to} is reviewing it.\`);
-else await tellCustomer(result.reason);`,
+switch (result.outcome) {
+  case "approve":
+    await issueRefund();
+    break;
+  case "safer":
+    await offer(result.instead.description);
+    break;
+  case "send_to_person":
+    await tellCustomer(\`\${result.to} is reviewing this.\`);
+    break;
+  case "block":
+    await tellCustomer(result.reason);
+    break;
+}`,
         title: "Check before acting",
       },
       { h2: "Outcomes" },
       {
         table: {
-          head: ["outcome", "Do"],
+          head: ["outcome", "What to do"],
           rows: [
             ["`approve`", "Go ahead."],
-            ["`send_to_person`", "Wait. `to` is the person deciding; you are told the decision."],
-            ["`safer`", "Go ahead with the version in `instead`."],
-            ["`block`", "Do not act. `reason` says why."],
+            ["`send_to_person`", "Do not act. `to` is the person deciding."],
+            ["`safer`", "Go ahead only with the version in `instead`."],
+            ["`block`", "Do not act. `reason` says why, in a sentence you can show the customer."],
           ],
         },
       },
-      { note: "Every check lands on the same record as every vendor's agent, under the same policies and limits." },
-    ],
-  },
-  {
-    slug: "api/checks",
-    group: "Build",
-    title: "Checks",
-    description: "Ask Warg about an action before an agent takes it. The call behind every SDK.",
-    blocks: [
-      { p: "Authenticate with a workspace API key in the `Authorization` header." },
-      {
-        code: `POST /v1/checks
-Authorization: Bearer wk_live_...
-Content-Type: application/json
-
-{
-  "agent": "agt_sales",
-  "action": "discount",
-  "amount": 1680000,
-  "customer": "cus_8KQ1M"
-}`,
-        title: "Request",
-      },
-      {
-        code: `{
-  "id": "act_3B7QW",
-  "outcome": "send_to_person",
-  "to": "Daniel Okafor",
-  "reason": "Over the $2,500.00 limit"
-}`,
-        title: "Response",
-      },
+      { p: "Treat anything else as `block`, so a future outcome cannot make your agent act by accident. [How Warg decides](/docs/api/checks) explains each step, and what happens when Warg cannot be sure." },
+      { note: "Reporting a person's decision back to your agent arrives in the next release. Until then, an action sent to a person stays `waiting`. Do not carry it out." },
+      { h2: "Options" },
       {
         table: {
-          head: ["Field", "Type", "Meaning"],
+          head: ["Option", "Default", "Meaning"],
           rows: [
-            ["`agent`", "string", "The agent's id in Warg."],
-            ["`action`", "string", "The kind of action: `refund`, `store_credit`, `goodwill_payment`, `discount`, `purchase_order`, `access_grant`, `email_send`, `customer_promise`."],
-            ["`amount`", "integer", "In cents, for money actions."],
-            ["`customer`", "string", "The customer it is for, when there is one."],
+            ["`apiKey`", "`WARG_API_KEY`", "The workspace key."],
+            ["`baseUrl`", "`https://api.trywarg.com`", "Where the API is."],
+            ["`timeoutMs`", "`5000`", "How long one attempt may take."],
+            ["`maxRetries`", "`2`", "Retries after the first attempt."],
+            ["`onUnreachable`", "`\"hold\"`", "What `check` does when Warg stays unreachable."],
+            ["`onUnrecorded`", "None", "Called when `\"allow\"` lets an action through unchecked."],
           ],
         },
+      },
+      { h2: "Retries" },
+      { p: "The SDK retries lost connections, timeouts, `429` and `5xx`, with growing random delays, and waits for `Retry-After` when told to. It does not retry a mistake, such as `400` or `404`. Each `check` has one [idempotency key](/docs/api/idempotency) across all its attempts, so a retry can never create a second action." },
+      { h2: "When Warg cannot be reached" },
+      {
+        code: `import { Warg, WargUnreachableError } from "@warg/sdk";
+
+try {
+  const result = await warg.check(params);
+} catch (e) {
+  if (e instanceof WargUnreachableError) {
+    await holdForLater(params); // The default: no answer means no action.
+  } else {
+    throw e;
+  }
+}`,
+        title: "Hold, the default",
+      },
+      { p: "With `onUnreachable: \"allow\"`, the check answers `approve` with `unrecorded: true`, and calls `onUnrecorded`. Nothing reaches Warg's record, so keep your own note of it. Mistakes such as a wrong agent id still throw: `allow` applies only to outages." },
+      { h2: "Errors" },
+      { p: "A refused call throws `WargError`, with `status`, `code`, `param`, and `requestId` to quote to support. See [Errors](/docs/api/errors)." },
+      { h2: "Reading" },
+      {
+        code: `const action = await warg.actions.retrieve(result.id);
+const decision = await warg.decisions.retrieve(result.decision);
+
+for await (const a of warg.actions.iterate({ status: "waiting" })) {
+  console.log(a.summary);
+}
+
+await warg.agents.update("agt_support", { limits: { refund: 75000 } });
+
+const { valid, head_hash } = await warg.record.verify();`,
+        title: "With a records:read or agents:write key",
       },
     ],
   },

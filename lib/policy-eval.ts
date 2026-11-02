@@ -25,7 +25,7 @@ export function rulesOf(nodes: PolicyNode[]): PolicyRule[] {
   return out;
 }
 
-function holds(c: Condition, facts: Facts) {
+export function holds(c: Condition, facts: Facts) {
   const v = facts[c.field];
   if (v == null) return false;
   const kind = conditionFields[c.field]?.kind;

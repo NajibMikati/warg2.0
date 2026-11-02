@@ -1,0 +1,66 @@
+import { newId } from "@/server/core/ids";
+import { conditionFields } from "@/lib/policy-language";
+import { rulesOf } from "@/lib/policy-eval";
+import type { PolicyNode } from "@/lib/types";
+import { mintKey, asCaller, SCOPES, type Mode, type Scope } from "@/server/api/auth";
+import { appendEvent } from "@/server/api/ledger";
+import type { Db } from "@/server/db/client";
+
+/**
+ * What the dashboard and sign-up will do in stage 2: create workspaces, keys, people, agents and policies. For now
+ * the command line (scripts/warg.ts) and the tests call these. They run as the database owner, outside any one
+ * workspace's view, so nothing here is reachable from the API.
+ */
+
+export async function createWorkspace(db: Db, name: string, id: string = newId("wsp")) {
+  await db.query("INSERT INTO workspaces (id, name) VALUES ($1, $2)", [id, name]);
+  return id;
+}
+
+/** Returns the key once. Only its hash is kept, so it can never be shown again. */
+export async function createApiKey(db: Db, workspaceId: string, mode: Mode, name: string, scopes: readonly Scope[] = SCOPES) {
+  const { key, hash, hint } = mintKey(mode);
+  const id = newId("key");
+  await db.query("INSERT INTO api_keys (id, workspace_id, mode, name, hint, hash, scopes) VALUES ($1, $2, $3, $4, $5, $6, $7)", [id, workspaceId, mode, name, hint, hash, [...scopes]]);
+  return { id, key, hint };
+}
+
+export const revokeApiKey = (db: Db, id: string) => db.query("UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL", [id]);
+
+export type NewPerson = { id: string; name: string; email: string; groups?: string[]; chainPosition?: number; authority?: Record<string, number | null> };
+
+export async function addPerson(db: Db, workspaceId: string, p: NewPerson) {
+  await db.query("INSERT INTO people (workspace_id, id, name, email, groups, chain_position) VALUES ($1, $2, $3, $4, $5, $6)", [workspaceId, p.id, p.name, p.email, p.groups ?? [], p.chainPosition ?? null]);
+  for (const [type, max] of Object.entries(p.authority ?? {})) await db.query("INSERT INTO authority (workspace_id, person_id, action_type, max_amount) VALUES ($1, $2, $3, $4)", [workspaceId, p.id, type, max]);
+}
+
+export type NewAgent = { id: string; name: string; vendor: string; model?: string; ownerId?: string; limits?: Record<string, number>; watchOnly?: boolean; status?: "active" | "paused" };
+
+export const addAgent = (db: Db, workspaceId: string, a: NewAgent) =>
+  db.query("INSERT INTO agents (workspace_id, id, name, vendor, model, owner_id, limits, watch_only, status) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)", [workspaceId, a.id, a.name, a.vendor, a.model ?? null, a.ownerId ?? null, JSON.stringify(a.limits ?? {}), a.watchOnly ?? false, a.status ?? "active"]);
+
+/** A policy that could never be evaluated safely is refused here, not discovered when real money is on the line. */
+export function policyProblems(nodes: PolicyNode[]) {
+  const problems: string[] = [];
+  if (!rulesOf(nodes).length) problems.push("A policy needs at least one step with an outcome.");
+  for (const n of nodes) {
+    if (n.kind !== "condition") continue;
+    if (!conditionFields[n.field]) problems.push(`Unknown field: ${n.field}.`);
+    else if (!["text", "yesno"].includes(conditionFields[n.field]!.kind) && !Number.isFinite(Number(n.value))) problems.push(`${n.field} needs a number, not "${n.value}".`);
+  }
+  return problems;
+}
+
+export type NewPolicy = { id: string; name: string; actionTypes: string[]; agentIds?: string[]; nodes: PolicyNode[]; sentence: string; publishedBy: string };
+
+/** Creates a policy or publishes its next version, on the record of both modes, since both enforce it. */
+export async function publishPolicy(db: Db, workspaceId: string, p: NewPolicy) {
+  const problems = policyProblems(p.nodes);
+  if (problems.length) throw new Error(`${p.id}: ${problems.join(" ")}`);
+  await db.query("INSERT INTO policies (workspace_id, id, name, type, action_types, agent_ids) VALUES ($1, $2, $3, 'action', $4, $5) ON CONFLICT (workspace_id, id) DO UPDATE SET name = EXCLUDED.name, action_types = EXCLUDED.action_types, agent_ids = EXCLUDED.agent_ids", [workspaceId, p.id, p.name, p.actionTypes, p.agentIds ?? []]);
+  const { rows } = await db.query<{ next: number }>("SELECT coalesce(max(version), 0) + 1 AS next FROM policy_versions WHERE workspace_id = $1 AND policy_id = $2", [workspaceId, p.id]);
+  const version = Number(rows[0]!.next);
+  await db.query("INSERT INTO policy_versions (workspace_id, policy_id, version, nodes, sentence, published_by) VALUES ($1, $2, $3, $4::jsonb, $5, $6)", [workspaceId, p.id, version, JSON.stringify(p.nodes), p.sentence, p.publishedBy]);
+  for (const mode of ["live", "test"] as const) await asCaller(db, { workspaceId, mode }, (tx) => appendEvent(tx, { workspaceId, mode }, { type: "policy.published", subject: p.id, occurredAt: new Date(), payload: { version, nodes: p.nodes, sentence: p.sentence, published_by: p.publishedBy } }));
+  return version;
+}

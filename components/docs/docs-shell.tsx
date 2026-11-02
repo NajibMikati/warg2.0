@@ -76,7 +76,7 @@ export function DocsShell({ page }: { page: DocEntry }) {
                       <Link href={href(p.slug)} aria-current={p.slug === page.slug ? "page" : undefined} className={cn("dx-side__link", p.slug === page.slug && "dx-side__link--on")}>
                         {p.endpoint && <span className="docs-method" data-method={p.endpoint.method}>{p.endpoint.method === "DELETE" ? "DEL" : p.endpoint.method}</span>}
                         <span>{p.slug === "" ? "Welcome" : p.title}</span>
-                        {p.draft && <span className="dx-side__soon">Soon</span>}
+                        {(p.draft || p.planned) && <span className="dx-side__soon">Soon</span>}
                       </Link>
                     </li>
                   ))}
@@ -85,7 +85,7 @@ export function DocsShell({ page }: { page: DocEntry }) {
             ))}
           </nav>
         </DocsMenu>
-        <div className={cn("dx-main", tab.id === "api" && page.slug !== "api" && page.slug.split("/").length === 2 && !["api/authentication", "api/errors", "api/idempotency", "api/pagination", "api/rate-limits", "api/webhooks"].includes(page.slug) && "dx-main--wide")}>
+        <div className={cn("dx-main", tab.id === "api" && page.slug !== "api" && page.slug.split("/").length === 2 && !["api/authentication", "api/errors", "api/idempotency", "api/pagination", "api/rate-limits", "api/record", "api/webhooks"].includes(page.slug) && "dx-main--wide")}>
           <article className="docs-article">
             <p className="dx-crumb">
             {TAB_LABEL[tab.id] ?? tab.label}
@@ -113,6 +113,7 @@ export function DocsShell({ page }: { page: DocEntry }) {
                     <code>{page.endpoint.path}</code>
                   </p>
                 )}
+                {page.planned && <aside className="docs-draft-note">Not built yet. This page describes the plan, and the details may change.</aside>}
                 {page.draft && (
                   <aside className="docs-draft-note">
                     This page is being written. Its sections are laid out below; <Link href={siteHref("/contact?source=docs")}>tell us</Link> which you need first.
