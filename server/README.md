@@ -90,11 +90,22 @@ it breaks the rule, and a workflow would print the key into a log. Until the das
 `docs/security/pre-launch-audit.md` has the options. `setup` without `WARG_API_PASSWORD` and the other commands are for a
 laptop's own database.
 
+## Neon on a laptop
+
+This project is linked with `neon.ts` and a gitignored `.neon`. The rule above still applies, and Neon's commands make it easy
+to break, because they default to the production branch:
+
+- `neon deploy` pulls production's owner login into `.env.local` unless you pass `--no-env-pull`.
+- `neon env pull` needs `--branch dev`. It also replaces `DATABASE_URL` with the owner's login, so point it back at `warg_api`
+  afterwards, or the app runs with rights it should not have. `DATABASE_URL_UNPOOLED` stays the owner's, for migrations.
+- With `DATABASE_URL` in `.env.local`, `next dev` uses Neon and not the embedded Postgres. Without it, it uses `.data/`.
+
+To migrate the `dev` branch, with its owner URL: `DATABASE_URL="$DATABASE_URL_UNPOOLED" npm run warg -- migrate`.
+
 ## Known limits at this stage
 
-- **Not yet run on Neon.** `tests/production-roles.test.ts` runs production's logins on the embedded Postgres, but it runs
-  queries one at a time, so real concurrency (idempotency races, chain ordering under load) and the Neon driver have
-  not been exercised. `npm run warg -- setup` is the first real test of the driver and locks; the races need a load test.
+- **Run on a Neon dev branch, not yet in production or on Vercel.** Migrations, the restricted login's checks, 30 checks at
+  once on one chain and a six-way idempotency race all passed there. That is a smoke test and not a load test.
 - **One writer at a time per chain.** Each workspace's writes take turns, which keeps the record simple and correct and
   caps one workspace's sustained rate. Measure on Neon before relying on the documented 100 checks per second.
 - **Rate limit counting costs a database write per request.** Fine for now; move it to Redis if it shows up in latency.

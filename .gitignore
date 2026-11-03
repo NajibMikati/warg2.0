@@ -21,3 +21,4 @@ public/_deck/
 
 # The local database
 .data/
+.neon
