@@ -20,6 +20,7 @@ export function DocsClip({ tour, label }: { tour: string; label: string }) {
     };
     const load = () => {
       if (v.getAttribute("src")) return;
+      v.preload = "auto";
       v.src = `/docs-clips/${tour}-${document.documentElement.dataset.theme === "dark" ? "dark" : "light"}.mp4`;
     };
     const near = new IntersectionObserver(([e]) => {
@@ -29,8 +30,11 @@ export function DocsClip({ tour, label }: { tour: string; label: string }) {
     }, { rootMargin: "100% 0px" });
     const inView = new IntersectionObserver(([e]) => {
       wanted = !!e?.isIntersecting;
-      if (wanted) play();
-      else v.pause();
+      if (wanted) {
+        // Either observer can answer first, and a play() before there is a source is lost.
+        load();
+        play();
+      } else v.pause();
     }, { threshold: 0.4 });
     v.addEventListener("canplay", play);
     near.observe(v);
