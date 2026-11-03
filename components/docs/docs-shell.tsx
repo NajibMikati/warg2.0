@@ -7,6 +7,7 @@ import { siteHref } from "@/lib/seo";
 import { CopyPage } from "./copy-page";
 import { DocsHome, homeOutline } from "./docs-home";
 import { DocsMenu } from "./docs-menu";
+import { DocsScroll } from "./docs-scroll";
 import { DocsSearch } from "./docs-search";
 import { DocsToc } from "./docs-toc";
 
@@ -85,6 +86,7 @@ export function DocsShell({ page }: { page: DocEntry }) {
             ))}
           </nav>
         </DocsMenu>
+        <DocsScroll>
         <div className={cn("dx-main", tab.id === "api" && page.slug !== "api" && page.slug.split("/").length === 2 && !["api/authentication", "api/errors", "api/idempotency", "api/pagination", "api/rate-limits", "api/record", "api/approvals", "api/webhooks"].includes(page.slug) && "dx-main--wide")}>
           <article className="docs-article">
             <p className="dx-crumb">
@@ -150,15 +152,16 @@ export function DocsShell({ page }: { page: DocEntry }) {
             </div>
           </aside>
         </div>
+        <footer className="dx-footer">
+          <span>© 2026 Warg</span>
+          <span>
+            <Link href={siteHref("/")}>trywarg.com</Link>
+            <Link href={siteHref("/changelog")}>Changelog</Link>
+            <Link href={siteHref("/contact")}>Contact</Link>
+          </span>
+        </footer>
+        </DocsScroll>
       </div>
-      <footer className="dx-footer">
-        <span>© 2026 Warg</span>
-        <span>
-          <Link href={siteHref("/")}>trywarg.com</Link>
-          <Link href={siteHref("/changelog")}>Changelog</Link>
-          <Link href={siteHref("/contact")}>Contact</Link>
-        </span>
-      </footer>
     </>
   );
 }

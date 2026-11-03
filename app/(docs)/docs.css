@@ -177,6 +177,10 @@
   gap: 12px;
   font-size: 15px;
 }
+.dx-toc li[data-sub] {
+  padding-left: 12px;
+  font-size: 14px;
+}
 .dx-toc a {
   color: var(--ink-secondary);
   transition: color 140ms ease;
@@ -525,12 +529,53 @@
   padding-top: 0;
 }
 
-/* The page holds still: the frame stays put, only the article scrolls, and nothing can drift sideways or bounce the
-   header. The scrollbar's space is always kept, so pages of different lengths line up exactly. */
+/* The frame, as on cursor.com/docs: the header and sidebar never move, because the page itself does not scroll. The
+   article scrolls in its own panel, with its footer inside it, and the sidebar scrolls on its own. Phones scroll the
+   window, so Safari's toolbars still collapse. */
 html:has(.docs-site) {
-  scrollbar-gutter: stable;
   overscroll-behavior-y: none;
-  scroll-padding-top: 88px;
+}
+@media (min-width: 900px) {
+  html:has(.docs-site) {
+    overflow: hidden;
+  }
+  .docs-site > main {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .docs-site .dx-header {
+    flex: none;
+  }
+  .docs-site .dx-body {
+    flex: 1;
+    min-height: 0;
+  }
+  .docs-site .dx-sidebar {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .docs-site .dx-sidebar__inner {
+    position: static;
+    height: 100%;
+  }
+  .dx-scroll {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scroll-padding-top: 24px;
+  }
+  .docs-site .dx-toc {
+    top: 0;
+    max-height: calc(100dvh - var(--dx-header));
+  }
+  .docs-site .prose-doc h2,
+  .docs-site .prose-doc h3,
+  .docs-site .docs-home-h2 {
+    scroll-margin-top: 0;
+  }
 }
 .docs-site {
   overflow-x: clip;
@@ -546,6 +591,9 @@ html:has(.docs-site) {
 @media (max-width: 899px) {
   html:has(.docs-site) {
     scroll-padding-top: 120px;
+  }
+  .docs-site .prose-doc h3 {
+    scroll-margin-top: calc(var(--dx-header) + 24px);
   }
 }
 

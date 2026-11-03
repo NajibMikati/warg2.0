@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-/** Copies the page's text, for pasting into an AI assistant or a ticket. */
+/** Copies the page as Markdown, for pasting into an AI assistant or a ticket. */
 export function CopyPage() {
   const [done, setDone] = useState(false);
   return (
@@ -10,9 +10,9 @@ export function CopyPage() {
       type="button"
       className="docs-copy"
       onClick={async () => {
-        const el = document.querySelector(".docs-article");
-        if (!el) return;
-        await navigator.clipboard.writeText(`${(el as HTMLElement).innerText}\n\nSource: ${location.href}`).catch(() => undefined);
+        const res = await fetch(`${location.pathname.replace(/\/$/, "")}.md`).catch(() => null);
+        const text = res?.ok ? await res.text() : (document.querySelector<HTMLElement>(".docs-article")?.innerText ?? "");
+        await navigator.clipboard.writeText(`${text}\n\nSource: ${location.href}`).catch(() => undefined);
         setDone(true);
         window.setTimeout(() => setDone(false), 1600);
       }}

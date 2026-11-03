@@ -9,7 +9,7 @@ const CANONICAL = "trywarg.com";
 const DOCS = `docs.${CANONICAL}`;
 const OLD_HOSTS = ["warg2.vercel.app"];
 /** Files and routes the docs host serves as they are, without the /docs prefix. */
-const SHARED = /^\/(_next|fonts|og|landing|brand|logos|onboarding|favicon|robots\.txt|sitemap\.xml|apple-icon|icon)/;
+const SHARED = /^\/(_next|fonts|og|landing|brand|logos|onboarding|favicon|robots\.txt|sitemap\.xml|llms\.txt|apple-icon|icon)/;
 
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host")?.split(":")[0] ?? "";
@@ -20,6 +20,13 @@ export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // Internal pages (recording stages, the component sheet) exist for a laptop, never for the public.
   if (process.env.VERCEL && (path === "/dev" || path.startsWith("/dev/"))) return new NextResponse("Not found", { status: 404 });
+  // Every docs page as Markdown: /docs/sdks.md here, or sdks.md on the docs host.
+  if (path.endsWith(".md") && !SHARED.test(path) && (host.startsWith("docs.") || path === "/docs.md" || path.startsWith("/docs/"))) {
+    const slug = path.slice(1, -3).replace(/^docs\/?/, "");
+    const url = request.nextUrl.clone();
+    url.pathname = `/docs-md/${slug || "index"}`;
+    return NextResponse.rewrite(url);
+  }
   // The docs on their own host: docs.trywarg.com/sdks is the /docs/sdks page.
   if (host.startsWith("docs.") && !path.startsWith("/docs") && !SHARED.test(path)) {
     const url = request.nextUrl.clone();

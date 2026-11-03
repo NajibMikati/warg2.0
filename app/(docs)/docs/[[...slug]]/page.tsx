@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
   return {
     title: { absolute: title },
     description: d.description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, types: { "text/markdown": `${url.replace(/\/$/, "")}.md` } },
     robots: d.draft ? { index: false, follow: true } : undefined,
     openGraph: { type: "website", url, siteName: `${SITE_NAME} docs`, title, description: d.description, images: inherited.openGraph?.images },
     twitter: { card: "summary_large_image", title, description: d.description, images: inherited.twitter?.images },

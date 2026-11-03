@@ -301,15 +301,15 @@ function renderBlock(b: Block): ReactNode {
       {b.cards.map((c) => (
         <Link key={c.href} href={c.href} className="prose-card">
           <span className="prose-card__title">{c.title}</span>
-          <span className="prose-card__body">{c.body}</span>
+          <span className="prose-card__body"><Inline text={c.body} /></span>
         </Link>
       ))}
     </div>
   );
 }
 
-/** The h2 headings of a page, for its "On this page" list. */
-export const outline = (blocks: Block[]) => blocks.flatMap((b) => ("h2" in b ? [{ id: slugify(b.h2), title: b.h2 }] : []));
+/** The headings of a page, for its "On this page" list. */
+export const outline = (blocks: Block[]) => blocks.flatMap((b) => ("h2" in b ? [{ id: slugify(b.h2), title: b.h2 }] : "h3" in b ? [{ id: slugify(b.h3), title: b.h3, sub: true }] : []));
 
 /** A still's true size, so its space is held before it loads and the page never jumps under the reader. */
 function stillSize(still: string) {
