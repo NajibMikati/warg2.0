@@ -250,9 +250,9 @@ export const written: DocPage[] = [
     blocks: [
       { p: "Agents you build call Warg before each action. The answer tells the agent whether to go ahead, wait for a person or stop. The SDK has no dependencies, and runs anywhere with `fetch` and Web Crypto: Node 20 and later, Bun, Deno and edge runtimes." },
       { note: "The SDK is built and tested, and is not on npm yet. Until it is, the Warg team will share it with you directly.", tone: "warning" },
-      { code: "npm install @warg/sdk", title: "Install" },
+      { code: "npm install @trywarg/sdk", title: "Install" },
       {
-        code: `import { Warg } from "@warg/sdk";
+        code: `import { Warg } from "@trywarg/sdk";
 
 // Reads WARG_API_KEY from the environment. Give an agent a key with only the checks:write scope.
 const warg = new Warg();
@@ -322,7 +322,7 @@ else if (answer.status !== "waiting") await tellCustomer(answer.decision.reason)
       { p: "The SDK retries lost connections, timeouts, `429` and `5xx`, with growing random delays, and waits for `Retry-After` when told to. It does not retry a mistake, such as `400` or `404`. Each `check` has one [idempotency key](/docs/api/idempotency) across all its attempts, so a retry can never create a second action." },
       { h2: "When Warg cannot be reached" },
       {
-        code: `import { Warg, WargUnreachableError } from "@warg/sdk";
+        code: `import { Warg, WargUnreachableError } from "@trywarg/sdk";
 
 try {
   const result = await warg.check(params);

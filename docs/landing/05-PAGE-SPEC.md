@@ -203,7 +203,7 @@ Text:
 - **In Slack and in your code.**
 - Approve from Slack in one click. Add one call before any action your own agents take.
 - Learn about the Slack app and API →
-- Below the link, 24px gap, a copyable command line like Cursor's install line: a 40px tall row, bg `--landing-tile`, radius 8px, mono 13px `npm install @warg/sdk` and a copy button (icon only, 28px). Clicking copies and swaps the icon to a check for 1.2s.
+- Below the link, 24px gap, a copyable command line like Cursor's install line: a 40px tall row, bg `--landing-tile`, radius 8px, mono 13px `npm install @trywarg/sdk` and a copy button (icon only, 28px). Clicking copies and swaps the icon to a check for 1.2s.
 
 Window: a Slack-style window (light theme, generic; do not copy Slack's exact UI or logo inside the window; label it "#support-approvals") and, overlapping its lower right like Cursor's CLI window, a terminal window "returns-agent". Focus area on mobile: the Slack message.
 

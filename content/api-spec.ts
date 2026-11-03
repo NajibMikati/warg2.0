@@ -23,7 +23,7 @@ export function samples(e: Endpoint): { label: string; lang: string; code: strin
   const ts = e.id === "checks.create" ? `const result = await warg.check(${json(e.body)});` : e.id === "record.verify" ? "const result = await warg.record.verify();" : e.id === "record.events" ? "const page = await warg.record.events({ limit: 100 });" : e.id === "questions.open" ? 'const { data } = await warg.questions.open({ agent: "agt_procurement" });' : e.id === "questions.answer" ? 'await warg.questions.answer("qst_01k7xs2a8mvq4h7tn3b6p9", "Yes. Arden can ship half in November.");' : `const result = await warg.${camel(resource)}.${verb}(${idArg}${e.body ? json(e.body) : ""});`;
   return [
     { label: "cURL", lang: "bash", code: `curl -X ${e.method} ${url} \\\n  -H "Authorization: Bearer $WARG_API_KEY"${curlBody}` },
-    { label: "TypeScript", lang: "ts", code: `import { Warg } from "@warg/sdk";\n\nconst warg = new Warg({ apiKey: process.env.WARG_API_KEY });\n\n${ts}` },
+    { label: "TypeScript", lang: "ts", code: `import { Warg } from "@trywarg/sdk";\n\nconst warg = new Warg({ apiKey: process.env.WARG_API_KEY });\n\n${ts}` },
   ];
 }
 

@@ -1,5 +1,5 @@
 {
-  "name": "@warg/sdk",
+  "name": "@trywarg/sdk",
   "version": "0.1.0",
   "description": "Ask Warg before your AI agent acts.",
   "type": "module",

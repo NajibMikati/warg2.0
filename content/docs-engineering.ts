@@ -380,7 +380,7 @@ export const engineeringPages: EngineeringPage[] = [
       { h2: "Verify it without trusting Warg" },
       { p: "`GET /v1/record/verify` recomputes the chain on Warg's side, which is convenient and proves little, because you are trusting the thing being checked. To check it properly, read the events and compute it yourself. A test runs this exact code against a real chain, and against tampered ones." },
       { code: VERIFY_SNIPPET, title: "verify.mjs" },
-      { code: 'import { Warg } from "@warg/sdk";\n\nconst warg = new Warg();\nconst events = [];\nlet cursor;\ndo {\n  const page = await warg.record.events({ limit: 100, cursor });\n  events.push(...page.data);\n  cursor = page.next_cursor ?? undefined;\n} while (cursor);\n\nconsole.log(verifyChain(events));', title: "Run it over your whole record" },
+      { code: 'import { Warg } from "@trywarg/sdk";\n\nconst warg = new Warg();\nconst events = [];\nlet cursor;\ndo {\n  const page = await warg.record.events({ limit: 100, cursor });\n  events.push(...page.data);\n  cursor = page.next_cursor ?? undefined;\n} while (cursor);\n\nconsole.log(verifyChain(events));', title: "Run it over your whole record" },
       { h2: "What it proves, and what it does not" },
       { table: { head: ["If someone", "Is it detected?", "How"], rows: [
         ["Edits an event's content", "Yes", "Its hash no longer matches."],
@@ -486,7 +486,7 @@ export const engineeringPages: EngineeringPage[] = [
       ] } },
       { h2: "How to wrap an action" },
       { p: "The check belongs right next to the side effect, in the tool the model calls, not in the prompt. A model can be argued out of an instruction. It cannot be argued out of a function that throws." },
-      { code: 'import { Warg, WargUnreachableError } from "@warg/sdk";\n\nconst warg = new Warg();\n\nexport async function refundTool(input: { orderId: string; cents: number; customer: string; reasoning: string }) {\n  const check = await warg.check(\n    { agent: "agt_support", action: "refund", amount: input.cents, customer: input.customer, metadata: { order: input.orderId, reasoning: input.reasoning } },\n    { idempotencyKey: `refund:${input.orderId}` },\n  );\n\n  let cents = input.cents;\n  if (check.outcome === "send_to_person") {\n    const wait = await warg.waitForDecision(check.id!, { timeoutMs: 15 * 60_000 });\n    if (wait.status === "waiting") return { done: false, tell: "This needs a person, and they have not decided yet." };\n    if (wait.status !== "approved") return { done: false, tell: wait.decision.reason };\n    if (wait.decision.instead?.amount) cents = wait.decision.instead.amount;\n  } else if (check.outcome === "block") {\n    return { done: false, tell: check.reason };\n  } else if (check.outcome === "safer") {\n    return { done: false, tell: check.instead!.description };\n  }\n\n  await payments.refund(input.orderId, cents, { idempotencyKey: check.id! });\n  return { done: true, tell: "Refund sent." };\n}', title: "A tool, guarded" },
+      { code: 'import { Warg, WargUnreachableError } from "@trywarg/sdk";\n\nconst warg = new Warg();\n\nexport async function refundTool(input: { orderId: string; cents: number; customer: string; reasoning: string }) {\n  const check = await warg.check(\n    { agent: "agt_support", action: "refund", amount: input.cents, customer: input.customer, metadata: { order: input.orderId, reasoning: input.reasoning } },\n    { idempotencyKey: `refund:${input.orderId}` },\n  );\n\n  let cents = input.cents;\n  if (check.outcome === "send_to_person") {\n    const wait = await warg.waitForDecision(check.id!, { timeoutMs: 15 * 60_000 });\n    if (wait.status === "waiting") return { done: false, tell: "This needs a person, and they have not decided yet." };\n    if (wait.status !== "approved") return { done: false, tell: wait.decision.reason };\n    if (wait.decision.instead?.amount) cents = wait.decision.instead.amount;\n  } else if (check.outcome === "block") {\n    return { done: false, tell: check.reason };\n  } else if (check.outcome === "safer") {\n    return { done: false, tell: check.instead!.description };\n  }\n\n  await payments.refund(input.orderId, cents, { idempotencyKey: check.id! });\n  return { done: true, tell: "Refund sent." };\n}', title: "A tool, guarded" },
       { list: [
         "**Pass Warg\'s action id to your payment system** as its idempotency key, so a retried tool cannot pay twice either.",
         "**Change the amount if a person did.** With a change, `decision.instead` is what was approved. The original request was not.",
@@ -680,7 +680,7 @@ export const engineeringPages: EngineeringPage[] = [
         "Provisioning the production database and the two logins, and running the suite's API scenarios against it.",
         "Single sign-on, which replaces the laptop-only sign-in.",
         "Scheduling the timeout sweep.",
-        "Publishing `@warg/sdk` to npm, and hosting the API at `api.trywarg.com`.",
+        "Publishing `@trywarg/sdk` to npm, and hosting the API at `api.trywarg.com`.",
         "A load test, for the reasons on [the testing page](/docs/architecture/testing).",
       ] },
     ],

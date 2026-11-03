@@ -164,7 +164,7 @@ export const docTabs: DocTab[] = [
             { h2: "Base URL" },
             { code: "https://api.trywarg.com", title: "Base URL" },
             { h2: "Your first call" },
-            { tabs: [{ label: "cURL", code: 'curl -X POST https://api.trywarg.com/v1/checks \\\n  -H "Authorization: Bearer $WARG_API_KEY" \\\n  -H "Idempotency-Key: $(uuidgen)" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"agent":"agt_support","action":"refund","amount":86000,"customer":"cus_7HX2Q"}\'' }, { label: "TypeScript", code: 'import { Warg } from "@warg/sdk";\n\nconst warg = new Warg();\n\nconst result = await warg.check({ agent: "agt_support", action: "refund", amount: 86000, customer: "cus_7HX2Q" });' }] },
+            { tabs: [{ label: "cURL", code: 'curl -X POST https://api.trywarg.com/v1/checks \\\n  -H "Authorization: Bearer $WARG_API_KEY" \\\n  -H "Idempotency-Key: $(uuidgen)" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"agent":"agt_support","action":"refund","amount":86000,"customer":"cus_7HX2Q"}\'' }, { label: "TypeScript", code: 'import { Warg } from "@trywarg/sdk";\n\nconst warg = new Warg();\n\nconst result = await warg.check({ agent: "agt_support", action: "refund", amount: 86000, customer: "cus_7HX2Q" });' }] },
             { h2: "What is built" },
             { table: { head: ["Area", "State"], rows: [["Checks, actions, decisions", "Built"], ["Agents: list and update", "Built"], ["The record: verify and export", "Built"], ["Keys, scopes, idempotency, rate limits", "Built"], ["TypeScript SDK", "Built, not yet on npm"], ["People deciding, undo, delegation, timeouts, questions", "Built"], ["The Approvals and Decisions screens, on this data", "Built"], ["Sign-in through WorkOS", "Next, needs an account"], ["The other screens, on this data", "Next"], ["Slack", "Next"], ["Policies, customers, reconciliations, reports, webhooks", "Planned"], ["Python and Go SDKs, CLI, MCP server", "Planned"]] } },
             { h2: "Resources" },
@@ -276,7 +276,7 @@ export const docTabs: DocTab[] = [
           planned("api/webhooks/events", "Event types", "Every event Warg can send.", [{ table: { head: ["Type", "Sent when"], rows: webhookEvents.map(([a, b]) => [`\`${a}\``, b]) } }]),
           planned("api/webhooks/signatures", "Signatures", "Verify that an event came from Warg.", [
             { p: "Each delivery has a `Warg-Signature` header: a timestamp and an HMAC-SHA256 of the timestamp and body, signed with your endpoint's secret." },
-            { code: 'import { verifyWebhook } from "@warg/sdk";\n\nconst event = verifyWebhook(body, req.headers["warg-signature"], process.env.WARG_WEBHOOK_SECRET);', title: "Verify a delivery" },
+            { code: 'import { verifyWebhook } from "@trywarg/sdk";\n\nconst event = verifyWebhook(body, req.headers["warg-signature"], process.env.WARG_WEBHOOK_SECRET);', title: "Verify a delivery" },
             { p: "Reject events whose timestamp is more than five minutes old." },
           ]),
         ],
@@ -309,7 +309,7 @@ export const docTabs: DocTab[] = [
         title: "Tools",
         pages: [
           planned("sdks/cli", "CLI", "Test policies and send test actions from your terminal.", [
-            { code: "npm install -g @warg/cli\nwarg login", title: "Install" },
+            { code: "npm install -g @trywarg/cli\nwarg login", title: "Install" },
             { h2: "Send a test action" },
             { code: "warg check --agent agt_support --action refund --amount 860.00", title: "Terminal" },
             { h2: "Run a policy test" },
@@ -317,7 +317,7 @@ export const docTabs: DocTab[] = [
           ]),
           planned("sdks/mcp", "MCP server", "Give an agent Warg as a tool it must call before acting.", [
             { p: "For agents built on the Model Context Protocol, Warg's MCP server exposes one tool, `check_action`, with the same inputs and outputs as the API." },
-            { code: '{\n  "mcpServers": {\n    "warg": {\n      "command": "npx",\n      "args": ["-y", "@warg/mcp"],\n      "env": { "WARG_API_KEY": "wk_live_..." }\n    }\n  }\n}', title: "MCP config" },
+            { code: '{\n  "mcpServers": {\n    "warg": {\n      "command": "npx",\n      "args": ["-y", "@trywarg/mcp"],\n      "env": { "WARG_API_KEY": "wk_live_..." }\n    }\n  }\n}', title: "MCP config" },
             { h2: "Tools it exposes" },
             { table: { head: ["Tool", "Does"], rows: [["`check_action`", "Asks Warg about an action and returns the outcome."], ["`get_decision`", "Reads the decision on an action sent to a person."]] } },
           ]),

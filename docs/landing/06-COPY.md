@@ -46,7 +46,7 @@ Alternatives for the H1 if we want to test later (keep the same two-line length)
 2. **Every agent, one place.** Decagon, Sierra, Intercom Fin and the agents you build yourself report to one place and follow one set of rules. · Learn about agents →
 3. **Money that matches.** Every refund and credit your agents issue is matched against Stripe, Shopify and your bank, so a mistake shows up the same day, not at month end. · Learn about money audits →
 4. **Every customer, every promise.** One history for each customer across every agent and channel, with every promise tracked until it is kept. · Learn about customers →
-5. **In Slack and in your code.** Approve from Slack in one click. Add one call before any action your own agents take. · Learn about the Slack app and API → · `npm install @warg/sdk`
+5. **In Slack and in your code.** Approve from Slack in one click. Add one call before any action your own agents take. · Learn about the Slack app and API → · `npm install @trywarg/sdk`
 6. **Audits that write themselves.** Every month Warg assembles a signed report of every action, check and decision, ready for finance and your auditors. · Learn about audits →
 
 ## Pause headline
