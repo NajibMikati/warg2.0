@@ -20,7 +20,7 @@ export type PointerProps = {
   tone?: string;
 };
 
-const EASE_MOVE = "cubic-bezier(.65, 0, .35, 1)";
+const EASE_MOVE = "cubic-bezier(.35, 0, .45, 1)";
 
 /**
  * Target point in the pointer's own (unscaled) coordinate space. Scale-aware, so it stays exact
@@ -94,7 +94,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
     const to = centerOf(base, el);
     const from = pos.current ?? { x: base.offsetWidth * 0.86, y: base.offsetHeight + 24 };
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
-    const duration = Math.min(800, Math.max(450, distance * 1.1));
+    const duration = Math.min(1050, Math.max(520, 360 + distance * 0.75));
 
     const frames: Keyframe[] = arc(from, to).map((p, i, all) => ({
       transform: `translate3d(${p.x}px, ${p.y}px, 0)`,

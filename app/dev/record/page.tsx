@@ -16,17 +16,6 @@ export const metadata: Metadata = { title: "Record", robots: { index: false, fol
 export default async function RecordPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const q = await searchParams;
   const tone = (q.tone ?? "petrol") as PanelTone;
-  // The docs' recordings (components/landing/docs-clip.tsx): the desktop app at full size, without its sidebar.
-  if (q.docs) {
-    return (
-      <div className="landing" style={{ width: 1180, height: 700, overflow: "hidden" }}>
-        <style>{`[data-cue-trigger]{height:700px!important;width:1180px}`}</style>
-        <Panel tone="stone" className="!mt-0" style={{ borderRadius: 0 }}>
-          <LiveWindow src={q.src ?? "/approvals"} tour={(q.tour ?? "queue") as TourName} person={(q.person ?? "priya") as PersonKey} label="Recording" frame={{ width: 1180, height: 700 }} place={{ left: 0, top: 0, width: 1180, height: 700 }} viewport={1180} camera={false} compact />
-        </Panel>
-      </div>
-    );
-  }
   // The phones' recordings (components/landing/phone-video.tsx): the desktop app at full size. The recorder keeps only the crop in `view`.
   if (q.phone) {
     const width = Number(q.w);
@@ -36,7 +25,7 @@ export default async function RecordPage({ searchParams }: { searchParams: Promi
         {/* The fit code clears a panel's inline height, so this one is pinned from a stylesheet. */}
         <style>{`[data-cue-trigger]{height:${height}px!important;width:${width}px}`}</style>
         <Panel tone="stone" className="!mt-0" style={{ borderRadius: 0 }}>
-          <LiveWindow src={q.src ?? "/approvals"} tour={(q.tour ?? "hero") as TourName} poster={q.poster ?? "hero"} person={(q.person ?? "priya") as PersonKey} label="Recording" frame={{ width, height }} place={{ left: 0, top: 0, width, height }} viewport={width} view={{ x: Number(q.x ?? 0), width: Number(q.cw ?? 760) }} camera={false} compact />
+          <LiveWindow src={q.src ?? "/approvals"} tour={(q.tour ?? "hero") as TourName} poster={q.poster ?? "hero"} person={(q.person ?? "priya") as PersonKey} label="Recording" frame={{ width, height }} place={{ left: 0, top: 0, width, height }} viewport={width} view={{ x: Number(q.x ?? 0), width: Number(q.cw ?? 760) }} camera={false} compact={q.compact !== "0"} />
         </Panel>
       </div>
     );

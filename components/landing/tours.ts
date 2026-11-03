@@ -401,14 +401,17 @@ const confirm = (d: Document) => button(d, /^Confirm/);
 const lastButton = (d: Document, text: RegExp) => [...d.querySelectorAll("button")].filter((b) => text.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop();
 
 export const phoneTours: Partial<Record<TourName, TourStep[]>> = {
-  /** Decides one refund, then opens the purchase order the clip starts on, so its loop closes on the screen it opened with. */
+  /** The one window with the navbar: it opens a case, then walks the product through the navbar, back to where it began. */
   hero: [
     { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 1000 },
     { find: why, act: "hover", wait: 1300 },
     { find: ifApproved, act: "hover", wait: 1200 },
-    { find: approveButton, act: "click", wait: 800 },
-    { find: confirm, act: "click", wait: 1900 },
-    { find: (d) => queueItem(d, /^Place purchase order/), act: "click", wait: 1500 },
+    { find: (d) => navLink(d, "/customers"), act: "click", wait: 1000 },
+    { find: (d) => smallest(d, "#main tr", /Dana Whitfield/), act: "click", wait: 1200 },
+    { find: (d) => smallest(d, "div", /promise to this customer is overdue/), act: "hover", wait: 1200 },
+    { find: (d) => navLink(d, "/agents"), act: "click", wait: 1000 },
+    { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 1100 },
+    { find: (d) => navLink(d, "/approvals"), act: "click", wait: 1500 },
   ],
   queue: [
     { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 1000 },

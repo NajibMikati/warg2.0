@@ -10,7 +10,9 @@ import { heroPageTours, phoneTours, tours, type TourName } from "./tours";
 
 type Point = { x: number; y: number };
 
-const EASE_MOVE = "cubic-bezier(.65, 0, .35, 1)";
+const EASE_MOVE = "cubic-bezier(.35, 0, .45, 1)";
+/** How long a pointer takes over a distance: unhurried across a screen, never a dart, and a short move still reads as a move. */
+const moveMs = (distance: number) => Math.min(1050, Math.max(520, 360 + distance * 0.75));
 /** A soft ease-in-out: camera moves start and land gently, like a hand on a trackpad. */
 const EASE_CAMERA = "cubic-bezier(0.65, 0, 0.35, 1)";
 const WIDE = "translate(0px, 0px) scale(1)";
@@ -23,7 +25,7 @@ const GENTLE_ZOOM = 1.25;
 const GAP_X = 10;
 const GAP_Y = 6;
 
-function arc(a: Point, b: Point, samples = 16): Point[] {
+function arc(a: Point, b: Point, samples = 40): Point[] {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
@@ -664,11 +666,12 @@ function DesktopWindow({
         if (view) (window as Window & { __tourLog?: unknown[] }).__tourLog?.push({ step: tour.indexOf(s), act: typeof s.act === "object" ? "type" : s.act, aim, to, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
         const from = pos ?? { x: view ? view.x + view.width * 0.7 : (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
         const dist = Math.hypot(to.x - from.x, to.y - from.y);
-        const duration = Math.min(760, Math.max(420, dist * 0.95));
+        // A phone draws the stage's pixels at under half size, on a far smaller screen, so the same distance takes longer to read.
+        const duration = view ? Math.min(1500, Math.max(700, 450 + dist * 1.2)) : moveMs(dist);
         // Near the window's right edge the name sits to the pointer's left, so it is never cut.
         const label = body.current?.lastElementChild as HTMLElement | null;
         const edge = view ? view.x + view.width : ((narrow() ? panRef.current?.parentElement?.clientWidth : root.current?.clientWidth) ?? Infinity);
-        if (label) label.style.cssText += to.x > edge - 72 ? "left:auto;right:14px;" : "left:14px;right:auto;";
+        if (label) label.style.transform = to.x > edge - 72 ? "translateX(calc(-100% - 22px))" : "";
         // Camera and pointer move at the same time, so it reads as one gesture.
         await Promise.all([
           moveCamera(nextShot, nextShot === shot ? 0 : 850),
@@ -845,7 +848,7 @@ function DesktopWindow({
         const r = el.getBoundingClientRect();
         const to = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
         const from = pos ?? { x: view ? view.x + view.width * 0.7 : (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
-        await m.animate(arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })), { duration: Math.min(650, Math.max(380, Math.hypot(to.x - from.x, to.y - from.y) * 0.9)), easing: EASE_MOVE, fill: "forwards" }).finished.catch(() => undefined);
+        await m.animate(arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })), { duration: moveMs(Math.hypot(to.x - from.x, to.y - from.y)), easing: EASE_MOVE, fill: "forwards" }).finished.catch(() => undefined);
         if (run !== playing) return;
         pos = to;
         shown = true;
@@ -904,7 +907,7 @@ function DesktopWindow({
                 <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.18))" }}>
                   <path d="M2.2 1.6 15.4 8.4c.6.3.5 1.2-.1 1.4l-5.3 1.5-2.4 5c-.3.6-1.2.6-1.4-.1L1.2 2.6c-.2-.7.4-1.3 1-1Z" fill={who.tone} stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
                 </svg>
-                <span className="absolute left-3.5 top-[18px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-[14px]" style={{ background: who.tone, color: "var(--on-solid)" }}>
+                <span className="absolute left-3.5 top-[18px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-[14px]" style={{ transition: "transform 240ms cubic-bezier(.23, 1, .32, 1)", background: who.tone, color: "var(--on-solid)" }}>
                   {who.first}
                 </span>
               </div>
