@@ -75,7 +75,6 @@ it needs every page rendered per request, with no CDN caching. That is a real co
 
 | Thing | What it needs |
 | --- | --- |
-| Workflows | Moving two files into `.github/workflows/` needs a GitHub login with the `workflow` permission. This session's login lacks it, and GitHub refused the push. The commands are in `server/README.md`. `.github/dependabot.yml` needs no such permission and is in place. |
 | Run the migrations | Two GitHub secrets and one run of the **Database** workflow: `server/README.md` |
 | First workspace and key in production | A decision. `warg key` needs the owner's URL, and a workflow would print the key to a log. Recommended: mint the key on your laptop, where it never touches the database, and send only its hash through a `workflow_dispatch` input. The alternative is to wait for the dashboard. |
 | Who can manage keys from the dashboard | A role model. Today only a key with `keys:write` can. Any signed-in person holds the same rights, so none of them can, until roles exist. |

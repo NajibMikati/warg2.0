@@ -39,25 +39,13 @@ process at a time, so stop the dev server before using `npm run warg` against it
 npm test
 ```
 
-`server/ci-workflow.yml` runs them on every push to main and every pull request, once it is in `.github/workflows/`. See the
-next section: moving it needs a GitHub login with the `workflow` permission.
+`.github/workflows/test.yml` runs them on every push to main and every pull request.
 
 ## Deploying to Neon
 
 The rule: nobody connects to the production database from a laptop. The owner login lives in one GitHub secret, and only
 the **Database** workflow uses it. It applies migrations whenever a change to `server/db/migrations/` reaches main, and by
 hand from the Actions tab.
-
-**First, put the workflows in place.** GitHub refuses workflow files from a login without the `workflow` permission, so they
-wait in `server/`. With a login that has it:
-
-```bash
-mkdir -p .github/workflows
-git mv server/ci-workflow.yml .github/workflows/test.yml
-git mv server/database-workflow.yml .github/workflows/database.yml
-git commit -m "Run tests and migrations from GitHub Actions"
-git push
-```
 
 **The first setup**, from a browser:
 
@@ -95,12 +83,15 @@ laptop's own database.
 This project is linked with `neon.ts` and a gitignored `.neon`. The rule above still applies, and Neon's commands make it easy
 to break, because they default to the production branch:
 
+- `neon.ts` declares only Postgres. Auth stays with WorkOS, and Neon's Data API stays off, so the database has no way in but the API.
 - `neon deploy` pulls production's owner login into `.env.local` unless you pass `--no-env-pull`.
 - `neon env pull` needs `--branch dev`. It also replaces `DATABASE_URL` with the owner's login, so point it back at `warg_api`
   afterwards, or the app runs with rights it should not have. `DATABASE_URL_UNPOOLED` stays the owner's, for migrations.
 - With `DATABASE_URL` in `.env.local`, `next dev` uses Neon and not the embedded Postgres. Without it, it uses `.data/`.
 
 To migrate the `dev` branch, with its owner URL: `DATABASE_URL="$DATABASE_URL_UNPOOLED" npm run warg -- migrate`.
+
+`.env.example` lists every variable you set by hand.
 
 ## Known limits at this stage
 
