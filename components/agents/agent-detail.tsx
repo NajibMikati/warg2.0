@@ -40,7 +40,9 @@ import {
 import { DetailHeader, Toolbar } from "@/components/shell/page-header";
 import { ActionTypeIcon } from "@/components/icons";
 import { cn } from "@/lib/cn";
+import { useLive } from "@/components/live/live-provider";
 import { TestActionSheet } from "./test-action-sheet";
+import { useAgentControls } from "./use-agent-controls";
 import { useMounted } from "@/lib/use-mounted";
 import {
   formatLimit,
@@ -77,7 +79,9 @@ export function AgentDetail({ id }: { id: string }) {
   const agent = getAgent(id) ?? agents.find((a) => a.id === id);
   const params = useSearchParams();
   const router = useRouter();
-  const { watching, toggleWatching, dismissedSuggestions, setSuggestionDismissed, agentOverrides, setAgentLimit, setAgentStatus, bumpPolicyVersion, policyVersions, shadow, setShadow, testActions } = useAppState();
+  const { watching, toggleWatching, dismissedSuggestions, setSuggestionDismissed, agentOverrides, bumpPolicyVersion, policyVersions, shadow, setShadow, testActions } = useAppState();
+  const { setStatus, setLimit } = useAgentControls();
+  const live = useLive();
   const [testing, setTesting] = useState(false);
   const [tab, setTab] = useState(params.get("tab") ?? "limits");
   const [period, setPeriod] = useState("30");
@@ -102,10 +106,10 @@ export function AgentDetail({ id }: { id: string }) {
   const rows = getLimitRows(agent.id, Number(period));
   const limitValue = (t: string) => agentOverrides[agent.id]?.limits?.[t] ?? agent.limits.find((l) => l.actionTypeId === t)?.value ?? 0;
   const decisions = listDecisions().filter((d) => d.action.agentId === agent.id && (typeFilter === "all" || d.action.type === typeFilter));
-  const policies = listPolicies().filter((p) => p.actionTypeIds.some((t) => agent.limits.some((l) => l.actionTypeId === t)));
+  const policies = live ? [] : listPolicies().filter((p) => p.actionTypeIds.some((t) => agent.limits.some((l) => l.actionTypeId === t)));
   const autonomy = s.actions ? s.byPolicy / s.actions : 0;
   const model = getModelChange(agent.id);
-  const shadowed = shadow.workspace || shadow.agents.includes(agent.id);
+  const shadowed = live ? !!agent.watchOnly : shadow.workspace || shadow.agents.includes(agent.id);
   const weekly = getWeeklyAutonomy(agent.id);
   const changes = getLimitChanges(agent.id);
   const saved = timeSavedThisWeek(agent.id);
@@ -117,7 +121,7 @@ export function AgentDetail({ id }: { id: string }) {
     const current = limitValue(type);
     if (value > current) setConfirmLimit({ type, value });
     else {
-      setAgentLimit(agent.id, type, value);
+      setLimit(agent.id, type, value);
       toast("Limit lowered.", { body: `${agent.name} now sends more ${getActionType(type)?.noun}s to people.` });
     }
     setEditing(null);
@@ -162,15 +166,17 @@ export function AgentDetail({ id }: { id: string }) {
                 onCheckedChange={(v) => {
                   if (!v) setPausing(true);
                   else {
-                    setAgentStatus(agent.id, "active");
+                    setStatus(agent.id, "active");
                     toast(`${agent.name} resumed.`, { body: "New actions route through Warg again." });
                   }
                 }}
               />
             </label>
-            <Button icon={<FlaskConical />} onClick={() => setTesting(true)}>
-              Send a test action
-            </Button>
+            {!live && (
+              <Button icon={<FlaskConical />} onClick={() => setTesting(true)}>
+                Send a test action
+              </Button>
+            )}
             <Button icon={<Pencil />} onClick={() => setTab("settings")}>
               Edit
             </Button>
@@ -215,7 +221,7 @@ export function AgentDetail({ id }: { id: string }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {status === "paused" && (
-          <Banner tone="neutral" bleed actions={<TextButton onClick={() => setAgentStatus(agent.id, "active")}>Resume</TextButton>}>
+          <Banner tone="neutral" bleed actions={<TextButton onClick={() => setStatus(agent.id, "active")}>Resume</TextButton>}>
             {agent.name} is paused. New actions it proposes wait in Approvals.
           </Banner>
         )}
@@ -453,14 +459,14 @@ export function AgentDetail({ id }: { id: string }) {
               className="flex flex-col gap-5"
               onSubmit={(e) => {
                 e.preventDefault();
-                toast("Saved.", { body: `${agent.name} settings are updated.` });
+                if (!live) toast("Saved.", { body: `${agent.name} settings are updated.` });
               }}
             >
-              <Field label="Name">{(f) => <Input id={f.id} defaultValue={agent.name} />}</Field>
+              <Field label="Name">{(f) => <Input id={f.id} defaultValue={agent.name} disabled={!!live} />}</Field>
               <Field label="Owner" help="Gets limit suggestions and bad outcome alerts.">
-                {(f) => <Select id={f.id} aria-describedby={f.describedBy} defaultValue={agent.ownerId} options={listUsers().map((u) => ({ value: u.id, label: u.name }))} />}
+                {(f) => <Select id={f.id} aria-describedby={f.describedBy} defaultValue={agent.ownerId} disabled={!!live} options={listUsers().map((u) => ({ value: u.id, label: u.name }))} />}
               </Field>
-              <Field label="Description">{(f) => <Input id={f.id} defaultValue={agent.description} />}</Field>
+              <Field label="Description">{(f) => <Input id={f.id} defaultValue={agent.description} disabled={!!live} />}</Field>
               <div className="flex items-start gap-4 rounded-card border border-border p-4">
                 <div className="flex-1">
                   <p className="text-body font-medium text-ink">Watch only</p>
@@ -469,8 +475,8 @@ export function AgentDetail({ id }: { id: string }) {
                 <Toggle
                   aria-label={`Watch only for ${agent.name}`}
                   checked={shadowed}
-                  disabled={shadow.workspace}
-                  onCheckedChange={(v) => setShadow({ ...shadow, agents: v ? [...shadow.agents, agent.id] : shadow.agents.filter((x) => x !== agent.id) })}
+                  disabled={!live && shadow.workspace}
+                  onCheckedChange={(v) => live ? live.updateAgent(agent.id, { watch_only: v }) : setShadow({ ...shadow, agents: v ? [...shadow.agents, agent.id] : shadow.agents.filter((x) => x !== agent.id) })}
                 />
               </div>
               <FieldRows bordered>
@@ -480,11 +486,13 @@ export function AgentDetail({ id }: { id: string }) {
                   <span className="font-mono text-label">{agent.id}</span>
                 </FieldRow>
               </FieldRows>
-              <div>
-                <Button type="submit" variant="primary">
-                  Save
-                </Button>
-              </div>
+              {!live && (
+                <div>
+                  <Button type="submit" variant="primary">
+                    Save
+                  </Button>
+                </div>
+              )}
             </form>
           </TabsContent>
         </Tabs>
@@ -501,7 +509,7 @@ export function AgentDetail({ id }: { id: string }) {
           body={`${agent.name} will approve ${getActionType(suggestion.actionTypeId)?.noun}s up to ${formatMoney(suggestion.to.value)} without asking. ${suggestionPolicy?.name} becomes version ${nextVersion}.`}
           confirmLabel="Raise limit"
           onConfirm={() => {
-            setAgentLimit(agent.id, suggestion.actionTypeId, suggestion.to.value);
+            setLimit(agent.id, suggestion.actionTypeId, suggestion.to.value);
             setSuggestionDismissed(suggestion.id, true);
             bumpPolicyVersion(suggestion.policyId, nextVersion, suggestionPolicy?.name);
             toast("Limit raised.", { body: `${suggestionPolicy?.name} is now version ${nextVersion}.` });
@@ -517,7 +525,7 @@ export function AgentDetail({ id }: { id: string }) {
         confirmLabel="Raise limit"
         onConfirm={() => {
           if (!confirmLimit) return;
-          setAgentLimit(agent.id, confirmLimit.type, confirmLimit.value);
+          setLimit(agent.id, confirmLimit.type, confirmLimit.value);
           toast("Limit raised.", { body: `${agent.name} limit for ${getActionType(confirmLimit.type)?.label} is updated.` });
         }}
       />

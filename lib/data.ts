@@ -206,16 +206,23 @@ const agentStatsMemo = memo((key) => {
   return agentStatsFrom(decisionRows, agentId!, Number(days));
 });
 /** An agent's stats over the last `days` days, counted from the record. */
-export const getAgentStats = (agentId: string, days = 30) => agentStatsMemo(`${agentId}:${days}`);
+export const getAgentStats = (agentId: string, days = 30) => {
+  const l = liveData();
+  return l ? agentStatsFrom(l.records, agentId, days) : agentStatsMemo(`${agentId}:${days}`);
+};
 const limitRowsMemo = memo((key) => {
   const [agentId, days] = key.split(":");
   return typeRecordsFrom(decisionRows, agentId!, Number(days));
 });
 /** Per action type, over the last `days` days: the Limits tab and the review card's track record. */
-export const getLimitRows = (agentId: string, days = 30) => limitRowsMemo(`${agentId}:${days}`);
+export const getLimitRows = (agentId: string, days = 30) => {
+  const l = liveData();
+  return l ? typeRecordsFrom(l.records, agentId, days) : limitRowsMemo(`${agentId}:${days}`);
+};
 
 /** A suggestion's evidence is counted from the record, so "You approved 94 of 96" is always true. */
-export const getLimitSuggestion = memo((agentId) => {
+export const getLimitSuggestion = (agentId: string) => (liveData() ? undefined : limitSuggestionMemo(agentId));
+const limitSuggestionMemo = memo((agentId) => {
   const s = limitSuggestions.find((x) => x.agentId === agentId);
   return s ? { ...s, evidence: limitEvidenceFrom(decisionRows, s.agentId, s.actionTypeId, s.from.value, s.to.value, s.evidence.days) } : undefined;
 });
@@ -358,7 +365,12 @@ export function agentReply(actionId: string) {
 const WEEK = 7 * 86_400_000;
 
 /** Weekly autonomy: the share of an agent's decided actions that policy decided, for the last `weeks` weeks ending now. */
-export const getWeeklyAutonomy = memo((agentId) => {
+export const getWeeklyAutonomy = (agentId: string) => {
+  const l = liveData();
+  return l ? weeklyAutonomyFrom(l.records, agentId) : weeklyAutonomyMemo(agentId);
+};
+const weeklyAutonomyMemo = memo((agentId) => weeklyAutonomyFrom(decisionRows, agentId));
+function weeklyAutonomyFrom(rows: DecisionRow[], agentId: string) {
   const weeks = 12;
   const out: { start: string; label: string; value: number; decided: number }[] = [];
   for (let w = weeks - 1; w >= 0; w--) {
@@ -366,7 +378,7 @@ export const getWeeklyAutonomy = memo((agentId) => {
     const start = end - WEEK;
     let auto = 0;
     let decided = 0;
-    for (const x of decisionRows) {
+    for (const x of rows) {
       if (x.action.agentId !== agentId || x.status === "waiting" || !x.decidedAt) continue;
       const t = new Date(x.decidedAt).getTime();
       if (t < start || t >= end) continue;
@@ -376,11 +388,11 @@ export const getWeeklyAutonomy = memo((agentId) => {
     out.push({ start: new Date(start).toISOString(), label: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" }).format(new Date(start)), value: decided ? auto / decided : 0, decided });
   }
   return out;
-});
+}
 
 /** Limit changes on record for an agent, newest last: raised, tightened after a model change, and restored. */
 export function getLimitChanges(agentId: string) {
-  if (agentId !== MODEL_CHANGE.agentId) return [];
+  if (liveData() || agentId !== MODEL_CHANGE.agentId) return [];
   const list = [
     { at: LIMIT_RAISED_AT, label: "Refund limit raised to $500.00", tone: "accent" as const },
     { at: MODEL_CHANGE.at, label: `Model changed, refund limit tightened to $${MODEL_CHANGE.tightened}.00`, tone: "waiting" as const },
@@ -391,7 +403,7 @@ export function getLimitChanges(agentId: string) {
 
 /** Model change protection: what changed after the agent's model moved, counted from its refunds (ADDENDUM-02 B2.23). */
 export function getModelChange(agentId: string) {
-  if (agentId !== MODEL_CHANGE.agentId) return undefined;
+  if (liveData() || agentId !== MODEL_CHANGE.agentId) return undefined;
   const at = new Date(MODEL_CHANGE.at).getTime();
   const avg = (from: number, to: number) => {
     const xs = decisionRows.filter((x) => x.action.agentId === agentId && x.action.type === MODEL_CHANGE.actionTypeId && x.action.amount != null && new Date(x.action.requestedAt).getTime() >= from && new Date(x.action.requestedAt).getTime() < to);

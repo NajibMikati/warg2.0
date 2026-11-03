@@ -34,11 +34,14 @@ import { getAgentStats, getLimitSuggestion, getUser, getVendor, getWeeklyAutonom
 import { formatCount, formatPercent } from "@/lib/format";
 import { useAgents, useAppState } from "@/lib/store";
 import type { Agent } from "@/lib/types";
+import { useLive } from "@/components/live/live-provider";
 import { ConnectWizard } from "./connect-wizard";
+import { useAgentControls } from "./use-agent-controls";
 
 
 function AgentRow({ agent, onPause, fresh }: { agent: Agent; onPause: (a: Agent) => void; fresh?: boolean }) {
-  const { watching, toggleWatching, dismissedSuggestions, setAgentStatus, shadow } = useAppState();
+  const { watching, toggleWatching, dismissedSuggestions, shadow } = useAppState();
+  const { setStatus } = useAgentControls();
   const { agentOverrides } = useAppState();
   const status = agentOverrides[agent.id]?.status ?? agent.status;
   const s = getAgentStats(agent.id);
@@ -126,7 +129,7 @@ function AgentRow({ agent, onPause, fresh }: { agent: Agent; onPause: (a: Agent)
               <MenuItem
                 icon={<Play />}
                 onSelect={() => {
-                  setAgentStatus(agent.id, "active");
+                  setStatus(agent.id, "active");
                   toast(`${agent.name} resumed.`, { body: "New actions route through Warg again." });
                 }}
               >
@@ -145,7 +148,7 @@ function AgentRow({ agent, onPause, fresh }: { agent: Agent; onPause: (a: Agent)
 }
 
 export function PauseDialog({ agent, onOpenChange }: { agent: Agent | null; onOpenChange: (o: boolean) => void }) {
-  const { setAgentStatus } = useAppState();
+  const { setStatus } = useAgentControls();
   return (
     <ConfirmDialog
       open={!!agent}
@@ -156,10 +159,10 @@ export function PauseDialog({ agent, onOpenChange }: { agent: Agent | null; onOp
       confirmLabel="Pause agent"
       onConfirm={() => {
         if (!agent) return;
-        setAgentStatus(agent.id, "paused");
+        setStatus(agent.id, "paused");
         toast(`${agent.name} paused.`, {
           tone: "neutral",
-          action: { label: "Resume", onClick: () => setAgentStatus(agent.id, "active") },
+          action: { label: "Resume", onClick: () => setStatus(agent.id, "active") },
         });
       }}
     />
@@ -178,6 +181,7 @@ export function AgentsList() {
   const [connectOpen, setConnectOpen] = useState(params.get("connect") === "1");
 
   const agents = useAgents();
+  const live = useLive();
   const { workspaceMode } = useAppState();
   const fresh = workspaceMode === "new";
   // A brand new workspace has one connected agent and no history (ADDENDUM-02 C4).
@@ -201,20 +205,24 @@ export function AgentsList() {
             <Button icon={<Eye />} onClick={() => router.push("/shadow")}>
               Shadow report
             </Button>
-            <Button variant="primary" icon={<Plus />} onClick={() => setConnectOpen(true)}>
-              Connect agent
-            </Button>
+            {!live && (
+              <Button variant="primary" icon={<Plus />} onClick={() => setConnectOpen(true)}>
+                Connect agent
+              </Button>
+            )}
           </>
         }
       />
       {all.length === 0 ? (
         <EmptyState
-          headline="Connect your first agent."
-          description="Bring in support, sales, finance, or IT agents from any vendor. Every action they take will route through Warg."
+          headline={live ? "No agents yet." : "Connect your first agent."}
+          description={live ? "Connecting agents from here is on its way. Until then, the Warg team adds them with you." : "Bring in support, sales, finance, or IT agents from any vendor. Every action they take will route through Warg."}
           action={
-            <Button variant="primary" icon={<Plus />} onClick={() => setConnectOpen(true)}>
-              Connect agent
-            </Button>
+            live ? undefined : (
+              <Button variant="primary" icon={<Plus />} onClick={() => setConnectOpen(true)}>
+                Connect agent
+              </Button>
+            )
           }
           preview={
             <PreviewRows>

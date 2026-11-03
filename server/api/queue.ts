@@ -21,7 +21,7 @@ export const getQueue = endpoint(async (req: Request) => {
   const body = await asCaller(db, caller, async (tx) => {
     const everyone = await people(tx, caller);
     const me = everyone.find((p) => p.id === caller.person!.id)!;
-    const agents = (await tx.query<{ id: string; name: string; vendor: string; model: string | null; owner_id: string | null; status: string; watch_only: boolean; limits: Record<string, number> }>("SELECT id, name, vendor, model, owner_id, status, watch_only, limits FROM agents WHERE workspace_id = $1 ORDER BY id", [caller.workspaceId])).rows;
+    const agents = (await tx.query<{ id: string; name: string; vendor: string; model: string | null; owner_id: string | null; status: string; watch_only: boolean; limits: Record<string, number>; created_at: string }>("SELECT id, name, vendor, model, owner_id, status, watch_only, limits, created_at FROM agents WHERE workspace_id = $1 ORDER BY id", [caller.workspaceId])).rows;
     const policies = (await tx.query<{ id: string; name: string; version: number }>("SELECT p.id, p.name, max(v.version)::int AS version FROM policies p JOIN policy_versions v ON v.workspace_id = p.workspace_id AND v.policy_id = p.id WHERE p.workspace_id = $1 GROUP BY p.id, p.name ORDER BY p.id", [caller.workspaceId])).rows;
     const authority = (await tx.query<{ action_type: string; max_amount: unknown }>("SELECT action_type, max_amount FROM authority WHERE workspace_id = $1 AND person_id = $2", [caller.workspaceId, caller.person!.id])).rows;
     const waiting = (await tx.query<ActionRow & { why: string[]; policy_id: string | null; policy_version: number | null; escalated: boolean }>("SELECT * FROM actions WHERE status = 'waiting' ORDER BY timeout_at, id LIMIT $1", [MAX_QUEUE])).rows;
@@ -44,7 +44,7 @@ export const getQueue = endpoint(async (req: Request) => {
       workspace: { name: caller.workspaceName },
       me: { id: me.id, name: me.name, email: me.email, title: me.title, team: me.team, authority: Object.fromEntries(authority.map((a) => [a.action_type, a.max_amount === null ? null : Number(a.max_amount)])), delegation: me.delegate_to ? { to: me.delegate_to, until: new Date(me.delegate_until as string).toISOString() } : null },
       people: everyone.map((p) => ({ id: p.id, name: p.name, email: p.email, title: p.title, team: p.team })),
-      agents: agents.map((a) => ({ id: a.id, name: a.name, vendor: a.vendor, model: a.model, owner: a.owner_id, status: a.status, watch_only: a.watch_only, limits: a.limits })),
+      agents: agents.map((a) => ({ id: a.id, name: a.name, vendor: a.vendor, model: a.model, owner: a.owner_id, status: a.status, watch_only: a.watch_only, limits: a.limits, connected_at: a.created_at })),
       policies,
       actions: waiting.map((a) => ({
         ...formatAction(a),
