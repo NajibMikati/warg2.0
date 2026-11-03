@@ -3,6 +3,7 @@ import { sha256 } from "@/server/core/canonical";
 import { getDb } from "@/server/db/client";
 import { LIVE_COOKIE } from "@/lib/live";
 import { SESSION_COOKIE } from "./auth";
+import { fromOurPages } from "./http";
 
 const secure = () => (process.env.NODE_ENV === "production" ? "; Secure" : "");
 const HOURS = 12;
@@ -30,9 +31,7 @@ export async function devSignIn(req: Request) {
 
 /** Ends the session on the server as well as in this browser, so a copied cookie stops working too. */
 export async function signOut(req: Request) {
-  const origin = req.headers.get("origin");
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  if (!origin || new URL(origin).host !== host) return new Response("Forbidden", { status: 403 });
+  if (!fromOurPages(req)) return new Response("Forbidden", { status: 403 });
   const token = (req.headers.get("cookie") ?? "").split(";").map((c) => c.trim().split("=")).find(([k]) => k === SESSION_COOKIE)?.[1];
   if (token) await (await getDb()).query("SELECT warg_end_session($1)", [sha256(token)]);
   const h = new Headers();

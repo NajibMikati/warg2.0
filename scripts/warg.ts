@@ -2,10 +2,13 @@
  * Warg's command line, for running the backend until the dashboard can.
  *
  *   npm run warg -- setup [--rotate]     With the owner's DATABASE_URL: migrate, create the API's login, print its URL.
+ *                                        With WARG_API_PASSWORD set, as in the Database workflow (server/README.md): use that
+ *                                        password and print no secret, because the output is a log others can read.
  *   npm run warg -- check                With the API's DATABASE_URL: prove that login is as limited as it should be.
  *   npm run warg -- migrate              Apply database migrations.
  *   npm run warg -- seed                 Create the demo company, and print test and live keys.
- *   npm run warg -- key <workspace> <test|live> <name>
+ *   npm run warg -- key <workspace> <test|live> <name> [--manage-keys]   The flag adds the keys:write scope.
+ *   npm run warg -- revoke <key id>
  *   npm run warg -- verify <workspace> <test|live>
  *   npm run warg -- leads                What people sent through the contact form.
  *   npm run warg -- session <workspace> <person> <test|live>   Sign a person in, until WorkOS is connected.
@@ -13,8 +16,8 @@
  * Uses DATABASE_URL if set, otherwise the local database in .data/. Stop `npm run dev` first when using the local one:
  * the embedded Postgres takes one process at a time.
  */
-import { createApiKey, createSession } from "@/server/admin";
-import { asCaller, type Mode } from "@/server/api/auth";
+import { createApiKey, createSession, revokeApiKey } from "@/server/admin";
+import { asCaller, DEFAULT_SCOPES, type Mode } from "@/server/api/auth";
 import { verifyRecord } from "@/server/api/ledger";
 import { getDb, migrate, openNeon, type Db } from "@/server/db/client";
 import { API_LOGIN, apiLoginExists, apiLoginUrl, checkApiLogin, provisionApiLogin } from "@/server/provision";
@@ -33,8 +36,18 @@ async function main() {
     case "setup": {
       const ownerUrl = process.env.DATABASE_URL;
       if (!ownerUrl) throw new Error("Set DATABASE_URL to the owner's connection string, from the Neon dashboard.");
+      const chosen = process.env.WARG_API_PASSWORD || undefined;
+      // Below this, setup prints a connection string with a password in it. A CI log must never hold that.
+      if (!chosen && process.env.CI) throw new Error("Set the WARG_API_PASSWORD secret first. See server/README.md.");
       const applied = await migrate(db);
       console.log(applied.length ? `Applied ${applied.join(", ")}` : "Migrations already up to date.");
+      if (chosen) {
+        const api = await openNeon(apiLoginUrl(ownerUrl, await provisionApiLogin(db, chosen)));
+        await runChecks(api);
+        await api.close();
+        console.log(`\n${API_LOGIN} has the password in WARG_API_PASSWORD. See "Deploying to Neon" in server/README.md for Vercel's DATABASE_URL.`);
+        break;
+      }
       if ((await apiLoginExists(db)) && !args.includes("--rotate")) {
         console.log(`${API_LOGIN} already exists. Pass --rotate for a new password, then update DATABASE_URL in Vercel.`);
         break;
@@ -47,7 +60,13 @@ async function main() {
       break;
     }
     case "check": {
-      await runChecks(db);
+      const chosen = process.env.WARG_API_PASSWORD;
+      if (chosen && process.env.DATABASE_URL) {
+        // Started by the workflow, which holds the owner's URL. The checks must run as the API's login.
+        const api = await openNeon(apiLoginUrl(process.env.DATABASE_URL, chosen));
+        await runChecks(api);
+        await api.close();
+      } else await runChecks(db);
       break;
     }
     case "migrate": {
@@ -64,9 +83,17 @@ async function main() {
       break;
     }
     case "key": {
-      const [workspace, mode, ...name] = args;
-      if (!workspace || (mode !== "test" && mode !== "live")) throw new Error("Usage: key <workspace> <test|live> <name>");
-      console.log((await createApiKey(db, workspace, mode, name.join(" ") || "Unnamed key")).key);
+      const manage = args.includes("--manage-keys");
+      const [workspace, mode, ...name] = args.filter((a) => a !== "--manage-keys");
+      if (!workspace || (mode !== "test" && mode !== "live")) throw new Error("Usage: key <workspace> <test|live> <name> [--manage-keys]");
+      console.log((await createApiKey(db, workspace, mode, name.join(" ") || "Unnamed key", manage ? [...DEFAULT_SCOPES, "keys:write"] : DEFAULT_SCOPES)).key);
+      break;
+    }
+    case "revoke": {
+      const [id] = args;
+      if (!id) throw new Error("Usage: revoke <key id>");
+      await revokeApiKey(db, id);
+      console.log(`Revoked ${id}.`);
       break;
     }
     case "leads": {
@@ -86,7 +113,7 @@ async function main() {
       break;
     }
     default:
-      throw new Error("Commands: setup, check, migrate, seed, key, leads, session, verify. See the top of scripts/warg.ts.");
+      throw new Error("Commands: setup, check, migrate, seed, key, revoke, leads, session, verify. See the top of scripts/warg.ts.");
   }
   await db.close();
 }

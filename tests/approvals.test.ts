@@ -482,6 +482,18 @@ describe("the history a person sees", () => {
 });
 
 describe("the contact form", () => {
+  const from = (ip: string) => submitLead(new Request("http://warg.test/api/contact", { method: "POST", headers: { origin: "http://warg.test", host: "warg.test", "x-forwarded-for": ip, "content-type": "application/json" }, body: JSON.stringify({ name: "A", email: "a@b.co" }) }), {} as never);
+  it("stops one address after ten in an hour, and no other", async () => {
+    for (let i = 0; i < 10; i++) expect((await from("203.0.113.9")).status).toBe(200);
+    const over = await from("203.0.113.9");
+    expect(over.status).toBe(429);
+    expect(over.headers.get("retry-after")).toBe("3600");
+    expect((await from("203.0.113.10")).status).toBe(200);
+  });
+  it("answers a malformed Origin with a 403, not a crash", async () => {
+    const res = await submitLead(new Request("http://warg.test/api/contact", { method: "POST", headers: { origin: "null", host: "warg.test", "content-type": "application/json" }, body: JSON.stringify({ name: "A", email: "a@b.co" }) }), {} as never);
+    expect(res.status).toBe(403);
+  });
   const send = (body: unknown, origin = "http://warg.test") => submitLead(new Request("http://warg.test/api/contact", { method: "POST", headers: { Origin: origin, Host: "warg.test" }, body: JSON.stringify(body) }), undefined);
   it("saves what someone sends", async () => {
     expect((await send({ name: "Sam", email: "sam@acme.com", company: "Acme", agents: "1 to 2", message: "Refunds", source: "demo" })).status).toBe(200);

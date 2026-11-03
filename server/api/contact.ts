@@ -1,8 +1,12 @@
 import { z } from "zod";
+import { sha256 } from "@/server/core/canonical";
 import { newId } from "@/server/core/ids";
 import { getDb } from "@/server/db/client";
 import { parse, readJson } from "./checks";
-import { ApiError, endpoint, json } from "./http";
+import { ApiError, endpoint, fromOurPages, json } from "./http";
+
+/** Plenty for a person, and it stops someone filling the table. */
+export const LEADS_PER_HOUR = 10;
 
 const lead = z.strictObject({
   name: z.string({ error: "Please add your name." }).trim().min(1, "Please add your name.").max(200),
@@ -20,12 +24,13 @@ const lead = z.strictObject({
  * lose it. Without a database, it says so, and the form tells the person it did not go through.
  */
 export const submitLead = endpoint(async (req: Request) => {
-  const origin = req.headers.get("origin");
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  if (!origin || new URL(origin).host !== host) throw new ApiError("forbidden", "This request did not come from Warg's own pages.");
+  if (!fromOurPages(req)) throw new ApiError("forbidden", "This request did not come from Warg's own pages.");
   const body = parse(lead, await readJson(req));
   if (body.website) return json({ ok: true });
   const db = await getDb();
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const hits = await db.query<{ hits: number }>("SELECT warg_lead_rate_hit($1) AS hits", [sha256(ip)]);
+  if (Number(hits.rows[0]!.hits) > LEADS_PER_HOUR) throw new ApiError("rate_limited", "Too many messages from here. Please try again in an hour.", undefined, { "Retry-After": "3600" });
   await db.query("SELECT warg_add_lead($1, $2, $3, $4, $5, $6, $7)", [newId("req").replace("req_", "led_"), body.name, body.email, body.company ?? "", body.agents ?? "", body.message ?? "", body.source ?? ""]);
   return json({ ok: true });
 });

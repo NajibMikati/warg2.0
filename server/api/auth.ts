@@ -1,14 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { sha256 } from "@/server/core/canonical";
 import { getDb, type Db, type Tx } from "@/server/db/client";
-import { ApiError } from "./http";
+import { ApiError, fromOurPages } from "./http";
 
-export const SCOPES = ["checks:write", "records:read", "agents:write"] as const;
+export const SCOPES = ["checks:write", "records:read", "agents:write", "keys:write"] as const;
+/** What a new key holds unless it asks for something else. Managing keys is never implied: an agent's key must not hold it. */
+export const DEFAULT_SCOPES = ["checks:write", "records:read", "agents:write"] as const;
 /** Only for signed-in people. A key can never hold it: an agent must not be able to approve its own actions. */
 export const PERSON_SCOPE = "people:decide";
 export type Scope = (typeof SCOPES)[number] | typeof PERSON_SCOPE;
 export type Mode = "live" | "test";
-export type Caller = { keyId: string; workspaceId: string; mode: Mode; scopes: string[]; person?: { id: string; name: string }; workspaceName?: string };
+export type Caller = { keyId: string; workspaceId: string; mode: Mode; scopes: string[]; person?: { id: string; name: string }; workspaceName?: string; keyHash?: string };
 
 const KEY_SHAPE = /^wk_(live|test)_[A-Za-z0-9]{32}$/;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -44,9 +46,7 @@ function cookieToken(req: Request) {
 /** A browser's cookie goes along on requests other sites trigger, so a change must come from our own pages. */
 function refuseCrossSite(req: Request) {
   if (req.method === "GET" || req.method === "HEAD") return;
-  const origin = req.headers.get("origin");
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? new URL(req.url).host;
-  if (!origin || new URL(origin).host !== host) throw new ApiError("forbidden", "This request did not come from Warg's own pages.");
+  if (!fromOurPages(req)) throw new ApiError("forbidden", "This request did not come from Warg's own pages.");
 }
 
 /** Per one second, per key. The docs state these same numbers (tests/docs-contract.test.ts). */
@@ -80,7 +80,7 @@ export async function authenticate(req: Request, scope: Scope | readonly Scope[]
     const { rows } = await db.query<{ key_id: string; workspace_id: string; mode: Mode; scopes: string[] }>("SELECT * FROM warg_authenticate($1)", [sha256(bearer)]);
     const row = rows[0];
     if (!row) throw new ApiError("unauthorized", "The API key is wrong or has been revoked.");
-    caller = { keyId: row.key_id, workspaceId: row.workspace_id, mode: row.mode, scopes: row.scopes };
+    caller = { keyId: row.key_id, workspaceId: row.workspace_id, mode: row.mode, scopes: row.scopes, keyHash: sha256(bearer) };
   }
   if (!needed.some((s) => caller.scopes.includes(s))) {
     throw new ApiError("forbidden", needed.includes(PERSON_SCOPE) ? "Only a signed-in person can do this. An API key cannot." : `This key does not have the \`${needed[0]}\` scope.`);

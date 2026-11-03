@@ -2,7 +2,7 @@ import { newId } from "@/server/core/ids";
 import { conditionFields } from "@/lib/policy-language";
 import { rulesOf } from "@/lib/policy-eval";
 import type { PolicyNode } from "@/lib/types";
-import { asCaller, mintKey, mintSession, SCOPES, type Mode } from "@/server/api/auth";
+import { asCaller, DEFAULT_SCOPES, mintKey, mintSession, SCOPES, type Mode } from "@/server/api/auth";
 import { appendEvent } from "@/server/api/ledger";
 import type { Db } from "@/server/db/client";
 
@@ -18,7 +18,7 @@ export async function createWorkspace(db: Db, name: string, id: string = newId("
 }
 
 /** Returns the key once. Only its hash is kept, so it can never be shown again. */
-export async function createApiKey(db: Db, workspaceId: string, mode: Mode, name: string, scopes: readonly (typeof SCOPES)[number][] = SCOPES) {
+export async function createApiKey(db: Db, workspaceId: string, mode: Mode, name: string, scopes: readonly (typeof SCOPES)[number][] = DEFAULT_SCOPES) {
   const { key, hash, hint } = mintKey(mode);
   const id = newId("key");
   await db.query("INSERT INTO api_keys (id, workspace_id, mode, name, hint, hash, scopes) VALUES ($1, $2, $3, $4, $5, $6, $7)", [id, workspaceId, mode, name, hint, hash, [...scopes]]);

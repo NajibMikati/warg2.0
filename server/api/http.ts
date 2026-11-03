@@ -10,11 +10,24 @@ export const ERROR_STATUS = {
   idempotency_conflict: 409,
   already_decided: 409,
   undo_expired: 409,
+  key_ended: 409,
   rate_limited: 429,
   server_error: 500,
   service_unavailable: 503,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;
+
+/** Whether a browser says this request came from our own pages. A malformed Origin, such as `null`, is simply a no. */
+export function fromOurPages(req: Request) {
+  const origin = req.headers.get("origin");
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? new URL(req.url).host;
+  if (!origin) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
 
 export class ApiError extends Error {
   constructor(

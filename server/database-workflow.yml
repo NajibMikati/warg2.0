@@ -1,0 +1,49 @@
+# Belongs at .github/workflows/database.yml: see "Deploying to Neon" in server/README.md.
+# The only path to the production database's owner login: nobody connects to it from a laptop.
+#
+# Secrets (Settings, Secrets and variables, Actions):
+#   WARG_OWNER_DATABASE_URL  The owner's connection string from Neon, with pooling off. Never goes to Vercel.
+#   WARG_API_PASSWORD        Only for `setup`. The password for warg_api, which you choose and which also goes in Vercel's
+#                            DATABASE_URL. See "Deploying to Neon" in server/README.md.
+name: Database
+on:
+  push:
+    branches: [main]
+    paths: ["server/db/migrations/**"]
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "migrate applies new migrations. setup does that too, and creates warg_api or sets its password. check proves warg_api is limited."
+        type: choice
+        options: [migrate, setup, check]
+        default: migrate
+permissions:
+  contents: read
+concurrency:
+  # Two runs must never apply migrations at once. A second waits for the first.
+  group: database
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only what is on main reaches production, even when someone starts this by hand from another branch.
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      # Installs with no secret in its environment, so no package's install script could see one.
+      - run: npm ci
+      - name: Run the task
+        env:
+          TASK: ${{ inputs.task || 'migrate' }}
+          OWNER_URL: ${{ secrets.WARG_OWNER_DATABASE_URL }}
+          WARG_API_PASSWORD: ${{ secrets.WARG_API_PASSWORD }}
+        run: |
+          if [ -z "$OWNER_URL" ]; then echo "Set the WARG_OWNER_DATABASE_URL secret first."; exit 1; fi
+          DATABASE_URL="$OWNER_URL" npm run --silent warg -- "$TASK"
