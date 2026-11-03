@@ -10,9 +10,13 @@ export const API_LOGIN = "warg_api";
 
 export const apiLoginExists = async (db: Db) => (await db.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [API_LOGIN])).rows.length > 0;
 
-/** Creates the login with a new password, or gives it a new one. Returns the password. */
-export async function provisionApiLogin(db: Db) {
-  const password = randomBytes(32).toString("hex");
+/** Goes into SQL and a URL, so only characters needing no escaping in either, and enough of them to be unguessable. */
+const SAFE_PASSWORD = /^[A-Za-z0-9_-]{32,}$/;
+
+/** Creates the login with a new password, or gives it a new one. Without one to set, it makes one. Returns the password. */
+export async function provisionApiLogin(db: Db, chosen?: string) {
+  if (chosen !== undefined && !SAFE_PASSWORD.test(chosen)) throw new Error("The password must be at least 32 characters, using only letters, digits, - and _.");
+  const password = chosen ?? randomBytes(32).toString("hex");
   if (await apiLoginExists(db)) await db.query(`ALTER ROLE ${API_LOGIN} LOGIN PASSWORD '${password}'`);
   else await db.query(`CREATE ROLE ${API_LOGIN} LOGIN PASSWORD '${password}' IN ROLE warg_app NOCREATEDB NOCREATEROLE`);
   return password;

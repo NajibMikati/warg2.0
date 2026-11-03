@@ -304,6 +304,7 @@ export const errorCodes: [string, string, string][] = [
   ["409", "idempotency_conflict", "The same key was sent with a different body."],
   ["409", "already_decided", "Someone decided this first, or the question is already answered."],
   ["409", "undo_expired", "The seconds in which this decision could be undone have passed."],
+  ["409", "key_ended", "This key was already revoked or replaced, so it cannot be rotated."],
   ["429", "rate_limited", "Too many requests. Wait for `Retry-After` seconds."],
   ["500", "server_error", "Something failed on Warg's side, and nothing was saved. Safe to retry with the same idempotency key."],
   ["503", "service_unavailable", "The API is not available on this deployment. Hold the action and retry."],

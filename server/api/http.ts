@@ -10,6 +10,7 @@ export const ERROR_STATUS = {
   idempotency_conflict: 409,
   already_decided: 409,
   undo_expired: 409,
+  key_ended: 409,
   rate_limited: 429,
   server_error: 500,
   service_unavailable: 503,

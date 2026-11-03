@@ -3,6 +3,7 @@ import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQu
 import { createCheck } from "@/server/api/checks";
 import { getHistory } from "@/server/api/history";
 import { getQueue } from "@/server/api/queue";
+import { listKeys, revokeKey, rotateKey } from "@/server/api/keys";
 import { getAction, getDecision, listActions, listAgents, listDecisions, listRecordEvents, updateAgent, verifyTheRecord } from "@/server/api/records";
 import { migrate, openLocal, setDb, type Db } from "@/server/db/client";
 import { seedDemo } from "@/server/seed";
@@ -42,6 +43,9 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "GET" && (hit = /^\/v1\/decisions\/([^/]+)$/.exec(path))) return getDecision(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/agents") return listAgents(req, undefined);
   if (m === "PATCH" && (hit = /^\/v1\/agents\/([^/]+)$/.exec(path))) return updateAgent(req, withId(hit[1]!));
+  if (m === "GET" && path === "/v1/keys") return listKeys(req, undefined);
+  if (m === "POST" && (hit = /^\/v1\/keys\/([^/]+)\/rotate$/.exec(path))) return rotateKey(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/keys\/([^/]+)\/revoke$/.exec(path))) return revokeKey(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/record/events") return listRecordEvents(req, undefined);
   if (m === "GET" && path === "/v1/record/verify") return verifyTheRecord(req, undefined);
   return new Response("no route", { status: 404 });

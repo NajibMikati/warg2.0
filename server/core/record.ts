@@ -23,10 +23,10 @@ export const hashEvent = (prevHash: string, content: RecordContent) => sha256(`$
 
 export type Verification = { valid: true; events: number; head_hash: string } | { valid: false; events: number; head_hash: string; first_invalid_seq: number; problem: string };
 
-/** Walks events in order and says where the chain first stops adding up. Feed it from the first event on. */
-export function verifier() {
-  let prev = GENESIS;
-  let expected = 1;
+/** Walks events in order and says where the chain first stops adding up. Feed it from the first event on, or from just after a head already checked. */
+export function verifier(after: { seq: number; hash: string } = { seq: 0, hash: GENESIS }) {
+  let prev = after.hash;
+  let expected = after.seq + 1;
   let events = 0;
   let broken: { seq: number; problem: string } | undefined;
   return {

@@ -96,7 +96,7 @@ const holder = globalThis as unknown as { __wargDb?: Promise<Db> };
 
 /**
  * The server's database. With DATABASE_URL set it is Neon. In production that URL belongs to a login with no rights but
- * warg_app's (server/README.md), so even injected SQL could not step outside row level security; migrations and admin
+ * warg_app's (server/README.md), so a query that forgets its filter cannot step outside row level security; migrations and admin
  * work use a separate owner URL. Without it, a laptop gets a local Postgres in `.data/`,
  * migrated on first use; a deployed server refuses to start one, because its disk does not last.
  */

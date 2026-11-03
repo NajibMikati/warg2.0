@@ -39,31 +39,44 @@ process at a time, so stop the dev server before using `npm run warg` against it
 npm test
 ```
 
-To run them on every push to GitHub, move `server/ci-workflow.yml` to `.github/workflows/test.yml` and commit it. That
-needs a GitHub login with the `workflow` permission.
+`.github/workflows/test.yml` runs them on every push to main and every pull request.
 
 ## Deploying to Neon
 
-1. Create a Neon project in a US region. Copy its connection string with pooling turned off, and run:
-   ```bash
-   DATABASE_URL="<owner url>" npm run warg -- setup
-   ```
-   This applies the migrations and creates `warg_api`, a login that can do nothing except become `warg_app`, so even
-   injected SQL could not step outside row level security or read keys. It then connects as that login, proves it is that
-   limited, and prints its connection string once. `--rotate` gives it a new password.
-2. Keep the owner URL out of Vercel. It is only for migrations and admin work.
-3. In Vercel, set `DATABASE_URL` to the printed string. Without it, `/v1` answers `503 service_unavailable`, by design.
-   Node must be 22 or later (`engines` in package.json): the Neon driver needs its built-in WebSocket.
-4. Point `api.trywarg.com` at the deployment, once trywarg.com is connected.
-5. Schedule the timeout sweep, every minute, or nothing times out. Set `WARG_CRON_SECRET` in Vercel, and have Inngest or
+The rule: nobody connects to the production database from a laptop. The owner login lives in one GitHub secret, and only
+`.github/workflows/database.yml` uses it. It applies migrations whenever a change to `server/db/migrations/` reaches main,
+and by hand from the Actions tab.
+
+**The first setup**, from a browser:
+
+1. Create a Neon project in a US region. Copy its connection string with pooling turned off. In GitHub, under Settings,
+   Secrets and variables, Actions, save it as `WARG_OWNER_DATABASE_URL`. Keep it out of Vercel: it is only for migrations.
+2. Have your password manager generate a password for the API's login: at least 32 characters, using only letters, digits,
+   `-` and `_`. Save it as a second secret, `WARG_API_PASSWORD`.
+3. Merge to main, then in the Actions tab run **Database** with the task `setup`. It applies the migrations and creates
+   `warg_api`, a login that can do nothing except become `warg_app`, so a query that forgets its filter stays inside row
+   level security, and nothing it runs can read keys. It then connects as that login, proves it is that limited, and fails
+   the run if it is not. It prints no secret, and neither the password nor the owner's URL appears in the log.
+4. In Vercel, set `DATABASE_URL` for Production to Neon's **pooled** connection string with the login and password
+   replaced by `warg_api` and that password. Without it, `/v1` answers `503 service_unavailable`, by design. Node must be
+   22 or later (`engines` in package.json): the Neon driver needs its built-in WebSocket.
+5. Point `api.trywarg.com` at the deployment, once trywarg.com is connected.
+6. Schedule the timeout sweep, every minute, or nothing times out. Set `WARG_CRON_SECRET` in Vercel, and have Inngest or
    any scheduler call it. It is safe to run at any interval and from two places at once:
    ```bash
    curl -X POST https://api.trywarg.com/internal/sweep -H "Authorization: Bearer $WARG_CRON_SECRET"
    ```
-6. Check it, from a machine holding the owner URL:
-   ```bash
-   DATABASE_URL="<owner url>" npm run warg -- key <workspace> test "First key"
-   ```
+
+**Changing the API's password:** change `WARG_API_PASSWORD`, run the `setup` task, and update Vercel straight away. The
+API cannot connect in between, so its callers hold.
+
+**Migrations and deploys race.** A push to main starts this workflow and Vercel's deploy at the same moment, and either
+can finish first. So a migration must work with the code before it and after it: add first, and remove in a later change.
+
+**Not solved yet: creating a workspace and its first key in production.** `npm run warg -- key` needs the owner's URL, so
+it breaks the rule, and a workflow would print the key into a log. Until the dashboard can do this, it needs a decision.
+`docs/security/pre-launch-audit.md` has the options. `setup` without `WARG_API_PASSWORD` and the other commands are for a
+laptop's own database.
 
 ## Known limits at this stage
 
