@@ -44,17 +44,16 @@ needs a GitHub login with the `workflow` permission.
 
 ## Deploying to Neon
 
-1. Create a Neon project. Run the migrations as the owner:
+1. Create a Neon project in a US region. Copy its connection string with pooling turned off, and run:
    ```bash
-   DATABASE_URL="<owner url>" npm run warg -- migrate
+   DATABASE_URL="<owner url>" npm run warg -- setup
    ```
-2. Create the login the API uses. It can do nothing except become `warg_app`, so even injected SQL could not step
-   outside row level security or read keys. Choose your own password.
-   ```sql
-   CREATE ROLE warg_api LOGIN PASSWORD '...' IN ROLE warg_app NOCREATEDB NOCREATEROLE;
-   ```
-3. In Vercel, set `DATABASE_URL` to that login's connection string. Without it, `/v1` answers
-   `503 service_unavailable`, by design.
+   This applies the migrations and creates `warg_api`, a login that can do nothing except become `warg_app`, so even
+   injected SQL could not step outside row level security or read keys. It then connects as that login, proves it is that
+   limited, and prints its connection string once. `--rotate` gives it a new password.
+2. Keep the owner URL out of Vercel. It is only for migrations and admin work.
+3. In Vercel, set `DATABASE_URL` to the printed string. Without it, `/v1` answers `503 service_unavailable`, by design.
+   Node must be 22 or later (`engines` in package.json): the Neon driver needs its built-in WebSocket.
 4. Point `api.trywarg.com` at the deployment, once trywarg.com is connected.
 5. Schedule the timeout sweep, every minute, or nothing times out. Set `WARG_CRON_SECRET` in Vercel, and have Inngest or
    any scheduler call it. It is safe to run at any interval and from two places at once:
@@ -68,9 +67,9 @@ needs a GitHub login with the `workflow` permission.
 
 ## Known limits at this stage
 
-- **Tested on the embedded Postgres only.** It runs queries one at a time, so real concurrency (idempotency races,
-  chain ordering under load) and the Neon driver have not been exercised. Repeat `npm test` against a real database
-  before trusting production.
+- **Not yet run on Neon.** `tests/production-roles.test.ts` runs production's logins on the embedded Postgres, but it runs
+  queries one at a time, so real concurrency (idempotency races, chain ordering under load) and the Neon driver have
+  not been exercised. `npm run warg -- setup` is the first real test of the driver and locks; the races need a load test.
 - **One writer at a time per chain.** Each workspace's writes take turns, which keeps the record simple and correct and
   caps one workspace's sustained rate. Measure on Neon before relying on the documented 100 checks per second.
 - **Rate limit counting costs a database write per request.** Fine for now; move it to Redis if it shows up in latency.

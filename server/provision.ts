@@ -1,0 +1,62 @@
+import { randomBytes } from "node:crypto";
+import { asCaller } from "./api/auth";
+import type { Db } from "./db/client";
+
+/**
+ * Production's two logins (server/README.md): the owner runs migrations, and the API connects as warg_api, which can do
+ * nothing except what warg_app can. This creates that login and checks it really is that limited, on the real database.
+ */
+export const API_LOGIN = "warg_api";
+
+export const apiLoginExists = async (db: Db) => (await db.query("SELECT 1 FROM pg_roles WHERE rolname = $1", [API_LOGIN])).rows.length > 0;
+
+/** Creates the login with a new password, or gives it a new one. Returns the password. */
+export async function provisionApiLogin(db: Db) {
+  const password = randomBytes(32).toString("hex");
+  if (await apiLoginExists(db)) await db.query(`ALTER ROLE ${API_LOGIN} LOGIN PASSWORD '${password}'`);
+  else await db.query(`CREATE ROLE ${API_LOGIN} LOGIN PASSWORD '${password}' IN ROLE warg_app NOCREATEDB NOCREATEROLE`);
+  return password;
+}
+
+/** The API's connection string: the owner's, with the restricted login, through Neon's pooler. */
+export function apiLoginUrl(ownerUrl: string, password: string) {
+  const url = new URL(ownerUrl);
+  url.username = API_LOGIN;
+  url.password = password;
+  const [endpoint, ...rest] = url.hostname.split(".");
+  if (url.hostname.endsWith(".neon.tech") && !endpoint!.endsWith("-pooler")) url.hostname = [`${endpoint}-pooler`, ...rest].join(".");
+  return url.toString();
+}
+
+export type Finding = { name: string; ok: boolean; detail?: string };
+
+const refused = async (db: Db, sql: string) => {
+  try {
+    await db.query(sql);
+    return false;
+  } catch (e) {
+    return /permission denied/.test(e instanceof Error ? e.message : "");
+  }
+};
+
+/** Run while connected as the API's login. It changes nothing. */
+export async function checkApiLogin(db: Db): Promise<Finding[]> {
+  const out: Finding[] = [];
+  const { rows } = await db.query<{ who: string; rolsuper: boolean; rolcreaterole: boolean; rolcreatedb: boolean }>("SELECT current_user AS who, rolsuper, rolcreaterole, rolcreatedb FROM pg_roles WHERE rolname = current_user");
+  const me = rows[0]!;
+  out.push({ name: `Connected as ${API_LOGIN}`, ok: me.who === API_LOGIN, detail: me.who });
+  out.push({ name: "It cannot create roles or databases", ok: !me.rolsuper && !me.rolcreaterole && !me.rolcreatedb });
+  for (const table of ["api_keys", "sessions", "leads"]) out.push({ name: `It cannot read ${table}`, ok: await refused(db, `SELECT 1 FROM ${table} LIMIT 1`) });
+  out.push({ name: "It cannot change the record", ok: await refused(db, "UPDATE record_events SET id = id") });
+  const seen = await asCaller(db, { workspaceId: "wsp_nobody", mode: "test" }, (tx) => tx.query<{ n: number }>("SELECT count(*)::int AS n FROM agents"));
+  out.push({ name: "Row level security hides other workspaces", ok: seen.rows[0]!.n === 0 });
+  // Writes to one record take turns on an advisory lock: held across a transaction, even through a pooler.
+  const started = Date.now();
+  await Promise.all(Array.from({ length: 5 }, () => db.transaction(async (tx) => {
+    await tx.query("SELECT pg_advisory_xact_lock(hashtextextended('warg-check', 0))");
+    await tx.query("SELECT pg_sleep(0.05)");
+  })));
+  const held = Date.now() - started;
+  out.push({ name: "Transactions take turns on a lock", ok: held >= 245, detail: `${held} ms for 5 of 50 ms` });
+  return out;
+}

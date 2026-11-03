@@ -26,6 +26,6 @@ export const submitLead = endpoint(async (req: Request) => {
   const body = parse(lead, await readJson(req));
   if (body.website) return json({ ok: true });
   const db = await getDb();
-  await db.query("INSERT INTO leads (id, name, email, company, agents, message, source) VALUES ($1, $2, $3, $4, $5, $6, $7)", [newId("req").replace("req_", "led_"), body.name, body.email, body.company ?? "", body.agents ?? "", body.message ?? "", body.source ?? ""]);
+  await db.query("SELECT warg_add_lead($1, $2, $3, $4, $5, $6, $7)", [newId("req").replace("req_", "led_"), body.name, body.email, body.company ?? "", body.agents ?? "", body.message ?? "", body.source ?? ""]);
   return json({ ok: true });
 });

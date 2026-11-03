@@ -522,6 +522,7 @@ export const engineeringPages: EngineeringPage[] = [
         ["`warg_end_session(hash)`", "Revokes a session, given its token's hash.", "Nothing."],
         ["`warg_rate_hit(key, bucket)`", "Counts one request in the current second.", "The count."],
         ["`warg_due_timeouts(batch)`", "Lists actions past their timeout, across workspaces.", "Ids only. The work runs per workspace."],
+        ["`warg_add_lead(...)`", "Saves a contact form. The login can add a lead, never read one.", "Nothing."],
       ] } },
       { h2: "Test and live" },
       { p: "Modes share configuration and separate activity. A `wk_test_` key sees the same agents, policies and people, so a test exercises your real setup. Actions, decisions, questions, idempotency keys and the record are filtered by mode too, by the same policies, and each mode has its own hash chain. A test key cannot read a live action, and a test event can never appear in a live chain." },
