@@ -702,6 +702,11 @@ html[data-bare] #main {
   border-radius: 0;
 }
 
+/* The landing hero's sidebar stays open: its collapse button is drawn, as in the product, and does nothing. */
+html[data-embedded] button[aria-label="Collapse sidebar"] {
+  pointer-events: none;
+}
+
 /* Every table column lines its figures up. */
 @layer base {
   table {

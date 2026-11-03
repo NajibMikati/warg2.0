@@ -42,7 +42,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   const gPressed = useRef(0);
 
   // Per-viewer convenience, read after mount so the server render always matches.
+  // A window on the marketing site is not the viewer's app: the landing hero always shows the whole sidebar.
   useEffect(() => {
+    if (window.self !== window.top) return;
     try {
       if (localStorage.getItem(COLLAPSE_KEY) === "1") setCollapsed(true); // eslint-disable-line react-hooks/set-state-in-effect
     } catch {
@@ -51,6 +53,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleCollapsed = useCallback(() => {
+    if (window.self !== window.top) return;
     setCollapsed((c) => {
       try {
         localStorage.setItem(COLLAPSE_KEY, c ? "0" : "1");

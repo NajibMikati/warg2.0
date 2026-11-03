@@ -36,8 +36,6 @@ if (typeof window !== "undefined" && window.self !== window.top) {
     },
     true,
   );
-  // Feature windows on the landing page show the product's screens without the sidebar.
-  if (window.name === "warg-compact") document.documentElement.dataset.bare = "true";
 }
 
 export function EmbedGuard() {
