@@ -7,11 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   Avatar,
   Toggle,
-  DateRangePicker,
   Banner,
   Button,
-  Checkbox,
-  Combobox,
   Dialog,
   DialogBody,
   DialogContent,
@@ -30,7 +27,6 @@ import {
   TabsList,
   TabsTrigger,
   TextButton,
-  Textarea,
   TokenChip,
   toast,
 } from "@/components/ui";
@@ -39,6 +35,8 @@ import { ControlsSection } from "./controls-section";
 import { ValueReport } from "./value-report";
 import { SlackPreview } from "@/components/approvals/slack-preview";
 import { HealthSection } from "./health-section";
+import { NotificationTable } from "./notification-table";
+import { DelegationFields } from "./delegation-fields";
 import { AuthoritySection } from "./authority-section";
 import { ActivitySection } from "./activity-section";
 import { TODAY } from "@/lib/clock";
@@ -298,15 +296,6 @@ function CropDialog({ src, onClose, onApply }: { src: string | null; onClose: ()
 
 /* ------------------------------------------------------------------ Notifications */
 
-const notificationRows = [
-  ["Approvals assigned to me", "When an action waits for your decision."],
-  ["Approvals close to timing out", "30 minutes before an action you can decide times out."],
-  ["Limit suggestions", "When Warg suggests raising an agent's limit."],
-  ["Policy published", "When someone publishes a policy you follow."],
-  ["Audit exceptions", "When a money exception or customer flag needs review."],
-  ["Weekly summary", "Every Monday, what your agents did and what you approved."],
-] as const;
-
 function Notifications() {
   const { slackConnected: slack, setSlackConnected, completeSetup } = useAppState();
   const ident = useIdentity();
@@ -316,7 +305,6 @@ function Notifications() {
     if (v) completeSetup("slack");
   };
   const [m, setM] = useState<Record<string, boolean>>({ "0-1": true, "0-2": true, "1-1": true, "1-2": true, "2-2": true, "3-1": true, "4-1": true, "4-2": true, "5-2": true });
-  const cols = ["Slack", "In app", "Email"];
   return (
     <>
       <PageTitle title="Notifications" description="Choose where Warg tells you about things that need you." />
@@ -339,38 +327,7 @@ function Notifications() {
         <h2 className="mb-2 text-label text-ink-secondary">What an approval looks like in Slack</h2>
         <SlackPreview action={listWaitingActions().find((a) => a.amount != null && a.type === "refund") ?? listWaitingActions()[0]!} channel={`@${handle}`} />
       </section>
-      <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-card border border-border text-body">
-        <thead>
-          <tr className="h-11 text-label text-ink-secondary">
-            <th className="border-b border-border px-4 text-left font-normal">Notify me about</th>
-            {cols.map((c) => (
-              <th key={c} className="w-24 border-b border-l border-border text-center font-normal">
-                {c}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {notificationRows.map(([label, desc], r) => (
-            <tr key={label}>
-              <td className="border-b border-border px-4 py-3 group-last:border-b-0">
-                <p className="font-medium text-ink">{label}</p>
-                <p className="text-small text-ink-secondary">{desc}</p>
-              </td>
-              {cols.map((c, ci) => (
-                <td key={c} className="border-b border-l border-border text-center">
-                  <Checkbox
-                    aria-label={`${label} by ${c}`}
-                    disabled={ci === 0 && !slack}
-                    checked={!!m[`${r}-${ci}`]}
-                    onCheckedChange={(v) => setM({ ...m, [`${r}-${ci}`]: v === true })}
-                  />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <NotificationTable slack={slack} checked={m} onChange={(k, v) => setM({ ...m, [k]: v })} />
       {!slack && <p className="mt-3 text-small text-ink-secondary">Connect Slack to turn on the Slack column.</p>}
     </>
   );
@@ -404,36 +361,21 @@ function Delegation() {
             toast("Delegation saved.", { body: `${getUser(person)?.name} gets your approvals until ${formatWeekday(`${end}T17:00:00-04:00`)}.` });
           }}
         >
-          <Field label="Send my approvals to">
-            {(f) => (
-              <Combobox
-                id={f.id}
-                value={person}
-                onValueChange={setPerson}
-                searchPlaceholder="Search people"
-                options={listUsers()
-                  .filter((u) => u.id !== me.id && u.role !== "auditor")
-                  .map((u) => ({ value: u.id, label: u.name, description: u.title, leading: <Avatar name={u.name} size={20} /> }))}
-              />
-            )}
-          </Field>
-          <Field label="Dates" help="Approvals go to them from the first day through the last.">
-            {(f) => (
-              <DateRangePicker
-                id={f.id}
-                describedBy={f.describedBy}
-                value={{ start, end }}
-                min={TODAY}
-                onChange={(r) => {
-                  setStart(r.start);
-                  setEnd(r.end);
-                }}
-              />
-            )}
-          </Field>
-          <Field label="Note" help="Optional. Shown to the person you delegate to.">
-            {(f) => <Textarea id={f.id} aria-describedby={f.describedBy} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Out for a conference. Refunds over $5,000.00 can wait for me." />}
-          </Field>
+          <DelegationFields
+            person={person}
+            onPerson={setPerson}
+            people={listUsers()
+              .filter((u) => u.id !== me.id && u.role !== "auditor")
+              .map((u) => ({ id: u.id, name: u.name, title: u.title }))}
+            range={{ start, end }}
+            min={TODAY}
+            onRange={(r) => {
+              setStart(r.start);
+              setEnd(r.end);
+            }}
+            note={note}
+            onNote={setNote}
+          />
           <div>
             <Button type="submit" variant="primary" disabled={invalid}>
               Save

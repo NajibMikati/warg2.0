@@ -23,6 +23,7 @@ import { agentStatsFrom, limitEvidenceFrom, periodOf, policyStatsFrom, summarize
 export type { DecisionRow };
 import type { ActionTypeId, Agent, AuditPeriod, CustomerCheck, Policy, PolicyNode, User, VendorId } from "./types";
 import { evaluate, impactOf, type Facts } from "./policy-eval";
+import { connectionErrors } from "./mock/connection-errors";
 
 export function getWorkspace() {
   const l = liveData();
@@ -514,13 +515,6 @@ export function listActivity(session: ActivityEntry[] = []) {
 // ---------------------------------------------------------------- Integration health (ADDENDUM-02 B5.35)
 
 /** Known problems on a connection, as stored facts. Everything else on the page is counted from the record. */
-const connectionErrors: Record<string, { at: string; code: string; text: string; fix: string }[]> = {
-  NetSuite: [
-    { at: "2026-10-18T09:12:00-04:00", code: "401 Unauthorized", text: "NetSuite rejected the webhook because the API token expired.", fix: "Warg retries every 5 minutes. Reconnect NetSuite with a new token to clear it." },
-    { at: "2026-10-18T09:17:00-04:00", code: "401 Unauthorized", text: "Retry rejected for the same reason.", fix: "Reconnect NetSuite." },
-  ],
-};
-
 /** Each connection: status, last event received, events today, and errors with a plain explanation. */
 export function integrationHealth(slackConnected: boolean) {
   const today = new Date(NOW.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);

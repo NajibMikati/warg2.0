@@ -1,8 +1,9 @@
 "use client";
 
 import { OctagonPause } from "lucide-react";
+import { PauseFields } from "./pause-fields";
 import { useState } from "react";
-import { Banner, Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, Field, Select, Textarea, toast } from "@/components/ui";
+import { Banner, Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, Field, Textarea, toast } from "@/components/ui";
 import { getUser, listActionTypes } from "@/lib/data";
 import { formatTime } from "@/lib/format";
 import { useAppState } from "@/lib/store";
@@ -33,19 +34,7 @@ export function PauseDialog({ open, onOpenChange }: { open: boolean; onOpenChang
         >
           <DialogBody className="flex flex-col gap-4">
             <p className="text-body text-ink-secondary">Agents keep proposing, but nothing runs. Every new action waits in Approvals, and waiting actions are held, until someone resumes.</p>
-            <Field label="What to pause">
-              {(f) => (
-                <Select
-                  id={f.id}
-                  value={scope}
-                  onValueChange={setScope}
-                  options={[{ value: "all", label: "Every agent, every action" }, ...listActionTypes().map((t) => ({ value: t.id, label: `Every ${t.noun}, from any agent` }))]}
-                />
-              )}
-            </Field>
-            <Field label="Reason" help="Required. Shown on every screen and recorded.">
-              {(f) => <Textarea id={f.id} autoFocus aria-describedby={f.describedBy} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Stripe is reporting duplicate refunds. Pausing until it is fixed." />}
-            </Field>
+            <PauseFields autoFocus scope={scope} onScope={setScope} options={[{ value: "all", label: "Every agent, every action" }, ...listActionTypes().map((t) => ({ value: t.id, label: `Every ${t.noun}, from any agent` }))]} reason={reason} onReason={setReason} />
           </DialogBody>
           <DialogFooter>
             <Button size="footer" onClick={() => onOpenChange(false)}>

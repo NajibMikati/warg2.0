@@ -8,12 +8,9 @@ import { useState } from "react";
 import { AgentAvatar, Avatar, Dialog, DialogContent, Kbd } from "@/components/ui";
 import { getAgent, getVendor, listCustomers, listPolicies, listWaitingActions } from "@/lib/data";
 import { useAgents } from "@/lib/store";
+import { groupCls, itemCls } from "./command-styles";
 import { mainNav } from "./nav-config";
 
-const itemCls =
-  "flex h-10 cursor-default select-none items-center gap-3 rounded-control px-3 text-body text-ink outline-none data-[selected=true]:bg-selected [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-ink-secondary";
-const groupCls =
-  "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:text-label [&_[cmdk-group-heading]]:text-ink-secondary";
 
 /** Plain word matching. Fuzzy matching ranked "Place purchase order" above "Phone agent" for "phone". */
 function rank(value: string, search: string, keywords?: string[]) {

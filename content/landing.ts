@@ -225,14 +225,16 @@ export const contact = {
 };
 
 /** "Fits how you work", the four-card section after the features (in the shape of Cursor's "Powerful, yet flexible"). */
-export const flexible: { title: string; line: string; cards: { id: string; title: string; line: string; link: string; doc?: string; href?: string }[] } = {
+export const flexible: { title: string; line: string; cards: { id: string; title: string; line: string; link?: string; doc?: string }[] } = {
   title: "Set it up once.",
   line: "Then let Warg run the way your team already works.",
   cards: [
-    { id: "shadow", title: "Try it on last month first", line: "Warg replays your agents' recent actions without acting, so you see every decision before you turn it on.", link: "Read a shadow report", doc: "shadow-mode" },
-    { id: "authority", title: "Approval authority", line: "Decide who can approve which actions, and up to how much.", link: "Set who can approve", doc: "approval-authority" },
-    { id: "report", title: "Month-end, already written", line: "Every check runs on its own. People review only the exceptions, then sign.", link: "See reports", href: "/product/reports" },
-    { id: "model", title: "When a vendor changes the model", line: "Warg tightens that agent's limits, and it earns them back on the record.", link: "How model changes work", doc: "agents/model-changes" },
+    { id: "setup", title: "Four steps to running", line: "Each one ticks itself off when you do it.", link: "Quickstart", doc: "quickstart" },
+    { id: "command", title: "Find anything", line: "Actions, customers, agents and policies, from the keyboard." },
+    { id: "pause", title: "Stop everything at once", line: "One agent, one action type or all of them, with the reason on record.", link: "Pausing", doc: "agents/pause" },
+    { id: "health", title: "Know when a connection breaks", line: "What failed, in plain words, and how to fix it.", link: "Connections", doc: "money/systems" },
+    { id: "delegation", title: "Away? Hand it over", line: "Your approvals go to someone else, under their name.", link: "Delegation", doc: "approvals/delegation" },
+    { id: "notify", title: "Hear only what needs you", line: "Each person chooses what reaches them, and where.", link: "Notifications", doc: "notifications-and-slack" },
   ],
 };
 

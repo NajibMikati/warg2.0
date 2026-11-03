@@ -996,44 +996,95 @@
   box-shadow: var(--window-shadow-dark);
 }
 
-/* Set it up once: large and small cards in turn, the app at its true size in each */
+/* Set it up once: a bento of small, real pieces of the product, each at its true size */
 .setup-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 10px;
 }
 .setup-card {
   display: flex;
   flex-direction: column;
-  grid-column: span 2;
+  grid-column: span 4;
   padding: 10px;
   border-radius: var(--radius-landing);
   background: var(--landing-card);
 }
-.setup-card[data-size="large"] {
-  grid-column: span 3;
+.setup-card[data-id="setup"] {
+  grid-row: span 2;
+}
+.setup-card[data-id="health"] {
+  grid-column: span 8;
+}
+.setup-card[data-id="delegation"] {
+  grid-column: span 5;
+}
+.setup-card[data-id="notify"] {
+  grid-column: span 7;
 }
 .setup-card__text {
-  flex: 1;
-  padding: 14px 14px 20px;
+  padding: 12px 14px 16px;
 }
 .setup-card__stage {
-  height: 560px;
+  flex: 1;
+  min-height: 280px;
+}
+/* A piece sits on its panel like a window, running just off the bottom. */
+.setup-piece {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  bottom: -18px;
+  width: calc(100% - 48px);
+  max-width: 560px;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-panel);
+  box-shadow: var(--window-shadow-dark);
+  color: var(--ink);
+  pointer-events: none;
+}
+.setup-card[data-id="setup"] .setup-piece {
+  max-width: 340px;
+}
+/* These two end where their content ends, like the panel and palette they are. */
+.setup-card[data-id="setup"] .setup-piece,
+.setup-card[data-id="command"] .setup-piece {
+  bottom: auto;
+}
+.setup-card[data-id="health"] .setup-piece,
+.setup-card[data-id="notify"] .setup-piece {
+  max-width: 720px;
 }
 @media (max-width: 1199px) {
+  .setup-card,
+  .setup-card[data-id="health"],
+  .setup-card[data-id="delegation"],
+  .setup-card[data-id="notify"] {
+    grid-column: span 6;
+  }
+  .setup-card[data-id="setup"] {
+    grid-row: auto;
+  }
+}
+@media (max-width: 899px) {
   .setup-grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .setup-card,
-  .setup-card[data-size="large"] {
+  .setup-card[data-id="health"],
+  .setup-card[data-id="delegation"],
+  .setup-card[data-id="notify"] {
     grid-column: auto;
   }
-}
-@media (max-width: 899px) {
-  /* As tall as a phone clip runs, so no empty band shows under it. */
-  .setup-card__stage {
-    height: auto;
-    aspect-ratio: 322 / 307;
+  .setup-piece {
+    width: calc(100% - 32px);
+  }
+  /* A phone's cards take the height of what they hold. */
+  .setup-card[data-id="setup"] .setup-card__stage {
+    min-height: 620px;
   }
 }
 
