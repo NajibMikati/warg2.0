@@ -2,7 +2,7 @@
  * Warg's command line, for running the backend until the dashboard can.
  *
  *   npm run warg -- setup [--rotate]     With the owner's DATABASE_URL: migrate, create the API's login, print its URL.
- *                                        With WARG_API_PASSWORD set, as in .github/workflows/database.yml: use that
+ *                                        With WARG_API_PASSWORD set, as in the Database workflow (server/README.md): use that
  *                                        password and print no secret, because the output is a log others can read.
  *   npm run warg -- check                With the API's DATABASE_URL: prove that login is as limited as it should be.
  *   npm run warg -- migrate              Apply database migrations.

@@ -39,13 +39,25 @@ process at a time, so stop the dev server before using `npm run warg` against it
 npm test
 ```
 
-`.github/workflows/test.yml` runs them on every push to main and every pull request.
+`server/ci-workflow.yml` runs them on every push to main and every pull request, once it is in `.github/workflows/`. See the
+next section: moving it needs a GitHub login with the `workflow` permission.
 
 ## Deploying to Neon
 
 The rule: nobody connects to the production database from a laptop. The owner login lives in one GitHub secret, and only
-`.github/workflows/database.yml` uses it. It applies migrations whenever a change to `server/db/migrations/` reaches main,
-and by hand from the Actions tab.
+the **Database** workflow uses it. It applies migrations whenever a change to `server/db/migrations/` reaches main, and by
+hand from the Actions tab.
+
+**First, put the workflows in place.** GitHub refuses workflow files from a login without the `workflow` permission, so they
+wait in `server/`. With a login that has it:
+
+```bash
+mkdir -p .github/workflows
+git mv server/ci-workflow.yml .github/workflows/test.yml
+git mv server/database-workflow.yml .github/workflows/database.yml
+git commit -m "Run tests and migrations from GitHub Actions"
+git push
+```
 
 **The first setup**, from a browser:
 
