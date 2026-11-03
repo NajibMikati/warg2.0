@@ -3,8 +3,10 @@
  * content/docs-nav.ts appends these to the page with the same slug. `sdkReference` replaces the SDK page's second half.
  */
 import type { Block } from "@/components/landing/prose";
+import { deepGuides } from "./docs-deep-guides";
 
 export const deepen: Record<string, Block[]> = {
+  ...deepGuides,
   quickstart: [
     { h2: "If you are building the agent" },
     { p: "The steps above connect an agent from a vendor. An agent you build calls the API directly, and the whole integration is one call in front of each side effect. Use a `wk_test_` key while you do this: it runs your real agents, limits, policies and people, and writes to a separate record." },
