@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** The tours recorded for phones, in public/landing/phone. A window without one simply stays its still. */
-export const PHONE_VIDEOS = new Set<string>(["agents", "agentsList", "approvals", "ask", "assign", "authority", "customers", "dataRequest", "evidence", "hero", "history", "limitEdit", "model", "money", "policies", "policiesList", "policySteps", "queue", "report", "reportSigned", "reportsTab", "shadow", "shadowPeriod", "slackSettings", "spend", "versions", "watchOnly"]);
+export const PHONE_VIDEOS = new Set<string>(["agents", "agentsList", "approvals", "ask", "assign", "authority", "customers", "dataRequest", "evidence", "hero", "history", "limitEdit", "model", "money", "policies", "policiesList", "policySteps", "queue", "report", "reportSigned", "reportsTab", "shadow", "shadowPeriod", "slackSettings", "spend", "versions", "watchOnly", "ask-rail", "agents-rail", "spend-rail", "dataRequest-rail", "evidence-rail", "report-rail"]);
 
 /**
  * A window's tour on a phone: a recording of the real app, in place of running it. It loads only when it comes near the

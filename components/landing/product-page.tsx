@@ -26,12 +26,12 @@ const docUrlFor = (slug: string) => `${docsHref}/${slug}`;
 /** Dark panels hold the stronger window shadow. */
 const DARK_TONES = new Set(["petrol", "ink", "sage", "clay"]);
 
-/** The real app playing the page's story, without the app's sidebar, at its true size. */
+/** The real app playing the page's story, its sidebar minimized from start to finish, at its true size. */
 function HeroWindow({ page }: { page: ProductPage }) {
   const w = page.window;
   return (
     <Panel tone={w.tone} className="hero-panel pp-hero">
-      <LiveWindow src={w.src} tour={w.tour} poster={`pp/${w.tour}-wide`} person={w.person} label={w.label} frame={{ width: 1300, height: 800 }} place={{ left: 50, top: 50, width: 1200, height: 700 }} viewport={1200} dark={DARK_TONES.has(w.tone)} />
+      <LiveWindow src={w.src} tour={w.tour} poster={`pp/${w.tour}-rail-wide`} person={w.person} label={w.label} frame={{ width: 1300, height: 800 }} place={{ left: 50, top: 50, width: 1200, height: 700 }} viewport={1200} rail dark={DARK_TONES.has(w.tone)} />
     </Panel>
   );
 }
@@ -48,7 +48,7 @@ function BesideWindow({ page }: { page: ProductPage }) {
         {b.example && <p className="pp-beside__example">{b.example}</p>}
       </div>
       <Panel tone={w.tone} className="pp-beside__panel">
-        <LiveWindow src={w.src} tour={w.tour} poster={`pp/${w.tour}-tile`} person={w.person} label={w.label} viewport={900} dark={DARK_TONES.has(w.tone)} />
+        <LiveWindow src={w.src} tour={w.tour} poster={`pp/${w.tour}-rail-tile`} person={w.person} label={w.label} viewport={900} rail dark={DARK_TONES.has(w.tone)} />
       </Panel>
     </div>
   );

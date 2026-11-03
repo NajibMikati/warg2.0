@@ -97,8 +97,10 @@ export type LiveWindowProps = {
   place?: { left: number; top: number; width: number; height: number };
   /** Where the frame slides to if a panel is too small for it. */
   focus?: { x: number; y: number };
-  /** "compact" starts the app's sidebar as a rail, for feature windows. */
+  /** Shows a screen without the app's sidebar, for feature windows. */
   compact?: boolean;
+  /** Keeps the app's sidebar minimized to its rail of icons from the first frame, for product page heroes. */
+  rail?: boolean;
   /** Loop the tour (the hero); otherwise it plays once per visit to the section. */
   loop?: boolean;
   /**
@@ -126,20 +128,21 @@ const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAA
  * nothing to swap in. CSS sizes it (landing.css, .lw-phone), so it is right before any code loads. Motion comes from
  * PhoneVideo on top, a recording whose workflow stays inside the crop, and the still is its first frame.
  */
-function PhoneStill({ tour, crop, loop, dark }: { tour: string; crop?: number; loop: boolean; dark: boolean }) {
+function PhoneStill({ tour, crop, loop, dark, rail }: { tour: string; crop?: number; loop: boolean; dark: boolean; rail: boolean }) {
+  const clip = rail ? `${tour}-rail` : tour;
   const eager = loop ? ({ fetchPriority: "high", loading: "eager" } as const) : ({ loading: "lazy" } as const);
   return (
     <div aria-hidden data-nosnippet className={crop === undefined ? "lw-phone" : "lw-phone lw-phone--card"}>
       <div className="lw-phone__screen bg-app" style={{ boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}>
         <picture className="dark:hidden">
           <source media="(min-width: 900px)" srcSet={NOTHING} />
-          <img src={`/landing/phone/${tour}-light.webp`} alt="" decoding="async" {...eager} />
+          <img src={`/landing/phone/${clip}-light.webp`} alt="" decoding="async" {...eager} />
         </picture>
         <picture className="hidden dark:block">
           <source media="(min-width: 900px)" srcSet={NOTHING} />
-          <img src={`/landing/phone/${tour}-dark.webp`} alt="" decoding="async" loading="lazy" />
+          <img src={`/landing/phone/${clip}-dark.webp`} alt="" decoding="async" loading="lazy" />
         </picture>
-        {PHONE_VIDEOS.has(tour) && <PhoneVideo tour={tour} loop={loop} />}
+        {PHONE_VIDEOS.has(clip) && <PhoneVideo tour={clip} loop={loop} />}
       </div>
     </div>
   );
@@ -148,7 +151,7 @@ function PhoneStill({ tour, crop, loop, dark }: { tour: string; crop?: number; l
 /** The real app on a desktop, its picture on a phone. CSS chooses before the first paint; the code only drops the other. */
 export function LiveWindow(props: LiveWindowProps) {
   const phone = useNarrow();
-  const { tour, crop, loop = false, dark = false } = props;
+  const { tour, crop, loop = false, dark = false, rail = false } = props;
   return (
     <>
       {!phone && (
@@ -156,7 +159,7 @@ export function LiveWindow(props: LiveWindowProps) {
           <DesktopWindow {...props} />
         </div>
       )}
-      <PhoneStill tour={tour} crop={crop} loop={loop} dark={dark} />
+      <PhoneStill tour={tour} crop={crop} loop={loop} dark={dark} rail={rail} />
     </>
   );
 }
@@ -178,6 +181,7 @@ function DesktopWindow({
   viewport = 1280,
   focus,
   compact = true,
+  rail = false,
   loop = false,
   camera = true,
   crop,
@@ -242,7 +246,7 @@ function DesktopWindow({
   // A cropped card is a small window onto the app, at every width.
   const narrow = crop !== undefined;
   const k = crop ?? place.width / viewport;
-  const railed = compact;
+  const shell = rail ? "warg-rail" : compact ? "warg-compact" : undefined;
   const still = poster;
   // The app loads only once the page is running in the browser.
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
@@ -777,7 +781,7 @@ function DesktopWindow({
     };
     // `tour`, `frame`, `place` and the scale are fixed per window.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced, visitor, visit, loop, camera, railed]);
+  }, [reduced, visitor, visit, loop, camera, shell]);
 
   // Hero, once the visitor has taken over: each page they open plays its own short walk-through after they rest
   // for a moment, and again each time they come back to it. Any movement from them stops it at once.
@@ -889,7 +893,7 @@ function DesktopWindow({
       if (w) for (const t of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.removeEventListener(t, onInput);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loop, visitor, reduced, railed]);
+  }, [loop, visitor, reduced, shell]);
 
   // Reduced motion: no tour, but the live app still replaces the screenshot once it is ready.
   useEffect(() => {
@@ -899,7 +903,7 @@ function DesktopWindow({
     const show = () => window.setTimeout(() => setReady(true), 400);
     iframe.addEventListener("load", show);
     return () => iframe.removeEventListener("load", show);
-  }, [reduced, visit, railed]);
+  }, [reduced, visit, shell]);
 
   const pointer = (
           <div ref={mover} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10" style={{ opacity: 0 }}>
@@ -946,10 +950,10 @@ function DesktopWindow({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/landing/screens/${still}-dark.webp`} alt="" aria-hidden loading="lazy" decoding="async" className="browser__poster hidden dark:block" style={{ width: appW * k }} />
                 <iframe
-                  key={`${visit}-${railed}`}
+                  key={`${visit}-${shell}`}
                   ref={iframeRef}
                   src={boot && hydrated ? src : undefined}
-                  name={railed ? "warg-compact" : undefined}
+                  name={shell}
                   title={label}
                   className="live-frame absolute left-0 top-0 border-0"
                   tabIndex={loop ? undefined : -1}

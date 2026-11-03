@@ -42,9 +42,13 @@ function Shell({ children }: { children: React.ReactNode }) {
   const gPressed = useRef(0);
 
   // Per-viewer convenience, read after mount so the server render always matches.
-  // A window on the marketing site is not the viewer's app: the landing hero always shows the whole sidebar.
+  // A window on the marketing site is not the viewer's app: the landing hero always shows the whole sidebar, and a
+  // product page's hero always keeps it minimized. The window stays hidden until this has run.
   useEffect(() => {
-    if (window.self !== window.top) return;
+    if (window.self !== window.top) {
+      if (window.name === "warg-rail") setCollapsed(true); // eslint-disable-line react-hooks/set-state-in-effect
+      return;
+    }
     try {
       if (localStorage.getItem(COLLAPSE_KEY) === "1") setCollapsed(true); // eslint-disable-line react-hooks/set-state-in-effect
     } catch {

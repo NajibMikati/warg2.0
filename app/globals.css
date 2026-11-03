@@ -702,8 +702,9 @@ html[data-bare] #main {
   border-radius: 0;
 }
 
-/* The landing hero's sidebar stays open: its collapse button is drawn, as in the product, and does nothing. */
-html[data-embedded] button[aria-label="Collapse sidebar"] {
+/* A window's sidebar stays as it starts: its collapse button is drawn, as in the product, and does nothing. */
+html[data-embedded] button[aria-label="Collapse sidebar"],
+html[data-embedded] button[aria-label="Expand sidebar"] {
   pointer-events: none;
 }
 

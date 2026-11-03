@@ -39,7 +39,7 @@ export default async function RecordPage({ searchParams }: { searchParams: Promi
         {/* The fit code clears a panel's inline height, so this one is pinned from a stylesheet. */}
         <style>{`[data-cue-trigger]{height:${height}px!important;width:${width}px}${NO_POSTER}`}</style>
         <Panel tone="stone" className="!mt-0" style={{ borderRadius: 0 }}>
-          <LiveWindow src={q.src ?? "/approvals"} tour={(q.tour ?? "hero") as TourName} poster={q.poster ?? "hero"} person={(q.person ?? "priya") as PersonKey} label="Recording" frame={{ width, height }} place={{ left: 0, top: 0, width, height }} viewport={width} view={{ x: Number(q.x ?? 0), width: Number(q.cw ?? 760) }} camera={false} compact={q.compact !== "0"} />
+          <LiveWindow src={q.src ?? "/approvals"} tour={(q.tour ?? "hero") as TourName} poster={q.poster ?? "hero"} person={(q.person ?? "priya") as PersonKey} label="Recording" frame={{ width, height }} place={{ left: 0, top: 0, width, height }} viewport={width} view={{ x: Number(q.x ?? 0), width: Number(q.cw ?? 760) }} camera={false} compact={q.compact !== "0"} rail={q.rail === "1"} />
         </Panel>
       </div>
     );
