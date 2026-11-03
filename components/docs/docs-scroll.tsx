@@ -1,9 +1,18 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 const key = (path: string) => `warg-docs-y:${path}`;
+
+// Each page mounts this anew, so what it needs to remember across pages lives out here.
+let returning = false;
+let loaded = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("popstate", () => {
+    returning = true;
+  });
+}
 
 /**
  * The article's own scroller on a desktop (docs.css, .dx-scroll). The browser restores only the window's position, so
@@ -12,22 +21,13 @@ const key = (path: string) => `warg-docs-y:${path}`;
 export function DocsScroll({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const box = useRef<HTMLDivElement>(null);
-  const returning = useRef(false);
-  useEffect(() => {
-    const onPop = () => {
-      returning.current = true;
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    const first = el.dataset.seen === undefined;
-    el.dataset.seen = "";
-    const restore = returning.current || (first && (nav?.type === "reload" || nav?.type === "back_forward"));
-    returning.current = false;
+    const restore = returning || (!loaded && (nav?.type === "reload" || nav?.type === "back_forward"));
+    returning = false;
+    loaded = true;
     if (restore) {
       try {
         el.scrollTop = Number(sessionStorage.getItem(key(path))) || 0;

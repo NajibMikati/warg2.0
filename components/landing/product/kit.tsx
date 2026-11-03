@@ -90,15 +90,15 @@ const DARK_TONES = new Set<PanelTone>(["petrol", "ink", "sage", "clay"]);
  * The real app, live, on its painted panel, playing one short story with the pointer and a gentle camera that never
  * cuts what it frames. On a phone the window holds still.
  */
-export function Shot({ src, tour, poster, tone, label, focus, wide, person }: { src: string; tour: TourName; poster?: string; tone: PanelTone; label: string; focus?: { x: number; y: number }; wide?: boolean; person: PersonKey }) {
+export function Shot({ src, tour, tone, label, focus, wide, person }: { src: string; tour: TourName; poster?: string; tone: PanelTone; label: string; focus?: { x: number; y: number }; wide?: boolean; person: PersonKey }) {
   // A section of its own gets a window as wide as its panel, so the camera's edges are the panel's edges: a narrow
-  // window in a wide panel would clip the zoomed app in mid-panel.
+  // window in a wide panel would clip the zoomed app in mid-panel. The app is laid out narrower in a tile, not shrunk.
   return (
     <Panel tone={tone} className={wide ? "pp-live pp-live--wide" : "pp-live"}>
       {wide ? (
-        <LiveWindow src={src} tour={tour} poster={poster} person={person} label={label} frame={{ width: 1300, height: 720 }} place={{ left: 50, top: 50, width: 1200, height: 620 }} focus={focus ?? { x: 90, y: 40 }} viewport={1360} dark={DARK_TONES.has(tone)} />
+        <LiveWindow src={src} tour={tour} poster={`pp/${tour}-wide`} person={person} label={label} frame={{ width: 1300, height: 800 }} place={{ left: 50, top: 50, width: 1200, height: 700 }} focus={focus} viewport={1200} dark={DARK_TONES.has(tone)} />
       ) : (
-        <LiveWindow src={src} tour={tour} poster={poster} person={person} label={label} focus={focus ?? { x: 90, y: 40 }} dark={DARK_TONES.has(tone)} />
+        <LiveWindow src={src} tour={tour} poster={`pp/${tour}-tile`} person={person} label={label} focus={focus} viewport={900} dark={DARK_TONES.has(tone)} />
       )}
     </Panel>
   );

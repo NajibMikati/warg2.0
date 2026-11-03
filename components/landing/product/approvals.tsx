@@ -31,9 +31,9 @@ export function ApprovalsSections() {
           <Tile title="In the queue" line="Everything waiting, with the whole case.">
             <Panel tone="petrol" className="pp-shot">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img loading="lazy" decoding="async" src="/landing/screens/hero-light.webp" alt="Warg's approvals queue" className="pp-shot__img dark:hidden" style={{ width: 1360 * SHOT_SCALE }} />
+              <img loading="lazy" decoding="async" src="/landing/screens/pp/queue-wide-light.webp" alt="Warg's approvals queue" className="pp-shot__img dark:hidden" style={{ width: 1200 * SHOT_SCALE }} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img loading="lazy" decoding="async" src="/landing/screens/hero-dark.webp" alt="" aria-hidden className="pp-shot__img hidden dark:block" style={{ width: 1360 * SHOT_SCALE }} />
+              <img loading="lazy" decoding="async" src="/landing/screens/pp/queue-wide-dark.webp" alt="" aria-hidden className="pp-shot__img hidden dark:block" style={{ width: 1200 * SHOT_SCALE }} />
             </Panel>
           </Tile>
           <Tile title="In Slack" line="Approve from the message.">

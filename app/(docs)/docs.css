@@ -699,3 +699,37 @@ html:has(.docs-site) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A workflow, recorded from the real app: as wide as the column, with nothing painted around it. */
+.docs-site .prose-clip {
+  margin: 28px 0;
+}
+.prose-clip__frame {
+  position: relative;
+  aspect-ratio: 1180 / 700;
+  overflow: hidden;
+  border: 1px solid var(--landing-hairline);
+  border-radius: 10px;
+  background: var(--landing-card);
+}
+.prose-clip__frame img,
+.prose-clip__frame video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.prose-clip__frame video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 160ms linear;
+}
+.prose-clip__frame video[data-playing] {
+  opacity: 1;
+}
+.docs-site .prose-clip figcaption {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}

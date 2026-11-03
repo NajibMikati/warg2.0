@@ -1,0 +1,56 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * A workflow in the docs: a recording of the real app, with its first frame as the picture. It loads as it nears the
+ * screen and plays only while on screen. It stays a picture for anyone who asks for reduced motion or less data.
+ */
+export function DocsClip({ tour, label }: { tour: string; label: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    let wanted = false;
+    const play = () => {
+      if (wanted) void v.play().catch(() => undefined);
+    };
+    const load = () => {
+      if (v.getAttribute("src")) return;
+      v.src = `/docs-clips/${tour}-${document.documentElement.dataset.theme === "dark" ? "dark" : "light"}.mp4`;
+    };
+    const near = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return;
+      near.disconnect();
+      load();
+    }, { rootMargin: "100% 0px" });
+    const inView = new IntersectionObserver(([e]) => {
+      wanted = !!e?.isIntersecting;
+      if (wanted) play();
+      else v.pause();
+    }, { threshold: 0.4 });
+    v.addEventListener("canplay", play);
+    near.observe(v);
+    inView.observe(v);
+    return () => {
+      v.removeEventListener("canplay", play);
+      near.disconnect();
+      inView.disconnect();
+    };
+  }, [tour]);
+  return (
+    <figure className="prose-clip">
+      <div className="prose-clip__frame" data-nosnippet>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/docs-clips/${tour}-light.webp`} alt={label} loading="lazy" decoding="async" width={1180} height={700} className="dark:hidden" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/docs-clips/${tour}-dark.webp`} alt="" aria-hidden loading="lazy" decoding="async" width={1180} height={700} className="hidden dark:block" />
+        <video ref={ref} muted loop playsInline preload="none" aria-hidden data-playing={playing || undefined} onPlaying={() => setPlaying(true)} />
+      </div>
+      <figcaption>{label}</figcaption>
+    </figure>
+  );
+}

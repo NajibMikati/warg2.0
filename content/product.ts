@@ -4,7 +4,7 @@
  */
 import type { PanelTone } from "@/components/landing/motion/panel";
 import type { TourName } from "@/components/landing/tours";
-import type { PersonKey } from "@/lib/mock/landing";
+import { SPEND_RULE, type PersonKey } from "@/lib/mock/landing";
 
 export type ProductSlug = "approvals" | "agents" | "policies" | "customers" | "money" | "reports";
 
@@ -15,6 +15,12 @@ export type ProductPage = {
   seoTitle: string;
   title: string;
   sub: string;
+  /** The page's own next step, under the title and again at the end. Left out, the title goes straight into the product. */
+  cta?: { label: string; href: string };
+  /** Opens beside the window instead of above it: what the story shows, in a panel of its own. */
+  beside?: { title: string; line: string; example?: string };
+  /** Docs pages that go deeper, by slug. */
+  learn: string[];
   /** The live app under the title: which page it opens and which story it plays, unlike any on the landing page. */
   window: { src: string; tour: TourName; poster?: string; tone: PanelTone; label: string; person: PersonKey };
   /** Questions and answers, where a page has questions worth answering. */
@@ -27,6 +33,8 @@ export type ProductPage = {
 export const productPages: ProductPage[] = [
   {
     slug: "approvals",
+    cta: { label: "Set up approvals →", href: "/sign-up?source=approvals" },
+    learn: ["approvals", "approvals/ask", "approval-authority", "approvals/delegation"],
     seoTitle: "AI agent approvals",
     name: "Approvals",
     title: "Human approval for risky agent actions",
@@ -41,6 +49,8 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "agents",
+    cta: { label: "Connect an agent →", href: "/sign-up?source=agents" },
+    learn: ["agents/connect", "agents-and-limits", "agents/model-changes", "shadow-mode"],
     seoTitle: "One set of rules for every AI agent",
     name: "Agents",
     title: "One set of rules for every AI agent",
@@ -55,6 +65,9 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "policies",
+    cta: { label: "Browse policy templates →", href: "/templates" },
+    beside: { title: "Write it the way you would say it.", line: "Warg turns the sentence into steps anyone can read.", example: SPEND_RULE },
+    learn: ["policies", "policies/steps", "policies/versions", "policies/impact"],
     seoTitle: "Plain-English policies for AI agents",
     name: "Policies",
     title: "Agent policies in plain English",
@@ -69,6 +82,8 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "customers",
+    beside: { title: "Answer a privacy request in one export.", line: "Everything Warg recorded about a customer, in one place." },
+    learn: ["customers", "customers/promises", "customers/privacy"],
     seoTitle: "Customer history and promises across AI agents",
     name: "Customers",
     title: "One history for every customer",
@@ -78,6 +93,7 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "money",
+    learn: ["money-checks", "money/evidence-packs", "money/systems"],
     seoTitle: "Refund and credit reconciliation for AI agents",
     name: "Money checks",
     title: "Payment checks for AI agents",
@@ -92,6 +108,8 @@ export const productPages: ProductPage[] = [
   },
   {
     slug: "reports",
+    cta: { label: "Book a demo →", href: "/contact?source=reports" },
+    learn: ["reports", "audits/auditor-links", "audits/controls"],
     seoTitle: "Monthly audit reports for AI agent actions",
     name: "Reports",
     title: "Audit reports that write themselves",
@@ -106,4 +124,5 @@ export const productPages: ProductPage[] = [
   },
 ];
 
-export const productCta = { href: "/sign-up?source=product" };
+/** Where a page without a button of its own ends. */
+export const productCta = { label: "Book a demo →", href: "/contact?source=product" };

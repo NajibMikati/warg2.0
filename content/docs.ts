@@ -15,7 +15,7 @@ export const written: DocPage[] = [
     description: "Warg is the control layer for every AI agent your company runs: it approves, checks and records every action they take.",
     blocks: [
       { p: "Warg sits between your AI agents and the systems they act on. Before an agent refunds a customer, discounts a deal or grants someone access, it asks Warg. Warg answers with a decision: go ahead, wait for a person, or stop. Afterwards, Warg checks that what really happened matches what was approved, and keeps all of it on one record." },
-      { still: "hero", label: "The approvals queue: an action over its limit, why it needs a person, and the decision.", tone: "petrol" },
+      { clip: "queue", label: "The approvals queue: an action over its limit, why it needs a person, and the decision." },
       { h2: "What Warg does" },
       {
         cards: [
@@ -45,7 +45,7 @@ export const written: DocPage[] = [
           { title: "Turn it on", body: "On the agent's **Settings** tab, switch off Watch only and save. From the next action on, the agent waits for Warg's answer." },
         ],
       },
-      { still: "w-connect", label: "Connect agent: choose where the agent runs, authorize Warg, choose its actions, set its limits, review.", tone: "stone" },
+      { clip: "agents", label: "Connect agent: choose where the agent runs, authorize Warg, choose its actions, set its limits, review." },
       { note: "Running Warg in shadow on your own data is free. Nothing is held and no agent waits." },
     ],
   },
@@ -88,7 +88,7 @@ export const written: DocPage[] = [
     description: "How actions reach a person, what the person sees, and how to decide quickly and safely.",
     blocks: [
       { p: "**Approvals** is the queue of actions waiting for a person. Each item shows the action, the agent, how far over its limit it is and when it times out." },
-      { still: "hero", label: "The queue with a purchase order open: why it needs a person, what happens if approved, and the details.", tone: "petrol" },
+      { clip: "queue", label: "The queue with a purchase order open: why it needs a person, what happens if approved, and the details." },
       { h2: "What you see" },
       { list: ["**Why this needs you**: the limit or policy step that sent it to you.", "**If approved**: whether it can be reversed, through which system, and what happens if nobody decides.", "**Details**: the fields of the action, and the agent's reasoning.", "**Similar past decisions**, so the same case gets the same answer."] },
       { h2: "Deciding" },
@@ -117,7 +117,7 @@ export const written: DocPage[] = [
     description: "Write a rule as a sentence; Warg turns it into steps, checks them for conflicts and shows what they would have done.",
     blocks: [
       { p: "A policy is a list of steps for one kind of action. Each step has conditions and an outcome. Warg checks the steps from top to bottom, and the first one that matches decides." },
-      { still: "w-policy", label: "A refund policy: the sentence, and the steps Warg reads from it.", tone: "clay" },
+      { clip: "policySteps", label: "A refund policy: the sentence, and the steps Warg reads from it." },
       { h2: "Outcomes" },
       {
         table: {
@@ -146,7 +146,7 @@ export const written: DocPage[] = [
     description: "Connect agents from any vendor, set what each may do alone, and let limits follow the record.",
     blocks: [
       { p: "Every agent Warg watches has a page: its vendor, owner and model, how much of its work runs without a person, and its limits." },
-      { still: "w-agent", label: "A Decagon support agent: autonomy by week, approved unchanged, bad outcomes and a suggested higher limit.", tone: "petrol" },
+      { clip: "approvals", label: "A Decagon support agent: autonomy by week, approved unchanged, bad outcomes and a suggested higher limit." },
       { h2: "Limits" },
       { p: "A limit is set per kind of action, such as $500.00 per refund. Under it, an approved action runs. Over it, a person decides. Set a limit to 0 to send every one to a person." },
       { h2: "Limit suggestions" },
@@ -164,7 +164,7 @@ export const written: DocPage[] = [
     description: "Who may approve which kinds of actions, up to how much, and where an action goes when it is above someone's authority.",
     blocks: [
       { p: "In **Settings**, **Approval authority**, each person has the kinds of actions they may approve and the most they may approve. An action goes to the first person in the chain whose authority covers it." },
-      { still: "authority", label: "Approval authority: each person's actions and the most they may approve.", tone: "stone" },
+      { clip: "authority", label: "Approval authority: each person's actions and the most they may approve." },
       { note: "If an action is above everyone's authority, it does not go ahead: it is blocked, with the reason that no one here can approve it. Raise someone's authority if it should be possible. No one can approve beyond what they are allowed." },
     ],
   },
@@ -175,7 +175,7 @@ export const written: DocPage[] = [
     description: "Every money action is matched against the payment system it ran through, the same day, with five checks.",
     blocks: [
       { p: "Warg reads what Stripe, Shopify, NetSuite and your bank recorded for each money action your agents take, and compares it with what was approved. Warg never moves money itself." },
-      { still: "w-audits", label: "Audits: money, customers and commitments for the month, with the exceptions on top.", tone: "ink" },
+      { clip: "money", label: "Audits: money, customers and commitments for the month, with the exceptions on top." },
       {
         table: {
           head: ["Check", "Means"],
@@ -199,7 +199,7 @@ export const written: DocPage[] = [
     description: "One history per customer across every agent and system, with promises tracked and every read of personal data recorded.",
     blocks: [
       { p: "Each customer has one page: every action, message and payment from every agent and system, in order, with a short summary at the top." },
-      { still: "customers", label: "A customer's page: an overdue promise, money to the customer, and open items.", tone: "sage" },
+      { clip: "history", label: "A customer's page: an overdue promise, money to the customer, and open items." },
       { h2: "Promises" },
       { p: "When an agent promises something, such as a replacement by a date, Warg records it as a commitment and tracks it until it is kept. A late one is flagged." },
       { h2: "Personal data" },
@@ -213,7 +213,7 @@ export const written: DocPage[] = [
     description: "Every month's report writes itself as the month happens; two people close it, and an auditor can read it.",
     blocks: [
       { p: "The report for each month fills in as checks run. At month end, what is left is the open items and two signatures." },
-      { still: "report", label: "October's report: the summary, money exceptions and their resolutions.", tone: "stone" },
+      { clip: "report", label: "October's report: the summary, money exceptions and their resolutions." },
       { h2: "Sign-off" },
       { p: "One person prepares the month and another signs it; the person who prepares cannot sign. Signing locks the report with a hash. A later change is recorded as an amendment." },
       { h2: "Share with an auditor" },
@@ -227,7 +227,7 @@ export const written: DocPage[] = [
     description: "Run Warg's policies over your agents' real actions without holding anything, and read what it would have decided.",
     blocks: [
       { p: "In shadow, every action runs as it does today. Warg records what it would have decided, so you can judge your policies and limits on your own data before turning them on." },
-      { still: "w-agent-phone", label: "An agent's settings: Watch only switched on.", tone: "petrol" },
+      { clip: "watchOnly", label: "An agent's settings: Watch only switched on." },
       { list: ["**Watch only** is a setting for the whole workspace or for each agent.", "The **shadow report** shows, for any period, what Warg would have decided automatically, sent to people or blocked, and the money that would have waited, agent by agent.", "Export the report as a PDF to share it."] },
     ],
   },

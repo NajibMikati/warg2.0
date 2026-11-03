@@ -4,6 +4,7 @@ import type { PersonKey } from "@/lib/mock/landing";
 import { decisionCases } from "@/content/docs-engineering";
 import { Panel, type PanelTone } from "./motion/panel";
 import { CodeBlock } from "./code-block";
+import { DocsClip } from "./docs-clip";
 import { Shot } from "./product/kit";
 import type { TourName } from "./tours";
 
@@ -32,6 +33,7 @@ export type Block =
   | { note: string; tone?: "info" | "warning" }
   | { table: { head: string[]; rows: string[][] } }
   | { still: string; label: string; tone?: PanelTone }
+  | { clip: TourName; label: string }
   | { flow: { caption: string; rows: { title: string; body: string; accent?: boolean }[][] } }
   | { seq: SeqDiagram }
   | { decisionTable: true }
@@ -250,6 +252,7 @@ function renderBlock(b: Block): ReactNode {
         </table>
       </div>
     );
+  if ("clip" in b) return <DocsClip tour={b.clip} label={b.label} />;
   if ("still" in b)
     return (
       <figure className="prose-shot">

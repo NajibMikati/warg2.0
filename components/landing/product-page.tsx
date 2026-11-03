@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { cta, hero } from "@/content/landing";
+import { findDoc } from "@/content/docs-nav";
 import { productCta, type ProductPage, type ProductSlug } from "@/content/product";
+import { docsHref } from "@/lib/seo";
 import { LiveWindow } from "./live-window";
 import { Panel } from "./motion/panel";
 import { AgentsSections } from "./product/agents";
@@ -20,63 +21,92 @@ const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
   reports: ReportsSections,
 };
 
+const docUrlFor = (slug: string) => `${docsHref}/${slug}`;
+
 /** Dark panels hold the stronger window shadow. */
 const DARK_TONES = new Set(["petrol", "ink", "sage", "clay"]);
 
-function Buttons() {
-  return (
-    <div className="landing-hero__ctas">
-      <Link href={productCta.href} className="pill pill--filled pill--lg">
-        {hero.primary.label}
-      </Link>
-      <Link href={hero.secondary.href} className="pill pill--soft pill--lg">
-        {hero.secondary.label}
-      </Link>
-    </div>
-  );
-}
-
-/** The real app playing the page's story, at the same size on every page. */
+/** The real app playing the page's story, without the app's sidebar, at its true size. */
 function HeroWindow({ page }: { page: ProductPage }) {
   const w = page.window;
   return (
-    <Panel tone={w.tone} className="hero-panel">
-      <LiveWindow
-        src={w.src}
-        tour={w.tour}
-        poster={w.poster}
-        person={w.person}
-        label={w.label}
-        frame={{ width: 1300, height: 720 }}
-        place={{ left: 50, top: 50, width: 1200, height: 620 }}
-        focus={{ x: 236, y: 0 }}
-        viewport={1360}
-        compact={false}
-        dark={DARK_TONES.has(w.tone)}
-      />
+    <Panel tone={w.tone} className="hero-panel pp-hero">
+      <LiveWindow src={w.src} tour={w.tour} poster={`pp/${w.tour}-wide`} person={w.person} label={w.label} frame={{ width: 1300, height: 800 }} place={{ left: 50, top: 50, width: 1200, height: 700 }} viewport={1200} dark={DARK_TONES.has(w.tone)} />
     </Panel>
   );
 }
 
+/** The other opening, as on cursor.com/cli: what the story shows on the left, the app beside it. */
+function BesideWindow({ page }: { page: ProductPage }) {
+  const w = page.window;
+  const b = page.beside!;
+  return (
+    <div className="pp-beside">
+      <div className="pp-beside__text">
+        <h2 className="text-[22px] leading-[1.3] tracking-[-0.01em] text-ink">{b.title}</h2>
+        <p className="mt-1 text-[17px] leading-6 text-ink-secondary">{b.line}</p>
+        {b.example && <p className="pp-beside__example">{b.example}</p>}
+      </div>
+      <Panel tone={w.tone} className="pp-beside__panel">
+        <LiveWindow src={w.src} tour={w.tour} poster={`pp/${w.tour}-tile`} person={w.person} label={w.label} viewport={900} dark={DARK_TONES.has(w.tone)} />
+      </Panel>
+    </div>
+  );
+}
+
+/** Where to read more, from the docs' own titles and descriptions. */
+function LearnMore({ slugs }: { slugs: string[] }) {
+  const docs = slugs.flatMap((s) => {
+    const d = findDoc(s);
+    return d && !d.draft ? [d] : [];
+  });
+  if (!docs.length) return null;
+  return (
+    <section className="landing-section landing-container" aria-labelledby="learn-title">
+      <h2 id="learn-title" className="type-feature text-ink">
+        Learn more
+      </h2>
+      <div className="pp-learn">
+        {docs.map((d) => (
+          <Link key={d.slug} href={docUrlFor(d.slug)} className="pp-learn__card">
+            <span className="text-[17px] text-ink">{d.title}</span>
+            <span className="text-[15px] leading-[1.45] text-ink-secondary">{d.description}</span>
+            <span className="text-[15px] text-accent">Read the docs →</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /**
- * A product page, in one shape throughout, as on cursor.com: the product's name, what it does in a few words, one
- * sentence, the real app at work. Then a few sections of one line and a demo each, questions, and a plain last line.
+ * A product page, as on cursor.com: the product's name, what it does and one sentence as one statement, then the app.
+ * Each page has its own next step or none, and opens with the window above or beside its text.
  */
 export function ProductPageView({ page }: { page: ProductPage }) {
   const Sections = SECTIONS[page.slug];
+  const end = page.cta ?? productCta;
   return (
     <>
       <section className="landing-hero landing-container" aria-labelledby="product-title">
         <p className="product-eyebrow">{page.name}</p>
         <h1 id="product-title" className="product-statement text-ink">
           {page.title}
+          <span className="product-statement__sub">{page.sub}</span>
         </h1>
-        <p className="product-statement__sub">{page.sub}</p>
-        <Buttons />
-        <HeroWindow page={page} />
+        {page.cta && (
+          <div className="landing-hero__ctas">
+            <Link href={page.cta.href} className="pill pill--filled pill--lg">
+              {page.cta.label}
+            </Link>
+          </div>
+        )}
+        {page.beside ? <BesideWindow page={page} /> : <HeroWindow page={page} />}
       </section>
 
       <Sections />
+
+      <LearnMore slugs={page.learn} />
 
       {page.faq && (
         <section className="landing-section landing-container faq" aria-labelledby="faq-title">
@@ -104,16 +134,10 @@ export function ProductPageView({ page }: { page: ProductPage }) {
           {page.close}
         </h2>
         <div className="mt-7 flex justify-center">
-          <Link href={productCta.href} className="pill pill--filled pill--lg">
-            {cta.button.label}
+          <Link href={end.href} className="pill pill--filled pill--lg">
+            {end.label}
           </Link>
         </div>
-        <p className="final-cta__or">
-          {cta.or}{" "}
-          <Link href={cta.demo.href} className="text-accent">
-            {cta.demo.label}
-          </Link>
-        </p>
       </section>
     </>
   );

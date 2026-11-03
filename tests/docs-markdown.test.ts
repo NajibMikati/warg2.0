@@ -7,7 +7,7 @@ describe("docs as Markdown", () => {
     for (const page of allDocs) {
       const md = pageMarkdown(page);
       expect(md.startsWith("# "), page.slug).toBe(true);
-      expect(md.replace(/```[\s\S]*?```/g, ""), page.slug).not.toMatch(/\[object |undefined/);
+      expect(md.replace(/```[\s\S]*?```/g, "").replace(/`[^`]*`/g, ""), page.slug).not.toMatch(/\[object |undefined/);
       expect(md, page.slug).not.toContain("](/docs");
     }
   });

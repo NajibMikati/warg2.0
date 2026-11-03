@@ -6,6 +6,7 @@
 import type { Block } from "@/components/landing/prose";
 import { written, type DocPage as WrittenPage } from "./docs";
 import { agentQuestionEndpoints, errorCodes, peopleEndpoints, personSample, RATE_LIMITS_DOC, recordEndpoints, resourceBlocks, resources, samples, webhookEvents } from "./api-spec";
+import type { TourName } from "@/components/landing/tours";
 import { deepen } from "./docs-deep";
 import { engineeringPages } from "./docs-engineering";
 import { guides } from "./docs-guides";
@@ -344,6 +345,30 @@ export const docTabs: DocTab[] = [
     ],
   },
 ];
+
+/** Pages that describe a workflow show it being done in the real app, under their opening paragraph. */
+const clips: Record<string, { clip: TourName; label: string }> = {
+  "agents/limit-suggestions": { clip: "approvals", label: "A suggested limit, reviewed with its evidence and accepted in two clicks." },
+  "agents/model-changes": { clip: "model", label: "A model change: the banner, and the limit tightening and coming back on the autonomy chart." },
+  "approvals/ask": { clip: "ask", label: "Asking the agent a question before deciding. The item waits for its answer." },
+  "policies/steps": { clip: "policies", label: "A rule written as a sentence, its steps added, and the new version published." },
+  "policies/versions": { clip: "versions", label: "Every published version of a policy, with who published it and what changed." },
+  "money/evidence-packs": { clip: "evidence", label: "A payment with no valid approval behind it, opened and its evidence pack downloaded." },
+  "audits/auditor-links": { clip: "report", label: "Sharing a month's report with an auditor as a read-only link." },
+  "customers/privacy": { clip: "dataRequest", label: "A privacy request answered with one export of everything recorded about a customer." },
+  "agents-and-limits": { clip: "limitEdit", label: "A limit edited in place and saved." },
+  "shadow-mode": { clip: "shadow", label: "The shadow report: what Warg would have decided, where money would have waited, and the PDF to forward." },
+  "notifications-and-slack": { clip: "slackSettings", label: "Connecting Slack from notification settings, then choosing which approvals are sent there." },
+};
+
+for (const tab of docTabs) {
+  for (const group of tab.groups) {
+    for (const p of group.pages) {
+      const shown = clips[p.slug];
+      if (shown && !p.draft) p.blocks = [...p.blocks.slice(0, 1), shown, ...p.blocks.slice(1)];
+    }
+  }
+}
 
 for (const tab of docTabs) {
   for (const group of tab.groups) {

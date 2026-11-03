@@ -1992,23 +1992,80 @@
 }
 /* A live screen with a section to itself: as wide as its panel, the same size as a hero window. */
 .pp-live--wide {
-  height: 720px;
+  height: 800px;
 }
 
 /* Product page openings: each page opens in its own shape (content/product.ts, layout). */
+/* The name, what it does and one sentence read as one statement, in two shades, so the product below stays the loudest thing. */
 .product-statement {
-  max-width: 980px;
-  font-size: 60px;
-  line-height: 1.05;
+  max-width: 820px;
+  font-size: 38px;
+  line-height: 1.16;
   font-weight: 400;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 .product-statement__sub {
-  max-width: 640px;
-  margin-top: 20px;
-  font-size: 20px;
-  line-height: 1.5;
+  display: block;
   color: var(--ink-secondary);
+}
+.pp-hero.hero-panel {
+  height: 800px;
+}
+.pp-beside {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 24px;
+  margin-top: 48px;
+  padding: 10px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
+}
+.pp-beside__text {
+  align-self: center;
+  padding: 24px;
+}
+.pp-beside__example {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--landing-bg);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.pp-beside__panel {
+  height: 640px;
+}
+.pp-learn {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 28px;
+}
+.pp-learn__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
+  transition: background-color 140ms ease;
+}
+.pp-learn__card:hover {
+  background: color-mix(in srgb, var(--landing-card) 80%, var(--ink) 4%);
+}
+@media (max-width: 899px) {
+  .pp-beside,
+  .pp-learn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pp-beside__text {
+    padding: 16px 14px 6px;
+  }
+  .pp-hero.hero-panel,
+  .pp-beside__panel {
+    height: auto;
+  }
 }
 .product-lead {
   margin-top: 56px;
@@ -2037,7 +2094,7 @@
 }
 @media (max-width: 899px) {
   .product-statement {
-    font-size: 38px;
+    font-size: 28px;
   }
   .product-steps {
     grid-template-columns: minmax(0, 1fr);
