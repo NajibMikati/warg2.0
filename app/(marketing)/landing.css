@@ -996,6 +996,35 @@
   box-shadow: var(--window-shadow-dark);
 }
 
+/* Set it up once: two by two, a whole screen in each card */
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.setup-card {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  border-radius: var(--radius-landing);
+  background: var(--landing-card);
+}
+.setup-card__text {
+  flex: 1;
+  padding: 14px 14px 20px;
+}
+.setup-card__stage {
+  aspect-ratio: 1000 / 813;
+}
+@media (max-width: 899px) {
+  .setup-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup-card__stage {
+    aspect-ratio: auto;
+  }
+}
+
 /* Set it up once: four cards, a still product piece in each tile */
 .flex-grid {
   display: grid;

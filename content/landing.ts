@@ -232,9 +232,7 @@ export const flexible: { title: string; line: string; cards: { id: string; title
     { id: "shadow", title: "Try it on last month first", line: "Warg replays your agents' recent actions without acting, so you see every decision before you turn it on.", link: "Read a shadow report", doc: "shadow-mode" },
     { id: "authority", title: "Approval authority", line: "Decide who can approve which actions, and up to how much.", link: "Set who can approve", doc: "approval-authority" },
     { id: "model", title: "When a vendor changes the model", line: "Warg tightens that agent's limits, and it earns them back on the record.", link: "How model changes work", doc: "agents/model-changes" },
-    { id: "versions", title: "Every version of every rule", line: "See who published what, and what changed, for any policy.", link: "How versions work", doc: "policies/versions" },
     { id: "report", title: "Month-end, already written", line: "Every check runs on its own. People review only the exceptions, then sign.", link: "See reports", href: "/product/reports" },
-    { id: "privacy", title: "Privacy requests, in one export", line: "Everything recorded about a customer, including who read their data.", link: "How privacy requests work", doc: "customers/privacy" },
   ],
 };
 
