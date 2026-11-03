@@ -4,9 +4,7 @@ import { Command } from "cmdk";
 import { CornerDownLeft, Scale, Search } from "lucide-react";
 import Link from "next/link";
 import { SetupHeading, SetupSteps } from "@/components/approvals/setup-steps";
-import { DelegationFields } from "@/components/settings/delegation-fields";
 import { HealthCard, type HealthRow } from "@/components/settings/health-card";
-import { NotificationTable } from "@/components/settings/notification-table";
 import { groupCls, itemCls } from "@/components/shell/command-styles";
 import { PauseFields } from "@/components/shell/pause-fields";
 import { AgentAvatar, Button, Kbd } from "@/components/ui";
@@ -24,7 +22,7 @@ function SetupPiece() {
   return (
     <div className="p-5">
       <SetupHeading done={2} />
-      <SetupSteps done={["agent", "policy"]} open="team" />
+      <SetupSteps done={["agent", "policy"]} open={null} />
     </div>
   );
 }
@@ -95,32 +93,14 @@ function HealthPiece() {
   );
 }
 
-function DelegationPiece() {
-  return (
-    <div className="flex flex-col gap-4 p-5">
-      <DelegationFields person="usr_daniel" people={[{ id: "usr_daniel", name: "Daniel Okafor", title: "Sales manager" }]} range={{ start: "2026-10-19", end: "2026-10-23" }} min="2026-10-18" note="Out for a conference. Refunds over $5,000.00 can wait for me." />
-    </div>
-  );
-}
-
-function NotificationsPiece() {
-  return (
-    <div className="p-4">
-      <NotificationTable slack checked={{ "0-0": true, "0-1": true, "0-2": true, "1-0": true, "1-1": true, "2-2": true, "3-1": true, "4-1": true, "4-2": true, "5-2": true }} />
-    </div>
-  );
-}
-
 const PIECES: Record<string, { Piece: () => React.ReactNode; tone: PanelTone }> = {
   setup: { Piece: SetupPiece, tone: "petrol" },
   command: { Piece: CommandPiece, tone: "stone" },
   pause: { Piece: PausePiece, tone: "clay" },
   health: { Piece: HealthPiece, tone: "sage" },
-  delegation: { Piece: DelegationPiece, tone: "stone" },
-  notify: { Piece: NotificationsPiece, tone: "ink" },
 };
 
-/** Set it up once: a bento of small, real pieces of the product. */
+/** Set it up once: four small, real pieces of the product, in uneven pairs. */
 export function Flexible() {
   return (
     <section className="landing-section landing-container" aria-labelledby="flexible-title">

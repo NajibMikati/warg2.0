@@ -230,11 +230,9 @@ export const flexible: { title: string; line: string; cards: { id: string; title
   line: "Then let Warg run the way your team already works.",
   cards: [
     { id: "setup", title: "Four steps to running", line: "Each one ticks itself off when you do it.", link: "Quickstart", doc: "quickstart" },
-    { id: "command", title: "Find anything", line: "Actions, customers, agents and policies, from the keyboard." },
-    { id: "pause", title: "Stop everything at once", line: "One agent, one action type or all of them, with the reason on record.", link: "Pausing", doc: "agents/pause" },
     { id: "health", title: "Know when a connection breaks", line: "What failed, in plain words, and how to fix it.", link: "Connections", doc: "money/systems" },
-    { id: "delegation", title: "Away? Hand it over", line: "Your approvals go to someone else, under their name.", link: "Delegation", doc: "approvals/delegation" },
-    { id: "notify", title: "Hear only what needs you", line: "Each person chooses what reaches them, and where.", link: "Notifications", doc: "notifications-and-slack" },
+    { id: "pause", title: "Stop everything at once", line: "Every agent or one action type, with the reason on record.", link: "Pausing", doc: "agents/pause" },
+    { id: "command", title: "Find anything", line: "Actions, customers, agents and policies, from the keyboard." },
   ],
 };
 
