@@ -6,15 +6,18 @@ import { Panel, type PanelTone } from "./motion/panel";
 import type { TourName } from "./tours";
 import type { PersonKey } from "@/lib/mock/landing";
 
-/** Each card's window: the real app, on a screen no other part of the landing page shows. */
-const WINDOWS: Record<string, { src: string; tour: TourName; person: PersonKey; tone: PanelTone }> = {
-  shadow: { src: "/shadow", tour: "shadow", person: "tom", tone: "stone" },
-  authority: { src: "/settings/authority", tour: "authority", person: "jonah", tone: "petrol" },
-  model: { src: "/agents/agt_support", tour: "model", person: "maya", tone: "clay" },
-  report: { src: "/audits/reports/2026-09", tour: "reportSigned", person: "leah", tone: "sage" },
+/**
+ * Each card's window: the real app at its true size, on a screen no other part of the landing page shows. A large card
+ * holds the whole width of a screen. A small card frames the part of one that fits.
+ */
+const WINDOWS: Record<string, { src: string; tour: TourName; person: PersonKey; tone: PanelTone; viewport: number; cropLeft?: number; large?: boolean }> = {
+  shadow: { src: "/shadow", tour: "shadow", person: "tom", tone: "stone", viewport: 900, large: true },
+  authority: { src: "/settings/authority", tour: "authority", person: "jonah", tone: "petrol", viewport: 768, cropLeft: 200 },
+  report: { src: "/audits/reports/2026-09", tour: "reportSigned", person: "leah", tone: "sage", viewport: 900 },
+  model: { src: "/agents/agt_support", tour: "model", person: "maya", tone: "clay", viewport: 900, large: true },
 };
 
-/** Set it up once: two by two, each card a whole screen of the real app, nothing cut off, each going somewhere of its own. */
+/** Set it up once: large and small cards in turn, each the real app at its true size, each going somewhere of its own. */
 export function Flexible() {
   return (
     <section className="landing-section landing-container" aria-labelledby="flexible-title">
@@ -26,7 +29,7 @@ export function Flexible() {
         {flexible.cards.map((c) => {
           const w = WINDOWS[c.id]!;
           return (
-            <article key={c.id} className="setup-card">
+            <article key={c.id} className="setup-card" data-size={w.large ? "large" : "small"}>
               <div className="setup-card__text">
                 <h3 className="text-[17px] text-ink">{c.title}</h3>
                 <p className="mt-1 text-[16px] leading-6 text-ink-secondary">{c.line}</p>
@@ -35,7 +38,7 @@ export function Flexible() {
                 </Link>
               </div>
               <Panel tone={w.tone} className="setup-card__stage">
-                <LiveWindow src={w.src} tour={w.tour} poster={`pp/${w.tour}-tile`} person={w.person} label={c.title} frame={{ width: 1000, height: 813 }} place={{ left: 50, top: 50, width: 900, height: 713 }} viewport={900} camera={false} dark={w.tone !== "stone"} />
+                <LiveWindow src={w.src} tour={w.tour} poster={`pp/${w.tour}-true`} person={w.person} label={c.title} crop={1} cropLeft={w.cropLeft} viewport={w.viewport} place={{ left: 0, top: 0, width: w.viewport, height: 700 }} dark={w.tone !== "stone"} />
               </Panel>
             </article>
           );

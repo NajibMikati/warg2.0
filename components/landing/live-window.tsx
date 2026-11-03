@@ -51,6 +51,8 @@ const subscribeNever = () => () => {};
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
 /** A cropped card sits in the same frame as every drawn card piece (.buy-piece in landing.css): centered, 28px down, off the bottom. */
 const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transform: "translateX(-50%)", top: 28, bottom: -18 } as const;
+/** At true size the screen is larger than any card, so it runs off the panel's right and bottom edges. */
+const TRUE_SIZE_FRAME = { left: 24, right: -24, top: 28, bottom: -18 } as const;
 
 
 /**
@@ -113,6 +115,8 @@ export type LiveWindowProps = {
    * as on a phone. The screen sits like every card's piece: 14px in, 30px down, running off the bottom.
    */
   crop?: number;
+  /** In a cropped card: how far the app sits to the left, in its own pixels, to frame a part of the screen. */
+  cropLeft?: number;
   /** The stage the phone clips are recorded on: the part of the desktop app a phone shows. The pointer stays inside it. */
   view?: { x: number; width: number };
   dark?: boolean;
@@ -185,6 +189,7 @@ function DesktopWindow({
   loop = false,
   camera = true,
   crop,
+  cropLeft = 0,
   view,
   dark = false,
 }: LiveWindowProps) {
@@ -251,7 +256,7 @@ function DesktopWindow({
   // The app loads only once the page is running in the browser.
   const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
   const serverHtml = useServerHtml();
-  const at = narrow ? { left: 0, top: 0 } : { left: place.left, top: place.top };
+  const at = narrow ? { left: -cropLeft * k, top: 0 } : { left: place.left, top: place.top };
   // The app is always laid out at its desktop size.
   const vh = Math.round((place.height - CHROME) / (place.width / viewport));
   // The app's own size: the desktop window it is laid out in, on every screen.
@@ -937,10 +942,10 @@ function DesktopWindow({
         <div ref={stage} className="relative size-full" style={{ transformOrigin: "0 0" }}>
           <div
             className="screen absolute overflow-hidden"
-            style={{ ...(crop !== undefined ? CARD_FRAME : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
+            style={{ ...(crop === 1 ? TRUE_SIZE_FRAME : crop !== undefined ? CARD_FRAME : place), boxShadow: dark ? "var(--window-shadow-dark)" : "var(--window-shadow-light)" }}
           >
             <div className="relative overflow-hidden bg-app" style={{ height: narrow ? "100%" : place.height - CHROME }}>
-              <div ref={panRef} className="absolute left-0 top-0" style={{ width: appW * k, height: appH * k }}>
+              <div ref={panRef} className="absolute top-0" style={{ left: at.left, width: appW * k, height: appH * k }}>
                 {/* The same screen as a picture, so the window is never blank while the app loads. */}
                 <picture>
                   <source media="(max-width: 899px)" srcSet={NOTHING} />

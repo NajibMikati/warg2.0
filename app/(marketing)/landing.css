@@ -996,32 +996,44 @@
   box-shadow: var(--window-shadow-dark);
 }
 
-/* Set it up once: two by two, a whole screen in each card */
+/* Set it up once: large and small cards in turn, the app at its true size in each */
 .setup-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 .setup-card {
   display: flex;
   flex-direction: column;
+  grid-column: span 2;
   padding: 10px;
   border-radius: var(--radius-landing);
   background: var(--landing-card);
+}
+.setup-card[data-size="large"] {
+  grid-column: span 3;
 }
 .setup-card__text {
   flex: 1;
   padding: 14px 14px 20px;
 }
 .setup-card__stage {
-  aspect-ratio: 1000 / 813;
+  height: 560px;
 }
-@media (max-width: 899px) {
+@media (max-width: 1199px) {
   .setup-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .setup-card,
+  .setup-card[data-size="large"] {
+    grid-column: auto;
+  }
+}
+@media (max-width: 899px) {
+  /* As tall as a phone clip runs, so no empty band shows under it. */
   .setup-card__stage {
-    aspect-ratio: auto;
+    height: auto;
+    aspect-ratio: 322 / 307;
   }
 }
 
