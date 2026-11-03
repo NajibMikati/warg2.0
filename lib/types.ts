@@ -73,6 +73,8 @@ export type Agent = {
   modelVersion: string; // "2026-09-30"
   ownerId: Id;
   status: "active" | "paused";
+  /** On the server, for a signed-in person. The demo keeps Watch only in the browser. */
+  watchOnly?: boolean;
   connectedAt: ISODate;
   watching: boolean;
   description: string;

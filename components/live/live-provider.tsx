@@ -16,7 +16,7 @@ const POLL_MS = 8000;
 
 type QueueAction = { id: string; status: string; type: string; agent: string; amount: number | null; currency: string | null; customer: string | null; summary: string; reason: string; assigned_to: string | null; timeout_at: string | null; created_at: string; metadata: Record<string, unknown>; why: string[]; policy: string | null; policy_version: number | null; questions: { question: string; asked_by: string; asked_at: string; answer: string | null }[]; next: { id: string; name: string } | null };
 type Person = { id: string; name: string; email: string; title: string; team: string };
-type QueueAgent = { id: string; name: string; vendor: string; model: string | null; owner: string | null; status: "active" | "paused"; limits: Record<string, number> };
+type QueueAgent = { id: string; name: string; vendor: string; model: string | null; owner: string | null; status: "active" | "paused"; watch_only: boolean; limits: Record<string, number>; connected_at: string };
 type Queue = { workspace: { name: string }; me: Person & { delegation: { to: string; until: string } | null }; people: Person[]; agents: QueueAgent[]; policies: LiveData["policies"]; actions: QueueAction[]; track: LiveData["track"]; livemode: boolean };
 
 const words = (k: string) => k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ");
@@ -26,7 +26,7 @@ const EVIDENCE = ["order", "photo", "conversation", "account", "document", "reco
 
 const toUser = (p: Person): User => ({ ...p, role: "approver" });
 const toAgent = (a: QueueAgent): Agent =>
-  ({ id: a.id, name: a.name, vendorId: a.vendor, modelVersion: a.model ?? "", ownerId: a.owner ?? "", status: a.status, connectedAt: "", watching: false, description: "", limits: Object.entries(a.limits).map(([actionTypeId, value]) => ({ actionTypeId, kind: "amount", value: value / 100, currency: "USD", period: "action" })) }) as unknown as Agent;
+  ({ id: a.id, name: a.name, vendorId: a.vendor, modelVersion: a.model ?? "", ownerId: a.owner ?? "", status: a.status, watchOnly: a.watch_only, connectedAt: a.connected_at, watching: false, description: "", limits: Object.entries(a.limits).map(([actionTypeId, value]) => ({ actionTypeId, kind: "amount", value: value / 100, currency: "USD", period: "action" })) }) as unknown as Agent;
 
 /** The server's action as the screen's: dollars for cents, and the case built from what the agent sent. */
 function toAction(a: QueueAction, people: Person[], agents: QueueAgent[]): Action {
@@ -146,6 +146,7 @@ export type LiveApi = {
   asks: Record<string, { question: string; by: string; at: string; askedMs: number }>;
   askAgent: (actionId: string, q: { question: string; by: string; at: string }) => void;
   answered: (actionId: string) => boolean;
+  updateAgent: (id: string, patch: { limits?: Record<string, number>; status?: "active" | "paused"; watch_only?: boolean }) => void;
   signOut: () => void;
 };
 
@@ -153,7 +154,7 @@ const Ctx = createContext<LiveApi | null>(null);
 export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
-const WIRED = ["/approvals", "/decisions"];
+const WIRED = ["/approvals", "/decisions", "/agents"];
 export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const subscribeNever = () => () => {};
@@ -171,7 +172,7 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
 
 function Live({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const showsRecord = path === "/decisions" || path.startsWith("/decisions/");
+  const showsRecord = ["/decisions", "/agents"].some((p) => path === p || path.startsWith(`${p}/`));
   const [queue, setQueue] = useState<Queue | null>(null);
   const [history, setHistory] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
@@ -284,6 +285,13 @@ function Live({ children }: { children: React.ReactNode }) {
     [load],
   );
 
+  const updateAgent = useCallback<LiveApi["updateAgent"]>(
+    (id, patch) => {
+      send(`/v1/agents/${id}`, "PATCH", patch).then(load).catch((e: Error) => toast("Not changed.", { tone: "neutral", body: e.message }));
+    },
+    [load],
+  );
+
   const signOut = useCallback(() => {
     void fetch("/auth/signout", { method: "POST" }).finally(() => {
       clearHint();
@@ -315,9 +323,10 @@ function Live({ children }: { children: React.ReactNode }) {
       asks,
       askAgent,
       answered: (id) => !!data.answers[id],
+      updateAgent,
       signOut,
     };
-  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, signOut]);
+  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, updateAgent, signOut]);
 
   if (failed && !queue) {
     return (
@@ -343,7 +352,7 @@ export function NotConnected() {
     <InlineState
       className="h-full"
       title={`${words(name)} is not connected to your workspace yet.`}
-      description="Approvals is using your real records. Other screens follow, and until then they stay empty rather than show sample data."
+      description="Approvals, Decisions and Agents are using your real records. Other screens follow, and until then they stay empty rather than show sample data."
     />
   );
 }

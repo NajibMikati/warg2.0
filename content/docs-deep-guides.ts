@@ -5,6 +5,12 @@
 import type { Block } from "@/components/landing/prose";
 
 export const deepGuides: Record<string, Block[]> = {
+  "agents-and-limits": [
+    { h2: "Who may change a limit" },
+    { p: "You may loosen only what you could approve yourself. Stopping must never wait for the right person, so tightening is open to anyone signed in." },
+    { table: { head: ["Change", "Who may make it"], rows: [["Lower a limit, or pause an agent", "Anyone signed in"], ["Raise a limit", "Someone whose approval authority reaches the new amount, for that action type"], ["Resume an agent, or turn on Watch only", "Someone whose authority covers every limit the agent holds"]] } },
+    { p: "Each change goes on the record with who made it, and the values before and after." },
+  ],
   "agents/pause": [
     { h2: "What to pause" },
     { p: "**Pause agents** offers two scopes. Choose every agent for an incident you do not understand yet, or one action type when you know where the problem is, such as refunds while a payment provider misbehaves. Other action types keep running." },

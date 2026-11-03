@@ -481,6 +481,30 @@ describe("the history a person sees", () => {
   });
 });
 
+describe("people changing an agent", () => {
+  const patch = (token: string, id: string, body: unknown) => call(token, "PATCH", `/v1/agents/${id}`, body);
+  it("lets a person raise a limit only as far as their own authority", async () => {
+    expect((await patch(maya, "agt_support", { limits: { refund: 150000 } })).status).toBe(200);
+    const over = await patch(maya, "agt_support", { limits: { refund: 300000 } });
+    expect(over.status).toBe(403);
+    expect((await patch(daniel, "agt_support", { limits: { refund: 160000 } })).status).toBe(403);
+  });
+  it("lets anyone tighten or pause, and only someone with authority resume", async () => {
+    expect((await patch(daniel, "agt_support", { limits: { refund: 40000 } })).status).toBe(200);
+    expect((await patch(daniel, "agt_support", { status: "paused" })).status).toBe(200);
+    expect((await patch(daniel, "agt_support", { status: "active" })).status).toBe(403);
+    expect((await patch(priya, "agt_support", { status: "active" })).status).toBe(200);
+  });
+  it("does not let someone without authority turn on Watch only, which lets everything through", async () => {
+    expect((await patch(daniel, "agt_support", { watch_only: true })).status).toBe(403);
+  });
+  it("records who changed it", async () => {
+    await patch(priya, "agt_support", { limits: { refund: 50000 } });
+    const { rows } = await s.db.query<{ payload: { changed_by?: string } }>("SELECT payload FROM record_events WHERE type = 'agent.updated' ORDER BY seq DESC LIMIT 1");
+    expect(rows[0]!.payload.changed_by).toBe("usr_priya");
+  });
+});
+
 describe("the contact form", () => {
   const from = (ip: string) => submitLead(new Request("http://warg.test/api/contact", { method: "POST", headers: { origin: "http://warg.test", host: "warg.test", "x-forwarded-for": ip, "content-type": "application/json" }, body: JSON.stringify({ name: "A", email: "a@b.co" }) }), {} as never);
   it("stops one address after ten in an hour, and no other", async () => {

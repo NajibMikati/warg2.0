@@ -225,16 +225,14 @@ export const contact = {
 };
 
 /** "Fits how you work", the four-card section after the features (in the shape of Cursor's "Powerful, yet flexible"). */
-export const flexible = {
+export const flexible: { title: string; line: string; cards: { id: string; title: string; line: string; link: string; doc?: string; href?: string }[] } = {
   title: "Set it up once.",
   line: "Then let Warg run the way your team already works.",
   cards: [
-{ id: "agents", title: "Every agent, one place", line: "Decagon, Sierra and the agents you build, with their autonomy and limits side by side.", link: "Learn about agents", href: "/product/agents" },
-    { id: "shadow", title: "Try it on last month first", line: "Warg replays your agents' recent actions without acting, so you see every decision before you turn it on.", link: "Turn it on one agent at a time", href: "/product/agents#watch" },
-    { id: "authority", title: "Approval authority", line: "Decide who can approve which actions, and up to how much.", link: "Learn about approvals", href: "/product/approvals" },
-    { id: "notify", title: "Never miss a decision", line: "The right person hears when an action needs them, and before it times out.", link: "Learn about notifications", href: "/product/approvals" },
-    { id: "report", title: "Month-end, already written", line: "Every check runs on its own. People review only the exceptions, then sign.", link: "Learn about reports", href: "/product/reports" },
-    { id: "activity", title: "A record of every change", line: "Every change people make to Warg itself: who, when, what changed and from where.", link: "Learn about reports", href: "/product/reports" },
+    { id: "shadow", title: "Try it on last month first", line: "Warg replays your agents' recent actions without acting, so you see every decision before you turn it on.", link: "Read a shadow report", doc: "shadow-mode" },
+    { id: "authority", title: "Approval authority", line: "Decide who can approve which actions, and up to how much.", link: "Set who can approve", doc: "approval-authority" },
+    { id: "model", title: "When a vendor changes the model", line: "Warg tightens that agent's limits, and it earns them back on the record.", link: "How model changes work", doc: "agents/model-changes" },
+    { id: "report", title: "Month-end, already written", line: "Every check runs on its own. People review only the exceptions, then sign.", link: "See reports", href: "/product/reports" },
   ],
 };
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Tx } from "@/server/db/client";
-import { asCaller, authenticate } from "./auth";
+import { asCaller, authenticate, PERSON_SCOPE } from "./auth";
 import { parse, readJson } from "./checks";
 import { ApiError, endpoint, json } from "./http";
 import { appendEvent, verifyRecord } from "./ledger";
@@ -105,9 +105,24 @@ async function agentOr404(tx: Tx, id: string) {
   return row;
 }
 
+/**
+ * A signed-in person may loosen only what they could approve themselves. Raising a limit lets the agent do alone what
+ * they could otherwise have decided, so it needs their authority at the new amount. Resuming an agent or turning on Watch
+ * only needs their authority at every limit it holds. Tightening is open to anyone, because stopping must never wait.
+ */
+async function mayLoosen(tx: Tx, person: string, before: AgentRow, limits: Record<string, number>, status: string, watchOnly: boolean) {
+  const { rows } = await tx.query<{ action_type: string; max_amount: string | number | null }>("SELECT action_type, max_amount FROM authority WHERE person_id = $1", [person]);
+  const covers = (type: string, cents: number) => rows.some((r) => r.action_type === type && (r.max_amount === null || Number(r.max_amount) >= cents));
+  for (const [type, cents] of Object.entries(limits)) {
+    if (cents > (before.limits[type] ?? 0) && !covers(type, cents)) throw new ApiError("forbidden", `Raising the ${type.replace(/_/g, " ")} limit to this amount needs your approval authority to reach it.`, "limits");
+  }
+  const loosened = (status === "active" && before.status === "paused") || (watchOnly && !before.watch_only);
+  if (loosened && !Object.entries(limits).every(([type, cents]) => covers(type, cents))) throw new ApiError("forbidden", "This needs your approval authority to cover every limit this agent holds.");
+}
+
 /** Limits merge: names you send change, names you leave out stay. Every change goes on the record, before and after. */
 export const updateAgent = endpoint(async (req: Request, ctx: IdCtx) => {
-  const { db, caller } = await authenticate(req, "agents:write", "other");
+  const { db, caller } = await authenticate(req, ["agents:write", PERSON_SCOPE], "other");
   const { id } = await ctx.params;
   const patch = parse(agentPatch, await readJson(req));
   const after = await asCaller(db, caller, async (tx) => {
@@ -115,8 +130,9 @@ export const updateAgent = endpoint(async (req: Request, ctx: IdCtx) => {
     const limits = { ...before.limits, ...patch.limits };
     const status = patch.status ?? before.status;
     const watchOnly = patch.watch_only ?? before.watch_only;
+    if (caller.person) await mayLoosen(tx, caller.person.id, before, limits, status, watchOnly);
     const updated = (await tx.query<AgentRow>("UPDATE agents SET limits = $1::jsonb, status = $2, watch_only = $3 WHERE id = $4 RETURNING *", [JSON.stringify(limits), status, watchOnly, id])).rows[0]!;
-    await appendEvent(tx, caller, { type: "agent.updated", subject: id, occurredAt: new Date(), payload: { key_id: caller.keyId, before: { limits: before.limits, status: before.status, watch_only: before.watch_only }, after: { limits, status, watch_only: watchOnly } } });
+    await appendEvent(tx, caller, { type: "agent.updated", subject: id, occurredAt: new Date(), payload: { key_id: caller.keyId, ...(caller.person ? { changed_by: caller.person.id } : {}), before: { limits: before.limits, status: before.status, watch_only: before.watch_only }, after: { limits, status, watch_only: watchOnly } } });
     return updated;
   });
   return json(formatAgent(after));
