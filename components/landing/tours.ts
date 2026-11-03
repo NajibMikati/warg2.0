@@ -390,65 +390,70 @@ export const tours = {
 export type TourName = keyof typeof tours;
 
 /**
- * Workflows on a phone, recorded for phones (components/landing/phone-video.tsx). The app has a different shape there:
- * one column, a list that opens into a screen, tables that scroll sideways. A tour left out here uses its desktop steps.
+ * Workflows on a phone, recorded for phones (components/landing/phone-video.tsx). A phone shows a crop of the desktop
+ * app, so these stay inside the crop. A tour left out here uses its desktop steps.
  */
 const queueItem = (d: Document, name: RegExp) => byText(d, "li", name);
 const approveButton = (d: Document) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop();
-const backToQueue = (d: Document) => d.querySelector('button[aria-label="Back to queue"]');
-const pageActions = (d: Document) => d.querySelector('button[aria-label="Page actions"]');
 const why = (d: Document) => smallest(d, "h2, h3, p, div", /^Why this needs you$/);
 const ifApproved = (d: Document) => smallest(d, "h2, h3, p, div", /^If approved$/);
+const confirm = (d: Document) => button(d, /^Confirm/);
+const lastButton = (d: Document, text: RegExp) => [...d.querySelectorAll("button")].filter((b) => text.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop();
 
 export const phoneTours: Partial<Record<TourName, TourStep[]>> = {
-  /** The phone's own story: a list that opens into a case, decided with a thumb, then back to the list. */
+  /** Decides one refund, then opens the purchase order the clip starts on, so its loop closes on the screen it opened with. */
   hero: [
-    { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 900 },
+    { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 1000 },
     { find: why, act: "hover", wait: 1300 },
     { find: ifApproved, act: "hover", wait: 1200 },
     { find: approveButton, act: "click", wait: 800 },
-    { find: (d) => button(d, /^Confirm/), act: "click", wait: 1500 },
-    { find: backToQueue, act: "click", wait: 1000 },
-    { find: (d) => queueItem(d, /^Place purchase order/), act: "click", wait: 1000 },
-    { find: why, act: "hover", wait: 1300 },
-    { find: backToQueue, act: "click", wait: 1200 },
+    { find: confirm, act: "click", wait: 1900 },
+    { find: (d) => queueItem(d, /^Place purchase order/), act: "click", wait: 1500 },
   ],
   queue: [
-    { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 900 },
+    { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 1000 },
     { find: why, act: "hover", wait: 1500 },
     { find: approveButton, act: "click", wait: 800 },
-    { find: (d) => button(d, /^Confirm/), act: "click", wait: 600 },
-    { find: toast, act: "hover", wait: 1800 },
-    { find: backToQueue, act: "click", wait: 1200 },
+    { find: confirm, act: "click", wait: 600 },
+    { find: toast, act: "hover", wait: 2000 },
   ],
   ask: [
-    { find: (d) => queueItem(d, /^Place purchase order/), act: "click", wait: 900 },
-    { find: why, act: "hover", wait: 1400 },
-    { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Ask\s*Q?$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop(), act: "click", wait: 700 },
+    { find: why, act: "hover", wait: 1500 },
+    { find: (d) => lastButton(d, /^Ask\s*Q?$/), act: "click", wait: 700 },
     { find: (d) => d.querySelector('input[placeholder="What should the agent check?"]'), act: { type: ASK_QUESTION }, wait: 500 },
-    { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Send$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop(), act: "click", wait: 700 },
-    { find: toast, act: "hover", wait: 1800 },
-    { find: backToQueue, act: "click", wait: 1000 },
+    { find: (d) => lastButton(d, /^Send$/), act: "click", wait: 700 },
+    { find: toast, act: "hover", wait: 2000 },
   ],
-  agents: [
-    { find: pageActions, act: "click", wait: 600 },
-    ...agentsTour.map((s) => ({ ...s, shot: undefined })),
+  approvals: [
+    { find: (d) => byText(d, "a, button", /^Review evidence$/), act: "hover", wait: 1500 },
+    { find: (d) => button(d, /^Raise limit$/), act: "click", wait: 900 },
+    { find: (d) => [...(dialog(d)?.querySelectorAll("button") ?? [])].filter((b) => /^Raise limit$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 1500 },
+    { find: (d) => smallest(d, "span, div, p", /per refund$/), act: "hover", wait: 1800 },
   ],
-  shadow: [
-    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 1300 },
-    { find: (d) => smallest(d, "div", /^Money held for review/), act: "hover", wait: 1300 },
-    { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", wait: 1300 },
-    { find: pageActions, act: "click", wait: 600 },
-    { find: (d) => button(d, /Export PDF/), act: "click", wait: 600 },
-    { find: toast, act: "hover", wait: 1700 },
+  customers: [
+    { find: (d) => smallest(d, "div, p", /promise to this customer is overdue/), act: "hover", wait: 1500 },
+    { find: (d) => smallest(d, "li, div", /^Ship replacement was due/), act: "hover", wait: 1300 },
+    { find: (d) => button(d, /^Decide$/), act: "click", wait: 1500 },
+    { find: why, act: "hover", wait: 1400 },
+    { find: approveButton, act: "click", wait: 800 },
+    { find: confirm, act: "click", wait: 600 },
+    { find: toast, act: "hover", wait: 2000 },
   ],
-  shadowPeriod: [
-    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 1200 },
-    { find: pageActions, act: "click", wait: 600 },
-    { find: (d) => byText(d, "button", /to Oct 18, 2026$/), act: "click", wait: 800 },
-    { find: (d) => [...d.querySelectorAll("button")].find((b) => /^This month$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length), act: "click", wait: 1300 },
-    { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", wait: 1500 },
-  ],
+  policies: policiesTour.slice(0, 5),
+  spend: spendTour.slice(0, 5),
+  shadow: shadowTour.slice(0, 5),
+  report: reportTour.slice(0, 5),
+  authority: authorityTour.slice(0, 4),
+  watchOnly: watchOnlyTour.slice(0, 5),
+  agents: agentsTour.slice(0, 9),
+  dataRequest: dataRequestTour.slice(0, 5),
+  evidence: evidenceTour.slice(0, 4),
+  assign: assignTour.slice(0, 5),
+  slackSettings: slackSettingsTour.slice(0, 5),
+  shadowPeriod: shadowPeriodTour.slice(0, 5),
+  limitEdit: limitEditTour.slice(0, 7),
+  policySteps: policyStepsTour.slice(0, 4),
+  policiesList: policiesListTour.slice(1),
 };
 
 /**

@@ -109,6 +109,8 @@ export type LiveWindowProps = {
    * as on a phone. The screen sits like every card's piece: 14px in, 30px down, running off the bottom.
    */
   crop?: number;
+  /** The stage the phone clips are recorded on: the part of the desktop app a phone shows. The pointer stays inside it. */
+  view?: { x: number; width: number };
   dark?: boolean;
 };
 
@@ -118,9 +120,9 @@ const DEFAULT_PLACE = { left: 36, top: 36, width: 768, height: 608 };
 const NOTHING = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 /**
- * A phone gets the app as a phone shows it: the real phone layout, recorded with its own workflow, its first frame as
- * the picture. It is there from the very first paint, with no app to start and nothing to swap in, and CSS sizes it
- * (landing.css, .lw-phone), so it is right before any code loads. Motion comes from PhoneVideo, on top.
+ * A phone gets the full desktop app, a crop of it at a readable scale, from the very first paint: no app to start and
+ * nothing to swap in. CSS sizes it (landing.css, .lw-phone), so it is right before any code loads. Motion comes from
+ * PhoneVideo on top, a recording whose workflow stays inside the crop, and the still is its first frame.
  */
 function PhoneStill({ tour, crop, loop, dark }: { tour: string; crop?: number; loop: boolean; dark: boolean }) {
   const eager = loop ? ({ fetchPriority: "high", loading: "eager" } as const) : ({ loading: "lazy" } as const);
@@ -177,11 +179,12 @@ function DesktopWindow({
   loop = false,
   camera = true,
   crop,
+  view,
   dark = false,
 }: LiveWindowProps) {
   const who = people[person];
-  // The stage the phone clips are recorded on lays the app out at a phone's width, where the workflows differ.
-  const phoneStage = viewport < 600;
+  // On the stage the phone clips are recorded on, the workflow is written for the part of the desktop app a phone shows.
+  const phoneStage = view !== undefined;
   const tour = (phoneStage && phoneTours[tourName]) || tours[tourName];
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -485,31 +488,27 @@ function DesktopWindow({
       for (const type of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.addEventListener(type, takeOver, { passive: true });
     };
 
-    /** On the phone stage: scrolls whatever holds the element, gently, until it sits clear of the screen's edges. */
+    /** On the phone stage: scrolls whatever holds the element up or down, gently, until it sits clear of the crop's edges. */
     const glide = async (el: Element) => {
       const w = iframe.contentWindow as (Window & typeof globalThis) | null;
       if (!w) return;
-      const margin = { top: 72, bottom: 112, side: 12 };
-      const moves: { box: Element; left: number; top: number; dx: number; dy: number }[] = [];
+      const margin = { top: 64, bottom: 72 };
+      const moves: { box: Element; top: number; dy: number }[] = [];
       for (let box = el.parentElement; box && box !== el.ownerDocument.documentElement; box = box.parentElement) {
         const cs = w.getComputedStyle(box);
         const canY = /(auto|scroll)/.test(cs.overflowY) && box.scrollHeight > box.clientHeight + 1;
-        const canX = /(auto|scroll)/.test(cs.overflowX) && box.scrollWidth > box.clientWidth + 1;
-        if (!canY && !canX) continue;
+        if (!canY) continue;
         const b = box.getBoundingClientRect();
         const r = el.getBoundingClientRect();
         const top = Math.max(b.top, margin.top);
         const bottom = Math.min(b.bottom, vh - margin.bottom);
         let dy = 0;
         if (canY && (r.top < top || r.bottom > bottom)) dy = r.height > bottom - top ? r.top - top : r.top + r.height / 2 - (top + bottom) / 2;
-        let dx = 0;
-        if (canX && (r.left < b.left + margin.side || r.right > Math.min(b.right, viewport) - margin.side)) dx = r.left - b.left - margin.side;
         dy = Math.max(-box.scrollTop, Math.min(box.scrollHeight - box.clientHeight - box.scrollTop, dy));
-        dx = Math.max(-box.scrollLeft, Math.min(box.scrollWidth - box.clientWidth - box.scrollLeft, dx));
-        if (Math.abs(dy) > 1 || Math.abs(dx) > 1) moves.push({ box, left: box.scrollLeft, top: box.scrollTop, dx, dy });
+        if (Math.abs(dy) > 1) moves.push({ box, top: box.scrollTop, dy });
       }
       if (!moves.length) return;
-      const ms = Math.min(720, Math.max(380, Math.max(...moves.map((m) => Math.hypot(m.dx, m.dy))) * 1.1));
+      const ms = Math.min(720, Math.max(380, Math.max(...moves.map((m) => Math.abs(m.dy))) * 1.1));
       const t0 = performance.now();
       await new Promise<void>((done) => {
         const frame = () => {
@@ -517,7 +516,6 @@ function DesktopWindow({
           const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
           for (const m of moves) {
             m.box.scrollTop = m.top + m.dy * e;
-            m.box.scrollLeft = m.left + m.dx * e;
           }
           if (p < 1 && !stopped) requestAnimationFrame(frame);
           else done();
@@ -549,6 +547,12 @@ function DesktopWindow({
       await iframe.contentDocument?.fonts?.ready.catch(() => undefined);
       // The story's presses are not keyboard focus, so the app draws no focus rings while it plays (globals.css).
       if (iframe.contentDocument) iframe.contentDocument.documentElement.dataset.demo = "true";
+      // The app's toast lands inside the crop, not past its right edge.
+      if (view && iframe.contentDocument) {
+        const style = iframe.contentDocument.createElement("style");
+        style.textContent = `[data-sonner-toaster]{transform:translateX(${view.x + view.width - viewport}px)!important}`;
+        iframe.contentDocument.head.appendChild(style);
+      }
       // On a phone nothing in the window may take focus, not even a field the app focuses itself.
       if (narrow())
         iframe.contentDocument?.addEventListener(
@@ -595,6 +599,7 @@ function DesktopWindow({
           console.log(`tour ${tourName} step ${i - 1}: ${el ? `${Math.round(rr!.left)},${Math.round(rr!.top)} ${Math.round(rr!.width)}x${Math.round(rr!.height)}` : "NOT FOUND"}`);
         }
         if (!el) {
+          if (view) (window as Window & { __tourLog?: unknown[] }).__tourLog?.push({ step: tour.indexOf(s), missing: true });
           await sleep(300);
           continue;
         }
@@ -650,15 +655,19 @@ function DesktopWindow({
         if (stopped) return;
         // Where the pointer goes, in the window's own coordinates (the camera moves both together).
         const r = el.getBoundingClientRect();
-        const aim = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
-        // On the phone stage the pointer and its name always stay on the screen.
-        const to = phoneStage ? { x: Math.max(8, Math.min(viewport - 34, aim.x)), y: Math.max(8, Math.min(vh - 44, aim.y)) } : aim;
-        const from = pos ?? { x: (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
+        // On the phone stage it aims at the part of the element inside the crop.
+        const seenLeft = view ? Math.max(r.left, view.x) : r.left;
+        const seenWidth = view ? Math.min(r.right, view.x + view.width) - seenLeft : r.width;
+        const aim = { x: at.left + (seenLeft + Math.min(seenWidth * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
+        // On the phone stage the pointer and its name always stay inside the crop. The recorder checks that this changed nothing.
+        const to = view ? { x: Math.max(view.x + 8, Math.min(view.x + view.width - 16, aim.x)), y: Math.max(8, Math.min(vh - 26, aim.y)) } : aim;
+        if (view) (window as Window & { __tourLog?: unknown[] }).__tourLog?.push({ step: tour.indexOf(s), act: typeof s.act === "object" ? "type" : s.act, aim, to, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+        const from = pos ?? { x: view ? view.x + view.width * 0.7 : (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
         const dist = Math.hypot(to.x - from.x, to.y - from.y);
         const duration = Math.min(760, Math.max(420, dist * 0.95));
         // Near the window's right edge the name sits to the pointer's left, so it is never cut.
         const label = body.current?.lastElementChild as HTMLElement | null;
-        const edge = (narrow() ? panRef.current?.parentElement?.clientWidth : root.current?.clientWidth) ?? Infinity;
+        const edge = view ? view.x + view.width : ((narrow() ? panRef.current?.parentElement?.clientWidth : root.current?.clientWidth) ?? Infinity);
         if (label) label.style.cssText += to.x > edge - 72 ? "left:auto;right:14px;" : "left:14px;right:auto;";
         // Camera and pointer move at the same time, so it reads as one gesture.
         await Promise.all([
@@ -835,7 +844,7 @@ function DesktopWindow({
         if (run !== playing) return;
         const r = el.getBoundingClientRect();
         const to = { x: at.left + (r.left + Math.min(r.width * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
-        const from = pos ?? { x: (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
+        const from = pos ?? { x: view ? view.x + view.width * 0.7 : (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
         await m.animate(arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })), { duration: Math.min(650, Math.max(380, Math.hypot(to.x - from.x, to.y - from.y) * 0.9)), easing: EASE_MOVE, fill: "forwards" }).finished.catch(() => undefined);
         if (run !== playing) return;
         pos = to;
