@@ -72,10 +72,32 @@ hand from the Actions tab.
 **Migrations and deploys race.** A push to main starts this workflow and Vercel's deploy at the same moment, and either
 can finish first. So a migration must work with the code before it and after it: add first, and remove in a later change.
 
-**Not solved yet: creating a workspace and its first key in production.** `npm run warg -- key` needs the owner's URL, so
-it breaks the rule, and a workflow would print the key into a log. Until the dashboard can do this, it needs a decision.
-`docs/security/pre-launch-audit.md` has the options. `setup` without `WARG_API_PASSWORD` and the other commands are for a
-laptop's own database.
+## The first workspace
+
+No key reaches the database or a log. It is made on your own computer, touching no database, and only its hash goes through the
+workflow. Keep the key from the first command in your password manager.
+
+```bash
+npm run warg -- mint-key live
+```
+
+```bash
+gh workflow run database.yml -f task=first-workspace -f name="Acme" -f owner="Ada Owner" -f email=ada@acme.com -f key_hash=<hash> -f "key_hint=<hint>"
+```
+
+It saves all or nothing, and refuses to run on a database that already has a workspace. The run's log has the workspace's id,
+and the owner's email, because a run's log shows its inputs. The owner can approve anything. Add the first agent, since a check
+needs one to name:
+
+```bash
+gh workflow run database.yml -f task=agent -f workspace=<id> -f agent_id=agt_support -f name="Support agent" -f vendor=custom
+```
+
+For another key, mint it the same way, then run `register-key` with `-f scopes=agent`, which can check and read, or
+`-f scopes=manager`, which can also change limits and rotate keys. The first key cannot rotate keys.
+
+`setup` without `WARG_API_PASSWORD`, `key`, `seed`, `session` and `leads` are for a laptop's own database. `key` and `mint-key`
+refuse to run in CI, where what they print would land in a log.
 
 ## Neon on a laptop
 

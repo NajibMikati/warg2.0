@@ -6,6 +6,8 @@ import { ApiError, fromOurPages } from "./http";
 export const SCOPES = ["checks:write", "records:read", "agents:write", "keys:write"] as const;
 /** What a new key holds unless it asks for something else. Managing keys is never implied: an agent's key must not hold it. */
 export const DEFAULT_SCOPES = ["checks:write", "records:read", "agents:write"] as const;
+/** What an agent's own key should hold: it cannot raise its own limit. */
+export const AGENT_SCOPES = ["checks:write", "records:read"] as const;
 /** Only for signed-in people. A key can never hold it: an agent must not be able to approve its own actions. */
 export const PERSON_SCOPE = "people:decide";
 export type Scope = (typeof SCOPES)[number] | typeof PERSON_SCOPE;

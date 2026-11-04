@@ -55,6 +55,15 @@ export const addAgent = (db: Db, workspaceId: string, a: NewAgent) =>
 
 export type FirstWorkspace = { name: string; ownerName: string; ownerEmail: string; keys: { mode: Mode; hash: string; hint: string }[] };
 
+/** A key minted elsewhere, from its hash alone, as with the first workspace's. For a workspace that already exists. */
+export async function registerApiKey(db: Db, workspaceId: string, mode: Mode, name: string, hash: string, hint: string, scopes: readonly (typeof SCOPES)[number][]) {
+  if (!/^[0-9a-f]{64}$/.test(hash)) throw new Error("A key hash is 64 hex characters. Send the hash, never the key.");
+  if (!new RegExp(`^wk_${mode}_…[A-Za-z0-9]{4}$`).test(hint)) throw new Error(`The hint for a ${mode} key looks like wk_${mode}_…abcd.`);
+  const id = newId("key");
+  await db.query("INSERT INTO api_keys (id, workspace_id, mode, name, hint, hash, scopes) VALUES ($1, $2, $3, $4, $5, $6, $7)", [id, workspaceId, mode, name, hint, hash, [...scopes]]);
+  return id;
+}
+
 /**
  * Production's first workspace: one person who can approve anything, and keys minted elsewhere. Only each key's hash ever
  * arrives here, so the key itself never reaches a log or this database. It refuses to run twice, and saves all or nothing.

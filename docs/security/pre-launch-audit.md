@@ -78,7 +78,6 @@ it needs every page rendered per request, with no CDN caching. That is a real co
 | Thing | What it needs |
 | --- | --- |
 | Run the migrations | Two GitHub secrets and one run of the **Database** workflow: `server/README.md` |
-| First workspace and key in production | A decision. `warg key` needs the owner's URL, and a workflow would print the key to a log. Recommended: mint the key on your laptop, where it never touches the database, and send only its hash through a `workflow_dispatch` input. The alternative is to wait for the dashboard. |
 | Who can manage keys from the dashboard | A role model. Today only a key with `keys:write` can. Any signed-in person holds the same rights, so none of them can, until roles exist. |
 | Script nonce | Accept the cost of per-request pages, or keep `'unsafe-inline'` |
 | HSTS | It is on for a year on every subdomain of whichever domain serves it. Check no subdomain of trywarg.com needs plain HTTP before connecting the domain. Preload is left off: a separate decision, and slow to undo. |
