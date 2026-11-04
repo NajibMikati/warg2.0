@@ -47,19 +47,19 @@ The rule: nobody connects to the production database from a laptop. The owner lo
 the **Database** workflow uses it. It applies migrations whenever a change to `server/db/migrations/` reaches main, and by
 hand from the Actions tab.
 
-**The first setup**, from a browser:
+**The first setup:**
 
-1. Create a Neon project in a US region. Copy its connection string with pooling turned off. In GitHub, under Settings,
-   Secrets and variables, Actions, save it as `WARG_OWNER_DATABASE_URL`. Keep it out of Vercel: it is only for migrations.
-2. Have your password manager generate a password for the API's login: at least 32 characters, using only letters, digits,
-   `-` and `_`. Save it as a second secret, `WARG_API_PASSWORD`.
-3. Merge to main, then in the Actions tab run **Database** with the task `setup`. It applies the migrations and creates
-   `warg_api`, a login that can do nothing except become `warg_app`, so a query that forgets its filter stays inside row
-   level security, and nothing it runs can read keys. It then connects as that login, proves it is that limited, and fails
-   the run if it is not. It prints no secret, and neither the password nor the owner's URL appears in the log.
-4. In Vercel, set `DATABASE_URL` for Production to Neon's **pooled** connection string with the login and password
-   replaced by `warg_api` and that password. Without it, `/v1` answers `503 service_unavailable`, by design. Node must be
-   22 or later (`engines` in package.json): the Neon driver needs its built-in WebSocket.
+1. Create a Neon project in a US region. This one is `sparkling-wave-48712591`, in AWS US East 1.
+2. Run `bash scripts/connect-production.sh` from a folder linked to Vercel. It reads production's connection strings from
+   Neon's API and passes them to GitHub and Vercel, without connecting to the database, printing a secret or writing a file.
+   The owner's direct URL goes only to GitHub as `WARG_OWNER_DATABASE_URL`, and never to Vercel. Vercel's `DATABASE_URL` is
+   the pooled string as `warg_api`. `WARG_CRON_SECRET` goes to both. Preview deployments get no database, and answer 503.
+3. In the Actions tab, run **Database** with the task `setup`, or `gh workflow run database.yml -f task=setup`. It applies the
+   migrations and creates `warg_api`, a login that can do nothing except become `warg_app`, so a query that forgets its filter
+   stays inside row level security, and nothing it runs can read keys. It then connects as that login, proves it is that
+   limited, and fails the run if it is not.
+4. Redeploy on Vercel, so the new values take effect. Node must be 22 or later (`engines` in package.json): the Neon driver
+   needs its built-in WebSocket.
 5. Point `api.trywarg.com` at the deployment, once trywarg.com is connected.
 6. Schedule the timeout sweep, every minute, or nothing times out. Set `WARG_CRON_SECRET` in Vercel, and have Inngest or
    any scheduler call it. It is safe to run at any interval and from two places at once:
@@ -67,8 +67,7 @@ hand from the Actions tab.
    curl -X POST https://api.trywarg.com/internal/sweep -H "Authorization: Bearer $WARG_CRON_SECRET"
    ```
 
-**Changing the API's password:** change `WARG_API_PASSWORD`, run the `setup` task, and update Vercel straight away. The
-API cannot connect in between, so its callers hold.
+**Changing the passwords:** run steps 2 to 4 again straight away. The API cannot connect in between, so its callers hold.
 
 **Migrations and deploys race.** A push to main starts this workflow and Vercel's deploy at the same moment, and either
 can finish first. So a migration must work with the code before it and after it: add first, and remove in a later change.
