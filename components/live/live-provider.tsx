@@ -109,7 +109,46 @@ function toRecords(h: History, q: Queue): DecisionRow[] {
   });
 }
 
-function toLive(q: Queue, records: DecisionRow[] = []): LiveData {
+type SettingsEvent = { id: string; type: string; subject: string; occurred_at: string; payload: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+type ServerSettings = { approval_timeout_minutes: number; authority: { person: string; action_type: string; max_amount: number | null }[]; activity: SettingsEvent[] };
+
+const hours = (m: number) => `${m / 60} ${m === 60 ? "hour" : "hours"}`;
+const authorityText = (types: string[], max: number | null) => (types.length ? `${types.map(words).join(", ")}, ${max === null ? "no limit" : `up to ${dollars(max)}`}` : "None");
+
+/** An event on the record as a line in the activity log. A limit change is one line per limit, as it reads to a person. */
+function toActivity(e: SettingsEvent, q: Queue): NonNullable<LiveData["settings"]>["activity"] {
+  const p = e.payload;
+  const name = (id: string) => q.people.find((x) => x.id === id)?.name ?? q.agents.find((x) => x.id === id)?.name ?? q.policies.find((x) => x.id === id)?.name ?? id;
+  const base = { at: e.occurred_at, from: p.changed_by || p.published_by ? "Web app" : "API key", by: p.changed_by ?? p.published_by ?? "API key" };
+  if (e.type === "policy.published") return [{ ...base, id: e.id, kind: "Policy published", target: name(e.subject), before: p.version > 1 ? `Version ${p.version - 1}` : "None", after: `Version ${p.version}` }];
+  if (e.type === "authority.changed") {
+    const b: { action_type: string; max_amount: number | null }[] = p.before ?? [];
+    return [{ ...base, id: e.id, kind: "Authority changed", target: name(e.subject), before: authorityText(b.map((x) => x.action_type), b[0]?.max_amount ?? null), after: authorityText(p.after.types, p.after.max_amount) }];
+  }
+  if (e.type === "workspace.updated") return [{ ...base, id: e.id, kind: "Approval timeout changed", target: q.workspace.name, before: hours(p.before.approval_timeout_minutes), after: hours(p.after.approval_timeout_minutes) }];
+  if (e.type === "delegation.set") return [{ ...base, by: e.subject, from: "Web app", id: e.id, kind: "Delegation set", target: name(e.subject), after: name(p.to) }];
+  if (e.type === "delegation.ended") return [{ ...base, by: e.subject, from: "Web app", id: e.id, kind: "Delegation ended", target: name(e.subject) }];
+  if (e.type === "key.rotated" || e.type === "key.revoked") return [{ ...base, id: e.id, kind: e.type === "key.rotated" ? "API key rotated" : "API key revoked", target: e.subject }];
+  if (e.type !== "agent.updated") return [];
+  const out: NonNullable<LiveData["settings"]>["activity"] = [];
+  for (const k of new Set([...Object.keys(p.before.limits), ...Object.keys(p.after.limits)])) {
+    if (p.before.limits[k] !== p.after.limits[k]) out.push({ ...base, id: `${e.id}-${k}`, kind: "Limit changed", target: `${name(e.subject)}, ${words(k).toLowerCase()}`, before: p.before.limits[k] === undefined ? "None" : dollars(p.before.limits[k]), after: dollars(p.after.limits[k]) });
+  }
+  if (p.before.status !== p.after.status) out.push({ ...base, id: `${e.id}-status`, kind: p.after.status === "paused" ? "Agent paused" : "Agent resumed", target: name(e.subject) });
+  if (p.before.watch_only !== p.after.watch_only) out.push({ ...base, id: `${e.id}-watch`, kind: "Watch only changed", target: name(e.subject), before: p.before.watch_only ? "On" : "Off", after: p.after.watch_only ? "On" : "Off" });
+  return out;
+}
+
+function toSettings(s: ServerSettings, q: Queue): NonNullable<LiveData["settings"]> {
+  const authority: NonNullable<LiveData["settings"]>["authority"] = {};
+  for (const a of s.authority) {
+    const mine = (authority[a.person] ??= { max: a.max_amount === null ? null : a.max_amount / 100, types: [] });
+    mine.types.push(a.action_type);
+  }
+  return { timeoutMinutes: s.approval_timeout_minutes, authority, activity: s.activity.flatMap((e) => toActivity(e, q)) };
+}
+
+function toLive(q: Queue, records: DecisionRow[] = [], settings?: ServerSettings | null): LiveData {
   return {
     me: toUser(q.me),
     workspaceName: q.workspace.name,
@@ -136,6 +175,7 @@ function toLive(q: Queue, records: DecisionRow[] = []): LiveData {
     next: Object.fromEntries(q.actions.map((a) => [a.id, a.next ?? undefined])),
     answers: Object.fromEntries(q.actions.flatMap((a) => { const last = a.questions.at(-1); return last?.answer ? [[a.id, last.answer]] : []; })),
     records,
+    settings: settings ? toSettings(settings, q) : undefined,
   };
 }
 
@@ -162,6 +202,10 @@ export type LiveApi = {
   askAgent: (actionId: string, q: { question: string; by: string; at: string }) => void;
   answered: (actionId: string) => boolean;
   updateAgent: (id: string, patch: { limits?: Record<string, number>; status?: "active" | "paused"; watch_only?: boolean }) => void;
+  /** What the Settings screens read, once it has loaded. */
+  settingsLoaded: boolean;
+  setAuthority: (person: string, v: { types: string[]; max: number | null }) => void;
+  setApprovalTimeout: (minutes: number) => void;
   /** Publishes a policy's next version, or a new policy when it has no id yet. Answers the policy's id and version. */
   publishPolicy: (p: { id?: string; name: string; nodes: PolicyNode[]; sentence: string; agentIds: string[]; actionTypes: string[] }) => Promise<{ id: string; version: number }>;
   signOut: () => void;
@@ -171,7 +215,7 @@ const Ctx = createContext<LiveApi | null>(null);
 export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
-const WIRED = ["/approvals", "/decisions", "/agents", "/policies"];
+const WIRED = ["/approvals", "/decisions", "/agents", "/policies", "/settings"];
 export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const subscribeNever = () => () => {};
@@ -190,7 +234,9 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
 function Live({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const showsRecord = ["/decisions", "/agents", "/policies"].some((p) => path === p || path.startsWith(`${p}/`));
+  const showsSettings = path === "/settings" || path.startsWith("/settings/");
   const [queue, setQueue] = useState<Queue | null>(null);
+  const [settings, setSettings] = useState<ServerSettings | null>(null);
   const [history, setHistory] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -213,7 +259,9 @@ function Live({ children }: { children: React.ReactNode }) {
       // The record is the larger read, so only a screen showing it pays for it.
       const h = showsRecord ? ((await (await fetch("/v1/history", { cache: "no-store" })).json()) as History) : null;
       setNow(new Date());
-      setLiveData(toLive(q, h ? toRecords(h, q) : []));
+      const st = showsSettings ? ((await (await fetch("/v1/settings", { cache: "no-store" })).json()) as ServerSettings) : null;
+      setLiveData(toLive(q, h ? toRecords(h, q) : [], st));
+      setSettings(st);
       setQueue(q);
       setHistory(h);
       setOffline(false);
@@ -226,7 +274,7 @@ function Live({ children }: { children: React.ReactNode }) {
         return had;
       });
     }
-  }, [showsRecord]);
+  }, [showsRecord, showsSettings]);
 
   useEffect(() => {
     const first = window.setTimeout(load, 0);
@@ -242,7 +290,7 @@ function Live({ children }: { children: React.ReactNode }) {
   useEffect(() => () => setLiveData(null), []);
 
   const records = useMemo(() => (queue && history ? toRecords(history, queue) : []), [queue, history]);
-  const data = useMemo(() => (queue ? toLive(queue, records) : null), [queue, records]);
+  const data = useMemo(() => (queue ? toLive(queue, records, settings) : null), [queue, records, settings]);
   const decide = useCallback(
     (d: LocalDecision) => {
       const action = (data?.actions ?? []).find((a) => a.id === d.actionId);
@@ -309,6 +357,23 @@ function Live({ children }: { children: React.ReactNode }) {
     [load],
   );
 
+  const setAuthority = useCallback<LiveApi["setAuthority"]>(
+    (person, v) => {
+      send(`/v1/settings/authority/${person}`, "PUT", { types: v.types, max_amount: v.max === null ? null : Math.round(v.max * 100) }).then(load).catch((e: Error) => {
+        toast("Not changed.", { tone: "neutral", body: e.message });
+        void load();
+      });
+    },
+    [load],
+  );
+
+  const setApprovalTimeout = useCallback<LiveApi["setApprovalTimeout"]>(
+    (minutes) => {
+      send("/v1/settings", "PATCH", { approval_timeout_minutes: minutes }).then(load).catch((e: Error) => toast("Not changed.", { tone: "neutral", body: e.message }));
+    },
+    [load],
+  );
+
   const publishPolicy = useCallback<LiveApi["publishPolicy"]>(
     async (p) => {
       const body = { name: p.name, nodes: p.nodes, sentence: p.sentence, agent_ids: p.agentIds };
@@ -352,9 +417,12 @@ function Live({ children }: { children: React.ReactNode }) {
       answered: (id) => !!data.answers[id],
       updateAgent,
       publishPolicy,
+      settingsLoaded: !!settings,
+      setAuthority,
+      setApprovalTimeout,
       signOut,
     };
-  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, updateAgent, publishPolicy, signOut]);
+  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, updateAgent, publishPolicy, settings, setAuthority, setApprovalTimeout, signOut]);
 
   if (failed && !queue) {
     return (
@@ -374,13 +442,18 @@ export function TestDataBanner() {
   return <Banner tone="waiting" bleed>Test data. Decisions here affect only test actions.</Banner>;
 }
 
+/** A setting with nothing behind it yet. It says so, rather than show the demo's made-up connections. */
+export function SettingNotConnected({ name }: { name: string }) {
+  return <InlineState title={`${name} is not connected to your workspace yet.`} description="It will show your real settings once it is. Until then it stays empty rather than show sample data." />;
+}
+
 export function NotConnected() {
   const name = usePathname().split("/")[1] ?? "";
   return (
     <InlineState
       className="h-full"
       title={`${words(name)} is not connected to your workspace yet.`}
-      description="Approvals, Decisions, Agents and Policies are using your real records. Other screens follow, and until then they stay empty rather than show sample data."
+      description="Approvals, Decisions, Agents, Policies and Settings are using your real records. Other screens follow, and until then they stay empty rather than show sample data."
     />
   );
 }

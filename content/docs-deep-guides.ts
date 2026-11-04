@@ -11,6 +11,10 @@ export const deepGuides: Record<string, Block[]> = {
     { table: { head: ["Change", "Who may make it"], rows: [["Lower a limit, or pause an agent", "Anyone signed in"], ["Raise a limit", "Someone whose approval authority reaches the new amount, for that action type"], ["Resume an agent, or turn on Watch only", "Someone whose authority covers every limit the agent holds"]] } },
     { p: "Each change goes on the record with who made it, and the values before and after." },
   ],
+  "approval-authority": [
+    { h2: "Who may change it" },
+    { p: "Nobody can change their own authority, not even someone with no limit. You can give or take away only what you could approve yourself, for that kind of action and up to that amount. The database applies this rule, and every change goes on the record with who made it, before and after." },
+  ],
   "policies/versions": [
     { h2: "Who may publish" },
     { p: "Publishing decides what agents may do alone, so it needs your approval authority to cover every kind of action in the policy. The database checks this, and a key can never publish. Each version goes on the record with who published it." },
@@ -127,10 +131,12 @@ export const deepGuides: Record<string, Block[]> = {
   "admin/workspace": [
     { h2: "The fields" },
     { table: { head: ["Setting", "Affects"], rows: [["Workspace name", "Shown across the app and on reports."], ["Company website", "Shown on audit reports."], ["Currency", "How money is displayed."], ["Approval timeout", "1, 4 or 24 hours. The default is 4 hours."], ["Watch only", "Whether Warg records its decisions while letting everything through. New workspaces start with it on."]] } },
+    { note: "On real data, the workspace name is read-only for now, and changing the timeout needs someone with no limit on at least one kind of action.", tone: "info" },
     { h2: "Choosing a timeout" },
     { p: "A short timeout keeps agents and customers from waiting, but rejects more. Silence never approves: when the timeout passes, the action goes once to the next person in the chain, and is rejected if they do not decide either. Choose a time your approvers can actually meet, including nights and weekends. See [when nobody decides](/docs/api/approvals)." },
   ],
   "admin/team": [
+    { note: "Roles and invitations arrive with sign-in. Until then a real workspace lists its people, and the Warg team adds them with you.", tone: "warning" },
     { h2: "Choosing a role" },
     { list: ["**Admins** manage agents, policies and the team.", "**Approvers** decide actions, within their approval authority.", "**Auditors** read and export the record, and cannot decide."] },
     { p: "A role says what kind of thing someone may do. [Approval authority](/docs/approval-authority) says how much. An approver with no authority over refunds cannot approve a refund." },

@@ -47,7 +47,7 @@ Attempts by A to delete or change B's rows change nothing, and inserting under B
 
 Fixed since: `/api/contact` is limited to ten messages per address per hour, by a hash of the address (migration 008), and a malformed `Origin` is now a 403 rather than a 500.
 
-New since: people publish policies through `warg_publish_policy` (migration 009). The role still cannot write to the policy tables. The function takes the workspace from the session setting, so finding 1 applies to it, and it checks authority itself. It should be part of the review below.
+New since: people publish policies through `warg_publish_policy` (migration 009). The role still cannot write to the policy tables. The function takes the workspace from the session setting, so finding 1 applies to it, and it checks authority itself. `warg_set_authority` and `warg_set_timeout` (migration 010) work the same way: nobody can change their own authority, and you can give or take away only what you could approve yourself. All three should be part of the review below.
 
 Smaller things, not changed here:
 

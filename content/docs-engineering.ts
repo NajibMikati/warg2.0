@@ -680,7 +680,7 @@ export const engineeringPages: EngineeringPage[] = [
         "**Vendor connectors.** Decagon, Sierra, Intercom and the others have integration pages, and no running connector. Custom agents through the SDK work.",
         "**Money checks against payment systems.** The screens exist on demo data. Reconciling with Stripe, Shopify or NetSuite is not built.",
         "**Slack approvals, webhooks, the Python and Go SDKs, the CLI and the MCP server.**",
-        "**Other dashboard screens on real data:** Customers, Audits and Settings run on demo data.",
+        "**Other dashboard screens on real data:** Customers and Audits run on demo data. In Settings, Notifications, Integrations, Controls and Health are not connected, and roles and invitations wait for sign-in.",
         "**Publishing head hashes** somewhere outside Warg. See [the record](/docs/architecture/record#what-it-proves-and-what-it-does-not).",
       ] },
       { h2: "Between this and production" },

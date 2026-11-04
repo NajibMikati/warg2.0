@@ -515,6 +515,8 @@ export function controlFor(key: string, overrides: Record<string, { id: string; 
 // ---------------------------------------------------------------- Admin activity (ADDENDUM-02 C3)
 /** Changes to Warg itself: the stored history plus this session's changes, newest first. The 50-clean restore is counted, not typed. */
 export function listActivity(session: ActivityEntry[] = []) {
+  const l = liveData();
+  if (l) return l.settings?.activity ?? [];
   const restored: ActivityEntry[] = recovery.at
     ? [{ id: "log_restore", at: recovery.at, by: "system", kind: "Limit changed", target: "Support agent, refund", before: "$250.00", after: `$500.00 after ${MODEL_CHANGE.cleanNeeded} clean decisions`, from: "Warg, model change protection" }]
     : [];
@@ -554,6 +556,8 @@ export function integrationHealth(slackConnected: boolean) {
 
 /** A person's approval authority, with any change made in Settings. `max` null means no amount limit. */
 export function authorityFor(userId: string, overrides: Record<string, { max: number | null; types: string[] }> = {}) {
+  const l = liveData();
+  if (l) return l.settings?.authority[userId] ?? { max: 0, types: [] };
   const o = overrides[userId];
   return o ? { max: o.max, types: o.types } : defaultAuthority[userId] ?? { max: 0, types: [] };
 }

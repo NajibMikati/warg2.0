@@ -551,6 +551,50 @@ describe("people publishing policies", () => {
   });
 });
 
+describe("people changing settings", () => {
+  const give = (token: string, person: string, types: string[], max: number | null) => call(token, "PUT", `/v1/settings/authority/${person}`, { types, max_amount: max });
+  it("nobody can raise their own authority, not even with no limit", async () => {
+    expect((await give(maya, "usr_maya", ["refund"], null)).status).toBe(403);
+    expect((await give(priya, "usr_priya", ["refund"], null)).status).toBe(403);
+  });
+  it("you can give only as far as your own, for action types you hold", async () => {
+    expect((await give(maya, "usr_daniel", ["refund"], 100000)).status).toBe(403); // Maya cannot take Daniel's discounts away.
+    expect((await give(jonah, "usr_maya", ["refund"], 9999999)).status).toBe(403); // Over Jonah's $50,000.
+    expect((await give(jonah, "usr_maya", ["discount"], 1000)).status).toBe(403); // Jonah holds no discounts.
+    expect((await give(daniel, "usr_maya", ["refund"], 100)).status).toBe(403); // Daniel cannot touch refunds.
+  });
+  it("someone above can change it, the change takes effect, and it goes on both chains with who did it", async () => {
+    const before = await (await call(priya, "GET", "/v1/settings")).json();
+    const mine = before.authority.filter((a: { person: string }) => a.person === "usr_maya");
+    const res = await give(priya, "usr_maya", ["refund", "store_credit"], 150000);
+    expect(res.status).toBe(200);
+    const after = await (await call(priya, "GET", "/v1/settings")).json();
+    expect(after.authority.filter((a: { person: string }) => a.person === "usr_maya")).toEqual([
+      { person: "usr_maya", action_type: "refund", max_amount: 150000 },
+      { person: "usr_maya", action_type: "store_credit", max_amount: 150000 },
+    ]);
+    expect(after.activity[0]).toMatchObject({ type: "authority.changed", subject: "usr_maya", payload: { changed_by: "usr_priya" } });
+    const { rows } = await s.db.query<{ mode: string }>("SELECT DISTINCT mode FROM record_events WHERE type = 'authority.changed' AND subject = 'usr_maya'");
+    expect(rows.map((r) => r.mode).sort()).toEqual(["live", "test"]);
+    await give(priya, "usr_maya", mine.map((a: { action_type: string }) => a.action_type), mine[0].max_amount);
+  });
+  it("does not reach a person in another workspace", async () => {
+    expect((await give(priya, "usr_nobody", [], null)).status).toBe(404);
+  });
+  it("only someone with no limit changes the timeout, within an hour and a day", async () => {
+    const set = (token: string, m: number) => call(token, "PATCH", "/v1/settings", { approval_timeout_minutes: m });
+    expect((await set(maya, 60)).status).toBe(403);
+    expect((await set(priya, 30)).status).toBe(400);
+    expect((await set(priya, 60)).status).toBe(200);
+    expect((await (await call(priya, "GET", "/v1/settings")).json()).approval_timeout_minutes).toBe(60);
+    expect((await set(priya, 240)).status).toBe(200);
+  });
+  it("refuses an API key, whatever its scopes", async () => {
+    expect((await give(s.liveKey, "usr_maya", ["refund"], null)).status).toBe(403);
+    expect((await call(s.liveKey, "GET", "/v1/settings")).status).toBe(403);
+  });
+});
+
 describe("the contact form", () => {
   const from = (ip: string) => submitLead(new Request("http://warg.test/api/contact", { method: "POST", headers: { origin: "http://warg.test", host: "warg.test", "x-forwarded-for": ip, "content-type": "application/json" }, body: JSON.stringify({ name: "A", email: "a@b.co" }) }), {} as never);
   it("stops one address after ten in an hour, and no other", async () => {

@@ -2,6 +2,7 @@ import { createApiKey } from "@/server/admin";
 import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQuestions, setDelegation, undoDecision } from "@/server/api/approvals";
 import { createCheck } from "@/server/api/checks";
 import { createPolicy, publishVersion } from "@/server/api/policies";
+import { getSettings, setAuthority, updateWorkspace } from "@/server/api/settings";
 import { getHistory } from "@/server/api/history";
 import { getQueue } from "@/server/api/queue";
 import { listKeys, revokeKey, rotateKey } from "@/server/api/keys";
@@ -44,6 +45,9 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "GET" && (hit = /^\/v1\/decisions\/([^/]+)$/.exec(path))) return getDecision(req, withId(hit[1]!));
   if (m === "POST" && path === "/v1/policies") return createPolicy(req, undefined);
   if (m === "POST" && (hit = /^\/v1\/policies\/([^/]+)\/versions$/.exec(path))) return publishVersion(req, withId(hit[1]!));
+  if (m === "GET" && path === "/v1/settings") return getSettings(req, undefined);
+  if (m === "PATCH" && path === "/v1/settings") return updateWorkspace(req, undefined);
+  if (m === "PUT" && (hit = /^\/v1\/settings\/authority\/([^/]+)$/.exec(path))) return setAuthority(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/agents") return listAgents(req, undefined);
   if (m === "PATCH" && (hit = /^\/v1\/agents\/([^/]+)$/.exec(path))) return updateAgent(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/keys") return listKeys(req, undefined);

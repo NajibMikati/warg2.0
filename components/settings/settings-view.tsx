@@ -43,6 +43,8 @@ import { TODAY } from "@/lib/clock";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { getCurrentUser, getUser, getWorkspace, listUsers, listWaitingActions } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
+import { SettingNotConnected, useLive } from "@/components/live/live-provider";
+import { liveData } from "@/lib/live";
 import { useAppState, useIdentity } from "@/lib/store";
 import type { Role } from "@/lib/types";
 
@@ -54,6 +56,7 @@ const nav = [
 
 export function SettingsView({ section }: { section: string }) {
   const pathname = usePathname();
+  const live = useLive();
   const navRef = useRef<HTMLElement>(null);
   // On a phone, the row of sections starts with the current one in view.
   useEffect(() => {
@@ -92,14 +95,14 @@ export function SettingsView({ section }: { section: string }) {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-160 px-6 py-16 max-md:py-8">
           {section === "profile" && <Profile />}
-          {section === "notifications" && <Notifications />}
+          {section === "notifications" && (live ? <SettingNotConnected name="Notifications" /> : <Notifications />)}
           {section === "delegation" && <Delegation />}
-          {section === "general" && <General />}
+          {section === "general" && (live && !live.settingsLoaded ? null : <General />)}
           {section === "team" && <Team />}
-          {section === "integrations" && <Integrations />}
-          {section === "controls" && <ControlsSection />}
-          {section === "health" && <HealthSection />}
-          {section === "authority" && <AuthoritySection />}
+          {section === "integrations" && (live ? <SettingNotConnected name="Integrations" /> : <Integrations />)}
+          {section === "controls" && (live ? <SettingNotConnected name="Controls" /> : <ControlsSection />)}
+          {section === "health" && (live ? <SettingNotConnected name="Integration health" /> : <HealthSection />)}
+          {section === "authority" && (live && !live.settingsLoaded ? null : <AuthoritySection />)}
           {section === "activity" && <ActivitySection />}
           {!["profile", "notifications", "delegation", "general", "team", "integrations", "controls", "health", "authority", "activity"].includes(section) && <InlineState title="This settings page does not exist." />}
         </div>
@@ -170,7 +173,7 @@ function Profile() {
                 Cancel
               </Button>
             </div>
-          ) : (
+          ) : liveData() ? undefined : (
             <Button onClick={() => setEditing(true)}>Edit</Button>
           )
         }
@@ -216,7 +219,7 @@ function Profile() {
           <FieldRows bordered>
             <FieldRow icon={<Briefcase />} label="Title">{form.title}</FieldRow>
             <FieldRow icon={<Users />} label="Team">{form.team}</FieldRow>
-            <FieldRow icon={<MapPin />} label="Location">{form.location || <TextButton onClick={() => setEditing(true)}>Add</TextButton>}</FieldRow>
+            <FieldRow icon={<MapPin />} label="Location">{form.location || (liveData() ? <span className="text-ink-tertiary">-</span> : <TextButton onClick={() => setEditing(true)}>Add</TextButton>)}</FieldRow>
             <FieldRow icon={<Clock />} label="Time zone">{form.tz}</FieldRow>
           </FieldRows>
         )}
@@ -339,8 +342,11 @@ function Delegation() {
   const { delegation, setDelegation } = useAppState();
   const me = getCurrentUser();
   const [person, setPerson] = useState(delegation?.userId ?? "usr_daniel");
-  const [start, setStart] = useState("2026-10-19");
-  const [end, setEnd] = useState(delegation?.until.slice(0, 10) ?? "2026-10-23");
+  // The demo lives on one fixed week. A real workspace starts from today.
+  const today = liveData() ? new Date().toISOString().slice(0, 10) : TODAY;
+  const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const [start, setStart] = useState(liveData() ? inDays(1) : "2026-10-19");
+  const [end, setEnd] = useState(delegation?.until.slice(0, 10) ?? (liveData() ? inDays(5) : "2026-10-23"));
   const [note, setNote] = useState(delegation?.note ?? "");
   const invalid = end < start;
   return (
@@ -368,7 +374,7 @@ function Delegation() {
               .filter((u) => u.id !== me.id && u.role !== "auditor")
               .map((u) => ({ id: u.id, name: u.name, title: u.title }))}
             range={{ start, end }}
-            min={TODAY}
+            min={today}
             onRange={(r) => {
               setStart(r.start);
               setEnd(r.end);
@@ -394,6 +400,8 @@ function General() {
   const { updateAccount, shadow, setShadow } = useAppState();
   const ws = { ...getWorkspace(), name: ident.company };
   const [name, setName] = useState(ws.name);
+  const live = useLive();
+  const [timeout, setTimeoutHours] = useState(String((liveData()?.settings?.timeoutMinutes ?? 240) / 60));
   return (
     <>
       <PageTitle title="General" description={`Settings for everyone in the ${ident.company} workspace.`} />
@@ -401,18 +409,24 @@ function General() {
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
+          if (live) {
+            live.setApprovalTimeout(Number(timeout) * 60);
+            return;
+          }
           updateAccount({ company: name.trim() || ws.name });
           toast("Saved.", { body: "Workspace settings are updated." });
         }}
       >
-        <Field label="Workspace name">{(f) => <Input id={f.id} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
-        <Field label="Company website" help="Shown on audit reports.">
-          {(f) => <Input id={f.id} defaultValue={ws.website} icon={<Globe />} aria-describedby={f.describedBy} />}
-        </Field>
+        <Field label="Workspace name">{(f) => <Input id={f.id} value={name} disabled={!!live} onChange={(e) => setName(e.target.value)} />}</Field>
+        {!live && (
+          <Field label="Company website" help="Shown on audit reports.">
+            {(f) => <Input id={f.id} defaultValue={ws.website} icon={<Globe />} aria-describedby={f.describedBy} />}
+          </Field>
+        )}
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Currency">{(f) => <Select id={f.id} defaultValue="USD" options={[{ value: "USD", label: "US dollar" }, { value: "EUR", label: "Euro" }, { value: "GBP", label: "British pound" }]} />}</Field>
-          <Field label="Approval timeout" help="Actions nobody decides in time are rejected and the agent is told.">
-            {(f) => <Select id={f.id} aria-describedby={f.describedBy} defaultValue="4" options={[["1", "1 hour"], ["4", "4 hours"], ["24", "24 hours"]].map(([v, l]) => ({ value: v!, label: l! }))} />}
+          {!live && <Field label="Currency">{(f) => <Select id={f.id} defaultValue="USD" options={[{ value: "USD", label: "US dollar" }, { value: "EUR", label: "Euro" }, { value: "GBP", label: "British pound" }]} />}</Field>}
+          <Field label="Approval timeout" help="An action nobody decides in time goes once to the next person, then is rejected and the agent is told.">
+            {(f) => <Select id={f.id} aria-describedby={f.describedBy} value={timeout} onValueChange={setTimeoutHours} options={[["1", "1 hour"], ["4", "4 hours"], ["24", "24 hours"]].map(([v, l]) => ({ value: v!, label: l! }))} />}
           </Field>
         </div>
         <div>
@@ -421,7 +435,7 @@ function General() {
           </Button>
         </div>
       </form>
-      <section aria-label="Watch only" className="mt-12 flex items-start gap-4 border-t border-border pt-8">
+      {!live && <section aria-label="Watch only" className="mt-12 flex items-start gap-4 border-t border-border pt-8">
         <div className="flex-1">
           <h2 className="text-heading font-semibold text-ink">Watch only</h2>
           <p className="mt-1 text-small text-ink-secondary">
@@ -440,8 +454,8 @@ function General() {
             toast(v ? "Watch only is on." : "Warg is deciding again.", { tone: "neutral", body: v ? "Every action runs. Warg records what it would have done." : "Policies decide and hold actions as before." });
           }}
         />
-      </section>
-      <ValueReport />
+      </section>}
+      {!live && <ValueReport />}
     </>
   );
 }
@@ -462,24 +476,27 @@ function Team() {
   const [roles, setRoles] = useState<Record<string, Role>>(Object.fromEntries(listUsers().map((u) => [u.id, u.role])));
   const { invites: pending, addInvites, cancelInvite, completeSetup } = useAppState();
   const [inviteOpen, setInviteOpen] = useState(false);
-  const members = listUsers().filter((u) => (roleFilter === "all" || roles[u.id] === roleFilter) && `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase()));
+  const live = useLive();
+  const members = listUsers().filter((u) => (live || roleFilter === "all" || roles[u.id] === roleFilter) && `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase()));
 
   return (
     <>
-      <PageTitle title="Team" description={`${listUsers().length} members`} action={<Button variant="primary" onClick={() => setInviteOpen(true)}>Invite</Button>} />
+      <PageTitle title="Team" description={`${listUsers().length} members`} action={live ? undefined : <Button variant="primary" onClick={() => setInviteOpen(true)}>Invite</Button>} />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-5">
           <TabsTrigger value="members" count={listUsers().length}>
             Members
           </TabsTrigger>
-          <TabsTrigger value="pending" count={pending.length || undefined}>
-            Pending
-          </TabsTrigger>
+          {!live && (
+            <TabsTrigger value="pending" count={pending.length || undefined}>
+              Pending
+            </TabsTrigger>
+          )}
         </TabsList>
       <TabsContent value={tab} forceMount className="outline-none">
       <div className="mb-4 flex gap-2">
         <Input size="sm" icon={<Search />} aria-label="Search members" placeholder="Search" className="w-60" value={q} onChange={(e) => setQ(e.target.value)} />
-        <Select aria-label="Role" size="sm" className="w-36" value={roleFilter} onValueChange={setRoleFilter} options={[{ value: "all", label: "All roles" }, ...roleOptions]} />
+        {!live && <Select aria-label="Role" size="sm" className="w-36" value={roleFilter} onValueChange={setRoleFilter} options={[{ value: "all", label: "All roles" }, ...roleOptions]} />}
       </div>
       <div className="overflow-hidden rounded-card border border-border">
         <table className="w-full border-separate border-spacing-0 text-body">
@@ -487,7 +504,7 @@ function Team() {
             <tr className="h-10 text-label text-ink-secondary">
               <th className="border-b border-border pl-4 text-left font-normal">Name</th>
               <th className="border-b border-border px-4 text-left font-normal">Email</th>
-              <th className="w-40 border-b border-border px-4 text-left font-normal">Role</th>
+              <th className="w-40 border-b border-border px-4 text-left font-normal">{live ? "Title" : "Role"}</th>
               <th className="w-12 border-b border-border" />
             </tr>
           </thead>
@@ -506,7 +523,7 @@ function Team() {
                     </td>
                     <td className="max-w-0 truncate border-b border-border px-4 text-ink-secondary">{u.email}</td>
                     <td className="border-b border-border px-4">
-                      <Select
+                      {live ? <span className="text-ink-secondary">{u.title}</span> : <Select
                         aria-label={`Role for ${u.name}`}
                         size="sm"
                         disabled={u.id === me.id}
@@ -516,7 +533,7 @@ function Team() {
                           toast("Role changed.", { body: `${u.name} is now ${v === "admin" ? "an admin" : `an ${v}`}.` });
                         }}
                         options={roleOptions}
-                      />
+                      />}
                     </td>
                     <td className="border-b border-border" />
                   </tr>

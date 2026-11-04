@@ -19,6 +19,8 @@ export type LiveData = {
   answers: Record<string, string>;
   /** The record, loaded when a screen that shows it is open. */
   records: DecisionRow[];
+  /** What the Settings screens read, loaded when they are open. In dollars, like every screen. */
+  settings?: { timeoutMinutes: number; authority: Record<string, { max: number | null; types: string[] }>; activity: { id: string; at: string; by: string; kind: string; target: string; before?: string; after?: string; from: string }[] };
 };
 
 let current: LiveData | null = null;
