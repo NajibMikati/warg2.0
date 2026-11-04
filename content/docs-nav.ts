@@ -22,6 +22,8 @@ export type DocEntry = {
   draft?: boolean;
   /** Written, but describing something not built yet. The page says so at the top and in the sidebar. */
   planned?: boolean;
+  /** Works in the demo, and is not connected for a real workspace yet. The page says so at the top. */
+  demoOnly?: boolean;
   /** For API pages: the method and path the page documents. */
   endpoint?: { method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string };
 };
@@ -63,6 +65,7 @@ const integrationPages: DocEntry[] = integrations.map((i) => ({
     { list: i.acts.items },
     { h2: "Set it up" },
     { steps: i.setup.map((s, n) => ({ title: `Step ${n + 1}`, body: s })) },
+    { note: i.kind === "sdk" ? "The TypeScript SDK is built. Other languages are planned. See [what is built](/docs/architecture/status)." : `This connection runs in the demo today, and is not connected for a real workspace yet. See [what is built](/docs/architecture/status). To talk about ${i.name}, [contact us](/contact?source=integrations).`, tone: "warning" },
   ],
 }));
 
@@ -382,6 +385,10 @@ for (const tab of docTabs) {
     }
   }
 }
+
+/** Screens that still run on the demo's data. A reader must be able to tell this from what a real workspace does. */
+const demoOnly = new Set(["agents/limit-suggestions", "agents/model-changes", "approvals/similar", "policies/customer-checks", "money-checks", "money/exceptions", "money/evidence-packs", "money/systems", "customers/promises", "customers/privacy", "reports", "audits/auditor-links", "audits/controls", "notifications-and-slack", "admin/billing"]);
+for (const tab of docTabs) for (const group of tab.groups) for (const p of group.pages) if (demoOnly.has(p.slug)) p.demoOnly = true;
 
 export const allDocs = docTabs.flatMap((t) => t.groups.flatMap((g) => g.pages.map((p) => ({ ...p, tab: t.id, group: g.title }))));
 export const findDoc = (slug: string) => allDocs.find((d) => d.slug === slug);

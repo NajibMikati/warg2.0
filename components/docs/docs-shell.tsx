@@ -3,8 +3,8 @@ import { WargMark } from "@/components/brand/warg-mark";
 import { outline, Prose } from "@/components/landing/prose";
 import { allDocs, docTabs, tabOf, type DocEntry } from "@/content/docs-nav";
 import { cn } from "@/lib/cn";
-import { siteHref } from "@/lib/seo";
-import { CopyPage } from "./copy-page";
+import { docUrl, siteHref } from "@/lib/seo";
+import { PageActions } from "./copy-page";
 import { DocsHome, homeOutline } from "./docs-home";
 import { DocsMenu } from "./docs-menu";
 import { DocsScroll } from "./docs-scroll";
@@ -103,7 +103,12 @@ export function DocsShell({ page }: { page: DocEntry }) {
               {page.draft && <span className="docs-draft-badge">Draft</span>}
             </h1>
             {home ? (
-              <DocsHome />
+              <>
+                <div className="dx-page-actions mt-4">
+                  <PageActions markdownUrl={`${docUrl(page.slug)}.md`} />
+                </div>
+                <DocsHome />
+              </>
             ) : (
               <>
                 <p className="dx-lead">{page.description}</p>
@@ -116,11 +121,16 @@ export function DocsShell({ page }: { page: DocEntry }) {
                   </p>
                 )}
                 {page.planned && <aside className="docs-draft-note">Not built yet. This page describes the plan, and the details may change.</aside>}
+                {page.demoOnly && <aside className="docs-draft-note">This works in the demo today, and is not connected for a real workspace yet. See <Link href={href("architecture/status")}>what is built</Link>.</aside>}
                 {page.draft && (
                   <aside className="docs-draft-note">
                     This page is being written. Its sections are laid out below; <Link href={siteHref("/contact?source=docs")}>tell us</Link> which you need first.
                   </aside>
                 )}
+                {/* The sidebar holds these on a wide screen. Without it, they sit above the page. */}
+                <div className="dx-page-actions">
+                  <PageActions markdownUrl={`${docUrl(page.slug)}.md`} />
+                </div>
                 <div className={cn(page.draft && "docs-draft-body")}>
                   <Prose blocks={page.blocks} />
                 </div>
@@ -148,7 +158,7 @@ export function DocsShell({ page }: { page: DocEntry }) {
               <DocsToc items={toc} />
             )}
             <div className="dx-toc__actions">
-              <CopyPage />
+              <PageActions markdownUrl={`${docUrl(page.slug)}.md`} />
             </div>
           </aside>
         </div>

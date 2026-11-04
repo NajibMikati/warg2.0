@@ -4,6 +4,7 @@
  */
 import type { Block } from "@/components/landing/prose";
 import { deepGuides } from "./docs-deep-guides";
+import { deepReference } from "./docs-deep-reference";
 
 export const deepen: Record<string, Block[]> = {
   quickstart: [
@@ -194,4 +195,4 @@ export const deepen: Record<string, Block[]> = {
   ],
 };
 
-for (const [slug, blocks] of Object.entries(deepGuides)) deepen[slug] = [...(deepen[slug] ?? []), ...blocks];
+for (const [slug, blocks] of [...Object.entries(deepGuides), ...Object.entries(deepReference)]) deepen[slug] = [...(deepen[slug] ?? []), ...blocks];
