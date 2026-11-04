@@ -62,7 +62,8 @@ export async function openLocal(dataDir?: string): Promise<Db> {
 export async function openNeon(url: string): Promise<Db> {
   const { Pool } = await import("@neondatabase/serverless");
   type Client = import("@neondatabase/serverless").PoolClient;
-  const pool = new Pool({ connectionString: url });
+  // Give up on a connection before the SDK's 5-second attempt does, so a stuck database is an error it can retry or hold on.
+  const pool = new Pool({ connectionString: url, connectionTimeoutMillis: 4_000 });
   // Neon closes idle connections when it sleeps. The pool replaces them; left unheard, this event would end the process.
   pool.on("error", (e: Error) => console.error("A database connection closed:", e.message));
   const run = async <T>(fn: (client: Client) => Promise<T>) => {
