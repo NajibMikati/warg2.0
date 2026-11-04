@@ -125,6 +125,8 @@ export const eventTypes: [string, string, string][] = [
   ["key.revoked", "The key's id", "A key was stopped. Holds which key did it, and the hint."],
   ["agent.updated", "The agent's id", "A limit, Watch only or the agent's status changed. Holds what changed."],
   ["policy.published", "The policy's id", "A new policy version went live."],
+  ["authority.changed", "The person's id", "What someone may approve changed. Holds who changed it, before and after."],
+  ["workspace.updated", "The workspace's id", "The approval timeout changed. Holds who changed it, before and after."],
 ];
 
 /* ------------------------------------------------------------------------------------------------------- Pages */
