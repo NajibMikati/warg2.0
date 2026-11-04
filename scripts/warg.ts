@@ -10,14 +10,17 @@
  *   npm run warg -- key <workspace> <test|live> <name> [--manage-keys]   The flag adds the keys:write scope.
  *   npm run warg -- revoke <key id>
  *   npm run warg -- verify <workspace> <test|live>
+ *   npm run warg -- mint-key <test|live> On your laptop, touching no database: makes a key, and prints it with the hash to send.
+ *   npm run warg -- first-workspace      With the owner's DATABASE_URL, in the Database workflow: see "The first workspace"
+ *                                        in server/README.md. Reads WARG_FIRST_* from the environment.
  *   npm run warg -- leads                What people sent through the contact form.
  *   npm run warg -- session <workspace> <person> <test|live>   Sign a person in, until WorkOS is connected.
  *
  * Uses DATABASE_URL if set, otherwise the local database in .data/. Stop `npm run dev` first when using the local one:
  * the embedded Postgres takes one process at a time.
  */
-import { createApiKey, createSession, revokeApiKey } from "@/server/admin";
-import { asCaller, DEFAULT_SCOPES, type Mode } from "@/server/api/auth";
+import { createApiKey, createFirstWorkspace, createSession, revokeApiKey } from "@/server/admin";
+import { asCaller, DEFAULT_SCOPES, mintKey, type Mode } from "@/server/api/auth";
 import { verifyRecord } from "@/server/api/ledger";
 import { getDb, migrate, openNeon, type Db } from "@/server/db/client";
 import { API_LOGIN, apiLoginExists, apiLoginUrl, checkApiLogin, provisionApiLogin } from "@/server/provision";
@@ -30,6 +33,14 @@ async function runChecks(db: Db) {
 }
 
 async function main() {
+  // Before anything opens a database: this one must work with none, and print only to the person running it.
+  if (process.argv[2] === "mint-key") {
+    const mode = process.argv[3];
+    if (mode !== "test" && mode !== "live") throw new Error("Usage: mint-key <test|live>");
+    const { key, hash, hint } = mintKey(mode);
+    console.log(`Key, for your password manager. Shown once, and Warg never sees it:\n  ${key}\n\nFor the Database workflow:\n  hash ${hash}\n  hint ${hint}`);
+    return;
+  }
   const [command, ...args] = process.argv.slice(2);
   const db = await getDb();
   switch (command) {
@@ -96,6 +107,14 @@ async function main() {
       console.log(`Revoked ${id}.`);
       break;
     }
+    case "first-workspace": {
+      const e = process.env;
+      const keys: { mode: Mode; hash: string; hint: string }[] = [{ mode: "live", hash: e.WARG_FIRST_LIVE_HASH ?? "", hint: e.WARG_FIRST_LIVE_HINT ?? "" }];
+      if (e.WARG_FIRST_TEST_HASH) keys.push({ mode: "test", hash: e.WARG_FIRST_TEST_HASH, hint: e.WARG_FIRST_TEST_HINT ?? "" });
+      const id = await createFirstWorkspace(db, { name: e.WARG_FIRST_NAME ?? "", ownerName: e.WARG_FIRST_OWNER ?? "", ownerEmail: e.WARG_FIRST_EMAIL ?? "", keys });
+      console.log(`Created workspace ${id} with ${keys.length} ${keys.length === 1 ? "key" : "keys"}.`);
+      break;
+    }
     case "leads": {
       console.table((await db.query("SELECT created_at, name, email, company, agents, source, message FROM leads ORDER BY created_at DESC LIMIT 100")).rows);
       break;
@@ -113,7 +132,7 @@ async function main() {
       break;
     }
     default:
-      throw new Error("Commands: setup, check, migrate, seed, key, revoke, leads, session, verify. See the top of scripts/warg.ts.");
+      throw new Error("Commands: setup, check, migrate, seed, key, revoke, mint-key, first-workspace, leads, session, verify. See the top of scripts/warg.ts.");
   }
   await db.close();
 }

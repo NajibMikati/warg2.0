@@ -1,5 +1,6 @@
 import { newId } from "@/server/core/ids";
 import { conditionFields } from "@/lib/policy-language";
+import { actionTypes } from "@/lib/mock/registry";
 import { rulesOf } from "@/lib/policy-eval";
 import type { PolicyNode } from "@/lib/types";
 import { asCaller, DEFAULT_SCOPES, mintKey, mintSession, SCOPES, type Mode } from "@/server/api/auth";
@@ -51,6 +52,32 @@ export type NewAgent = { id: string; name: string; vendor: string; model?: strin
 
 export const addAgent = (db: Db, workspaceId: string, a: NewAgent) =>
   db.query("INSERT INTO agents (workspace_id, id, name, vendor, model, owner_id, limits, watch_only, status) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)", [workspaceId, a.id, a.name, a.vendor, a.model ?? null, a.ownerId ?? null, JSON.stringify(a.limits ?? {}), a.watchOnly ?? false, a.status ?? "active"]);
+
+export type FirstWorkspace = { name: string; ownerName: string; ownerEmail: string; keys: { mode: Mode; hash: string; hint: string }[] };
+
+/**
+ * Production's first workspace: one person who can approve anything, and keys minted elsewhere. Only each key's hash ever
+ * arrives here, so the key itself never reaches a log or this database. It refuses to run twice, and saves all or nothing.
+ */
+export async function createFirstWorkspace(db: Db, w: FirstWorkspace) {
+  if (!w.name.trim() || !w.ownerName.trim()) throw new Error("A workspace and its owner each need a name.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(w.ownerEmail)) throw new Error("The owner needs a valid email.");
+  if (!w.keys.length) throw new Error("A workspace needs at least one key.");
+  for (const k of w.keys) {
+    if (!/^[0-9a-f]{64}$/.test(k.hash)) throw new Error("A key hash is 64 hex characters. Send the hash, never the key.");
+    if (!new RegExp(`^wk_${k.mode}_…[A-Za-z0-9]{4}$`).test(k.hint)) throw new Error(`The hint for a ${k.mode} key looks like wk_${k.mode}_…abcd.`);
+  }
+  const { rows } = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM workspaces");
+  if (Number(rows[0]!.n) > 0) throw new Error("This database already has a workspace. Nothing was changed.");
+  const id = newId("wsp");
+  return db.transaction(async (tx) => {
+    await tx.query("INSERT INTO workspaces (id, name) VALUES ($1, $2)", [id, w.name.trim()]);
+    await tx.query("INSERT INTO people (workspace_id, id, name, email, groups, chain_position, title, team) VALUES ($1, 'usr_owner', $2, $3, '{}', 1, 'Owner', '')", [id, w.ownerName.trim(), w.ownerEmail]);
+    for (const t of actionTypes) await tx.query("INSERT INTO authority (workspace_id, person_id, action_type, max_amount) VALUES ($1, 'usr_owner', $2, NULL)", [id, t.id]);
+    for (const k of w.keys) await tx.query("INSERT INTO api_keys (id, workspace_id, mode, name, hint, hash, scopes) VALUES ($1, $2, $3, $4, $5, $6, $7)", [newId("key"), id, k.mode, `First ${k.mode} key`, k.hint, k.hash, [...DEFAULT_SCOPES]]);
+    return id;
+  });
+}
 
 /** A policy that could never be evaluated safely is refused here, not discovered when real money is on the line. */
 export function policyProblems(nodes: PolicyNode[]) {
