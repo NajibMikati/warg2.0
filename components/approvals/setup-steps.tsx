@@ -98,7 +98,7 @@ export function SetupSteps({ done, open, onToggle, onStart }: { done: SetupStep[
             {expanded && (
               <div className="px-4 pb-4 pl-13">
                 <p className="text-small text-ink-secondary">{i.why}</p>
-                <Button size="sm" variant="primary" className="mt-3" onClick={() => onStart?.(i.href)}>
+                <Button size="sm" variant="primary" className="mt-3" data-pointer-target={`setup-${i.id}`} onClick={() => onStart?.(i.href)}>
                   {i.cta}
                 </Button>
               </div>

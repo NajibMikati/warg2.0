@@ -52,7 +52,7 @@ export function HealthCard({ row: r, onReconnect }: { row: HealthRow; onReconnec
               </li>
             ))}
           </ul>
-          <Button size="sm" className="mt-3" onClick={onReconnect}>
+          <Button size="sm" className="mt-3" data-pointer-target="reconnect" onClick={onReconnect}>
             Reconnect {r.name}
           </Button>
         </div>

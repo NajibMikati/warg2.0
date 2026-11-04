@@ -38,3 +38,35 @@ export const slackApiCues = [
 
 
 
+
+/** Set it up once: each piece of the product doing what it does, on a loop while it is on screen. */
+export const setupStepsCues = [
+  { id: "scroll", at: 500 },
+  { id: "to.team", at: 1200 },
+  { id: "click.team", at: 2100 },
+  { id: "team", at: 2250 },
+  { id: "to.slack", at: 3000 },
+  { id: "click.slack", at: 3900 },
+  { id: "slack", at: 4050 },
+  { id: "pointer.leave", at: 4500 },
+] as const satisfies readonly Cue[];
+export const setupHealthCues = [
+  { id: "pointer.move", at: 900 },
+  { id: "pointer.click", at: 1900 },
+  { id: "fixed", at: 2050 },
+  { id: "pointer.leave", at: 2500 },
+] as const satisfies readonly Cue[];
+export const setupPauseCues = [
+  { id: "type", at: 600 },
+  { id: "scroll", at: 3900 },
+  { id: "pointer.move", at: 4500 },
+  { id: "pointer.click", at: 5400 },
+  { id: "paused", at: 5550 },
+  { id: "pointer.leave", at: 6000 },
+] as const satisfies readonly Cue[];
+export const setupSearchCues = [
+  { id: "press", at: 700 },
+  { id: "open", at: 950 },
+  { id: "type", at: 1700 },
+  { id: "typed", at: 2100 },
+] as const satisfies readonly Cue[];
