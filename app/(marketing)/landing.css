@@ -996,7 +996,7 @@
   box-shadow: var(--window-shadow-dark);
 }
 
-/* Set it up once: four small, real pieces of the product, in uneven pairs, each at its true size */
+/* Set it up once: boxes of uneven widths, staggered, and four real components of one width at their true size */
 .setup-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1030,7 +1030,8 @@
   top: 24px;
   bottom: -18px;
   width: calc(100% - 48px);
-  max-width: 560px;
+  /* One width in every card, whatever the card's own width: the boxes differ, the components match. */
+  max-width: 440px;
   overflow: hidden;
   transform: translateX(-50%);
   border: 1px solid var(--border);
@@ -1039,13 +1040,6 @@
   box-shadow: var(--window-shadow-dark);
   color: var(--ink);
   pointer-events: none;
-}
-.setup-card[data-id="setup"] .setup-piece,
-.setup-card[data-id="pause"] .setup-piece {
-  max-width: 400px;
-}
-.setup-card[data-id="health"] .setup-piece {
-  max-width: 640px;
 }
 /* The palette ends where its content ends. */
 .setup-card[data-id="command"] .setup-piece {

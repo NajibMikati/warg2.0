@@ -231,8 +231,8 @@ export const flexible: { title: string; line: string; cards: { id: string; title
   cards: [
     { id: "setup", title: "Four steps to running", line: "Each one ticks itself off when you do it.", link: "Quickstart", doc: "quickstart" },
     { id: "health", title: "Know when a connection breaks", line: "What failed, in plain words, and how to fix it.", link: "Connections", doc: "money/systems" },
+    { id: "command", title: "Press ⌘K to find anything", line: "From any screen, ⌘K opens search across actions, customers, agents and policies. Ctrl K on Windows." },
     { id: "pause", title: "Stop everything at once", line: "Every agent or one action type, with the reason on record.", link: "Pausing", doc: "agents/pause" },
-    { id: "command", title: "Find anything", line: "Actions, customers, agents and policies, from the keyboard." },
   ],
 };
 
