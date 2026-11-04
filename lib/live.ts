@@ -1,5 +1,5 @@
 import type { DecisionRow } from "./mock/decisions";
-import type { Action, Agent, User } from "./types";
+import type { Action, Agent, Policy, User } from "./types";
 
 /**
  * A signed-in person's real records. The screens read everything through lib/data's getters, and those look here first,
@@ -12,7 +12,7 @@ export type LiveData = {
   mode: "live" | "test";
   people: User[];
   agents: Agent[];
-  policies: { id: string; name: string; version: number }[];
+  policies: (Omit<Policy, "stats"> & { version: number })[];
   actions: Action[];
   track: Record<string, { proposed: number; unchanged: number; changed: number; rejected: number }>;
   next: Record<string, { id: string; name: string } | undefined>;

@@ -87,21 +87,30 @@ function withStats(p: Omit<Policy, "stats">): Policy {
   return out;
 }
 
+/** A real policy's numbers, counted from the workspace's own record. */
+function liveStats(p: Omit<Policy, "stats">): Policy {
+  return { ...p, stats: policyStatsFrom(liveData()?.records ?? [], [], p) };
+}
+
 export function listPolicies() {
   const l = liveData();
-  if (l) return l.policies as unknown as Policy[];
+  if (l) return l.policies.map(liveStats);
   return policies.map(withStats);
 }
 
 export function getPolicy(id: string) {
+  const l = liveData();
+  if (l) {
+    const mine = l.policies.find((p) => p.id === id);
+    return mine ? liveStats(mine) : undefined;
+  }
   const p = policyById[id];
   return p ? withStats(p) : undefined;
 }
 
 /** Kept for call sites that only need the name and version. */
 export function getPolicyHeader(id: string) {
-  const l = liveData();
-  return l ? (l.policies.find((p) => p.id === id) as ReturnType<typeof getPolicy>) : getPolicy(id);
+  return getPolicy(id);
 }
 
 export function listNotifications() {
@@ -441,7 +450,7 @@ export function factsFor(row: DecisionRow): Facts {
 
 /** Last 30 days of decisions a policy covers: its action types, from the agents it applies to. */
 export function policyPast(p: { actionTypeIds: string[]; appliesTo: string[] }) {
-  return decisionRows.filter((x) => x.status !== "waiting" && p.actionTypeIds.includes(x.action.type) && p.appliesTo.includes(x.action.agentId) && withinDays(x.decidedAt, 30));
+  return (liveData()?.records ?? decisionRows).filter((x) => x.status !== "waiting" && p.actionTypeIds.includes(x.action.type) && p.appliesTo.includes(x.action.agentId) && withinDays(x.decidedAt, 30));
 }
 
 /** What these rules would have done to the last 30 days, next to what actually happened. */

@@ -505,6 +505,52 @@ describe("people changing an agent", () => {
   });
 });
 
+describe("people publishing policies", () => {
+  const steps = (amount: string) => [
+    { id: "n1", kind: "trigger", text: "An agent proposes a refund" },
+    { id: "n2", kind: "condition", field: "amount", operator: "gt", value: amount },
+    { id: "n3", kind: "outcome", outcome: "block" },
+  ];
+  const body = (amount: string) => ({ name: "Refunds over limit", nodes: steps(amount), sentence: `Refunds over $${amount} are blocked.`, agent_ids: ["agt_support", "agt_phone"] });
+  it("publishes the next version, and new checks use it", async () => {
+    const before = await (await call(priya, "GET", "/v1/queue")).json();
+    const was = before.policies.find((p: { id: string }) => p.id === "pol_refunds");
+    const res = await call(priya, "POST", "/v1/policies/pol_refunds/versions", body("100"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).version).toBe(was.version + 1);
+    const after = await (await call(priya, "GET", "/v1/queue")).json();
+    const now = after.policies.find((p: { id: string }) => p.id === "pol_refunds");
+    expect(now.version).toBe(was.version + 1);
+    expect(now.versions[0].published_by).toBe("usr_priya");
+    const checked = await check(s.liveKey, { agent: "agt_support", action: "refund", amount: 20000, customer: "cus_policy" });
+    expect(checked.body.outcome).toBe("block");
+    await call(priya, "POST", "/v1/policies/pol_refunds/versions", { ...body("1000000"), nodes: was.nodes });
+  });
+  it("records it on both chains", async () => {
+    const { rows } = await s.db.query<{ mode: string }>("SELECT DISTINCT mode FROM record_events WHERE type = 'policy.published' AND payload->>'published_by' = 'usr_priya' AND subject = 'pol_refunds'");
+    expect(rows.map((r) => r.mode).sort()).toEqual(["live", "test"]);
+  });
+  it("refuses someone without authority over its action types", async () => {
+    expect((await call(daniel, "POST", "/v1/policies/pol_refunds/versions", body("1"))).status).toBe(403);
+    expect((await call(daniel, "POST", "/v1/policies", { ...body("1"), action_types: ["refund"] })).status).toBe(403);
+  });
+  it("refuses an API key, whatever its scopes", async () => {
+    expect((await call(s.liveKey, "POST", "/v1/policies/pol_refunds/versions", body("1"))).status).toBe(403);
+  });
+  it("refuses steps that could never be evaluated", async () => {
+    const bad = { ...body("1"), nodes: [{ id: "n1", kind: "condition", field: "nonsense", operator: "gt", value: "1" }] };
+    expect((await call(priya, "POST", "/v1/policies/pol_refunds/versions", bad)).status).toBe(400);
+  });
+  it("creates a policy at version 1", async () => {
+    const res = await call(priya, "POST", "/v1/policies", { ...body("9000"), name: "Large refunds", action_types: ["refund"], agent_ids: [] });
+    expect(res.status).toBe(201);
+    expect((await res.json()).version).toBe(1);
+  });
+  it("does not reach another workspace's policy", async () => {
+    expect((await call(priya, "POST", "/v1/policies/pol_nobody/versions", body("1"))).status).toBe(404);
+  });
+});
+
 describe("the contact form", () => {
   const from = (ip: string) => submitLead(new Request("http://warg.test/api/contact", { method: "POST", headers: { origin: "http://warg.test", host: "warg.test", "x-forwarded-for": ip, "content-type": "application/json" }, body: JSON.stringify({ name: "A", email: "a@b.co" }) }), {} as never);
   it("stops one address after ten in an hour, and no other", async () => {

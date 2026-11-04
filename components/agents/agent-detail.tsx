@@ -106,7 +106,7 @@ export function AgentDetail({ id }: { id: string }) {
   const rows = getLimitRows(agent.id, Number(period));
   const limitValue = (t: string) => agentOverrides[agent.id]?.limits?.[t] ?? agent.limits.find((l) => l.actionTypeId === t)?.value ?? 0;
   const decisions = listDecisions().filter((d) => d.action.agentId === agent.id && (typeFilter === "all" || d.action.type === typeFilter));
-  const policies = live ? [] : listPolicies().filter((p) => p.actionTypeIds.some((t) => agent.limits.some((l) => l.actionTypeId === t)));
+  const policies = listPolicies().filter((p) => p.actionTypeIds.some((t) => agent.limits.some((l) => l.actionTypeId === t)));
   const autonomy = s.actions ? s.byPolicy / s.actions : 0;
   const model = getModelChange(agent.id);
   const shadowed = live ? !!agent.watchOnly : shadow.workspace || shadow.agents.includes(agent.id);

@@ -22,6 +22,7 @@ import {
 import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { getAgent, getUser, listPolicies } from "@/lib/data";
 import { formatCount, formatPercent, formatShortDate } from "@/lib/format";
+import { useLive } from "@/components/live/live-provider";
 import { useAppState } from "@/lib/store";
 
 export function PoliciesList() {
@@ -30,7 +31,8 @@ export function PoliciesList() {
   const { policyVersions } = useAppState();
   const [kind, setKind] = useState<"all" | "action" | "customer_check">("all");
   const { customPolicies, workspaceMode } = useAppState();
-  const all = params.get("state") === "empty" ? [] : workspaceMode === "new" ? customPolicies : [...listPolicies(), ...customPolicies];
+  const live = useLive();
+  const all = live ? listPolicies() : params.get("state") === "empty" ? [] : workspaceMode === "new" ? customPolicies : [...listPolicies(), ...customPolicies];
   const rows = all.filter((p) => kind === "all" || p.type === kind);
 
   return (
@@ -109,7 +111,7 @@ export function PoliciesList() {
                       <p className="mt-0.5 truncate text-small text-ink-secondary">Applies to {p.appliesTo.map((a) => getAgent(a)?.name).join(", ")}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-5 max-lg:hidden">
-                      <InlineMetric value={policyVersions[p.id] ?? p.publishedVersion} label="Version" />
+                      <InlineMetric value={live ? p.publishedVersion : (policyVersions[p.id] ?? p.publishedVersion)} label="Version" />
                       <VDivider className="h-10" />
                       <InlineMetric value={formatPercent(p.stats.decidedAutomatically)} label="Decided automatically" />
                       <InlineMetric value={formatCount(p.stats.sentToPeople)} label="Sent to people" />
@@ -125,9 +127,11 @@ export function PoliciesList() {
                         </IconButton>
                       </MenuTrigger>
                       <MenuContent align="end">
-                        <MenuItem icon={<Copy />} onSelect={() => toast("Policy duplicated.", { body: `A draft copy of ${p.name} was created.` })}>
-                          Duplicate
-                        </MenuItem>
+                        {!live && (
+                          <MenuItem icon={<Copy />} onSelect={() => toast("Policy duplicated.", { body: `A draft copy of ${p.name} was created.` })}>
+                            Duplicate
+                          </MenuItem>
+                        )}
                         <MenuItem icon={<Archive />} disabled>
                           Archive
                         </MenuItem>

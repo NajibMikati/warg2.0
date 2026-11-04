@@ -47,6 +47,8 @@ Attempts by A to delete or change B's rows change nothing, and inserting under B
 
 Fixed since: `/api/contact` is limited to ten messages per address per hour, by a hash of the address (migration 008), and a malformed `Origin` is now a 403 rather than a 500.
 
+New since: people publish policies through `warg_publish_policy` (migration 009). The role still cannot write to the policy tables. The function takes the workspace from the session setting, so finding 1 applies to it, and it checks authority itself. It should be part of the review below.
+
 Smaller things, not changed here:
 
 - `warg_session` has no `__Host-` prefix. It is `HttpOnly`, `SameSite=Lax` and `Secure` in production.

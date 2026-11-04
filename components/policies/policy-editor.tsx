@@ -50,6 +50,7 @@ import { useMounted } from "@/lib/use-mounted";
 import { getActionType, getPolicy, getUser, listActionTypes, listAgents } from "@/lib/data";
 import { formatLongDate, formatPercent } from "@/lib/format";
 import { conditionFields, conditionText, diffWords, operatorLabels, outcomeLabels, outcomeText, policySentence } from "@/lib/policy-language";
+import { useLive } from "@/components/live/live-provider";
 import { useAppState } from "@/lib/store";
 import type { Policy, PolicyNode } from "@/lib/types";
 import { ImpactPreview, PolicyTester, RuleWarnings } from "./policy-insights";
@@ -107,7 +108,9 @@ export function PolicyEditor({ id }: { id: string }) {
   const router = useRouter();
   const { policyVersions, bumpPolicyVersion, completeSetup, customPolicies, savePolicy } = useAppState();
   const custom = customPolicies.find((p) => p.id === id);
-  const source = useMemo(() => getPolicy(id) ?? custom ?? (id.startsWith("pol_new") ? blankPolicy(id) : undefined), [id, custom]);
+  const live = useLive();
+  // A signed-in person's policy changes when someone publishes, so it is read again with each load of their workspace.
+  const source = useMemo(() => getPolicy(id) ?? custom ?? (id.startsWith("pol_new") ? blankPolicy(id) : undefined), [id, custom, live]); // eslint-disable-line react-hooks/exhaustive-deps
   const [name, setName] = useState(source?.name ?? "");
   const [renaming, setRenaming] = useState(false);
   const [nodes, setNodes] = useState<Node[]>(source?.draftNodes ?? source?.nodes ?? []);
@@ -131,7 +134,7 @@ export function PolicyEditor({ id }: { id: string }) {
   // Policies made in this demo exist only in the browser, so wait for it before saying "not found".
   if (!source) return !mounted ? null : <InlineState title="This policy does not exist." action={<Button onClick={() => router.push("/policies")}>Back to policies</Button>} className="h-full" />;
 
-  const published = policyVersions[source.id] ?? source.publishedVersion;
+  const published = live ? source.publishedVersion : (policyVersions[source.id] ?? source.publishedVersion);
   // A policy over one kind of action names it ("Refunds over..."); one over several says "actions", so a step about
   // purchase orders is never described as being about discounts.
   const noun = source.actionTypeIds.length === 1 ? getActionType(source.actionTypeIds[0]!)?.noun ?? "action" : "action";
@@ -210,12 +213,12 @@ export function PolicyEditor({ id }: { id: string }) {
         <Badge tone={hasDraft ? "neutral" : "approved"}>{hasDraft ? "Draft" : "Published"}</Badge>
         <div className="flex-1" />
         <span className="flex items-center gap-2 text-body text-ink-secondary" aria-live="polite">
-          {saving === "saving" && (
+          {!live && saving === "saving" && (
             <>
               <Spinner /> Saving
             </>
           )}
-          {saving === "saved" && (
+          {!live && saving === "saved" && (
             <>
               <Check className="size-4" aria-hidden /> Saved
             </>
@@ -471,9 +474,26 @@ export function PolicyEditor({ id }: { id: string }) {
         onOpenChange={setPublishOpen}
         title="Publish changes"
         question={`Publish version ${published + 1} of ${name}?`}
-        body={`New actions will use it immediately.${source.waitingAffected ? ` ${source.waitingAffected} waiting actions will be checked again.` : ""}`}
+        body={`New actions will use it immediately.${!live && source.waitingAffected ? ` ${source.waitingAffected} waiting actions will be checked again.` : ""}`}
         confirmLabel="Publish"
         onConfirm={() => {
+          if (live) {
+            if (source.type === "customer_check") {
+              toast("Not published.", { tone: "neutral", body: "Customer checks are not connected to your workspace yet." });
+              return;
+            }
+            const isNew = source.id.startsWith("pol_new");
+            live
+              .publishPolicy({ id: isNew ? undefined : source.id, name, nodes, sentence, agentIds: appliesTo, actionTypes: source.actionTypeIds })
+              .then((r) => {
+                setHasDraft(false);
+                setSaving("idle");
+                toast("Published.", { body: `${name} is now version ${r.version}. New actions use it right away.` });
+                if (isNew) router.replace(`/policies/${r.id}`);
+              })
+              .catch((e: Error) => toast("Not published.", { tone: "neutral", body: e.message }));
+            return;
+          }
           completeSetup("policy");
           // A new or custom policy is saved with its steps, so it shows in the list and opens again.
           if (source.id.startsWith("pol_new") || custom) {

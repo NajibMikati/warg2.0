@@ -152,7 +152,7 @@ export const guides: Record<string, Guide> = {
       { h2: "Publishing" },
       { p: "Publishing turns the draft into a new version. New actions use it immediately." },
       { h2: "Re-checking waiting actions" },
-      { p: "Actions waiting in Approvals are checked again against the new version; any it now approves or blocks leave the queue." },
+      { p: "A new version applies to new actions right away. Re-checking the actions already waiting when you publish is planned, so today they keep the answer they were given." },
       { h2: "Comparing versions" },
       { p: "The **Versions** tab lists every version with who published it, when, and a summary. Open two to see the sentence change word by word." },
     ],

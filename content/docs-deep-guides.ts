@@ -11,6 +11,11 @@ export const deepGuides: Record<string, Block[]> = {
     { table: { head: ["Change", "Who may make it"], rows: [["Lower a limit, or pause an agent", "Anyone signed in"], ["Raise a limit", "Someone whose approval authority reaches the new amount, for that action type"], ["Resume an agent, or turn on Watch only", "Someone whose authority covers every limit the agent holds"]] } },
     { p: "Each change goes on the record with who made it, and the values before and after." },
   ],
+  "policies/versions": [
+    { h2: "Who may publish" },
+    { p: "Publishing decides what agents may do alone, so it needs your approval authority to cover every kind of action in the policy. The database checks this, and a key can never publish. Each version goes on the record with who published it." },
+    { note: "Unpublished changes stay in your browser tab until you publish. Saved drafts and customer checks are not connected yet.", tone: "warning" },
+  ],
   "agents/pause": [
     { h2: "What to pause" },
     { p: "**Pause agents** offers two scopes. Choose every agent for an incident you do not understand yet, or one action type when you know where the problem is, such as refunds while a payment provider misbehaves. Other action types keep running." },

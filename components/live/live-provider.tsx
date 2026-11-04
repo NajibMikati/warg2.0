@@ -8,7 +8,7 @@ import { setNow } from "@/lib/clock";
 import { LIVE_COOKIE, setLiveData, type LiveData } from "@/lib/live";
 import type { LocalDecision } from "@/lib/store";
 import type { DecisionRow } from "@/lib/data";
-import type { Action, Agent, DecisionStatus, TimelineEvent, User } from "@/lib/types";
+import type { Action, Agent, DecisionStatus, PolicyNode, TimelineEvent, User } from "@/lib/types";
 import { parseChange } from "./parse-change";
 
 /** How often the queue is read again while the page is on screen. */
@@ -17,7 +17,8 @@ const POLL_MS = 8000;
 type QueueAction = { id: string; status: string; type: string; agent: string; amount: number | null; currency: string | null; customer: string | null; summary: string; reason: string; assigned_to: string | null; timeout_at: string | null; created_at: string; metadata: Record<string, unknown>; why: string[]; policy: string | null; policy_version: number | null; questions: { question: string; asked_by: string; asked_at: string; answer: string | null }[]; next: { id: string; name: string } | null };
 type Person = { id: string; name: string; email: string; title: string; team: string };
 type QueueAgent = { id: string; name: string; vendor: string; model: string | null; owner: string | null; status: "active" | "paused"; watch_only: boolean; limits: Record<string, number>; connected_at: string };
-type Queue = { workspace: { name: string }; me: Person & { delegation: { to: string; until: string } | null }; people: Person[]; agents: QueueAgent[]; policies: LiveData["policies"]; actions: QueueAction[]; track: LiveData["track"]; livemode: boolean };
+type QueuePolicy = { id: string; name: string; type: "action" | "customer_check"; action_types: string[]; agent_ids: string[]; version: number; nodes: PolicyNode[]; sentence: string; versions: { version: number; published_by: string; published_at: string; sentence: string }[] };
+type Queue = { workspace: { name: string }; me: Person & { delegation: { to: string; until: string } | null }; people: Person[]; agents: QueueAgent[]; policies: QueuePolicy[]; actions: QueueAction[]; track: LiveData["track"]; livemode: boolean };
 
 const words = (k: string) => k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " ");
 const dollars = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
@@ -115,7 +116,21 @@ function toLive(q: Queue, records: DecisionRow[] = []): LiveData {
     mode: q.livemode ? "live" : "test",
     people: q.people.map(toUser),
     agents: q.agents.map(toAgent),
-    policies: q.policies,
+    policies: q.policies.map((p) => ({
+      id: p.id,
+      name: p.name,
+      type: p.type,
+      actionTypeIds: p.action_types,
+      // No agents named means every agent.
+      appliesTo: p.agent_ids.length ? p.agent_ids : q.agents.map((a) => a.id),
+      nodes: p.nodes,
+      sentence: p.sentence,
+      publishedVersion: p.version,
+      version: p.version,
+      hasDraft: false,
+      waitingAffected: 0,
+      versions: p.versions.map((v) => ({ version: v.version, publishedBy: v.published_by, publishedAt: v.published_at, summary: v.sentence, sentence: v.sentence })),
+    })),
     actions: q.actions.map((a) => toAction(a, q.people, q.agents)),
     track: q.track,
     next: Object.fromEntries(q.actions.map((a) => [a.id, a.next ?? undefined])),
@@ -147,6 +162,8 @@ export type LiveApi = {
   askAgent: (actionId: string, q: { question: string; by: string; at: string }) => void;
   answered: (actionId: string) => boolean;
   updateAgent: (id: string, patch: { limits?: Record<string, number>; status?: "active" | "paused"; watch_only?: boolean }) => void;
+  /** Publishes a policy's next version, or a new policy when it has no id yet. Answers the policy's id and version. */
+  publishPolicy: (p: { id?: string; name: string; nodes: PolicyNode[]; sentence: string; agentIds: string[]; actionTypes: string[] }) => Promise<{ id: string; version: number }>;
   signOut: () => void;
 };
 
@@ -154,7 +171,7 @@ const Ctx = createContext<LiveApi | null>(null);
 export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
-const WIRED = ["/approvals", "/decisions", "/agents"];
+const WIRED = ["/approvals", "/decisions", "/agents", "/policies"];
 export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const subscribeNever = () => () => {};
@@ -172,7 +189,7 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
 
 function Live({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const showsRecord = ["/decisions", "/agents"].some((p) => path === p || path.startsWith(`${p}/`));
+  const showsRecord = ["/decisions", "/agents", "/policies"].some((p) => path === p || path.startsWith(`${p}/`));
   const [queue, setQueue] = useState<Queue | null>(null);
   const [history, setHistory] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
@@ -292,6 +309,16 @@ function Live({ children }: { children: React.ReactNode }) {
     [load],
   );
 
+  const publishPolicy = useCallback<LiveApi["publishPolicy"]>(
+    async (p) => {
+      const body = { name: p.name, nodes: p.nodes, sentence: p.sentence, agent_ids: p.agentIds };
+      const res = p.id ? await send(`/v1/policies/${p.id}/versions`, "POST", body) : await send("/v1/policies", "POST", { ...body, action_types: p.actionTypes });
+      await load();
+      return res as unknown as { id: string; version: number };
+    },
+    [load],
+  );
+
   const signOut = useCallback(() => {
     void fetch("/auth/signout", { method: "POST" }).finally(() => {
       clearHint();
@@ -324,9 +351,10 @@ function Live({ children }: { children: React.ReactNode }) {
       askAgent,
       answered: (id) => !!data.answers[id],
       updateAgent,
+      publishPolicy,
       signOut,
     };
-  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, updateAgent, signOut]);
+  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, updateAgent, publishPolicy, signOut]);
 
   if (failed && !queue) {
     return (
@@ -352,7 +380,7 @@ export function NotConnected() {
     <InlineState
       className="h-full"
       title={`${words(name)} is not connected to your workspace yet.`}
-      description="Approvals, Decisions and Agents are using your real records. Other screens follow, and until then they stay empty rather than show sample data."
+      description="Approvals, Decisions, Agents and Policies are using your real records. Other screens follow, and until then they stay empty rather than show sample data."
     />
   );
 }

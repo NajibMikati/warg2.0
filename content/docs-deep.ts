@@ -6,7 +6,6 @@ import type { Block } from "@/components/landing/prose";
 import { deepGuides } from "./docs-deep-guides";
 
 export const deepen: Record<string, Block[]> = {
-  ...deepGuides,
   quickstart: [
     { h2: "If you are building the agent" },
     { p: "The steps above connect an agent from a vendor. An agent you build calls the API directly, and the whole integration is one call in front of each side effect. Use a `wk_test_` key while you do this: it runs your real agents, limits, policies and people, and writes to a separate record." },
@@ -194,3 +193,5 @@ export const deepen: Record<string, Block[]> = {
     { p: "For how to place the check in an agent's tools, see [how to wrap an action](/docs/architecture/failure-modes#how-to-wrap-an-action)." },
   ],
 };
+
+for (const [slug, blocks] of Object.entries(deepGuides)) deepen[slug] = [...(deepen[slug] ?? []), ...blocks];
