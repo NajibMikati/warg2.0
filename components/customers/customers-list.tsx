@@ -2,6 +2,7 @@
 
 import { Bot, Building2, Calendar, CircleDollarSign, Flag, Handshake, ListFilter, RotateCcw, Search } from "lucide-react";
 import Link from "next/link";
+import { useLive } from "@/components/live/live-provider";
 import { useAppState } from "@/lib/store";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -39,7 +40,9 @@ export function CustomersList() {
   const [q, setQ] = useState("");
   const [f, setF] = useState<Filters>({});
   const { workspaceMode } = useAppState();
-  const all = useMemo(() => (params.get("state") === "empty" || workspaceMode === "new" ? [] : listCustomers()), [params, workspaceMode]);
+  const live = useLive();
+  // A signed-in person's customers change as their agents act, so they are read again with each load of their workspace.
+  const all = useMemo(() => (!live && (params.get("state") === "empty" || workspaceMode === "new") ? [] : listCustomers()), [params, workspaceMode, live]);
 
   const rows = all.filter((c) => {
     if (q && !`${c.name} ${c.email} ${c.id}`.toLowerCase().includes(q.toLowerCase())) return false;

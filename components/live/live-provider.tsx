@@ -38,6 +38,7 @@ function toAction(a: QueueAction, people: Person[], agents: QueueAgent[]): Actio
   return {
     id: a.id,
     agentId: a.agent,
+    customerId: a.customer ?? undefined,
     type: a.type,
     summary: a.summary,
     amount: a.amount === null ? undefined : a.amount / 100,
@@ -215,7 +216,7 @@ const Ctx = createContext<LiveApi | null>(null);
 export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
-const WIRED = ["/approvals", "/decisions", "/agents", "/policies", "/settings"];
+const WIRED = ["/approvals", "/decisions", "/agents", "/policies", "/settings", "/customers"];
 export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const subscribeNever = () => () => {};
@@ -233,7 +234,7 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
 
 function Live({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const showsRecord = ["/decisions", "/agents", "/policies"].some((p) => path === p || path.startsWith(`${p}/`));
+  const showsRecord = ["/decisions", "/agents", "/policies", "/customers"].some((p) => path === p || path.startsWith(`${p}/`));
   const showsSettings = path === "/settings" || path.startsWith("/settings/");
   const [queue, setQueue] = useState<Queue | null>(null);
   const [settings, setSettings] = useState<ServerSettings | null>(null);
@@ -453,7 +454,7 @@ export function NotConnected() {
     <InlineState
       className="h-full"
       title={`${words(name)} is not connected to your workspace yet.`}
-      description="Approvals, Decisions, Agents, Policies and Settings are using your real records. Other screens follow, and until then they stay empty rather than show sample data."
+      description="Everything but Audits and the shadow report is using your real records. Other screens follow, and until then they stay empty rather than show sample data."
     />
   );
 }

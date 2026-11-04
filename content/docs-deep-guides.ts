@@ -86,6 +86,11 @@ export const deepGuides: Record<string, Block[]> = {
     { p: "**Settings**, **Health** shows each connection as Healthy, Errors or Not connected, with its events today. Act on Errors quickly: a system that stops reporting means payments in that period cannot be checked at all." },
     { note: "Money checks are planned for the hosted service. These screens run on demo data today. See [what is built](/docs/architecture/status).", tone: "warning" },
   ],
+  "customers": [
+    { h2: "On real data" },
+    { p: "A customer appears when an agent first names them in a check, by the `customer` id it sends. Money counts only refunds, credits and goodwill that were approved." },
+    { note: "Warg does not hold customer names or emails yet, so a customer shows as their id. Promises, messages, flags and data access are not connected, and those tabs stay empty until they are. The record shown is the newest 1,000 actions.", tone: "warning" },
+  ],
   "customers/promises": [
     { h2: "What happens to a promise" },
     { table: { head: ["State", "Means", "Who acts"], rows: [["Open", "Made, and its date has not passed", "No one yet"], ["Overdue", "Its date passed with no sign it was kept", "The customer's owner, before the customer chases"], ["Kept", "The system of record shows it happened", "No one"], ["Broken", "It was not kept", "Whoever reviews the month's report"]] } },

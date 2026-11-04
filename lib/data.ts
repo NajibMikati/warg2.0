@@ -21,7 +21,7 @@ import { decisionRows, LIMIT_RAISED_AT, MODEL_CHANGE, movedMoney, RECORD_MONTHS,
 import { agentStatsFrom, limitEvidenceFrom, periodOf, policyStatsFrom, summarizeAudit, typeRecordsFrom, withinDays, type AuditSummary } from "./metrics";
 
 export type { DecisionRow };
-import type { ActionTypeId, Agent, AuditPeriod, CustomerCheck, Policy, PolicyNode, User, VendorId } from "./types";
+import type { ActionTypeId, Agent, AuditPeriod, Customer, CustomerCheck, Policy, PolicyNode, User, VendorId } from "./types";
 import { evaluate, impactOf, type Facts } from "./policy-eval";
 import { connectionErrors } from "./mock/connection-errors";
 
@@ -242,16 +242,56 @@ export function formatLimit(l: { kind: "amount" | "count"; value: number; curren
   return `${new Intl.NumberFormat("en-US").format(l.value)} ${l.period === "day" ? "per day" : `per ${noun}`}`;
 }
 
+const formatFirstSeen = (iso: string) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" }).format(new Date(iso));
+const MONEY_OUT: Record<string, "refunds" | "credits" | "goodwill"> = { refund: "refunds", store_credit: "credits", goodwill_payment: "goodwill" };
+
+/**
+ * A real workspace's customers, counted from its own record: everyone an agent named in a check. Warg holds no customer
+ * records of its own yet, so a customer is known by the id the agent sent, and first seen is when an agent first named them.
+ */
+function liveCustomers(records: DecisionRow[], waiting: { customerId?: string; agentId: string; summary: string; requestedAt: string }[]): Customer[] {
+  const seen = new Map<string, Customer>();
+  const entry = (id: string): Customer => {
+    let c = seen.get(id);
+    if (!c) {
+      c = { id, name: id, email: "", since: "", moneyToCustomer: { lifetime: 0, last30: 0, refunds: 0, credits: 0, goodwill: 0, currency: "USD" }, openCommitments: 0, flags: 0, repeatContacts30: 0, agentIds: [] };
+      seen.set(id, c);
+    }
+    return c;
+  };
+  const note = (c: Customer, agentId: string, summary: string, at: string) => {
+    if (!c.agentIds.includes(agentId)) c.agentIds.push(agentId);
+    if (!c.since || at < c.since) c.since = at;
+    if (!c.lastAction || at > c.lastAction.at) c.lastAction = { summary, at };
+  };
+  for (const a of waiting) if (a.customerId) note(entry(a.customerId), a.agentId, a.summary, a.requestedAt);
+  for (const r of records) {
+    if (!r.customerId) continue;
+    const c = entry(r.customerId);
+    note(c, r.action.agentId, r.action.summary, r.action.requestedAt);
+    const kind = MONEY_OUT[r.action.type];
+    if (kind && r.action.amount != null && (r.status === "approved" || r.status === "approved_with_changes")) {
+      c.moneyToCustomer[kind] += r.action.amount;
+      c.moneyToCustomer.lifetime += r.action.amount;
+      if (withinDays(r.decidedAt, 30)) c.moneyToCustomer.last30 += r.action.amount;
+    }
+  }
+  return [...seen.values()].sort((a, b) => (b.lastAction?.at ?? "").localeCompare(a.lastAction?.at ?? ""));
+}
+
 export function listCustomers() {
-  return customers;
+  const l = liveData();
+  return l ? liveCustomers(l.records, l.actions as never) : customers;
 }
 export function customerTotal() {
-  return customers.length;
+  return listCustomers().length;
 }
 export function getCustomer(id: string) {
-  return customerById[id];
+  return liveData() ? listCustomers().find((c) => c.id === id) : customerById[id];
 }
 export function getCustomerTimeline(id: string) {
+  const l = liveData();
+  if (l) return l.records.filter((r) => r.customerId === id).flatMap((r) => r.timeline ?? []).sort((a, b) => b.at.localeCompare(a.at));
   return timelineForCustomer(id);
 }
 /** Narrow a list to one customer, one month ("2026-10"), or a range of days ("2026-08-01" to "2026-10-18", inclusive). */
@@ -272,15 +312,19 @@ const scoped = <T extends { customerId?: string }>(list: T[], at: (x: T) => stri
 
 /** Commitments belong to the period they were made in. */
 export function listCommitments(scope?: string | Scope) {
+  if (liveData()) return [];
   return scoped(commitments, (x) => x.madeAt, scope);
 }
 export function listReconciliations(scope?: string | Scope) {
+  if (liveData()) return [];
   return scoped(reconciliations, (x) => x.at, scope);
 }
 export function listCustomerChecks(scope?: string | Scope) {
+  if (liveData()) return [];
   return scoped(customerChecks, (x) => x.at, scope);
 }
 export function listDataAccess(scope?: string | Scope) {
+  if (liveData()) return [];
   return scoped(dataAccess, (x) => x.at, scope);
 }
 
@@ -465,6 +509,11 @@ export function policyImpact(p: { actionTypeIds: string[]; appliesTo: string[] }
 
 /** Everything still open for a customer: overdue first, then open promises, flags, and actions waiting in Approvals. */
 export function customerOpenItems(customerId: string) {
+  const l = liveData();
+  if (l) {
+    const waiting = (l.actions as unknown as (typeof waitingActions)).filter((x) => x.customerId === customerId);
+    return { promises: [] as typeof commitments, flags: [] as typeof customerChecks, waiting, total: waiting.length };
+  }
   const promises = commitments.filter((k) => k.customerId === customerId && (k.status === "open" || k.status === "overdue")).sort((a, b) => (a.status === "overdue" ? -1 : 0) - (b.status === "overdue" ? -1 : 0) || a.dueAt.localeCompare(b.dueAt));
   const flags = customerChecks.filter((k) => k.customerId === customerId && k.result === "flagged");
   const waiting = waitingActions.filter((a) => a.customerId === customerId);
@@ -473,6 +522,13 @@ export function customerOpenItems(customerId: string) {
 
 /** One plain paragraph about a customer, written from the record. No pronouns: the name carries it. */
 export function customerSummary(customerId: string) {
+  if (liveData()) {
+    const c = getCustomer(customerId);
+    if (!c) return "";
+    const n = getCustomerTimeline(customerId).filter((e) => e.type === "decision").length;
+    const open = customerOpenItems(customerId).waiting.length;
+    return `${c.id} was first named by an agent ${formatFirstSeen(c.since)}. ${n === 1 ? "One action has" : `${n} actions have`} been decided${c.moneyToCustomer.lifetime ? `, with ${new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(c.moneyToCustomer.lifetime)} approved to them` : ""}. ${open ? `${open === 1 ? "One action waits" : `${open} actions wait`} in Approvals.` : "Nothing is waiting on anyone."}`;
+  }
   const c = customerById[customerId];
   if (!c) return "";
   const first = c.name.split(" ")[0];

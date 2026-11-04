@@ -209,7 +209,7 @@ export function CustomerPage({ id }: { id: string }) {
             <MetricCard nested label="Credits" value={c.moneyToCustomer.credits} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} />
             <MetricCard nested label="Goodwill" value={c.moneyToCustomer.goodwill} format={{ style: "currency", currency: "USD", minimumFractionDigits: 2 }} />
           </MetricCard>
-          <MetricCard label="Agent actions" icon={<Bot />} help="Everything an agent did for or about this customer: actions, messages, and data access." value={actionCount} detail={<>by <b>{c.agentIds.length} agents</b> from {vendors.size} {vendors.size === 1 ? "vendor" : "vendors"}</>} />
+          <MetricCard label="Agent actions" icon={<Bot />} help="Everything an agent did for or about this customer: actions, messages, and data access." value={actionCount} detail={<>by <b>{c.agentIds.length} {c.agentIds.length === 1 ? "agent" : "agents"}</b> from {vendors.size} {vendors.size === 1 ? "vendor" : "vendors"}</>} />
           <MetricCard label="Open commitments" icon={<Handshake />} value={c.openCommitments} detail={overdue ? <><b className="!text-waiting">1</b> overdue</> : "All on time"} />
           <MetricCard label="Audit flags" icon={<Flag />} value={c.flags} detail={c.flags ? "Needs review" : "Nothing flagged"} />
           <MetricCard label="Repeat contacts" icon={<Repeat />} value={c.repeatContacts30} detail="last 30 days" />
