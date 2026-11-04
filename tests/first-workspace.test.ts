@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createFirstWorkspace } from "@/server/admin";
-import { mintKey } from "@/server/api/auth";
+import { addAgent, createFirstWorkspace, registerApiKey } from "@/server/admin";
+import { AGENT_SCOPES, mintKey } from "@/server/api/auth";
 import { migrate, openLocal, setDb, type Db } from "@/server/db/client";
 import { call, check } from "./helpers";
 
@@ -36,5 +36,18 @@ describe("production's first workspace", () => {
   });
   it("refuses to run twice", async () => {
     await expect(createFirstWorkspace(db, input)).rejects.toThrow(/already has a workspace/);
+  });
+
+  it("adds another key from its hash alone, and an agent's key cannot raise its limit", async () => {
+    const { rows } = await db.query<{ id: string }>("SELECT id FROM workspaces LIMIT 1");
+    const workspace = rows[0]!.id;
+    await addAgent(db, workspace, { id: "agt_first", name: "First", vendor: "custom" });
+    const { key, hash, hint } = mintKey("test");
+    const id = await registerApiKey(db, workspace, "test", "Agent", hash, hint, AGENT_SCOPES);
+    expect((await check(key, { agent: "agt_first", action: "refund", amount: 100 })).status).toBe(200);
+    expect((await call(key, "PATCH", "/v1/agents/agt_first", { status: "paused" })).status).toBe(403);
+    expect(JSON.stringify((await db.query("SELECT * FROM api_keys WHERE id = $1", [id])).rows)).not.toContain(key);
+    await expect(registerApiKey(db, workspace, "test", "Oops", key, hint, AGENT_SCOPES)).rejects.toThrow(/never the key/);
+    await expect(registerApiKey(db, workspace, "live", "Wrong mode", hash, hint, AGENT_SCOPES)).rejects.toThrow(/hint/);
   });
 });

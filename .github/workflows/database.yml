@@ -12,10 +12,48 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "migrate applies new migrations. setup does that too, and creates warg_api or sets its password. check proves warg_api is limited."
+        description: "migrate applies new migrations. setup does that too, and creates warg_api or sets its password. check proves warg_api is limited. The others add the first workspace, an agent or a key from its hash."
         type: choice
-        options: [migrate, setup, check]
+        options: [migrate, setup, check, first-workspace, agent, register-key]
         default: migrate
+      name:
+        description: "The name of the workspace, agent or key."
+        type: string
+      owner:
+        description: "first-workspace: the owner's name."
+        type: string
+      email:
+        description: "first-workspace: the owner's email. It shows in this run's log."
+        type: string
+      key_hash:
+        description: "first-workspace: the live key. register-key: the key. The hash from `npm run warg -- mint-key`, never the key."
+        type: string
+      key_hint:
+        description: "The hint printed with that hash."
+        type: string
+      test_hash:
+        description: "first-workspace, optional: a test key's hash."
+        type: string
+      test_hint:
+        description: "first-workspace, optional: the hint printed with it."
+        type: string
+      workspace:
+        description: "agent and register-key: the workspace's id."
+        type: string
+      agent_id:
+        description: "agent: its id, such as agt_support."
+        type: string
+      vendor:
+        description: "agent: who makes it."
+        type: string
+      mode:
+        description: "register-key: test or live."
+        type: choice
+        options: [test, live]
+      scopes:
+        description: "register-key: an agent can check and read. A manager can also change limits and manage keys."
+        type: choice
+        options: [agent, manager]
 permissions:
   contents: read
 concurrency:
@@ -43,6 +81,28 @@ jobs:
           TASK: ${{ inputs.task || 'migrate' }}
           OWNER_URL: ${{ secrets.WARG_OWNER_DATABASE_URL }}
           WARG_API_PASSWORD: ${{ secrets.WARG_API_PASSWORD }}
+          # Inputs arrive as variables and never inside the script, so no input can run as a command.
+          NAME: ${{ inputs.name }}
+          WORKSPACE: ${{ inputs.workspace }}
+          AGENT_ID: ${{ inputs.agent_id }}
+          VENDOR: ${{ inputs.vendor }}
+          MODE: ${{ inputs.mode }}
+          KEY_HASH: ${{ inputs.key_hash }}
+          KEY_HINT: ${{ inputs.key_hint }}
+          SCOPES: ${{ inputs.scopes }}
+          WARG_FIRST_NAME: ${{ inputs.name }}
+          WARG_FIRST_OWNER: ${{ inputs.owner }}
+          WARG_FIRST_EMAIL: ${{ inputs.email }}
+          WARG_FIRST_LIVE_HASH: ${{ inputs.key_hash }}
+          WARG_FIRST_LIVE_HINT: ${{ inputs.key_hint }}
+          WARG_FIRST_TEST_HASH: ${{ inputs.test_hash }}
+          WARG_FIRST_TEST_HINT: ${{ inputs.test_hint }}
         run: |
           if [ -z "$OWNER_URL" ]; then echo "Set the WARG_OWNER_DATABASE_URL secret first."; exit 1; fi
-          DATABASE_URL="$OWNER_URL" npm run --silent warg -- "$TASK"
+          case "$TASK" in
+            migrate|setup|check|first-workspace) args=("$TASK") ;;
+            agent) args=(agent "$WORKSPACE" "$AGENT_ID" "$NAME" "$VENDOR") ;;
+            register-key) args=(register-key "$WORKSPACE" "$MODE" "$NAME" "$KEY_HASH" "$KEY_HINT" "$SCOPES") ;;
+            *) echo "Unknown task."; exit 1 ;;
+          esac
+          DATABASE_URL="$OWNER_URL" npm run --silent warg -- "${args[@]}"

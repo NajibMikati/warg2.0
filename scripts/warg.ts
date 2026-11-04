@@ -13,14 +13,16 @@
  *   npm run warg -- mint-key <test|live> On your laptop, touching no database: makes a key, and prints it with the hash to send.
  *   npm run warg -- first-workspace      With the owner's DATABASE_URL, in the Database workflow: see "The first workspace"
  *                                        in server/README.md. Reads WARG_FIRST_* from the environment.
+ *   npm run warg -- agent <workspace> <agent id> <name> <vendor>   In the Database workflow, like first-workspace.
+ *   npm run warg -- register-key <workspace> <test|live> <name> <hash> <hint> <agent|manager>   Likewise. A manager can also change limits and manage keys.
  *   npm run warg -- leads                What people sent through the contact form.
  *   npm run warg -- session <workspace> <person> <test|live>   Sign a person in, until WorkOS is connected.
  *
  * Uses DATABASE_URL if set, otherwise the local database in .data/. Stop `npm run dev` first when using the local one:
  * the embedded Postgres takes one process at a time.
  */
-import { createApiKey, createFirstWorkspace, createSession, revokeApiKey } from "@/server/admin";
-import { asCaller, DEFAULT_SCOPES, mintKey, type Mode } from "@/server/api/auth";
+import { addAgent, createApiKey, createFirstWorkspace, createSession, registerApiKey, revokeApiKey } from "@/server/admin";
+import { AGENT_SCOPES, asCaller, DEFAULT_SCOPES, mintKey, type Mode } from "@/server/api/auth";
 import { verifyRecord } from "@/server/api/ledger";
 import { getDb, migrate, openNeon, type Db } from "@/server/db/client";
 import { API_LOGIN, apiLoginExists, apiLoginUrl, checkApiLogin, provisionApiLogin } from "@/server/provision";
@@ -37,6 +39,7 @@ async function main() {
   if (process.argv[2] === "mint-key") {
     const mode = process.argv[3];
     if (mode !== "test" && mode !== "live") throw new Error("Usage: mint-key <test|live>");
+    if (process.env.CI) throw new Error("A key made here would be printed into a log. Run this on your own computer.");
     const { key, hash, hint } = mintKey(mode);
     console.log(`Key, for your password manager. Shown once, and Warg never sees it:\n  ${key}\n\nFor the Database workflow:\n  hash ${hash}\n  hint ${hint}`);
     return;
@@ -94,6 +97,7 @@ async function main() {
       break;
     }
     case "key": {
+      if (process.env.CI) throw new Error("This prints a key, and a log must never hold one. Use mint-key and register-key.");
       const manage = args.includes("--manage-keys");
       const [workspace, mode, ...name] = args.filter((a) => a !== "--manage-keys");
       if (!workspace || (mode !== "test" && mode !== "live")) throw new Error("Usage: key <workspace> <test|live> <name> [--manage-keys]");
@@ -115,6 +119,19 @@ async function main() {
       console.log(`Created workspace ${id} with ${keys.length} ${keys.length === 1 ? "key" : "keys"}.`);
       break;
     }
+    case "agent": {
+      const [workspace, id, name, vendor] = args;
+      if (!workspace || !id || !name || !vendor) throw new Error("Usage: agent <workspace> <agent id> <name> <vendor>");
+      await addAgent(db, workspace, { id, name, vendor });
+      console.log(`Added agent ${id}.`);
+      break;
+    }
+    case "register-key": {
+      const [workspace, mode, name, hash, hint, kind] = args;
+      if (!workspace || (mode !== "test" && mode !== "live") || !name || !hash || !hint || (kind !== "agent" && kind !== "manager")) throw new Error("Usage: register-key <workspace> <test|live> <name> <hash> <hint> <agent|manager>");
+      console.log(`Registered key ${await registerApiKey(db, workspace, mode, name, hash, hint, kind === "manager" ? [...DEFAULT_SCOPES, "keys:write"] : AGENT_SCOPES)}.`);
+      break;
+    }
     case "leads": {
       console.table((await db.query("SELECT created_at, name, email, company, agents, source, message FROM leads ORDER BY created_at DESC LIMIT 100")).rows);
       break;
@@ -132,7 +149,7 @@ async function main() {
       break;
     }
     default:
-      throw new Error("Commands: setup, check, migrate, seed, key, revoke, mint-key, first-workspace, leads, session, verify. See the top of scripts/warg.ts.");
+      throw new Error("Commands: setup, check, migrate, seed, key, revoke, mint-key, first-workspace, agent, register-key, leads, session, verify. See the top of scripts/warg.ts.");
   }
   await db.close();
 }
