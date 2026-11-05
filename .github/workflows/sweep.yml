@@ -1,0 +1,22 @@
+# Times out approvals nobody decided. Without this, an unanswered action waits forever.
+name: Sweep
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: sweep
+  cancel-in-progress: true
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call the sweep
+        env:
+          SECRET: ${{ secrets.WARG_CRON_SECRET }}
+          URL: ${{ vars.WARG_API_URL || 'https://warg2.vercel.app' }}
+        run: |
+          if [ -z "$SECRET" ]; then echo "Set the WARG_CRON_SECRET secret first."; exit 1; fi
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST "$URL/internal/sweep" -H "Authorization: Bearer $SECRET"
