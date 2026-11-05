@@ -426,7 +426,7 @@ const { valid, head_hash } = await warg.record.verify();`,
       { h3: "What is built today?" },
       { p: "[This page](/docs/architecture/status) is kept up to date. Pages about something that only runs in the demo say so at the top." },
       { h3: "Can I try it without touching production?" },
-      { p: "Yes, in two ways. Watch only lets every action run and records what Warg would have decided. A `wk_test_` key uses your real agents and rules, and keeps its own actions and record." },
+      { p: "Yes, in three ways. [Replay](/docs/shadow-mode#replay-your-history) shows what your rules would have done over past actions, and nothing runs. Watch only lets every action run and records what Warg would have decided. A `wk_test_` key uses your real agents and rules, and keeps its own actions and record." },
     ],
   },
 ];

@@ -3,7 +3,8 @@
 import { Ban, Bot, Clock, Download, Eye, Hand, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { AgentAvatar, Banner, Button, DateRangePicker, InlineState, MetricCard, toast, type DateRange } from "@/components/ui";
+import { AgentAvatar, Banner, Button, DateRangePicker, InlineState, MetricCard, Tabs, TabsList, TabsTrigger, toast, type DateRange } from "@/components/ui";
+import { ReplaySection } from "./replay-section";
 import { useLive } from "@/components/live/live-provider";
 import { PageHeader } from "@/components/shell/page-header";
 import { TODAY } from "@/lib/clock";
@@ -20,6 +21,7 @@ const minusFrom = (today: string, days: number) => new Date(new Date(`${today}T1
 export function ShadowReport() {
   const { shadow } = useAppState();
   const live = useLive();
+  const [tab, setTab] = useState<"watch" | "replay">("watch");
   const [today] = useState(() => (live ? new Date().toLocaleDateString("en-CA") : TODAY));
   const minus = (days: number) => minusFrom(today, days);
   const [range, setRange] = useState<DateRange>({ start: minus(29), end: today });
@@ -30,10 +32,10 @@ export function ShadowReport() {
     <>
       <PageHeader
         title="Shadow report"
-        count={label}
+        count={tab === "replay" ? "Looking back" : label}
         actions={
           <>
-            <div className="w-60">
+            <div className={tab === "replay" ? "hidden" : "w-60"}>
               <DateRangePicker
                 value={range}
                 onChange={setRange}
@@ -47,48 +49,27 @@ export function ShadowReport() {
                 ]}
               />
             </div>
-            <Button
-              icon={<Download />}
-              onClick={async () => {
-                downloadBlob(
-                  await buildPdf({
-                    kind: "Shadow report",
-                    title: `Shadow report, ${label}`,
-                    meta: [getWorkspace().name, "What Warg would have decided under your policies. Every action ran as it did; nothing was held."],
-                    figures: [
-                      { value: formatCount(r.actions), label: "actions watched" },
-                      { value: formatCount(r.automatic), label: "would decide automatically" },
-                      { value: formatCount(r.people), label: "would send to people" },
-                      { value: formatMoneyShort(r.held), label: "would hold for review" },
-                    ],
-                    sections: [
-                      {
-                        heading: "What Warg would have done",
-                        rows: [
-                          { label: "Decided automatically", value: formatCount(r.automatic), tone: "done" },
-                          { label: "Sent to people", value: formatCount(r.people) },
-                          { label: "Blocked", value: formatCount(r.blocked), tone: r.blocked ? "open" : "ink" },
-                          { label: "Money held for review", value: formatMoney(r.held) },
-                          { label: "Approver time saved", value: `${formatEffort(r.minutesSaved)}, at about ${MINUTES_PER_REVIEW} minutes per review`, tone: "muted" },
-                        ],
-                      },
-                      {
-                        heading: "By agent",
-                        rows: r.byAgent.map((a) => ({ label: getAgent(a.agentId)?.name ?? "", value: `${formatCount(a.automatic)} automatic, ${formatCount(a.people)} to people, ${formatCount(a.blocked)} blocked, ${formatMoney(a.held)} held` })),
-                      },
-                    ],
-                  }),
-                  "warg-shadow-report.pdf",
-                );
-                toast("Export ready.", { body: "warg-shadow-report.pdf is in Downloads." });
-              }}
-            >
-              Export PDF
-            </Button>
+            {tab === "watch" && (
+              <Button
+                icon={<Download />}
+                onClick={() => void exportShadowPdf(r, `Shadow report, ${label}`, "What Warg would have decided under your policies. Every action ran as it did; nothing was held.", "warg-shadow-report.pdf")}
+              >
+                Export PDF
+              </Button>
+            )}
           </>
         }
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {live && (
+          <Tabs value={tab} onValueChange={(v) => setTab(v as "watch" | "replay")}>
+            <TabsList className="px-8 pt-3 max-md:px-4">
+              <TabsTrigger value="watch">Watch only</TabsTrigger>
+              <TabsTrigger value="replay">Replay</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        )}
+        {tab === "replay" ? <ReplaySection /> : <>
         <Banner tone="info" bleed icon={<Eye aria-hidden />}>
           {live
             ? watching.length
@@ -101,17 +82,33 @@ export function ShadowReport() {
             {live ? "Your agents" : "Watch only settings"}
           </Link>
         </Banner>
+        {live && r.actions === 0 ? (
+          <InlineState className="px-4 py-12" title="Nothing watched in these dates." description="Put an agent in Watch only, and each action it proposes shows here with what Warg would have decided. To look back instead, use Replay." />
+        ) : (
+          <ReportBody r={r} />
+        )}
+        </>}
+      </div>
+    </>
+  );
+}
+
+type ReportFigures = ReturnType<typeof shadowReport>;
+
+/** The figures and the table by agent, for what Warg watched and for what it replayed. */
+export function ReportBody({ r, watchedLabel = "actions watched" }: { r: ReportFigures; watchedLabel?: string }) {
+  return (
+    <>
         <div className="grid grid-cols-5 gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-3 max-md:grid-cols-1 max-md:px-4">
-          <MetricCard label="Would decide automatically" icon={<Bot />} value={r.automatic} detail={<>of <b>{formatCount(r.actions)}</b> actions watched</>} />
+          <MetricCard label="Would decide automatically" icon={<Bot />} value={r.automatic} detail={<>of <b>{formatCount(r.actions)}</b> {watchedLabel}</>} />
           <MetricCard label="Would send to people" icon={<Users />} value={r.people} detail="held for a decision" />
           <MetricCard label="Would block" icon={<Ban />} value={r.blocked} detail="stopped before running" />
           <MetricCard label="Money held for review" icon={<Hand />} value={r.held} format={SHORT_MONEY} exact={formatMoney(r.held)} detail="a person would have seen it first" />
-          <MetricCard label="Approver time saved" icon={<Clock />} value={Math.round(r.minutesSaved / 60)} detail={`hours, at about ${MINUTES_PER_REVIEW} minutes per review`} />
+          <MetricCard label="Approver time saved" icon={<Clock />} value={r.minutesSaved < 60 ? r.minutesSaved : Math.round(r.minutesSaved / 60)} detail={`${r.minutesSaved < 60 ? "minutes" : "hours"}, at about ${MINUTES_PER_REVIEW} minutes per review`} />
         </div>
-        {live && r.actions === 0 && <InlineState className="py-12" title="Nothing watched in these dates." description="Put an agent in Watch only, and each action it proposes shows here with what Warg would have decided." />}
-        <section className={live && r.actions === 0 ? "hidden" : "px-8 py-6 max-md:px-4"}>
+        <section className="px-8 py-6 max-md:px-4">
           <h2 className="mb-3 text-heading font-semibold text-ink">By agent</h2>
-          <table className="w-full border-separate border-spacing-0 overflow-hidden rounded-card border border-border text-body">
+          <div className="overflow-x-auto"><table className="w-full min-w-120 border-separate border-spacing-0 overflow-hidden rounded-card border border-border text-body">
             <thead>
               <tr className="text-label text-ink-secondary">
                 {["Agent", "Automatic", "To people", "Blocked", "Money held"].map((h, i) => (
@@ -137,9 +134,43 @@ export function ShadowReport() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
-      </div>
     </>
   );
+}
+
+/** The same report as a PDF to forward. */
+export async function exportShadowPdf(r: ReportFigures, title: string, note: string, file: string) {
+  downloadBlob(
+    await buildPdf({
+      kind: "Shadow report",
+      title,
+      meta: [getWorkspace().name, note],
+      figures: [
+        { value: formatCount(r.actions), label: "actions" },
+        { value: formatCount(r.automatic), label: "would decide automatically" },
+        { value: formatCount(r.people), label: "would send to people" },
+        { value: formatMoneyShort(r.held), label: "would hold for review" },
+      ],
+      sections: [
+        {
+          heading: "What Warg would have done",
+          rows: [
+            { label: "Decided automatically", value: formatCount(r.automatic), tone: "done" },
+            { label: "Sent to people", value: formatCount(r.people) },
+            { label: "Blocked", value: formatCount(r.blocked), tone: r.blocked ? "open" : "ink" },
+            { label: "Money held for review", value: formatMoney(r.held) },
+            { label: "Approver time saved", value: `${formatEffort(r.minutesSaved)}, at about ${MINUTES_PER_REVIEW} minutes per review`, tone: "muted" },
+          ],
+        },
+        {
+          heading: "By agent",
+          rows: r.byAgent.map((a) => ({ label: getAgent(a.agentId)?.name ?? "", value: `${formatCount(a.automatic)} automatic, ${formatCount(a.people)} to people, ${formatCount(a.blocked)} blocked, ${formatMoneyShort(a.held)} held` })),
+        },
+      ],
+    }),
+    file,
+  );
+  toast("Export ready.", { body: `${file} is in Downloads.` });
 }

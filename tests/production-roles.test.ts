@@ -27,6 +27,8 @@ async function addActivity(db: Db, w: string, mode: string) {
   await db.query(`INSERT INTO decision_undos (workspace_id, mode, decision_id, action_id, undone_by, undone_at, hash) VALUES ($1, $2, $3, $4, 'usr_maya', $5, 'seeded')`, [w, mode, decision, action, at]);
   await db.query(`INSERT INTO questions (workspace_id, mode, id, action_id, agent_id, question, asked_by, asked_at) VALUES ($1, $2, $3, $4, 'agt_support', 'seeded?', 'usr_maya', $5)`, [w, mode, `qst_${w}_${mode}`, action, at]);
   await db.query(`INSERT INTO idempotency_keys (workspace_id, mode, key, request_hash) VALUES ($1, $2, 'seeded', 'seeded')`, [w, mode]);
+  await db.query(`INSERT INTO replay_runs (workspace_id, mode, id, source, created_by, actions, skipped, policies) VALUES ($1, $2, 'rpl_seed', 'file', 'usr_maya', 1, 0, '[]'::jsonb)`, [w, mode]);
+  await db.query(`INSERT INTO replay_items (workspace_id, mode, run_id, seq, occurred_at, agent_id, action, outcome, reason, why) VALUES ($1, $2, 'rpl_seed', 1, $3, 'agt_support', 'refund', 'approve', 'seeded', '[]'::jsonb)`, [w, mode, at]);
   await asCaller(db, { workspaceId: w, mode: mode as "test" | "live" }, (tx) => appendEvent(tx, { workspaceId: w, mode: mode as "test" | "live" }, { type: "seeded", subject: action, occurredAt: new Date(at), payload: {} }));
 }
 
@@ -121,7 +123,7 @@ describe("the logins production uses", () => {
     const tenantTables = () => db.query<{ name: string }>("SELECT c.relname AS name FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE a.attname = 'workspace_id' AND NOT a.attisdropped AND c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace ORDER BY name").then((r) => r.rows.map((x) => x.name));
     const asA = <T>(fn: (tx: Tx) => Promise<T>, mode: "test" | "live" = "test") => asCaller(db, { workspaceId: WORKSPACE, mode }, fn);
     const sees = (table: string, mode: "test" | "live" = "test") => asA(async (tx) => (await tx.query<{ workspace_id: string; mode?: string }>(`SELECT * FROM ${table}`)).rows, mode);
-    const SEEN_PER_MODE = ["actions", "decisions", "decision_undos", "questions", "record_events", "idempotency_keys"];
+    const SEEN_PER_MODE = ["actions", "decisions", "decision_undos", "questions", "record_events", "idempotency_keys", "replay_runs", "replay_items"];
     const SEEN_BY_WORKSPACE = ["agents", "authority", "people", "policies", "policy_versions", "workspace_settings"];
     const NO_ACCESS = ["api_keys", "sessions"];
 

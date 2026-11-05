@@ -102,6 +102,8 @@ export const rlsTable: { table: string; sees: "workspace" | "workspace and mode"
   { table: "record_events", sees: "workspace and mode", canDo: "Read, insert." },
   { table: "questions", sees: "workspace and mode", canDo: "Read, insert. Update `answer` and `answered_at` only." },
   { table: "idempotency_keys", sees: "workspace and mode", canDo: "Read, insert, update, delete." },
+  { table: "replay_runs", sees: "workspace and mode", canDo: "Read, insert." },
+  { table: "replay_items", sees: "workspace and mode", canDo: "Read, insert." },
 ];
 
 /** Tables the request role has no access to at all. A test checks it holds no privilege on them. */
@@ -125,6 +127,7 @@ export const eventTypes: [string, string, string][] = [
   ["key.revoked", "The key's id", "A key was stopped. Holds which key did it, and the hint."],
   ["agent.updated", "The agent's id", "A limit, Watch only or the agent's status changed. Holds what changed."],
   ["policy.published", "The policy's id", "A new policy version went live."],
+  ["replay.run", "The replay's id", "Someone asked what today's rules would have done. Holds who, how many actions and which policy versions. Nothing else changed."],
   ["authority.changed", "The person's id", "What someone may approve changed. Holds who changed it, before and after."],
   ["workspace.updated", "The workspace's id", "The approval timeout changed. Holds who changed it, before and after."],
 ];
@@ -682,7 +685,7 @@ export const engineeringPages: EngineeringPage[] = [
         "**Vendor connectors.** Decagon, Sierra, Intercom and the others have integration pages, and no running connector. Custom agents through the SDK work.",
         "**Money checks against payment systems.** The screens exist on demo data. Reconciling with Stripe, Shopify or NetSuite is not built.",
         "**Slack approvals, webhooks, the Python and Go SDKs, the CLI and the MCP server.**",
-        "**Other dashboard screens on real data:** Audits runs on demo data. The shadow report counts what agents did while in Watch only, from then on, and replaying past actions is not built. A customer is known by the id your agent sends, with promises, messages and data access still to come. In Settings, Notifications, Integrations, Controls and Health are not connected, and roles and invitations wait for sign-in.",
+        "**Other dashboard screens on real data:** Audits runs on demo data. Replay works from the record or an uploaded file, and fetching history from a vendor is not built. A customer is known by the id your agent sends, with promises, messages and data access still to come. In Settings, Notifications, Integrations, Controls and Health are not connected, and roles and invitations wait for sign-in.",
         "**Publishing head hashes** somewhere outside Warg. See [the record](/docs/architecture/record#what-it-proves-and-what-it-does-not).",
       ] },
       { h2: "Between this and production" },

@@ -13,7 +13,7 @@ const IDEMPOTENCY_HOURS = 24;
 const DEFAULT_TIMEOUT_MINUTES = 240;
 
 /** Strings Postgres cannot keep in jsonb: a NUL character or half of a surrogate pair. */
-const storable = (v: unknown): boolean => {
+export const storable = (v: unknown): boolean => {
   if (typeof v === "string") return !v.includes("\u0000") && v.isWellFormed();
   if (Array.isArray(v)) return v.every(storable);
   if (v && typeof v === "object") return Object.entries(v).every(([k, x]) => storable(k) && storable(x));
@@ -56,7 +56,7 @@ export function parse<S extends z.ZodType>(schema: S, body: unknown): z.infer<S>
   throw new ApiError("invalid_request", unknownKey ? `Unknown parameter: ${unknownKey}.` : issue.message, param || undefined);
 }
 
-async function loadPolicies(tx: Tx, caller: Caller, agentId: string, action: string): Promise<DecidePolicy[]> {
+export async function loadPolicies(tx: Tx, caller: Caller, agentId: string, action: string): Promise<DecidePolicy[]> {
   const { rows } = await tx.query<{ id: string; name: string; version: number; nodes: DecidePolicy["nodes"] }>(
     `SELECT p.id, p.name, v.version, v.nodes
      FROM policies p

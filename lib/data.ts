@@ -670,6 +670,35 @@ export function shadowReport(from: string, to: string, agentIds?: string[]) {
   return { ...total, held: Math.round(total.held * 100) / 100, minutesSaved: total.automatic * MINUTES_PER_REVIEW, byAgent: [...byAgent.entries()].map(([agentId, v]) => ({ agentId, ...v, held: Math.round(v.held * 100) / 100 })) };
 }
 
+export type ReplayItem = { agentId: string; type: string; amount?: number; outcome: string };
+
+/** The same figures as the shadow report, from a replay's answers. The two read alike because they mean the same thing. */
+export function replaySummary(items: ReplayItem[]) {
+  const moved = new Set(["refund", "store_credit", "goodwill_payment", "discount", "purchase_order"]);
+  const byAgent = new Map<string, { automatic: number; people: number; blocked: number; held: number }>();
+  const total = { actions: items.length, automatic: 0, people: 0, blocked: 0, held: 0 };
+  for (const x of items) {
+    const a = byAgent.get(x.agentId) ?? { automatic: 0, people: 0, blocked: 0, held: 0 };
+    const auto = x.outcome === "approve" || x.outcome === "safer";
+    if (auto) {
+      a.automatic++;
+      total.automatic++;
+    } else if (x.outcome === "block") {
+      a.blocked++;
+      total.blocked++;
+    } else {
+      a.people++;
+      total.people++;
+    }
+    if (!auto && x.amount != null && moved.has(x.type)) {
+      a.held += x.amount;
+      total.held += x.amount;
+    }
+    byAgent.set(x.agentId, a);
+  }
+  return { ...total, held: Math.round(total.held * 100) / 100, minutesSaved: total.automatic * MINUTES_PER_REVIEW, byAgent: [...byAgent.entries()].map(([agentId, v]) => ({ agentId, ...v, held: Math.round(v.held * 100) / 100 })).sort((a, b) => b.held - a.held) };
+}
+
 // ---------------------------------------------------------------- Value report (ADDENDUM-02 C6)
 
 /** One page for the buyer's CFO: last full month and since joining, counted from the record. */
