@@ -54,11 +54,13 @@ export function PageActions({ markdownUrl: canonical }: { markdownUrl: string })
         View as Markdown
       </a>
       <a className="docs-copy" href={`https://claude.ai/new?q=${prompt}`} target="_blank" rel="noreferrer">
-        <Out />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logos/assistants/claude.png" alt="" width={14} height={14} />
         Ask Claude
       </a>
       <a className="docs-copy" href={`https://chatgpt.com/?q=${prompt}`} target="_blank" rel="noreferrer">
-        <Out />
+        {/* Black in its file, so it is drawn in the text's color to show in both themes. */}
+        <span className="docs-copy__mark" aria-hidden />
         Ask ChatGPT
       </a>
     </>

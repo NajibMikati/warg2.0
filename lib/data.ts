@@ -640,12 +640,15 @@ export function authorityCheck(a: { type: string; amount?: number; assignedTo?: 
  */
 export function shadowReport(from: string, to: string, agentIds?: string[]) {
   const dayOf = (iso: string) => new Date(new Date(iso).getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
-  const rows = decisionRows.filter((x) => x.status !== "waiting" && x.decidedAt && dayOf(x.decidedAt) >= from && dayOf(x.decidedAt) <= to && (!agentIds || agentIds.includes(x.action.agentId)));
+  const l = liveData();
+  // A real workspace reports only what it watched: each answer is the one Warg recorded at the time, never worked out later.
+  const watched = l ? l.records.filter((x) => x.wouldHave && x.decidedAt && dayOf(x.decidedAt) >= from && dayOf(x.decidedAt) <= to && (!agentIds || agentIds.includes(x.action.agentId))) : [];
+  const rows = l ? watched : decisionRows.filter((x) => x.status !== "waiting" && x.decidedAt && dayOf(x.decidedAt) >= from && dayOf(x.decidedAt) <= to && (!agentIds || agentIds.includes(x.action.agentId)));
   const byAgent = new Map<string, { automatic: number; people: number; blocked: number; held: number }>();
   const total = { actions: rows.length, automatic: 0, people: 0, blocked: 0, held: 0 };
   for (const x of rows) {
-    const p = policies.find((q) => q.type === "action" && q.actionTypeIds.includes(x.action.type) && q.appliesTo.includes(x.action.agentId));
-    const v = p ? evaluate(p.nodes, factsFor(x)).outcome : "approve";
+    const p = l ? undefined : policies.find((q) => q.type === "action" && q.actionTypeIds.includes(x.action.type) && q.appliesTo.includes(x.action.agentId));
+    const v = l ? x.wouldHave! : p ? evaluate(p.nodes, factsFor(x)).outcome : "approve";
     const a = byAgent.get(x.action.agentId) ?? { automatic: 0, people: 0, blocked: 0, held: 0 };
     if (v === "approve" || v === "safer") {
       a.automatic++;

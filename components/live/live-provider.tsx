@@ -60,7 +60,7 @@ function toAction(a: QueueAction, people: Person[], agents: QueueAgent[]): Actio
 }
 
 type HistoryEvent = { id: string; type: string; at: string; payload: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
-type History = { rows: { action: QueueAction; decision: { id: string; outcome: string; decided_by: { kind: string; id: string | null }; reason: string; instead?: { amount?: number; description?: string }; policy: string | null; policy_version: number | null; decided_at: string; hash: string } | null; events: HistoryEvent[] }[]; truncated: boolean };
+type History = { rows: { action: QueueAction; decision: { id: string; outcome: string; decided_by: { kind: string; id: string | null }; reason: string; watch_only?: boolean; would_have?: { outcome: string } | null; instead?: { amount?: number; description?: string }; policy: string | null; policy_version: number | null; decided_at: string; hash: string } | null; events: HistoryEvent[] }[]; truncated: boolean };
 
 const STATUS: Record<string, DecisionStatus> = { approve: "approved", safer: "approved", change: "approved_with_changes", reject: "rejected", block: "blocked" };
 
@@ -105,6 +105,7 @@ function toRecords(h: History, q: Queue): DecisionRow[] {
       customerId: row.action.customer ?? undefined,
       timeline: toTimeline(row, q.people),
       hash: d?.hash ?? "",
+      wouldHave: d?.watch_only ? d.would_have?.outcome : undefined,
       action,
     } as DecisionRow;
   });
@@ -216,7 +217,7 @@ const Ctx = createContext<LiveApi | null>(null);
 export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
-const WIRED = ["/approvals", "/decisions", "/agents", "/policies", "/settings", "/customers"];
+const WIRED = ["/approvals", "/decisions", "/agents", "/policies", "/settings", "/customers", "/shadow"];
 export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const subscribeNever = () => () => {};
@@ -234,7 +235,7 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
 
 function Live({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const showsRecord = ["/decisions", "/agents", "/policies", "/customers"].some((p) => path === p || path.startsWith(`${p}/`));
+  const showsRecord = ["/decisions", "/agents", "/policies", "/customers", "/shadow"].some((p) => path === p || path.startsWith(`${p}/`));
   const showsSettings = path === "/settings" || path.startsWith("/settings/");
   const [queue, setQueue] = useState<Queue | null>(null);
   const [settings, setSettings] = useState<ServerSettings | null>(null);
@@ -454,7 +455,7 @@ export function NotConnected() {
     <InlineState
       className="h-full"
       title={`${words(name)} is not connected to your workspace yet.`}
-      description="Everything but Audits and the shadow report is using your real records. Other screens follow, and until then they stay empty rather than show sample data."
+      description="Everything but Audits is using your real records. Other screens follow, and until then they stay empty rather than show sample data."
     />
   );
 }

@@ -86,6 +86,11 @@ export const deepGuides: Record<string, Block[]> = {
     { p: "**Settings**, **Health** shows each connection as Healthy, Errors or Not connected, with its events today. Act on Errors quickly: a system that stops reporting means payments in that period cannot be checked at all." },
     { note: "Money checks are planned for the hosted service. These screens run on demo data today. See [what is built](/docs/architecture/status).", tone: "warning" },
   ],
+  "shadow-mode": [
+    { h2: "On real data" },
+    { p: "For a real workspace, the report counts what agents proposed while in Watch only, with the answer Warg recorded at that moment. Nothing is worked out afterwards, so a later policy change does not rewrite it." },
+    { note: "The demo replays past actions through your policies. For a real workspace that is not built yet, so the report starts when you turn on Watch only.", tone: "warning" },
+  ],
   "customers": [
     { h2: "On real data" },
     { p: "A customer appears when an agent first names them in a check, by the `customer` id it sends. Money counts only refunds, credits and goodwill that were approved." },

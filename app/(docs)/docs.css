@@ -220,6 +220,13 @@
 .docs-copy:hover {
   color: var(--ink);
 }
+.docs-copy__mark {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  background: currentColor;
+  mask: url(/logos/assistants/chatgpt.png) center / contain no-repeat;
+}
 .docs-site .prose-doc {
   font-size: 15.5px;
   line-height: 1.65;

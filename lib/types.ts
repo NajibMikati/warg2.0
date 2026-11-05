@@ -142,6 +142,8 @@ export type TimelineEvent = {
 export type OutcomeCheck = { source: string; result: "matched" | "mismatch" | "pending"; note: string };
 
 export type Decision = {
+  /** In Watch only, on a real workspace: what Warg recorded it would have decided, while the action ran anyway. */
+  wouldHave?: string;
   id: Id; // "dec_4Q8M2"
   actionId: Id;
   status: DecisionStatus;
