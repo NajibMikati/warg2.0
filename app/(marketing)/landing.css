@@ -149,15 +149,15 @@
     color var(--dur-fast) var(--ease-ui);
 }
 .pill--filled {
-  background: var(--primary-gradient);
+  background: var(--cta-gradient);
   /* The gradient runs under the border too, so its ends meet the pill's edge with no sliver of the other end. */
   background-origin: border-box;
   border-color: transparent;
-  color: var(--primary-ink);
+  color: var(--cta-ink);
   font-weight: 450;
 }
 .pill--filled:hover {
-  background: var(--primary-gradient-hover);
+  background: var(--cta-gradient-hover);
   border-color: transparent;
 }
 .pill--outline {
