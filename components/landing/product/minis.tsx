@@ -1,15 +1,14 @@
 "use client";
 
-import { Check, ChevronRight, CornerUpLeft, FileText, Lock, Share2, X } from "lucide-react";
+import { Check, ChevronRight, FileText, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { brandFor } from "@/lib/brands";
 import { WargMark } from "@/components/brand/warg-mark";
 import { Avatar, Button } from "@/components/ui";
-import { getPolicy, getUser, listAuditPeriods, listCommitments, listReconciliations } from "@/lib/data";
+import { getLimit, getPolicy, getUser, listAuditPeriods, listCommitments, listReconciliations } from "@/lib/data";
 import { cn } from "@/lib/cn";
 import { formatMoney, formatPeriod, formatShortDate } from "@/lib/format";
-import { defaultAuthority } from "@/lib/mock/authority";
 import { MODEL_CHANGE } from "@/lib/mock/decisions";
 import { IMPACT_PREVIEW, people, type PersonKey } from "@/lib/mock/landing";
 import { docsHref } from "@/lib/seo";
@@ -37,16 +36,16 @@ const usd = (n: number) => formatMoney(n).replace(".00", "");
 
 export type MiniCard = { id: string; title: string; line: string; link?: string; doc?: string };
 
-/** An uneven pair, as on the landing: the first card wide, the second narrow, each piece on its own painted panel. */
+/** A pair of cards of one size, each piece of the app on its own painted panel, in the landing's card style. */
 export function MiniGrid({ cards }: { cards: MiniCard[] }) {
   return (
     <section className="landing-section landing-container">
       <div className="setup-grid setup-grid--product">
-        {cards.map((c, i) => {
+        {cards.map((c) => {
           const m = MINIS[c.id];
           if (!m) return null;
           return (
-            <article key={c.id} className="setup-card" data-wide={i === 0 || undefined}>
+            <article key={c.id} className="setup-card">
               <div className="setup-card__text">
                 <h3 className="text-[17px] text-ink">{c.title}</h3>
                 <p className="mt-1 text-[16px] leading-6 text-ink-secondary">{c.line}</p>
@@ -134,35 +133,6 @@ function Head({ title, aside }: { title: string; aside?: React.ReactNode }) {
 
 /* ----------------------------------------------------------------------------------------------- Approvals */
 
-const AMOUNTS = [860, 12400, 62400];
-
-/** Who a refund reaches, by its amount: the first person in the chain whose authority covers it. */
-function RoutedMini() {
-  const { ref, has } = useLoop(["a1", "a2"], 2400, 2400);
-  const step = has("a2") ? 2 : has("a1") ? 1 : 0;
-  const amount = AMOUNTS[step]!;
-  const chain = ["usr_maya", "usr_jonah", "usr_priya"].map((id) => ({ id, name: getUser(id)?.name ?? id, title: getUser(id)?.title ?? "", max: defaultAuthority[id]?.max ?? null }));
-  const to = chain.findIndex((p) => p.max === null || p.max >= amount);
-  return (
-    <Stage rootRef={ref}>
-      <Head title="Approval chain" aside={<span className="tabular text-body text-ink">Refund {formatMoney(amount)}</span>} />
-      <ul className="flex flex-col gap-1 p-3">
-        {chain.map((p, i) => (
-          <li key={p.id} className="mini-row" data-on={i === to || undefined} data-past={i < to || undefined}>
-            <Avatar name={p.name} size={32} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-body text-ink">{p.name}</span>
-              <span className="block text-small text-ink-secondary">{p.title}</span>
-            </span>
-            <span className="tabular text-small text-ink-secondary">{p.max === null ? "No limit" : `Up to ${usd(p.max)}`}</span>
-            <span className="mini-decides">Decides</span>
-          </li>
-        ))}
-      </ul>
-    </Stage>
-  );
-}
-
 /** Nobody answers in time: it moves to the next person, and if they do not answer either, it is rejected and the agent told. */
 function TimeoutMini() {
   const { ref, has } = useLoop(["t1", "t2", "esc", "t3", "t4", "rej"], 750, 600);
@@ -191,6 +161,38 @@ function TimeoutMini() {
         <p className="mini-step px-3 text-small text-rejected" data-on={has("rej") || undefined}>
           Nobody decided. Rejected, and the agent was told.
         </p>
+      </div>
+    </Stage>
+  );
+}
+
+/** A decision can be taken back for ten seconds, then it is final and on the record. */
+function UndoMini() {
+  const { ref, has } = useLoop(["to", "click", "approved", "final", "leave"], 800, 600);
+  const approved = has("approved");
+  return (
+    <Stage rootRef={ref} pointer={<Pointer rootRef={ref} target={has("to") && !has("click") ? "approve" : null} pressed={has("click")} leaving={has("leave") || has("approved")} who="maya" />}>
+      <Head title="Refund $860.00 to Omar Haddad" aside={<span className={cn("text-small", approved ? "text-approved" : "text-ink-secondary")}>{approved ? "Approved" : "Waiting"}</span>} />
+      <div className="flex flex-col gap-4 p-5">
+        <p className="text-small text-ink-secondary">Over the support agent&apos;s limit. Customer since 2021.</p>
+        {approved ? (
+          <div className="mini-undo" data-final={has("final") || undefined}>
+            <span className="flex items-center justify-between text-small">
+              <span className="text-ink">{has("final") ? "Final, and on the record" : "Approved by Maya Chen"}</span>
+              <span className={cn("font-medium", has("final") ? "text-ink-tertiary" : "text-accent")}>Undo</span>
+            </span>
+            <span className="mini-undo__bar">
+              <span />
+            </span>
+          </div>
+        ) : (
+          <div className="flex gap-2">
+            <Button size="sm">Reject</Button>
+            <Button variant="primary" size="sm" data-pointer-target="approve">
+              Approve
+            </Button>
+          </div>
+        )}
       </div>
     </Stage>
   );
@@ -318,29 +320,44 @@ function ImpactMini() {
   );
 }
 
-/** Every version of a real policy, oldest first, each read in turn, with the way back to it. */
-function VersionsMini() {
-  const p = getPolicy("pol_refunds");
-  const rows = (p?.versions ?? []).map((v) => ({ what: `Version ${v.version}: ${v.summary}`, when: formatShortDate(v.publishedAt) }));
-  const { ref, has } = useLoop(rows.map((_, i) => `r${i}`), 1100, 300);
-  const on = rows.reduce((n, _, i) => (has(`r${i}`) ? i : n), 0);
+type RuleNode = { kind: string; field?: string; operator?: string; value?: string; outcome?: string; target?: string };
+const conditionText = (n: RuleNode) =>
+  n.field === "amount" ? `Amount is ${n.operator === "gt" ? "over" : "under"} ${formatMoney(Number(n.value))}` : n.field === "customer_tenure_years" ? `Customer tenure is ${n.operator === "lt" ? "under" : "over"} ${n.value} year` : `${n.field} ${n.operator} ${n.value}`;
+
+/** The four things a rule can do, each as the policy editor writes it, taken from Refunds over limit, lit in turn. */
+function OutcomesMini() {
+  const nodes = (getPolicy("pol_refunds")?.draftNodes ?? []) as RuleNode[];
+  const pick = (outcome: string) => {
+    const i = nodes.findIndex((n) => n.outcome === outcome);
+    return { when: i > 0 ? conditionText(nodes[i - 1]!) : "", target: nodes[i]?.target ?? "" };
+  };
+  const limit = getLimit("agt_support", "refund");
+  const route = pick("route");
+  const safer = pick("safer");
+  const block = pick("block");
+  const items = [
+    { name: "Approve", tone: "approved", when: `Amount is ${limit ? formatMoney(limit.value) : ""} or less` },
+    { name: `Send to ${route.target}`, tone: "waiting", when: route.when },
+    { name: safer.target, tone: "accent", when: safer.when },
+    { name: "Block", tone: "rejected", when: block.when },
+  ];
+  const { ref, has } = useLoop(items.map((_, i) => `o${i}`), 1000, 300);
+  const on = items.reduce((n, _, i) => (has(`o${i}`) ? i : n), 0);
   return (
     <Stage rootRef={ref}>
-      <Head title="Refunds over limit" aside={<span className="text-small text-ink-secondary">Versions</span>} />
-      <div className="flex flex-col p-3">
-        {rows.map((r, i) => (
-          <div key={r.what} className="mini-check" data-on={i === on || undefined}>
-            <span className="mini-check__what">
-              <span className="min-w-0 flex-1 truncate">{r.what}</span>
-              <span className="mini-check__icon">
-                <CornerUpLeft className="size-3.5" />
-              </span>
+      <Head title="Refunds over limit" aside={<span className="text-small text-ink-secondary">Steps</span>} />
+      <ul className="flex flex-col gap-1 p-3">
+        {items.map((o, i) => (
+          <li key={o.name} className="mini-row" data-on={i === on || undefined}>
+            <span className="min-w-0 flex-1 truncate text-small text-ink-secondary">
+              <span className="text-ink-tertiary">If</span> {o.when}
             </span>
-            <span className="mini-check__when">{r.when}</span>
-            <span className="mini-check__tick" />
-          </div>
+            <span className="mini-outcome" data-tone={o.tone}>
+              {o.name}
+            </span>
+          </li>
         ))}
-      </div>
+      </ul>
     </Stage>
   );
 }
@@ -485,40 +502,29 @@ function ProvidersMini() {
 
 /* ------------------------------------------------------------------------------------------------- Reports */
 
-const CHECK_LABEL: Record<string, string> = { amount_differs: "Amount differs", recipient_differs: "Recipient differs", no_valid_approval: "No valid approval", executed_twice: "Executed twice" };
-
-/** A month closes when every exception is explained: the count falls to zero, then the pointer signs it off. */
-function CloseMini() {
-  const items = listReconciliations()
-    .filter((r) => r.status === "exception")
-    .slice(0, 4);
-  const { ref, has } = useLoop([...items.map((_, i) => `x${i}`), "to", "click", "signed", "leave"], 650, 400);
-  const left = items.filter((_, i) => !has(`x${i}`)).length;
+/** One line of the month's report opened to its evidence: what was asked, approved, paid, and who explained it. */
+function EvidenceMini() {
+  const rec = listReconciliations().find((r) => r.status === "explained" && r.explanation && r.systemAmount != null);
+  const { ref, has } = useLoop(["e0", "e1", "e2", "e3"], 800, 400);
+  if (!rec) return null;
+  const who = getUser(rec.explanation!.by)?.name ?? "";
+  const rows = [
+    ["Asked", `Refund ${formatMoney(rec.wargAmount)}`],
+    ["Approved", "By policy, within the agent's limit"],
+    [`${rec.system} paid`, formatMoney(rec.systemAmount!)],
+    [`Explained by ${who}`, rec.explanation!.note],
+  ];
   return (
-    <Stage rootRef={ref} pointer={<Pointer rootRef={ref} target={has("to") && !has("leave") ? "sign" : null} pressed={has("click")} leaving={has("leave")} who="priya" />}>
-      <Head title="October 2026" aside={<span className={cn("tabular text-small", left ? "text-ink-secondary" : "text-approved")}>{left ? `${left} open before sign-off` : "Ready to sign"}</span>} />
-      <ul className="flex flex-col gap-1 p-3">
-        {items.map((r, i) => (
-          <li key={r.id} className="mini-row" data-on={!has(`x${i}`) || undefined}>
-            <span className="min-w-0 flex-1 truncate text-body text-ink">{CHECK_LABEL[r.check] ?? r.check}</span>
-            <span className="tabular text-small text-ink-secondary">{formatMoney(r.wargAmount)}</span>
-            <span className="mini-tick" data-on={has(`x${i}`) || undefined}>
-              <Check className="size-3" strokeWidth={3} />
-            </span>
-          </li>
+    <Stage rootRef={ref}>
+      <Head title="October 2026" aside={<span className="text-small text-ink-secondary">Evidence</span>} />
+      <dl className="flex flex-col gap-3 p-5">
+        {rows.map(([k, v], i) => (
+          <div key={k} className="mini-step flex flex-col gap-0.5" data-on={has(`e${i}`) || undefined}>
+            <dt className="text-label text-ink-secondary">{k}</dt>
+            <dd className="text-small text-ink">{v}</dd>
+          </div>
         ))}
-      </ul>
-      <div className="flex items-center justify-end gap-3 border-t border-border px-5 py-3">
-        {has("signed") ? (
-          <span className="flex items-center gap-1.5 text-small text-approved">
-            <Lock className="size-3.5" /> Signed off by Priya Raman
-          </span>
-        ) : (
-          <Button variant="primary" size="sm" data-pointer-target="sign" disabled={left > 0}>
-            Sign off
-          </Button>
-        )}
-      </div>
+      </dl>
     </Stage>
   );
 }
@@ -546,16 +552,16 @@ function MonthTilesMini() {
 }
 
 const MINIS: Record<string, { Piece: () => React.ReactNode; tone: PanelTone }> = {
-  routed: { Piece: RoutedMini, tone: "petrol" },
-  timeout: { Piece: TimeoutMini, tone: "stone" },
+  timeout: { Piece: TimeoutMini, tone: "petrol" },
+  undo: { Piece: UndoMini, tone: "stone" },
   vendors: { Piece: VendorsMini, tone: "ink" },
   limit: { Piece: LimitChartMini, tone: "sage" },
   impact: { Piece: ImpactMini, tone: "clay" },
-  versions: { Piece: VersionsMini, tone: "mist" },
+  outcomes: { Piece: OutcomesMini, tone: "mist" },
   promises: { Piece: PromisesMini, tone: "sage" },
   export: { Piece: ExportMini, tone: "stone" },
   flow: { Piece: FlowMini, tone: "petrol" },
   providers: { Piece: ProvidersMini, tone: "mist" },
-  close: { Piece: CloseMini, tone: "clay" },
+  evidence: { Piece: EvidenceMini, tone: "clay" },
   months: { Piece: MonthTilesMini, tone: "ink" },
 };

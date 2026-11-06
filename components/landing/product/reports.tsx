@@ -1,12 +1,18 @@
+import { Section, Shot } from "./kit";
 import { MiniGrid } from "./minis";
 
 export function ReportsSections() {
   return (
-    <MiniGrid
-      cards={[
-        { id: "close", title: "Closes when it is explained.", line: "Every exception explained, then two people sign the month.", doc: "reports" },
-        { id: "months", title: "Every month, on the record.", line: "Share any month with an auditor as a read-only link.", doc: "audits/auditor-links" },
-      ]}
-    />
+    <>
+      <MiniGrid
+        cards={[
+          { id: "evidence", title: "Every line has its evidence.", line: "What was asked, approved, paid, and who explained it.", doc: "money/evidence-packs" },
+          { id: "months", title: "Every month, on the record.", line: "Share any month with an auditor as a read-only link.", doc: "audits/auditor-links" },
+        ]}
+      />
+      <Section id="signed" title="Signed and locked." sub="One person prepares, another signs.">
+        <Shot wide src="/audits/reports/2026-09" tour="reportSigned" person="leah" tone="sage" label="September 2026's audit report in Warg: its totals, and the sign-off that locks it." />
+      </Section>
+    </>
   );
 }

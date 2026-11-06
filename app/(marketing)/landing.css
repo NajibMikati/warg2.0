@@ -4113,12 +4113,80 @@ span.int-logo__icon img {
 
 /* Product pages: the small pieces under the window (components/landing/product/minis.tsx). They use the landing's
    setup cards (uneven pair, painted panel, a piece of the app in its window); these style what is inside. */
-.setup-card[data-wide] {
-  grid-column: span 7;
+/* A product page's pieces: two cards of one size, each piece whole and centred on its panel, one width throughout. */
+.setup-grid--product .setup-card {
+  grid-column: span 6;
 }
-/* A product page's pieces hold a little more than the landing's, so their panels are taller. */
 .setup-grid--product .setup-card__stage {
-  min-height: 400px;
+  min-height: 420px;
+}
+.setup-grid--product .setup-piece {
+  top: 50%;
+  bottom: auto;
+  width: calc(100% - 64px);
+  max-width: 420px;
+  transform: translate(-50%, -50%);
+}
+.mini-undo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--approved-tint);
+  transition: background-color 300ms ease;
+}
+.mini-undo[data-final] {
+  background: var(--bg-selected);
+}
+.mini-undo__bar {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--approved) 18%, transparent);
+}
+.mini-undo__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--approved);
+  animation: mini-undo 1600ms linear forwards;
+}
+.mini-undo[data-final] .mini-undo__bar > span {
+  animation: none;
+  width: 0;
+}
+@keyframes mini-undo {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}
+.mini-outcome {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  background: var(--bg-selected);
+  color: var(--ink-secondary);
+  transition: background-color 260ms ease, color 260ms ease;
+}
+.mini-row[data-on] .mini-outcome[data-tone="approved"] {
+  background: var(--approved-tint);
+  color: var(--approved);
+}
+.mini-row[data-on] .mini-outcome[data-tone="waiting"] {
+  background: var(--waiting-tint, #fdf3e1);
+  color: var(--waiting, #8a5a0b);
+}
+.mini-row[data-on] .mini-outcome[data-tone="accent"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.mini-row[data-on] .mini-outcome[data-tone="rejected"] {
+  background: var(--rejected-tint);
+  color: var(--rejected);
 }
 .mini-bare {
   position: absolute;
@@ -4550,8 +4618,14 @@ span.int-logo__icon img {
   color: var(--ink-tertiary);
 }
 @media (max-width: 899px) {
-  .setup-card[data-wide] {
+  .setup-grid--product .setup-card {
     grid-column: auto;
+  }
+  .setup-grid--product .setup-card__stage {
+    min-height: 380px;
+  }
+  .setup-grid--product .setup-piece {
+    width: calc(100% - 32px);
   }
   .mini-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
