@@ -34,6 +34,12 @@
   --on-solid: #ffffff;
   --logo-tile: #ffffff;
 
+  /* The brand kit, from the mark and the share image: Warg blue (the ribbon's body), the signature gradient (blue,
+     aqua, lime) for what to press, its deep version (the share image's ground) for bars, and lime for emphasis on
+     dark or blue. */
+  --brand: #2f5bf5;
+  --brand-lime: #dcff7c;
+  --brand-gradient-deep: linear-gradient(90deg, #4a3af5 0%, #2f5bf5 42%, #1f7fd9 76%, #188fb5 100%);
   /* Buttons that matter carry the logo's ribbon: blue running through aqua into lime, light enough that dark text
      reads across all of it (5.4:1 at the blue end). Switches, ticks and dots take its blue as one solid color. */
   --primary: #5b8cff;
@@ -43,10 +49,10 @@
   --primary-gradient: linear-gradient(100deg, #5b8cff 0%, #4fb8f0 38%, #4fd6c9 68%, #c8f57d 100%);
   --primary-gradient-hover: linear-gradient(100deg, #4a7df5 0%, #3faae8 38%, #3fcbbd 68%, #b9ee6a 100%);
 
-  /* The same aqua-blue, deepened so links and highlights read as text on white (4.8:1). */
-  --accent: #0a76b0;
-  --accent-soft: #e4f5fc;
-  --accent-border: #b3e2f5;
+  /* Warg blue for links and highlights, deep enough to read as text on white (5.6:1). */
+  --accent: #2453e6;
+  --accent-soft: #eaf0ff;
+  --accent-border: #c5d3fb;
 
   --dot-grid: #d6d2ca;
 
@@ -55,10 +61,10 @@
   --approved-border: #b6dcc2;
   --approved-solid: #2c8552;
 
-  --changed-ink: #0a76b0;
-  --changed-tint: #e4f5fc;
-  --changed-border: #b3e2f5;
-  --changed-solid: #1ea6d9;
+  --changed-ink: #2453e6;
+  --changed-tint: #eaf0ff;
+  --changed-border: #c5d3fb;
+  --changed-solid: #2f5bf5;
 
   --waiting-ink: #86570a;
   --waiting-tint: #faf0dc;
@@ -96,29 +102,30 @@
   --person-7-to: #b14d75;
   --person-8-from: #5b958e;
   --person-8-to: #497772;
-  /* Agents read like app icons: same idea, rounded square. */
-  --agent-1-from: #5d7196;
-  --agent-1-to: #435679;
-  --agent-2-from: #3f7f7a;
-  --agent-2-to: #2b605b;
-  --agent-3-from: #80608c;
-  --agent-3-to: #5f466b;
-  --agent-4-from: #717a45;
-  --agent-4-to: #555c30;
-  --agent-5-from: #9d6249;
-  --agent-5-to: #7b4733;
-  --agent-6-from: #4d7389;
-  --agent-6-to: #365669;
+  /* Agents read like app icons: same idea, rounded square. Muted tones of the brand's family (blue, aqua, violet,
+     green, navy, sky), so the app stays quiet and the agents still tell apart. */
+  --agent-1-from: #5674d6;
+  --agent-1-to: #3d58b8;
+  --agent-2-from: #2f9a9f;
+  --agent-2-to: #217a80;
+  --agent-3-from: #6f5fd0;
+  --agent-3-to: #5446b0;
+  --agent-4-from: #5f9a5a;
+  --agent-4-to: #457a42;
+  --agent-5-from: #4a5b9c;
+  --agent-5-to: #34437c;
+  --agent-6-from: #3d8ac4;
+  --agent-6-to: #2a6ea3;
   /* Avatars: one neutral fill and edge for people and agents. */
   --avatar-fill: #ebe8e2;
   --avatar-edge: rgba(28, 27, 25, 0.1);
   /* Agent avatar hues, muted, all pass AA with a white letter */
-  --agent-1: #4d5f7d;
-  --agent-2: #2f6a66;
-  --agent-3: #6b4e74;
-  --agent-4: #5d6537;
-  --agent-5: #85503b;
-  --agent-6: #3f6174;
+  --agent-1: #4562c4;
+  --agent-2: #24858a;
+  --agent-3: #5e4fc0;
+  --agent-4: #4f8a4c;
+  --agent-5: #3d4d8a;
+  --agent-6: #3279b2;
 
   --scrim: rgba(24, 22, 19, 0.32);
   /* Onboarding carousel background (ADDENDUM-02 A6, redesigned). Light text passes AA on it, the supporting line at 80% too. */
@@ -169,9 +176,9 @@
   --primary-gradient: linear-gradient(100deg, #6f9bff 0%, #5cc2f3 38%, #5cdccf 68%, #cff78a 100%);
   --primary-gradient-hover: linear-gradient(100deg, #82a9ff 0%, #70cbf5 38%, #70e2d6 68%, #d8fa9b 100%);
 
-  --accent: #6fd0f5;
-  --accent-soft: #0e2633;
-  --accent-border: #1d4a5e;
+  --accent: #8aa9ff;
+  --accent-soft: #161d3a;
+  --accent-border: #2a3770;
 
   --dot-grid: #2e2c29;
 
@@ -180,10 +187,10 @@
   --approved-border: rgba(46, 138, 85, 0.36);
   --approved-solid: #3fa56a;
 
-  --changed-ink: #7fd5f6;
-  --changed-tint: rgba(54, 185, 236, 0.18);
-  --changed-border: rgba(111, 208, 245, 0.4);
-  --changed-solid: #45c2f0;
+  --changed-ink: #9db4ff;
+  --changed-tint: rgba(47, 91, 245, 0.2);
+  --changed-border: rgba(138, 169, 255, 0.4);
+  --changed-solid: #6f8fff;
 
   --waiting-ink: #e9b864;
   --waiting-tint: rgba(181, 119, 16, 0.14);

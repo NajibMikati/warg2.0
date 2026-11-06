@@ -31,7 +31,7 @@ const C = {
   tertiary: hex("#9c988f"),
   border: hex("#e6e3dd"),
   band: hex("#f7f6f3"),
-  accent: hex("#0a76b0"),
+  accent: hex("#2453e6"),
   open: hex("#9e3326"),
   done: hex("#22663f"),
 };

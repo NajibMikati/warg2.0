@@ -40,7 +40,8 @@ function isActive(pathname: string, href: string) {
 const itemBase =
   "focus-ring group/nav relative flex h-8 w-full items-center gap-2.5 rounded-control px-2 text-body outline-none [&_svg]:size-4 [&_svg]:shrink-0";
 const itemIdle = "text-ink-secondary hover:bg-hover hover:text-ink";
-const itemActive = "bg-selected text-ink";
+// The screen you are on: a quiet fill, and its icon in Warg blue, the one touch of color in the sidebar.
+const itemActive = "bg-selected text-ink [&>span:first-child_svg]:text-accent";
 
 /** One sidebar row: a link or a button, 32px, 16px icon, 10px gap. Collapsed it becomes an icon with a tooltip. */
 export const SidebarItem = forwardRef<
