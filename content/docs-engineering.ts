@@ -104,13 +104,16 @@ export const rlsTable: { table: string; sees: "workspace" | "workspace and mode"
   { table: "idempotency_keys", sees: "workspace and mode", canDo: "Read, insert, update, delete." },
   { table: "replay_runs", sees: "workspace and mode", canDo: "Read, insert." },
   { table: "replay_items", sees: "workspace and mode", canDo: "Read, insert." },
+  { table: "payment_connections", sees: "workspace and mode", canDo: "Read every column but the sealed secret. Update `last_event_at` only. Connect and disconnect through a door that checks who asks." },
+  { table: "payment_events", sees: "workspace and mode", canDo: "Read, insert." },
+  { table: "money_explanations", sees: "workspace and mode", canDo: "Read, insert." },
 ];
 
 /** Tables the request role has no access to at all. A test checks it holds no privilege on them. */
 export const unreachableTables = ["workspaces", "api_keys", "sessions", "rate_buckets"];
 
 /** Append-only tables. A test tries to change a row in each, as the owner. */
-export const appendOnlyTables = ["record_events", "decisions", "policy_versions", "decision_undos"];
+export const appendOnlyTables = ["record_events", "decisions", "policy_versions", "decision_undos", "payment_events", "money_explanations"];
 
 /** Every event type the API writes. A test greps the server for this list. */
 export const eventTypes: [string, string, string][] = [
@@ -128,6 +131,10 @@ export const eventTypes: [string, string, string][] = [
   ["agent.updated", "The agent's id", "A limit, Watch only or the agent's status changed. Holds what changed."],
   ["policy.published", "The policy's id", "A new policy version went live."],
   ["replay.run", "The replay's id", "Someone asked what today's rules would have done. Holds who, how many actions and which policy versions. Nothing else changed."],
+  ["connection.created", "The connection's id", "A payment system was connected. Holds which, who connected it, and the secret's hint. Never the secret."],
+  ["connection.revoked", "The connection's id", "A payment system was disconnected. Deliveries to its address stop at once."],
+  ["payment.reported", "The payment system's refund id", "The payment system said what it paid. Holds the amount, currency, status, and the action and customer it named."],
+  ["money.explained", "The money check's id", "A person said why an exception is all right. Holds the check, the note and who."],
   ["authority.changed", "The person's id", "What someone may approve changed. Holds who changed it, before and after."],
   ["workspace.updated", "The workspace's id", "The approval timeout changed. Holds who changed it, before and after."],
 ];
@@ -679,11 +686,12 @@ export const engineeringPages: EngineeringPage[] = [
         "Row level security, append-only enforcement, keys, sessions, scopes and rate limits.",
         "The TypeScript SDK, including retries and hold-or-allow.",
         "The dashboard's Approvals and Decisions screens, on real data for a signed-in person.",
+        "Money checks against Stripe: refunds arrive through signed webhooks, are kept once, matched to the approval they carry out, and their exceptions explained on the record.",
       ] },
       { h2: "Not built yet" },
       { list: [
         "**Vendor connectors.** Decagon, Sierra, Intercom and the others have integration pages, and no running connector. Custom agents through the SDK work.",
-        "**Money checks against payment systems.** The screens exist on demo data. Reconciling with Stripe, Shopify or NetSuite is not built.",
+        "**Money checks against Shopify, NetSuite, Adyen and bank feeds.** Stripe refunds are checked. Store credit and discounts in Stripe are not yet.",
         "**Slack approvals, webhooks, the Python and Go SDKs, the CLI and the MCP server.**",
         "**Other dashboard screens on real data:** Audits runs on demo data. Replay works from the record or an uploaded file, and fetching history from a vendor is not built. A customer is known by the id your agent sends, with promises, messages and data access still to come. In Settings, Notifications, Integrations, Controls and Health are not connected, and roles and invitations wait for sign-in.",
         "**Publishing head hashes** somewhere outside Warg. See [the record](/docs/architecture/record#what-it-proves-and-what-it-does-not).",

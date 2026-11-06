@@ -56,6 +56,11 @@ export const deepReference: Record<string, Block[]> = {
     { h2: "What a check can and cannot prove" },
     { p: "The record shows what your agent told Warg. A money check compares that to what the payment system says happened, which is the only way to catch an agent that acted without asking." },
     { list: ["**It catches** payments with no approval, wrong amounts, wrong recipients and double payments.", "**It cannot catch** a payment in a system Warg is not connected to. A gap in the data can look like nothing went wrong, so watch [connection health](/docs/money/systems)."] },
+    { h2: "How a refund finds its approval" },
+    { table: { head: ["The refund carries", "Warg matches it to", "Shown as"], rows: [["`warg_action` in its metadata", "That action, exactly", "By reference"], ["No `warg_action`", "The latest approved refund of the same amount and currency, to the same customer, decided in the 14 days before, not already paid", "By amount and customer"], ["Neither matches", "Nothing", "No valid approval"]] } },
+    { p: "In Watch only every action goes through, so a refund counts as approved only if Warg would have approved it. An approved refund with nothing paid after three days shows as **Not paid**: worth a look, and not an exception, because the agent may not have acted yet." },
+    { h2: "Through the API" },
+    { table: { head: ["Call", "Does"], rows: [["`GET /v1/money`", "Every check from the last 120 days, newest first, and which systems are connected. A key with `records:read` can read it."], ["`POST /v1/money/{id}/explain`", "A signed-in person says why an exception is all right, with a `note`. It goes on the record as `money.explained`."], ["`POST /v1/connections`", "Connects Stripe, with its signing secret."], ["`GET /v1/connections`", "The working connections, with their hints and events address. Never the secret."], ["`DELETE /v1/connections/{id}`", "Disconnects. Deliveries to its address stop at once."]] } },
   ],
   "money/evidence-packs": [
     { h2: "What the first page shows" },

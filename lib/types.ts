@@ -248,10 +248,12 @@ export type Reconciliation = {
   wargRecipient?: string;
   systemRecipient?: string;
   currency: string;
-  check: "matched" | "amount_differs" | "recipient_differs" | "no_valid_approval" | "executed_twice";
+  check: "matched" | "amount_differs" | "recipient_differs" | "no_valid_approval" | "executed_twice" | "not_paid";
   status: "matched" | "exception" | "pending" | "explained";
   explanation?: { note: string; by: Id; at: ISODate };
   assignedTo?: Id;
+  /** What it was, where no decision on the record says: a payment with no approval behind it. */
+  summary?: string;
   at: ISODate;
 };
 

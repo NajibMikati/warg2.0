@@ -229,7 +229,8 @@ function renderBlock(b: Block): ReactNode {
     );
   if ("table" in b)
     return (
-      <div className="prose-table">
+      // Focusable, so a table wider than the page can be scrolled from the keyboard.
+      <div className="prose-table" tabIndex={0} role="region" aria-label={b.table.head.filter(Boolean).join(", ")}>
         <table>
           <thead>
             <tr>

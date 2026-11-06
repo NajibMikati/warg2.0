@@ -218,7 +218,8 @@ export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
 const WIRED = ["/approvals", "/decisions", "/agents", "/policies", "/settings", "/customers", "/shadow"];
-export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
+// Audits itself is wired: its money checks. A month's report and sign-off are not yet, so its pages below stay out.
+export const wiredToLive = (path: string) => path === "/audits" || WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const subscribeNever = () => () => {};
 const wantsLive = () => document.documentElement.dataset.live !== undefined;
@@ -235,7 +236,7 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
 
 function Live({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const showsRecord = ["/decisions", "/agents", "/policies", "/customers", "/shadow"].some((p) => path === p || path.startsWith(`${p}/`));
+  const showsRecord = path === "/audits" || ["/decisions", "/agents", "/policies", "/customers", "/shadow"].some((p) => path === p || path.startsWith(`${p}/`));
   const showsSettings = path === "/settings" || path.startsWith("/settings/");
   const [queue, setQueue] = useState<Queue | null>(null);
   const [settings, setSettings] = useState<ServerSettings | null>(null);
@@ -455,7 +456,7 @@ export function NotConnected() {
     <InlineState
       className="h-full"
       title={`${words(name)} is not connected to your workspace yet.`}
-      description="Everything but Audits is using your real records. Other screens follow, and until then they stay empty rather than show sample data."
+      description="The other screens use your real records. This one follows, and until then it stays empty rather than show sample data."
     />
   );
 }

@@ -29,6 +29,9 @@ async function addActivity(db: Db, w: string, mode: string) {
   await db.query(`INSERT INTO idempotency_keys (workspace_id, mode, key, request_hash) VALUES ($1, $2, 'seeded', 'seeded')`, [w, mode]);
   await db.query(`INSERT INTO replay_runs (workspace_id, mode, id, source, created_by, actions, skipped, policies) VALUES ($1, $2, 'rpl_seed', 'file', 'usr_maya', 1, 0, '[]'::jsonb)`, [w, mode]);
   await db.query(`INSERT INTO replay_items (workspace_id, mode, run_id, seq, occurred_at, agent_id, action, outcome, reason, why) VALUES ($1, $2, 'rpl_seed', 1, $3, 'agt_support', 'refund', 'approve', 'seeded', '[]'::jsonb)`, [w, mode, at]);
+  await db.query(`INSERT INTO payment_connections (workspace_id, mode, id, system, secret_sealed, hint, created_by) VALUES ($1, $2, $3, 'stripe', 'sealed', 'whsec_…seed', 'usr_maya')`, [w, mode, `con_${w}_${mode}`]);
+  await db.query(`INSERT INTO payment_events (workspace_id, mode, id, connection_id, external_id, type, ref, amount, currency, status, occurred_at) VALUES ($1, $2, 'pev_seed', $3, 'evt_seed', 'refund.created', 're_seed', 100, 'usd', 'succeeded', $4)`, [w, mode, `con_${w}_${mode}`, at]);
+  await db.query(`INSERT INTO money_explanations (workspace_id, mode, id, check_id, note, explained_by, explained_at) VALUES ($1, $2, 'mex_seed', 'stripe:re_seed', 'seeded', 'usr_maya', $3)`, [w, mode, at]);
   await asCaller(db, { workspaceId: w, mode: mode as "test" | "live" }, (tx) => appendEvent(tx, { workspaceId: w, mode: mode as "test" | "live" }, { type: "seeded", subject: action, occurredAt: new Date(at), payload: {} }));
 }
 
@@ -122,8 +125,10 @@ describe("the logins production uses", () => {
     /** Read from the catalog, which this login can see whatever its grants, so a new table must be added here or this fails. */
     const tenantTables = () => db.query<{ name: string }>("SELECT c.relname AS name FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE a.attname = 'workspace_id' AND NOT a.attisdropped AND c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace ORDER BY name").then((r) => r.rows.map((x) => x.name));
     const asA = <T>(fn: (tx: Tx) => Promise<T>, mode: "test" | "live" = "test") => asCaller(db, { workspaceId: WORKSPACE, mode }, fn);
-    const sees = (table: string, mode: "test" | "live" = "test") => asA(async (tx) => (await tx.query<{ workspace_id: string; mode?: string }>(`SELECT * FROM ${table}`)).rows, mode);
-    const SEEN_PER_MODE = ["actions", "decisions", "decision_undos", "questions", "record_events", "idempotency_keys", "replay_runs", "replay_items"];
+    // payment_connections' sealed secret is out of the request's reach, so its rows are read without it.
+    const columns = (table: string) => (table === "payment_connections" ? "workspace_id, mode, id" : "*");
+    const sees = (table: string, mode: "test" | "live" = "test") => asA(async (tx) => (await tx.query<{ workspace_id: string; mode?: string }>(`SELECT ${columns(table)} FROM ${table}`)).rows, mode);
+    const SEEN_PER_MODE = ["actions", "decisions", "decision_undos", "questions", "record_events", "idempotency_keys", "replay_runs", "replay_items", "payment_connections", "payment_events", "money_explanations"];
     const SEEN_BY_WORKSPACE = ["agents", "authority", "people", "policies", "policy_versions", "workspace_settings"];
     const NO_ACCESS = ["api_keys", "sessions"];
 
@@ -169,7 +174,7 @@ describe("the logins production uses", () => {
         }
       };
       expect(await hit(`DELETE FROM ${table} WHERE workspace_id = '${OTHER}' RETURNING 1`)).toBe(0);
-      const column = table === "actions" ? "reason" : table === "questions" ? "answer" : table === "agents" ? "model" : table === "people" ? "delegate_until" : table === "idempotency_keys" ? "request_hash" : undefined;
+      const column = table === "actions" ? "reason" : table === "questions" ? "answer" : table === "agents" ? "model" : table === "people" ? "delegate_until" : table === "idempotency_keys" ? "request_hash" : table === "payment_connections" ? "last_event_at" : undefined;
       if (column) expect(await hit(`UPDATE ${table} SET ${column} = ${column} WHERE workspace_id = '${OTHER}' RETURNING 1`)).toBe(0);
     });
 

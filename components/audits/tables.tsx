@@ -20,6 +20,7 @@ export const checkLabels: Record<Reconciliation["check"], string> = {
   recipient_differs: "Recipient differs",
   no_valid_approval: "No valid approval",
   executed_twice: "Executed twice",
+  not_paid: "Not paid yet",
 };
 
 export const ruleLabels: Record<CustomerCheck["rule"], string> = {
@@ -50,7 +51,8 @@ export function ResultChip({ value }: { value: string }) {
 
 function CustomerLink({ id }: { id?: string }) {
   const c = id ? getCustomer(id) : undefined;
-  if (!c) return <span className="text-ink-secondary">None</span>;
+  // A customer Warg has no history for yet still has the id the payment system gave.
+  if (!c) return <span className={id ? "font-mono text-label text-ink-secondary" : "text-ink-secondary"}>{id ?? "None"}</span>;
   return (
     <Link href={`/customers/${c.id}`} onClick={(e) => e.stopPropagation()} className="focus-ring block truncate rounded-tiny text-ink hover:underline">
       {c.name}
@@ -116,19 +118,21 @@ export function MoneyTable({ rows, onOpen, grouped }: { rows: Reconciliation[]; 
             <GroupBlock key={g.status} label={g.label} tone={g.tone} count={g.items.length} colSpan={8} items={g.items}>
               {(r) => {
                 const dec = getDecision(r.decisionId);
-                const differs = r.systemAmount != null && Math.abs(r.systemAmount - r.wargAmount) > 0.001;
+                // A payment with no approval behind it has no amount of Warg's to compare.
+                const approved = !!r.decisionId;
+                const differs = approved && r.systemAmount != null && Math.abs(r.systemAmount - r.wargAmount) > 0.001;
                 return (
                   <Row key={r.id} onClick={onOpen ? () => onOpen(r) : undefined}>
                     <td className={cn(td, "max-w-80")}>
                       <span className="flex min-w-0 items-center gap-2.5">
                         {dec && <AgentAvatar id={dec.action.agentId} name={getAgent(dec.action.agentId)?.name ?? ""} size={20} />}
-                        <span className="truncate">{dec?.action.summary}</span>
+                        <span className="truncate">{dec?.action.summary ?? r.summary}</span>
                       </span>
                     </td>
                     <td className={cn(td, "max-w-44")}>
                       <CustomerLink id={r.customerId} />
                     </td>
-                    <td className={cn(td, "tabular text-right")}>{formatMoney(r.wargAmount)}</td>
+                    <td className={cn(td, "tabular text-right")}>{approved ? formatMoney(r.wargAmount) : <span className="text-ink-secondary">None</span>}</td>
                     <td className={cn(td, "tabular text-right", differs && "text-rejected")}>{r.systemAmount != null ? formatMoney(r.systemAmount) : <span className="text-ink-secondary">Pending</span>}</td>
                     <td className={td}>
                       <span className="flex items-center gap-2">

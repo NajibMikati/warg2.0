@@ -2,6 +2,7 @@ import { createApiKey } from "@/server/admin";
 import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQuestions, setDelegation, undoDecision } from "@/server/api/approvals";
 import { createCheck } from "@/server/api/checks";
 import { createPolicy, publishVersion } from "@/server/api/policies";
+import { connectPayments, disconnectPayments, explainMoneyCheck, listConnections, listMoneyChecks, receiveStripeEvent } from "@/server/api/money";
 import { createReplay, getReplay, listReplays } from "@/server/api/replays";
 import { getSettings, setAuthority, updateWorkspace } from "@/server/api/settings";
 import { getHistory } from "@/server/api/history";
@@ -59,6 +60,12 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "POST" && (hit = /^\/v1\/keys\/([^/]+)\/revoke$/.exec(path))) return revokeKey(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/record/events") return listRecordEvents(req, undefined);
   if (m === "GET" && path === "/v1/record/verify") return verifyTheRecord(req, undefined);
+  if (m === "POST" && path === "/v1/connections") return connectPayments(req, undefined);
+  if (m === "GET" && path === "/v1/connections") return listConnections(req, undefined);
+  if (m === "DELETE" && (hit = /^\/v1\/connections\/([^/]+)$/.exec(path))) return disconnectPayments(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/connections\/([^/]+)\/events$/.exec(path))) return receiveStripeEvent(req, withId(hit[1]!));
+  if (m === "GET" && path === "/v1/money") return listMoneyChecks(req, undefined);
+  if (m === "POST" && (hit = /^\/v1\/money\/([^/]+)\/explain$/.exec(path))) return explainMoneyCheck(req, withId(decodeURIComponent(hit[1]!)));
   return new Response("no route", { status: 404 });
 }
 

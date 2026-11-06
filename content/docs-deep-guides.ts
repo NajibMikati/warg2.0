@@ -84,7 +84,16 @@ export const deepGuides: Record<string, Block[]> = {
     { table: { head: ["System", "Used to match"], rows: [["Stripe", "Refunds and payments"], ["Adyen", "Refunds and payouts across regions"], ["PayPal", "Refunds and disputes"], ["Square", "In-store refunds and credits"], ["Shopify", "Orders, credits and discounts"], ["NetSuite", "Purchase orders and payouts"], ["Bank, through Plaid", "Payouts against your bank feed"], ["Brex, Ramp", "Card spend for purchase orders"]] } },
     { h2: "Reading Health" },
     { p: "**Settings**, **Health** shows each connection as Healthy, Errors or Not connected, with its events today. Act on Errors quickly: a system that stops reporting means payments in that period cannot be checked at all." },
-    { note: "Money checks are planned for the hosted service. These screens run on demo data today. See [what is built](/docs/architecture/status).", tone: "warning" },
+    { h2: "Connect Stripe" },
+    { p: "Stripe tells Warg about each refund as it happens, through a webhook endpoint Warg gives you. Warg only listens: it never holds a Stripe API key and cannot move money." },
+    { steps: [
+      { title: "Create the connection", body: "Someone with no limit on at least one kind of action calls `POST /v1/connections` with `system: \"stripe\"` and the endpoint's signing secret. Warg answers with an `events_url`. Live and test mode are connected separately." },
+      { title: "Add the endpoint in Stripe", body: "In Stripe, **Developers**, **Webhooks**, add an endpoint at the `events_url`, and choose `refund.created`, `refund.updated` and `refund.failed`. Copy its signing secret, starting `whsec_`, into the first step." },
+      { title: "Name the action on each refund", body: "When your agent refunds, put the Warg check's id in the refund's metadata as `warg_action`, and the customer as `warg_customer`. Warg then ties the refund to its approval exactly. Without them, Warg matches the same amount to the same customer within 14 days, and says so." },
+    ] },
+    { code: 'const check = await warg.check({ agent: "agt_support", action: "refund", amount: 4200, customer: "cus_7HX2Q" });\nif (check.outcome === "approve") {\n  await stripe.refunds.create({\n    charge: order.chargeId,\n    amount: 4200,\n    metadata: { warg_action: check.id, warg_customer: "cus_7HX2Q" },\n  });\n}', title: "A refund that names its approval" },
+    { p: "Every delivery's signature is checked against the secret before anything is read, and a delivery older than five minutes is refused. Each event is kept once however often Stripe retries it, and goes on the record as `payment.reported`. The secret is stored sealed, and nobody can read it back, including through the API." },
+    { note: "Stripe refunds are checked today. Shopify, NetSuite, Adyen and bank feeds are in early access.", tone: "info" },
   ],
   "shadow-mode": [
     { h2: "Two ways to see it" },

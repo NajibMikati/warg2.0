@@ -61,6 +61,8 @@ const lastDay = (period: string) => {
   return new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10);
 };
 import { useAppState, useIdentity } from "@/lib/store";
+import { useLive } from "@/components/live/live-provider";
+import { LiveAudits } from "./live-audits";
 import type { Commitment, CustomerCheck, Reconciliation } from "@/lib/types";
 import { ChecksTable, CommitmentsTable, DataAccessTable, MoneyTable, ResultChip, checkLabels, ruleLabels } from "./tables";
 
@@ -68,6 +70,7 @@ type Explaining = { id: string; label: string } | null;
 
 export function AuditsView() {
   const { workspaceMode } = useAppState();
+  if (useLive()) return <LiveAudits />;
   // A brand new workspace has nothing to audit yet (ADDENDUM-02 C4).
   if (workspaceMode === "new")
     return (
