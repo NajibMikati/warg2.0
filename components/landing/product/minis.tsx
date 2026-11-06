@@ -3,7 +3,7 @@
 import { Check, ChevronRight, CornerUpLeft, FileText, Lock, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
-import { BrandLogo } from "@/components/brand/brand-logo";
+import { brandFor } from "@/lib/brands";
 import { WargMark } from "@/components/brand/warg-mark";
 import { Avatar, Button } from "@/components/ui";
 import { getPolicy, getUser, listAuditPeriods, listCommitments, listReconciliations } from "@/lib/data";
@@ -81,6 +81,45 @@ function Stage({ rootRef, children, pointer, bare }: { rootRef: React.Ref<HTMLDi
 
 function Pointer({ rootRef, target, pressed, leaving, who }: { rootRef: React.RefObject<HTMLDivElement | null>; target: string | null; pressed: boolean; leaving: boolean; who: PersonKey }) {
   return <ScriptedPointer rootRef={rootRef} target={target} pressed={pressed} leaving={leaving} label={people[who].first} tone={people[who].tone} />;
+}
+
+/**
+ * A brand's mark in one color, in a tile the same size for every brand: its glyph, from the same source the app's logo
+ * tiles use, painted in ink. So a row of brands reads as one set, as on cursor.com.
+ */
+function MonoIcon({ name, size = 32 }: { name: string; size?: number }) {
+  const b = brandFor(name);
+  const glyph = Math.round(size * 0.56);
+  return (
+    <span className="mini-mono" style={{ width: size, height: size }} aria-label={name} role="img">
+      {b?.path ? (
+        <svg viewBox="0 0 24 24" width={glyph} height={glyph} aria-hidden>
+          <path d={b.path} fill="currentColor" />
+        </svg>
+      ) : b?.src ? (
+        <span className="mini-mono__glyph" style={{ width: glyph, height: glyph, maskImage: `url(${b.src})`, WebkitMaskImage: `url(${b.src})` }} />
+      ) : null}
+    </span>
+  );
+}
+
+/** Each wordmark's size, balanced by eye so they read alike (the same as the vendor wall's, components/landing/product/kit). */
+const WORDMARK: Record<string, [w: number, h: number]> = {
+  decagon: [92, 20],
+  sierra: [76, 24],
+  intercom: [96, 16],
+  zendesk: [46, 33],
+  salesforce: [81, 18],
+  ada: [64, 18],
+  kustomer: [92, 16],
+  gorgias: [84, 22],
+};
+
+/** A vendor's wordmark in one color, at its balanced size, for the diagram on a dark panel. */
+function Wordmark({ id }: { id: string }) {
+  const src = `/logos/mono/${id}.png`;
+  const [w, h] = WORDMARK[id] ?? [84, 20];
+  return <span className="mini-wordmark" role="img" aria-label={id} style={{ width: w * 0.9, height: h * 0.9, maskImage: `url(${src})`, WebkitMaskImage: `url(${src})` }} />;
 }
 
 /** A window's title bar, as the app draws a page's header. */
@@ -165,11 +204,11 @@ const VENDORS = ["Decagon", "Sierra", "Intercom", "Zendesk", "Salesforce", "Ada"
 function VendorsMini() {
   const { ref, has } = useLoop(VENDORS.map((_, i) => `v${i}`), 700, 300);
   const lit = VENDORS.reduce((n, _, i) => (has(`v${i}`) ? i : n), -1);
-  const R = 118;
+  const R = 132;
   return (
     <Stage rootRef={ref} bare>
       <div className="mini-orbit">
-        <svg className="mini-orbit__lines" viewBox="-160 -160 320 320" aria-hidden>
+        <svg className="mini-orbit__lines" viewBox="-180 -180 360 360" aria-hidden>
           {VENDORS.map((n, i) => {
             const a = (i / VENDORS.length) * Math.PI * 2 - Math.PI / 2;
             return <line key={n} x1={0} y1={0} x2={Math.cos(a) * R} y2={Math.sin(a) * R} data-on={i === lit || undefined} />;
@@ -179,7 +218,7 @@ function VendorsMini() {
           const a = (i / VENDORS.length) * Math.PI * 2 - Math.PI / 2;
           return (
             <span key={n} className="mini-orbit__item" data-on={i === lit || undefined} style={{ "--x": `${Math.cos(a) * R}px`, "--y": `${Math.sin(a) * R}px` } as React.CSSProperties}>
-              <BrandLogo name={n} size={40} />
+              <Wordmark id={n.toLowerCase()} />
             </span>
           );
         })}
@@ -409,7 +448,7 @@ const PROVIDERS = [
   ["Stripe", "Match refunds and payments for money audits.", true],
   ["Adyen", "Match refunds and payouts across regions.", false],
   ["PayPal", "Match PayPal refunds and disputes.", false],
-  ["Bank, through Plaid", "Match payouts against your bank feed.", false],
+  ["Square", "Match in-store refunds and credits.", false],
 ] as const;
 
 /** The payment systems, as Settings lists them: one connected, and the pointer connecting the next. */
@@ -423,7 +462,7 @@ function ProvidersMini() {
           const connected = on || (i === 1 && has("done"));
           return (
             <li key={name} className="flex items-center gap-3 rounded-card border border-border px-3 py-2.5">
-              <BrandLogo name={name} size={32} />
+              <MonoIcon name={name} size={36} />
               <span className="min-w-0 flex-1">
                 <span className="block text-body font-medium text-ink">{name}</span>
                 <span className="block truncate text-small text-ink-secondary">{desc}</span>

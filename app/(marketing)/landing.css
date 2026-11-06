@@ -4307,11 +4307,41 @@ span.int-logo__icon img {
   height: 2px;
   background: var(--ink);
 }
+/* Brand marks in the pieces: one color, one size, so a set of brands reads as a set. */
+.mini-mono {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--bg-selected);
+  color: var(--ink);
+}
+.mini-mono__glyph {
+  display: block;
+  background: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+.mini-wordmark {
+  display: block;
+  background: #ffffff;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
 /* A diagram on the panel itself: the brands around Warg, a line lighting to the centre from each in turn. */
 .mini-orbit {
   position: relative;
-  width: 320px;
-  height: 320px;
+  width: 360px;
+  height: 360px;
 }
 .mini-orbit__lines {
   position: absolute;
@@ -4527,7 +4557,7 @@ span.int-logo__icon img {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .mini-orbit {
-    transform: scale(0.85);
+    transform: scale(0.8);
   }
 }
 @media (prefers-reduced-motion: reduce) {
