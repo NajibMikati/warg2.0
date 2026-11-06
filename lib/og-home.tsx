@@ -4,100 +4,64 @@ import { ImageResponse } from "next/og";
 import { OG_SIZE } from "./og";
 
 /**
- * The site's main share card, in the product's own language: the warm off-white page, ink type in Inter, the Warg
- * mark, and one sentence whose key words sit in neutral chips with the app's thin line icons (Lucide paths).
+ * The site's main share card: a full-bleed blue, aqua and lime ground (baked, since the renderer bands soft radial
+ * gradients), the promise in large white and lime type, and Apple emoji (public/og/emoji, drawn from Apple Color
+ * Emoji at 320px) tumbling down the right side. All text sits inside the 1080 by 560 safe area.
  */
 const file = (p: string) => readFile(join(process.cwd(), "public", p));
 const png = async (p: string) => `data:image/png;base64,${(await file(p)).toString("base64")}`;
+const jpg = async (p: string) => `data:image/jpeg;base64,${(await file(p)).toString("base64")}`;
 
-const INK = "#1c1b19";
-const PAPER = "#f7f6f3";
-const CHIP = "#ebe8e2";
-const EDGE = "rgba(28,27,25,0.08)";
+const LIME = "#dcff7c";
 
-/** Lucide icon bodies (24 by 24, stroke only). */
-const ICONS = {
-  bot: (
-    <>
-      <path d="M12 8V4H8" />
-      <rect width="16" height="12" x="4" y="8" rx="2" />
-      <path d="M2 14h2" />
-      <path d="M20 14h2" />
-      <path d="M15 13v2" />
-      <path d="M9 13v2" />
-    </>
-  ),
-  check: (
-    <>
-      <circle cx="12" cy="12" r="10" />
-      <path d="m9 12 2 2 4-4" />
-    </>
-  ),
-  receipt: (
-    <>
-      <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-      <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
-      <path d="M12 17.5v-11" />
-    </>
-  ),
-  lock: (
-    <>
-      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </>
-  ),
-};
-
-function Chip({ icon, label, accent, first, tight }: { icon: keyof typeof ICONS; label: string; accent?: boolean; first?: boolean; tight?: boolean }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", height: 66, padding: "0 22px 0 9px", margin: `0 ${tight ? 4 : 12}px 0 ${first ? 0 : 12}px`, borderRadius: 999, background: CHIP, boxShadow: `inset 0 0 0 1px ${EDGE}` }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 48, height: 48, borderRadius: 999, background: accent ? "#1d5c6b" : "#ffffff", boxShadow: `0 1px 2px ${EDGE}` }}>
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={accent ? "#ffffff" : INK} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-          {ICONS[icon]}
-        </svg>
-      </div>
-      <div style={{ display: "flex", marginLeft: 14 }}>{label}</div>
-    </div>
-  );
-}
+/** Where each emoji floats: position, size and tilt. */
+const FLOAT = [
+  { name: "money", left: 889, top: 29, size: 172, turn: 12 },
+  { name: "robot", left: 748, top: 188, size: 184, turn: -10 },
+  { name: "check", left: 990, top: 240, size: 150, turn: 8 },
+  { name: "receipt", left: 810, top: 410, size: 161, turn: 14 },
+  { name: "lock", left: 1011, top: 441, size: 138, turn: -12 },
+] as const;
 
 export async function homeOgImage() {
-  const [regular, wordmark, mark] = await Promise.all([file("fonts/Inter-400.ttf"), file("fonts/Geist-SemiBold.ttf"), png("brand/warg-mark.png")]);
-  const line = { display: "flex", alignItems: "center", height: 84 } as const;
+  const [medium, wordmark, ground, mark, ...emoji] = await Promise.all([
+    file("fonts/Inter-500.ttf"),
+    file("fonts/Geist-SemiBold.ttf"),
+    jpg("og/home-ground.jpg"),
+    png("og/mark-light.png"),
+    ...FLOAT.map((f) => png(`og/emoji/${f.name}.png`)),
+  ]);
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 72px", background: PAPER, color: INK, fontFamily: "Inter", fontSize: 58, letterSpacing: -2 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", overflow: "hidden", background: "#1c48e6", color: "#ffffff", fontFamily: "Inter" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={ground} width={1200} height={630} alt="" style={{ position: "absolute", left: 0, top: 0, width: 1200, height: 630 }} />
+
+        {FLOAT.map((f, i) => (
+          <div key={f.name} style={{ position: "absolute", left: f.left, top: f.top, display: "flex", transform: `rotate(${f.turn}deg)` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={mark} height={42} alt="" style={{ height: 42 }} />
-            <div style={{ marginLeft: 13, fontFamily: "Geist", fontSize: 42, fontWeight: 600, letterSpacing: -1.5 }}>Warg</div>
+            <img src={emoji[i]} width={f.size} height={f.size} alt="" style={{ width: f.size, height: f.size }} />
           </div>
-          <div style={{ display: "flex", fontSize: 22, letterSpacing: -0.2, color: "#67645e" }}>trywarg.com</div>
+        ))}
+
+        <div style={{ position: "absolute", left: 64, top: 60, display: "flex", alignItems: "center" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={mark} height={40} alt="" style={{ height: 40 }} />
+          <div style={{ marginLeft: 13, fontFamily: "Geist", fontSize: 38, fontWeight: 600, letterSpacing: -1.3 }}>Warg</div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={line}>
-            Every dollar your
-            <Chip icon="bot" label="agents" />
-            move,
-          </div>
-          <div style={line}>
-            <Chip icon="check" label="approved" accent first tight />
-            ,
-            <Chip icon="receipt" label="checked" />
-            and
-          </div>
-          <div style={line}>
-            <Chip icon="lock" label="on the record" first tight />
-            .
-          </div>
+
+        <div style={{ position: "absolute", left: 64, bottom: 60, width: 720, display: "flex", flexDirection: "column", fontSize: 74, fontWeight: 500, lineHeight: 1.02, letterSpacing: -3.2 }}>
+          <div style={{ display: "flex" }}>Every dollar your</div>
+          <div style={{ display: "flex" }}>agents move,</div>
+          <div style={{ display: "flex", color: LIME }}>approved, checked</div>
+          <div style={{ display: "flex", color: LIME }}>and on the record.</div>
         </div>
       </div>
     ),
     {
       ...OG_SIZE,
       fonts: [
-        { name: "Inter", data: regular, weight: 400, style: "normal" },
+        { name: "Inter", data: medium, weight: 500, style: "normal" },
         { name: "Geist", data: wordmark, weight: 600, style: "normal" },
       ],
     },
