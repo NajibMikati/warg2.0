@@ -32,6 +32,7 @@ import { dayKey, formatLongDate, formatMoney, formatShortDate, formatTime } from
 import type { TimelineEvent } from "@/lib/types";
 import { Blank, decidedByText, outcomeText } from "./columns";
 import { isTyping } from "@/lib/keyboard";
+import { inDemoWindow } from "@/lib/hand-out";
 
 /** One sentence per event, built from the event kind and the action type's noun. */
 function sentence(e: TimelineEvent, row: DecisionRow) {
@@ -281,6 +282,7 @@ export function RecordDrawer({
 }
 
 function downloadJson(row: DecisionRow) {
+  if (inDemoWindow()) return;
   const blob = new Blob([JSON.stringify({ ...row, timeline: getDecisionTimeline(row) }, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

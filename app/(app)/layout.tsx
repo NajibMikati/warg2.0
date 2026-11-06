@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/shell/app-shell";
+import { DocumentPreview } from "@/components/shell/document-preview";
 import { EmbedGuard } from "@/components/shell/embed-guard";
 import { LIVE_HINT_SCRIPT } from "@/lib/live";
 
@@ -12,7 +13,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <script dangerouslySetInnerHTML={{ __html: LIVE_HINT_SCRIPT }} />
       <script dangerouslySetInnerHTML={{ __html: BARE_SCRIPT }} />
       <EmbedGuard />
-      <AppShell>{children}</AppShell>
+      <AppShell>
+        {children}
+        <DocumentPreview />
+      </AppShell>
     </>
   );
 }

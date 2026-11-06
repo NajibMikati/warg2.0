@@ -9,7 +9,7 @@ import { WargMark } from "@/components/brand/warg-mark";
 import { NOW, TODAY } from "@/lib/clock";
 import { getCurrentUser, getDecision, getUser, getWorkspace, listAuditPeriods, listDecisions, listPolicies, listUsers } from "@/lib/data";
 import { formatCount, formatLongDate, formatMoney, formatPeriod, formatTime } from "@/lib/format";
-import { buildPdf, downloadBlob } from "@/lib/pdf";
+import { savePdf } from "@/lib/pdf";
 import { periodRecords } from "@/lib/audit-status";
 import { periodOf } from "@/lib/metrics";
 import { useAppState, type AuditorLink } from "@/lib/store";
@@ -109,8 +109,8 @@ export function ReportPage({ period, readOnly, share }: { period: string; readOn
         <Button
           icon={<Download />}
           onClick={async () => {
-            downloadBlob(await buildPdf(auditReportDoc(period, resolutions, signed)), `warg-audit-${period}.pdf`);
-            toast("Export ready.", { body: `The ${label} report is in Downloads.` });
+            if (await savePdf(auditReportDoc(period, resolutions, signed), `warg-audit-${period}.pdf`))
+              toast("Export ready.", { body: `The ${label} report is in Downloads.` });
           }}
         >
           Download PDF

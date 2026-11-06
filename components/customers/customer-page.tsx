@@ -46,7 +46,8 @@ import { customerOpenItems, customerSummary, getAgent, getCustomer, getCustomerT
 import { vendorRule } from "@/components/brand/vendor-rule";
 import { NOW } from "@/lib/clock";
 import { dayKey, formatCount, formatLongDate, formatMoney, formatTime, formatWeekday } from "@/lib/format";
-import { buildPdf, downloadBlob, type PdfDoc } from "@/lib/pdf";
+import { downloadBlob, savePdf, type PdfDoc } from "@/lib/pdf";
+import { inDemoWindow } from "@/lib/hand-out";
 import type { TimelineEvent } from "@/lib/types";
 
 type Kind = "all" | "actions" | "messages" | "money" | "commitments" | "flags";
@@ -92,6 +93,7 @@ export function CustomerPage({ id }: { id: string }) {
   const exportHistory = async (fmt: string) => {
     if (fmt === "json") {
       downloadBlob(new Blob([JSON.stringify({ customer: c, timeline: events, commitments, dataAccess: listDataAccess(c.id), money: listReconciliations(c.id) }, null, 2)], { type: "application/json" }), `warg-${c.id}-history.json`);
+      if (!inDemoWindow()) toast("Export ready.", { body: `${c.name}'s history is in Downloads.` });
       return;
     }
     const sorted = [...events].sort((a, b) => a.at.localeCompare(b.at));
@@ -121,7 +123,7 @@ export function CustomerPage({ id }: { id: string }) {
         },
       ],
     };
-    downloadBlob(await buildPdf(doc), `warg-${c.id}-history.pdf`);
+    if (await savePdf(doc, `warg-${c.id}-history.pdf`)) toast("Export ready.", { body: `${c.name}'s history is in Downloads.` });
   };
 
   return (
@@ -153,10 +155,7 @@ export function CustomerPage({ id }: { id: string }) {
           <>
             <Button
               icon={<Download />}
-              onClick={() => {
-                exportHistory("pdf");
-                toast("Export ready.", { body: `${c.name}'s history is in Downloads.` });
-              }}
+              onClick={() => void exportHistory("pdf")}
             >
               Export history
             </Button>
@@ -390,9 +389,8 @@ export function CustomerPage({ id }: { id: string }) {
             <Button
               variant="primary"
               onClick={() => {
-                exportHistory(format);
+                void exportHistory(format);
                 setRequestOpen(false);
-                toast("Export ready.", { body: `${c.name}'s history is in Downloads.` });
               }}
             >
               Prepare export

@@ -49,7 +49,7 @@ import { PageHeader, Toolbar } from "@/components/shell/page-header";
 import { NOW } from "@/lib/clock";
 import { controlFor, currentPeriod, getAgent, getCurrentUser, getCustomer, getDecision, getDecisionTimeline, getPolicyHeader, getUser, getWorkspace, listAuditPeriods, listUsers } from "@/lib/data";
 import { formatCount, formatLongDate, formatMoney, formatPeriod, formatTime, SHORT_MONEY } from "@/lib/format";
-import { buildPdf, downloadBlob, type PdfDoc } from "@/lib/pdf";
+import { savePdf, type PdfDoc } from "@/lib/pdf";
 import { auditReportDoc } from "./report-pdf";
 import { openAuditItems, periodRecords } from "@/lib/audit-status";
 import { TODAY } from "@/lib/clock";
@@ -139,8 +139,8 @@ function AuditsWorkspace() {
   };
 
   const exportReport = async () => {
-    downloadBlob(await buildPdf(auditReportDoc(p.period, resolutions, signedOff[p.period] ?? p.signedOff, ident.company)), `warg-audit-${p.period}.pdf`);
-    toast("Export ready.", { body: `The ${periodLabel} report is in Downloads.` });
+    if (await savePdf(auditReportDoc(p.period, resolutions, signedOff[p.period] ?? p.signedOff, ident.company), `warg-audit-${p.period}.pdf`))
+      toast("Export ready.", { body: `The ${periodLabel} report is in Downloads.` });
   };
 
   return (
@@ -513,8 +513,8 @@ function ReportsTable() {
                     <MenuItem
                       icon={<Download />}
                       onSelect={async () => {
-                        downloadBlob(await buildPdf(auditReportDoc(p.period, resolutions, s)), `warg-audit-${p.period}.pdf`);
-                        toast("Export ready.", { body: `The ${formatPeriod(p.period)} report is in Downloads.` });
+                        if (await savePdf(auditReportDoc(p.period, resolutions, s), `warg-audit-${p.period}.pdf`))
+                          toast("Export ready.", { body: `The ${formatPeriod(p.period)} report is in Downloads.` });
                       }}
                     >
                       Download PDF
@@ -582,6 +582,6 @@ async function downloadEvidencePack(rec: Reconciliation, control?: { id: string;
       },
     ],
   };
-  downloadBlob(await buildPdf(doc), `warg-evidence-${dec.id}.pdf`);
-  toast("Evidence pack ready.", { body: `warg-evidence-${dec.id}.pdf is in Downloads.` });
+  if (await savePdf(doc, `warg-evidence-${dec.id}.pdf`))
+    toast("Evidence pack ready.", { body: `warg-evidence-${dec.id}.pdf is in Downloads.` });
 }

@@ -5,7 +5,7 @@ import { Button, toast } from "@/components/ui";
 import { MINUTES_PER_REVIEW, valueReport } from "@/lib/data";
 import { NOW } from "@/lib/clock";
 import { formatCount, formatLongDate, formatMoneyShort, formatPercent, formatPeriod } from "@/lib/format";
-import { buildPdf, downloadBlob } from "@/lib/pdf";
+import { savePdf } from "@/lib/pdf";
 import { useIdentity } from "@/lib/store";
 
 /** Settings, General: the one-page value report a buyer forwards to their CFO (ADDENDUM-02 C6). */
@@ -32,8 +32,8 @@ export function ValueReport() {
           icon={<Download />}
           onClick={async () => {
             const rows = (x: typeof v.last) => lines(x).map(([label, value]) => ({ label: label ?? "", value: value ?? "" }));
-            downloadBlob(
-              await buildPdf({
+            const saved = await savePdf(
+              {
                 kind: "Value report",
                 title: `Value report, ${ident.company}`,
                 meta: [ident.company, `Generated ${formatLongDate(NOW.toISOString())}. Counted from the record; time saved assumes about ${MINUTES_PER_REVIEW} minutes per review.`],
@@ -47,10 +47,10 @@ export function ValueReport() {
                   { heading: formatPeriod(v.lastPeriod), rows: rows(v.last) },
                   { heading: `Since joining, ${since}`, rows: rows(v.since) },
                 ],
-              }),
+              },
               "warg-value-report.pdf",
             );
-            toast("Export ready.", { body: "warg-value-report.pdf is in Downloads." });
+            if (saved) toast("Export ready.", { body: "warg-value-report.pdf is in Downloads." });
           }}
         >
           Download PDF

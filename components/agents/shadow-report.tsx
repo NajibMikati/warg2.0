@@ -11,7 +11,7 @@ import { TODAY } from "@/lib/clock";
 import { getAgent, getWorkspace, listAgents, MINUTES_PER_REVIEW, shadowReport } from "@/lib/data";
 import { formatCount, formatEffort, formatMoney, formatMoneyShort, SHORT_MONEY } from "@/lib/format";
 import { formatRange } from "@/components/ui/date-picker";
-import { buildPdf, downloadBlob } from "@/lib/pdf";
+import { savePdf } from "@/lib/pdf";
 import { useAppState } from "@/lib/store";
 
 /** The demo lives on a fixed date, and a real workspace on today. */
@@ -142,8 +142,8 @@ export function ReportBody({ r, watchedLabel = "actions watched" }: { r: ReportF
 
 /** The same report as a PDF to forward. */
 export async function exportShadowPdf(r: ReportFigures, title: string, note: string, file: string) {
-  downloadBlob(
-    await buildPdf({
+  const saved = await savePdf(
+    {
       kind: "Shadow report",
       title,
       meta: [getWorkspace().name, note],
@@ -169,8 +169,8 @@ export async function exportShadowPdf(r: ReportFigures, title: string, note: str
           rows: r.byAgent.map((a) => ({ label: getAgent(a.agentId)?.name ?? "", value: `${formatCount(a.automatic)} automatic, ${formatCount(a.people)} to people, ${formatCount(a.blocked)} blocked, ${formatMoneyShort(a.held)} held` })),
         },
       ],
-    }),
+    },
     file,
   );
-  toast("Export ready.", { body: `${file} is in Downloads.` });
+  if (saved) toast("Export ready.", { body: `${file} is in Downloads.` });
 }

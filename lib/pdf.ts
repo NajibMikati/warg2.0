@@ -1,5 +1,6 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
+import { inDemoWindow, showFile } from "./hand-out";
 
 /**
  * Every PDF Warg hands out, drawn the way the app looks: Inter, the app's ink and status colors, the Warg mark and
@@ -215,7 +216,18 @@ export async function buildPdf(doc: PdfDoc): Promise<Blob> {
   return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 
+/** Hands out a PDF: downloaded in the app, shown as a page in a window on the marketing site. True when it was saved. */
+export async function savePdf(doc: PdfDoc, filename: string) {
+  if (inDemoWindow()) {
+    showFile({ filename, doc });
+    return false;
+  }
+  downloadBlob(await buildPdf(doc), filename);
+  return true;
+}
+
 export function downloadBlob(blob: Blob, filename: string) {
+  if (inDemoWindow()) return;
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

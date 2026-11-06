@@ -84,6 +84,9 @@ const approvalsTour: TourStep[] = [
 const toast = (d: Document) => d.querySelector("[data-sonner-toast]");
 /** A toast slides and stacks as it lands, so a zoom on it would end up cutting it: results show on the wide shot. */
 const toastShot = "wide" as const;
+/** In a window a PDF never downloads: it opens as its page (components/shell/document-preview), read, then closed. */
+const filePage = (d: Document) => d.querySelector("[data-document-preview] article");
+const closeFile = (d: Document) => d.querySelector('[data-document-preview] button[aria-label="Close"]');
 
 /**
  * Money that matches. Problem: a refund ran twice. Action: open it, see Stripe paid double, explain it.
@@ -125,8 +128,9 @@ const shadowTour: TourStep[] = [
   { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.6, find: (d) => region(smallest(d, "div", /^Would decide automatically/)) }, wait: 1400 },
   { find: (d) => smallest(d, "div", /^Money held for review/), act: "hover", shot: "wide", wait: 1300 },
   { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: "wide", wait: 1400 },
-  { find: (d) => button(d, /Export PDF/), act: "click", shot: "wide", wait: 600 },
-  { find: toast, act: "hover", shot: toastShot, wait: 1700 },
+  { find: (d) => button(d, /Export PDF/), act: "click", shot: "wide", wait: 800 },
+  { find: filePage, act: "hover", shot: "wide", wait: 2200 },
+  { find: closeFile, act: "click", wait: 700 },
   { find: (d) => smallest(d, "h1, h2", /^Shadow report$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
@@ -324,8 +328,9 @@ const dataRequestTour: TourStep[] = [
   { find: (d) => d.querySelector('button[aria-label^="More actions for Dana"]'), act: "click", wait: 700 },
   { find: (d) => [...d.querySelectorAll("[role=menuitem]")].find((m) => /Prepare data request/.test(m.textContent ?? "")), act: "click", wait: 900 },
   { find: (d) => dialog(d) && smallest(dialog(d)!, "h2, h3, p, div, span, legend", /^Include$/), act: "hover", wait: 1500 },
-  { find: (d) => inDialogButton(d, /^Prepare export$/), act: "click", wait: 700 },
-  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => inDialogButton(d, /^Prepare export$/), act: "click", wait: 900 },
+  { find: filePage, act: "hover", shot: "wide", wait: 2200 },
+  { find: closeFile, act: "click", wait: 700 },
   { find: (d) => smallest(d, "h1, h2, div", /^Dana Whitfield$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
@@ -333,8 +338,9 @@ const dataRequestTour: TourStep[] = [
 const evidenceTour: TourStep[] = [
   { find: (d) => openRow(d, /No valid approval/), act: "click", shot: { zoom: 1.4 }, wait: 1000 },
   { find: (d) => dialog(d) && smallest(dialog(d)!, "p, div", /^No valid approval/), act: "hover", wait: 1700 },
-  { find: (d) => inDialogButton(d, /Download evidence pack/), act: "click", wait: 700 },
-  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
+  { find: (d) => inDialogButton(d, /Download evidence pack/), act: "click", wait: 900 },
+  { find: filePage, act: "hover", shot: "wide", wait: 2200 },
+  { find: closeFile, act: "click", wait: 700 },
   { find: (d) => inDialogButton(d, /Choose a person/), act: "hover", wait: 800 },
 ];
 
@@ -444,12 +450,12 @@ export const phoneTours: Partial<Record<TourName, TourStep[]>> = {
   ],
   policies: policiesTour.slice(0, 5),
   spend: spendTour.slice(0, 5),
-  shadow: shadowTour.slice(0, 5),
+  shadow: shadowTour.slice(0, 6),
   report: reportTour.slice(0, 5),
   authority: authorityTour.slice(0, 4),
   watchOnly: watchOnlyTour.slice(0, 5),
   agents: agentsTour.slice(0, 9),
-  dataRequest: dataRequestTour.slice(0, 5),
+  dataRequest: dataRequestTour.slice(0, 6),
   evidence: evidenceTour.slice(0, 4),
   assign: assignTour.slice(0, 5),
   slackSettings: slackSettingsTour.slice(0, 5),
