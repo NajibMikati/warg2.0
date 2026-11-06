@@ -62,6 +62,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
   const bodyRef = useRef<HTMLDivElement>(null);
   const pos = useRef<Point | null>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
+  const labelRef = useRef<HTMLSpanElement>(null);
 
   // The first render carries the server's final state (every cue fired). Ignore it: the pointer only
   // reacts to cue changes that happen after mount, once the timeline has reset and started playing.
@@ -92,6 +93,9 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
 
     const base = (mover.offsetParent as HTMLElement | null) ?? root;
     const to = centerOf(base, el);
+    // Near the right edge, the name sits to the left of the pointer, so the panel's edge never cuts it off.
+    const flip = to.x > base.offsetWidth - 84;
+    if (labelRef.current) Object.assign(labelRef.current.style, flip ? { left: "auto", right: "10px" } : { left: "14px", right: "auto" });
     const from = pos.current ?? { x: base.offsetWidth * 0.86, y: base.offsetHeight + 24 };
     const distance = Math.hypot(to.x - from.x, to.y - from.y);
     const duration = Math.min(1050, Math.max(520, 360 + distance * 0.75));
@@ -175,6 +179,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
         </svg>
         {label ? (
           <span
+            ref={labelRef}
             style={{
               position: "absolute",
               left: 14,

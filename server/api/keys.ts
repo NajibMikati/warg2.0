@@ -15,9 +15,12 @@ const formatKey = (r: KeyRow) => ({ id: r.key_id, object: "api_key", name: r.key
 const MAX_OVERLAP_MINUTES = 7 * 24 * 60;
 const rotateBody = z.strictObject({ overlap_minutes: z.number({ error: "overlap_minutes must be a whole number of minutes." }).int("overlap_minutes must be a whole number of minutes.").min(0, "overlap_minutes cannot be negative.").max(MAX_OVERLAP_MINUTES, `overlap_minutes can be at most ${MAX_OVERLAP_MINUTES}, one week.`).optional() });
 
-/** Only a key can manage keys, so authenticate has already proved this hash belongs to a live key with the scope. */
+/**
+ * A key with keys:write, or an owner or admin signed in: authenticate has checked the scope, and the door checks the hash
+ * again itself, so a role taken away a moment ago already counts.
+ */
 const managerHash = (caller: Caller) => {
-  if (!caller.keyHash) throw new ApiError("forbidden", "Only an API key with the `keys:write` scope can do this.");
+  if (!caller.keyHash) throw new ApiError("forbidden", "Only an API key with the `keys:write` scope, or an owner or admin, can do this.");
   return caller.keyHash;
 };
 

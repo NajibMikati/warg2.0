@@ -49,9 +49,7 @@ Fixed since: `/api/contact` is limited to ten messages per address per hour, by 
 
 New since: people publish policies through `warg_publish_policy` (migration 009). The role still cannot write to the policy tables. The function takes the workspace from the session setting, so finding 1 applies to it, and it checks authority itself. `warg_set_authority` and `warg_set_timeout` (migration 010) work the same way: nobody can change their own authority, and you can give or take away only what you could approve yourself. All three should be part of the review below.
 
-Smaller things, not changed here:
-
-- `warg_session` has no `__Host-` prefix. It is `HttpOnly`, `SameSite=Lax` and `Secure` in production.
+New since: roles (migration 013). A person is an owner, admin or member. `warg_key_manager` accepts the session of an owner or admin as well as a key with `keys:write`, reading the role at the moment of asking, so taking it away takes effect on the next request (tested, with other workspaces and modes out of reach). Only the owner login can change a role. Deployed, the sign-in cookie is `__Host-warg_session`.
 
 ## Evidence chain
 
@@ -78,7 +76,6 @@ it needs every page rendered per request, with no CDN caching. That is a real co
 | Thing | What it needs |
 | --- | --- |
 | Run the migrations | Two GitHub secrets and one run of the **Database** workflow: `server/README.md` |
-| Who can manage keys from the dashboard | A role model. Today only a key with `keys:write` can. Any signed-in person holds the same rights, so none of them can, until roles exist. |
 | Script nonce | Accept the cost of per-request pages, or keep `'unsafe-inline'` |
 | HSTS | It is on for a year on every subdomain of whichever domain serves it. Check no subdomain of trywarg.com needs plain HTTP before connecting the domain. Preload is left off: a separate decision, and slow to undo. |
 | Vercel Toolbar on previews | It will be blocked by the CSP. Add its hosts for previews only if you use it. |

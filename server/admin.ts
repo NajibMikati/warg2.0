@@ -3,7 +3,7 @@ import { conditionFields } from "@/lib/policy-language";
 import { actionTypes } from "@/lib/mock/registry";
 import { rulesOf } from "@/lib/policy-eval";
 import type { PolicyNode } from "@/lib/types";
-import { asCaller, DEFAULT_SCOPES, mintKey, mintSession, SCOPES, type Mode } from "@/server/api/auth";
+import { asCaller, DEFAULT_SCOPES, mintKey, mintSession, SCOPES, type Mode, type Role } from "@/server/api/auth";
 import { appendEvent } from "@/server/api/ledger";
 import type { Db } from "@/server/db/client";
 
@@ -34,6 +34,9 @@ export async function createSession(db: Db, workspaceId: string, personId: strin
   return { id, token };
 }
 
+/** A person's role in their workspace. Run as the owner: the request's role cannot change anyone's, its own included. */
+export const setRole = (db: Db, workspaceId: string, personId: string, role: Role) => db.query("UPDATE people SET role = $3 WHERE workspace_id = $1 AND id = $2", [workspaceId, personId, role]);
+
 export const endSession = (db: Db, id: string) => db.query("UPDATE sessions SET revoked_at = now() WHERE id = $1", [id]);
 
 export const setApprovalTimeout = (db: Db, workspaceId: string, minutes: number) =>
@@ -41,10 +44,10 @@ export const setApprovalTimeout = (db: Db, workspaceId: string, minutes: number)
 
 export const revokeApiKey = (db: Db, id: string) => db.query("UPDATE api_keys SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL", [id]);
 
-export type NewPerson = { id: string; name: string; email: string; title?: string; team?: string; groups?: string[]; chainPosition?: number; authority?: Record<string, number | null> };
+export type NewPerson = { id: string; name: string; email: string; title?: string; team?: string; groups?: string[]; chainPosition?: number; authority?: Record<string, number | null>; role?: Role };
 
 export async function addPerson(db: Db, workspaceId: string, p: NewPerson) {
-  await db.query("INSERT INTO people (workspace_id, id, name, email, groups, chain_position, title, team) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)", [workspaceId, p.id, p.name, p.email, p.groups ?? [], p.chainPosition ?? null, p.title ?? "", p.team ?? ""]);
+  await db.query("INSERT INTO people (workspace_id, id, name, email, groups, chain_position, title, team, role) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)", [workspaceId, p.id, p.name, p.email, p.groups ?? [], p.chainPosition ?? null, p.title ?? "", p.team ?? "", p.role ?? "member"]);
   for (const [type, max] of Object.entries(p.authority ?? {})) await db.query("INSERT INTO authority (workspace_id, person_id, action_type, max_amount) VALUES ($1, $2, $3, $4)", [workspaceId, p.id, type, max]);
 }
 
@@ -81,7 +84,7 @@ export async function createFirstWorkspace(db: Db, w: FirstWorkspace) {
   const id = newId("wsp");
   return db.transaction(async (tx) => {
     await tx.query("INSERT INTO workspaces (id, name) VALUES ($1, $2)", [id, w.name.trim()]);
-    await tx.query("INSERT INTO people (workspace_id, id, name, email, groups, chain_position, title, team) VALUES ($1, 'usr_owner', $2, $3, '{}', 1, 'Owner', '')", [id, w.ownerName.trim(), w.ownerEmail]);
+    await tx.query("INSERT INTO people (workspace_id, id, name, email, groups, chain_position, title, team, role) VALUES ($1, 'usr_owner', $2, $3, '{}', 1, 'Owner', '', 'owner')", [id, w.ownerName.trim(), w.ownerEmail]);
     for (const t of actionTypes) await tx.query("INSERT INTO authority (workspace_id, person_id, action_type, max_amount) VALUES ($1, 'usr_owner', $2, NULL)", [id, t.id]);
     for (const k of w.keys) await tx.query("INSERT INTO api_keys (id, workspace_id, mode, name, hint, hash, scopes) VALUES ($1, $2, $3, $4, $5, $6, $7)", [newId("key"), id, k.mode, `First ${k.mode} key`, k.hint, k.hash, [...DEFAULT_SCOPES]]);
     return id;

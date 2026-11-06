@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApiKey, createSession, createWorkspace } from "@/server/admin";
+import { addPerson, createApiKey, createSession, createWorkspace, setRole } from "@/server/admin";
 import { DEFAULT_SCOPES, SCOPES } from "@/server/api/auth";
 import { allDocs } from "@/content/docs-nav";
 import { call, check, setup, type Setup } from "./helpers";
@@ -31,8 +31,38 @@ describe("who can manage keys", () => {
     }
     expect((await check(plain.key, refund)).status).toBe(200);
   });
-  it("a signed-in person cannot", async () => {
+  it("a signed-in member cannot", async () => {
     const { token } = await createSession(s.db, s.workspace, "usr_maya", "test");
+    for (const [m, p] of [["GET", "/v1/keys"], ["POST", `/v1/keys/${manager.id}/rotate`], ["POST", `/v1/keys/${manager.id}/revoke`]] as const) {
+      const res = await call(token, m, p);
+      expect(res.status, p).toBe(403);
+      expect(await code(res)).toBe("forbidden");
+    }
+  });
+  it("an owner or admin signed in can, in their own workspace and mode only", async () => {
+    await addPerson(s.db, s.workspace, { id: "usr_ops", name: "Ops Owner", email: "ops@fieldstone.test", role: "owner" });
+    const { token } = await createSession(s.db, s.workspace, "usr_ops", "test");
+    const listed = (await (await call(token, "GET", "/v1/keys")).json()) as { data: { id: string; mode: string }[] };
+    expect(listed.data.map((k) => k.id)).toContain(manager.id);
+    expect(new Set(listed.data.map((k) => k.mode))).toEqual(new Set(["test"]));
+
+    const target = await fresh();
+    const res = await call(token, "POST", `/v1/keys/${target.id}/revoke`);
+    expect(res.status).toBe(200);
+    expect((await check(target.key, refund)).status).toBe(401);
+
+    const live = await fresh(["checks:write"], "live");
+    expect((await call(token, "POST", `/v1/keys/${live.id}/revoke`)).status).toBe(404);
+    const other = await createWorkspace(s.db, "Elsewhere");
+    const theirs = await fresh(["checks:write"], "test", other);
+    expect((await call(token, "POST", `/v1/keys/${theirs.id}/revoke`)).status).toBe(404);
+    expect((await s.db.query("SELECT revoked_at FROM api_keys WHERE id = $1", [theirs.id])).rows[0]).toEqual({ revoked_at: null });
+  });
+  it("taking the role away stops it on the next request", async () => {
+    await addPerson(s.db, s.workspace, { id: "usr_temp", name: "Temp Admin", email: "temp@fieldstone.test", role: "admin" });
+    const { token } = await createSession(s.db, s.workspace, "usr_temp", "test");
+    expect((await call(token, "GET", "/v1/keys")).status).toBe(200);
+    await setRole(s.db, s.workspace, "usr_temp", "member");
     expect((await call(token, "GET", "/v1/keys")).status).toBe(403);
   });
   it("a test key cannot reach a live key, and neither can another workspace's", async () => {

@@ -14,7 +14,15 @@ export type CueTimelineOptions = {
   holdMs?: number;
   /** Fraction of the root that must be visible to start. Cursor-feel default: 0.4. */
   threshold?: number;
+  /**
+   * Loops only. The last `fadeMs` of the hold set `leaving`, and it stays set for a moment after the restart, so the
+   * mockup can fade out on its final state and back in on its first instead of jumping between them.
+   */
+  fadeMs?: number;
 };
+
+/** How long after a loop restarts the mockup stays faded, so the swap to the first state is never seen. */
+const FADE_IN_AFTER = 160;
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -30,7 +38,7 @@ function prefersReducedMotionNow(): boolean {
  * already scrolled past), then plays once when it becomes visible. Pauses while the tab is hidden.
  */
 export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options: CueTimelineOptions = {}) {
-  const { trigger = "in-view", loop = false, holdMs = 2500, threshold = 0.4 } = options;
+  const { trigger = "in-view", loop = false, holdMs = 2500, threshold = 0.4, fadeMs = 0 } = options;
   type Id = C[number]["id"];
 
   const sorted = useMemo(() => [...cues].sort((a, b) => a.at - b.at), [cues]);
@@ -46,6 +54,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
   const [fired, setFired] = useState<number>(sorted.length);
   /** True once the visitor has clicked something in the mockup: the pointer and camera step aside for them. */
   const [visitor, setVisitor] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   const clock = useRef({
     started: false,
@@ -58,7 +67,17 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
     visitor: false,
     /** Index of the last input cue the visitor has performed. */
     allowedUpTo: -1,
+    /** Restarts since the loop began, and whether the mockup is fading between two runs. */
+    cycle: 0,
+    leaving: false,
   });
+
+  const setFade = useCallback((on: boolean) => {
+    if (clock.current.leaving !== on) {
+      clock.current.leaving = on;
+      setLeaving(on);
+    }
+  }, []);
 
   const toAuto = useCallback(() => {
     clock.current.visitor = false;
@@ -103,6 +122,9 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
         return;
       }
 
+      // Out over the end of the hold; back in once the restart's instant swap has painted.
+      if (loop && fadeMs) setFade(elapsed >= lastAt + holdMs - fadeMs || (c.cycle > 0 && elapsed < FADE_IN_AFTER));
+
       if (elapsed >= lastAt) {
         if (!loop) {
           c.running = false;
@@ -111,6 +133,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
         if (elapsed >= lastAt + holdMs) {
           markInstant();
           c.origin = performance.now();
+          c.cycle++;
           if (c.visitor) toAuto();
           commit(0);
         }
@@ -118,7 +141,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
       c.raf = requestAnimationFrame(frame);
     }
     c.raf = requestAnimationFrame(frame);
-  }, [sorted, lastAt, loop, holdMs, commit, markInstant, toAuto]);
+  }, [sorted, lastAt, loop, holdMs, fadeMs, commit, markInstant, toAuto, setFade]);
 
   const start = useCallback(() => {
     const c = clock.current;
@@ -190,6 +213,8 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
             c.running = false;
             c.started = false;
             c.pausedElapsed = 0;
+            c.cycle = 0;
+            setFade(false);
             markInstant();
             toAuto();
             commit(0);
@@ -217,7 +242,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
       cancelAnimationFrame(c.raf);
       c.running = false;
     };
-  }, [reduced, trigger, threshold, loop, start, pause, resume, commit, markInstant, toAuto]);
+  }, [reduced, trigger, threshold, loop, start, pause, resume, commit, markInstant, toAuto, setFade]);
 
   const has = useCallback(
     (id: Id) => {
@@ -265,5 +290,5 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
     [indexOf, sorted, commit, run],
   );
 
-  return { ref, has, current, fired, done: fired >= sorted.length, reduced, replay, act, visitor };
+  return { ref, has, current, fired, done: fired >= sorted.length, reduced, replay, act, visitor, leaving };
 }

@@ -15,7 +15,7 @@ export async function seedDemo(db: Db, id = "wsp_fieldstone", name = "Fieldstone
   for (const u of users) {
     const grant = defaultAuthority[u.id];
     const at = CHAIN.indexOf(u.id);
-    await addPerson(db, id, { id: u.id, name: u.name, email: u.email, title: u.title, team: u.team, groups: GROUPS[u.id], chainPosition: at < 0 ? undefined : at, authority: Object.fromEntries((grant?.types ?? []).map((t) => [t, toCents(grant!.max)])) });
+    await addPerson(db, id, { id: u.id, name: u.name, email: u.email, title: u.title, team: u.team, groups: GROUPS[u.id], chainPosition: at < 0 ? undefined : at, role: u.role === "admin" ? "admin" : "member", authority: Object.fromEntries((grant?.types ?? []).map((t) => [t, toCents(grant!.max)])) });
   }
   for (const a of agents) {
     // Only limits per action, in money, are enforced so far. Limits per day arrive with the approvals stage.

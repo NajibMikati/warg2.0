@@ -189,7 +189,7 @@ export const docTabs: DocTab[] = [
             { h2: "Rotating a key" },
             { p: "`POST /v1/keys/{id}/rotate` makes a replacement with the same name, mode and scopes, and returns it once, in `key`. By default the old key stops at once, which is what a leak calls for. For a routine rotation, send `{\"overlap_minutes\": 60}`, up to a week, so both work while you deploy." },
             { p: "`POST /v1/keys/{id}/revoke` stops a key on its next request, including one still in its overlap. Repeating it is safe. `GET /v1/keys` lists keys by id and hint, and never shows a key or its hash. Each rotation and revocation goes on the record." },
-            { p: "These need the `keys:write` scope, which a key holds only if it was created with it. Holding it means being able to replace any key in that workspace and mode, and receive the new one, so keep it out of an agent's key. A rotated key cannot be rotated again: if the response is lost, use another key with the scope, or ask us." },
+            { p: "These need the `keys:write` scope, which a key holds only if it was created with it. Holding it means being able to replace any key in that workspace and mode, and receive the new one, so keep it out of an agent's key. An owner or admin signed in to Warg can do the same from the dashboard; a member cannot. A rotated key cannot be rotated again: if the response is lost, use another key with the scope, or ask us." },
             { h2: "A key cannot approve" },
             { p: "Only a signed-in person can decide an action. No scope lets a key do it, so an agent holding its own key can never approve what it proposed. See [Approvals](/docs/api/approvals)." },
             { h2: "Separation between workspaces" },

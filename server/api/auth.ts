@@ -12,7 +12,15 @@ export const AGENT_SCOPES = ["checks:write", "records:read"] as const;
 export const PERSON_SCOPE = "people:decide";
 export type Scope = (typeof SCOPES)[number] | typeof PERSON_SCOPE;
 export type Mode = "live" | "test";
-export type Caller = { keyId: string; workspaceId: string; mode: Mode; scopes: string[]; person?: { id: string; name: string }; workspaceName?: string; keyHash?: string };
+export type Role = "owner" | "admin" | "member";
+/**
+ * Who is calling. `keyHash` is the hash of the key or session token the request was made with: the doors that manage keys
+ * take it, and check for themselves that it may.
+ */
+export type Caller = { keyId: string; workspaceId: string; mode: Mode; scopes: string[]; person?: { id: string; name: string; role: Role }; workspaceName?: string; keyHash?: string };
+
+/** An owner or admin may manage the workspace's keys from the dashboard. A member decides within their authority only. */
+const MANAGES_KEYS: readonly Role[] = ["owner", "admin"];
 
 const KEY_SHAPE = /^wk_(live|test)_[A-Za-z0-9]{32}$/;
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -27,7 +35,11 @@ export function mintKey(mode: Mode) {
 }
 
 const SESSION_SHAPE = /^ws_[A-Za-z0-9]{32}$/;
-export const SESSION_COOKIE = "warg_session";
+/**
+ * The sign-in cookie. Deployed, it carries the `__Host-` prefix, so the browser only accepts it from this exact host, over
+ * HTTPS, for the whole site: a subdomain cannot set or shadow it. A laptop on plain HTTP cannot use the prefix.
+ */
+export const SESSION_COOKIE = process.env.NODE_ENV === "production" ? "__Host-warg_session" : "warg_session";
 
 /** A new sign-in token. Like a key, it exists only in this return value and the database keeps its hash. */
 export function mintSession() {
@@ -74,10 +86,12 @@ export async function authenticate(req: Request, scope: Scope | readonly Scope[]
   if (sessionToken) {
     if (!SESSION_SHAPE.test(sessionToken)) throw new ApiError("unauthorized", "This session is not valid. Sign in again.");
     if (cookie) refuseCrossSite(req);
-    const { rows } = await db.query<{ session_id: string; workspace_id: string; workspace_name: string; person_id: string; person_name: string; mode: Mode }>("SELECT * FROM warg_session($1)", [sha256(sessionToken)]);
+    const hash = sha256(sessionToken);
+    const { rows } = await db.query<{ session_id: string; workspace_id: string; workspace_name: string; person_id: string; person_name: string; mode: Mode; role: Role }>("SELECT * FROM warg_session($1)", [hash]);
     const row = rows[0];
     if (!row) throw new ApiError("unauthorized", "This session has ended. Sign in again.");
-    caller = { keyId: row.session_id, workspaceId: row.workspace_id, mode: row.mode, scopes: ["records:read", PERSON_SCOPE], person: { id: row.person_id, name: row.person_name }, workspaceName: row.workspace_name };
+    const scopes = ["records:read", PERSON_SCOPE, ...(MANAGES_KEYS.includes(row.role) ? ["keys:write"] : [])];
+    caller = { keyId: row.session_id, workspaceId: row.workspace_id, mode: row.mode, scopes, person: { id: row.person_id, name: row.person_name, role: row.role }, workspaceName: row.workspace_name, keyHash: hash };
   } else {
     const { rows } = await db.query<{ key_id: string; workspace_id: string; mode: Mode; scopes: string[] }>("SELECT * FROM warg_authenticate($1)", [sha256(bearer)]);
     const row = rows[0];
@@ -85,7 +99,8 @@ export async function authenticate(req: Request, scope: Scope | readonly Scope[]
     caller = { keyId: row.key_id, workspaceId: row.workspace_id, mode: row.mode, scopes: row.scopes, keyHash: sha256(bearer) };
   }
   if (!needed.some((s) => caller.scopes.includes(s))) {
-    throw new ApiError("forbidden", needed.includes(PERSON_SCOPE) ? "Only a signed-in person can do this. An API key cannot." : `This key does not have the \`${needed[0]}\` scope.`);
+    const msg = needed.includes(PERSON_SCOPE) ? "Only a signed-in person can do this. An API key cannot." : caller.person ? "Only an owner or admin of this workspace can do this." : `This key does not have the \`${needed[0]}\` scope.`;
+    throw new ApiError("forbidden", msg);
   }
 
   const hits = await db.query<{ hits: number }>("SELECT warg_rate_hit($1, $2) AS hits", [caller.keyId, bucket]);

@@ -75,7 +75,7 @@ export const deepReference: Record<string, Block[]> = {
     { table: { head: ["Protection", "What it does", "What it does not do"], rows: [
       ["Workspace isolation", "Every request runs in a database role limited to one workspace and mode, by row level security. A query that forgets a filter still returns only your rows.", "It contains mistakes, not arbitrary SQL. Every query is parameterized, and no injection path is known."],
       ["API keys", "Only a SHA-256 hash is stored, so a copy of the database holds no usable keys. The request's role cannot read the keys table at all.", "A key you leak still works until you rotate it. Give each agent its own, with the least it needs."],
-      ["Separation of powers", "Only a signed-in person can decide. Nobody can change their own authority, and publishing needs authority over what the policy covers.", "Roles for who may administer a workspace arrive with sign-in."],
+      ["Separation of powers", "Only a signed-in person can decide. Nobody can change their own authority, and publishing needs authority over what the policy covers.", "Roles say who may administer a workspace: an owner or admin may manage its API keys from the dashboard, a member may not."],
       ["The record", "The database refuses to change or delete events, and each hash covers the one before.", "The database owner could switch that off, which is why you should keep your own export. See [what the chain does not prove](/docs/api/record#what-the-chain-does-not-prove)."],
       ["Browser", "Pages may load only Warg's own files, and only Warg can frame them. HTTPS is enforced on every subdomain.", "Inline scripts are allowed, because static pages need them, so React's escaping is what stops an injected script."],
     ] } },
