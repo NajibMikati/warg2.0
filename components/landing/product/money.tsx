@@ -8,7 +8,7 @@ export function MoneySections() {
         cards={[
           { id: "flow", title: "Caught the same day.", line: "What the agent asked, what Warg approved, what was paid.", doc: "money-checks" },
           { id: "providers", title: "Works with how you pay.", line: "Connect the systems money moves through.", href: "/integrations", link: "See integrations" },
-          { id: "twice", title: "Paid twice, caught once.", line: "One approval, two payments: flagged before month end.", doc: "money/exceptions" },
+          { id: "twice", title: "Paid twice, caught once.", line: "One approval, two payments: the second is flagged the same day.", doc: "money/exceptions" },
           { id: "explain", title: "Closed with a reason.", line: "Every exception is explained, by name, on the record.", doc: "money/exceptions" },
         ]}
       />

@@ -7,7 +7,7 @@ export function ReportsSections() {
       <MiniGrid
         cards={[
           { id: "evidence", title: "Every line has its evidence.", line: "What was asked, approved, paid, and who explained it.", doc: "money/evidence-packs" },
-          { id: "months", title: "Every month, on the record.", line: "Share any month with an auditor as a read-only link.", doc: "audits/auditor-links" },
+          { id: "months", title: "Every month, on the record.", line: "Each month's report: what moved, and who signed it.", doc: "reports" },
           { id: "controls", title: "Mapped to your controls.", line: "Each check counts toward the control it satisfies.", doc: "audits/controls" },
           { id: "amend", title: "Signed means signed.", line: "A change after sign-off is an amendment, never an edit.", doc: "reports" },
         ]}

@@ -1,18 +1,19 @@
 "use client";
 
-import { Check, FileText, X } from "lucide-react";
+import { Check, FileText, FlaskConical, Lock, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { brandFor } from "@/lib/brands";
 import { WargMark } from "@/components/brand/warg-mark";
-import { Avatar, Badge, Button, Checkbox, ConnectedChip, FieldCompare, LineChart, StatusChip, Toggle } from "@/components/ui";
+import { Avatar, Badge, Button, Checkbox, ConnectedChip, LineChart, StatusChip } from "@/components/ui";
 import { ResultChip } from "@/components/audits/tables";
-import { getActionType, getAgent, getCustomer, getLimit, getPolicy, getUser, listAuditPeriods, listCommitments, listControls, listDataAccess, listReconciliations, listWaitingActions } from "@/lib/data";
+import { getActionType, getCustomerTimeline, getDecision, listPolicies, getAgent, getCustomer, getLimit, getPolicy, getUser, listAuditPeriods, listCommitments, listControls, listDataAccess, listReconciliations, listWaitingActions } from "@/lib/data";
 import { SlackPreview } from "@/components/approvals/slack-preview";
 import { RuleWarnings } from "@/components/policies/policy-insights";
 import type { PolicyNode } from "@/lib/types";
 import { templates as TEMPLATES } from "@/content/templates";
 import { cn } from "@/lib/cn";
+import { evaluate } from "@/lib/policy-eval";
 import { formatMoney, formatPeriod, formatShortDate } from "@/lib/format";
 import { LIMIT_RAISED_AT, MODEL_CHANGE } from "@/lib/mock/decisions";
 import { IMPACT_PREVIEW, people, type PersonKey } from "@/lib/mock/landing";
@@ -426,28 +427,39 @@ function PromisesMini() {
   );
 }
 
-const EXPORT = ["Actions and decisions", "Messages", "Money movements", "Commitments", "Data access"];
-
-/** A privacy request: each part of the record ticked in, the pointer prepares the export, and the file is ready. */
+/** A privacy request, as the customer page's sheet prepares it: each part of the record with its count, then the export. */
 function ExportMini() {
-  const { ref, has, leaving } = useLoop([...EXPORT.map((_, i) => `e${i}`), "to", "click", "file", "leave"], 420, 200);
+  const id = "cus_7HX2Q";
+  const c = getCustomer(id);
+  const events = getCustomerTimeline(id);
+  const parts: [string, number][] = [
+    ["Actions and decisions", events.filter((e) => e.type === "action" || e.type === "decision").length],
+    ["Messages", events.filter((e) => e.type === "message").length],
+    ["Money movements", listReconciliations(id).length],
+    ["Commitments", listCommitments().filter((x) => x.customerId === id).length],
+    ["Data access", listDataAccess(id).length],
+  ];
+  const { ref, has, leaving } = useLoop([...parts.map((_, i) => `e${i}`), "to", "click", "file", "leave"], 380, 300);
   return (
     <Stage rootRef={ref} leaving={leaving} pointer={<Pointer rootRef={ref} target={has("to") && !has("leave") ? "export" : null} pressed={has("click")} leaving={has("leave")} who="leah" />}>
-      <Head title="Prepare data request" />
-      <div className="flex flex-col gap-2.5 p-5">
-        {EXPORT.map((e, i) => (
-          <span key={e} className="flex items-center gap-2.5 text-body text-ink">
-            <Checkbox checked={has(`e${i}`)} aria-label={e} />
-            {e}
-          </span>
-        ))}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Button variant="primary" size="sm" data-pointer-target="export">
+      <Head title="Prepare data request" aside={<span className="truncate text-small text-ink-secondary">{c?.name}</span>} />
+      <div className="flex flex-col gap-3 p-5">
+        <ul className="flex flex-col gap-1">
+          {parts.map(([label, n], i) => (
+            <li key={label} className="flex h-7 items-center gap-3 text-body text-ink">
+              <Checkbox checked={has(`e${i}`)} aria-label={label} />
+              <span className="flex-1">{label}</span>
+              <span className="tabular text-ink-secondary">{n.toLocaleString("en-US")}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="grid items-center justify-items-end border-t border-border pt-3">
+          <Button variant="primary" size="sm" data-pointer-target="export" className="mini-swap-out [grid-area:1/1]" data-off={has("file") || undefined}>
             Prepare export
           </Button>
-          <span className="mini-step flex items-center gap-1.5 text-small text-ink" data-on={has("file") || undefined}>
+          <span className="mini-swap-in flex items-center gap-1.5 text-small text-ink [grid-area:1/1]" data-on={has("file") || undefined}>
             <FileText className="size-3.5 shrink-0 text-ink-secondary" />
-            <span className="font-mono">warg-cus_7HX2Q-history.pdf</span>
+            <span className="font-mono">warg-{id}-history.pdf</span>
           </span>
         </div>
       </div>
@@ -542,7 +554,7 @@ function EvidenceMini() {
   ];
   return (
     <Stage rootRef={ref} leaving={leaving}>
-      <Head title="October 2026" aside={<span className="text-small text-ink-secondary">Evidence</span>} />
+      <Head title={formatPeriod(rec.at.slice(0, 7))} aside={<span className="text-small text-ink-secondary">Evidence</span>} />
       <dl className="flex flex-col gap-3 p-5">
         {rows.map(([k, v], i) => (
           <div key={k} className="mini-step flex flex-col gap-0.5" data-on={has(`e${i}`) || undefined}>
@@ -555,26 +567,41 @@ function EvidenceMini() {
   );
 }
 
-/** Every month's report, a tile each: the open month first, then each signed month in turn. */
+/** Every month's report as the Reports list shows it: what moved, and who signed it, the newest first, arriving in turn. */
 function MonthTilesMini() {
-  const months = listAuditPeriods().slice(0, 6);
-  const { ref, has, leaving } = useLoop(months.map((_, i) => `m${i}`), 450, 300);
+  const months = listAuditPeriods().slice(0, 4);
+  const { ref, has, leaving } = useLoop(months.map((_, i) => `m${i}`), 500, 300);
   return (
-    <Stage rootRef={ref} leaving={leaving} bare>
-      <div className="mini-tiles">
-        {months.map((p, i) => (
-          <div key={p.period} className="mini-tile" data-on={has(`m${i}`) || undefined} data-open={!p.signedOff || undefined}>
-            <span className="text-small text-ink-secondary">{formatPeriod(p.period)}</span>
-            {p.signedOff ? (
-              <Badge tone="approved" icon={<Check aria-hidden strokeWidth={1.5} />}>
-                Signed
-              </Badge>
-            ) : (
-              <Badge tone="waiting">{p.openItems} open</Badge>
-            )}
-          </div>
-        ))}
+    <Stage rootRef={ref} leaving={leaving}>
+      <Head title="Reports" aside={<span className="text-small text-ink-secondary">Monthly</span>} />
+      <div className="grid grid-cols-[1fr_auto] gap-x-4 border-b border-border px-5 py-2 text-label text-ink-secondary">
+        <span>Period</span>
+        <span>Signed off by</span>
       </div>
+      <ul className="flex flex-col">
+        {months.map((p, i) => {
+          const signer = p.signedOff ? getUser(p.signedOff.by)?.name : undefined;
+          return (
+            <li key={p.period} className="mini-step grid grid-cols-[1fr_auto] items-center gap-x-4 border-b border-border px-5 py-2.5 last:border-b-0" data-on={has(`m${i}`) || undefined}>
+              <span className="min-w-0">
+                <span className="flex items-center gap-2 text-body text-ink">
+                  <FileText className="size-4 text-ink-secondary" aria-hidden />
+                  {formatPeriod(p.period)}
+                </span>
+                <span className="tabular block pl-6 text-small text-ink-secondary">{formatMoney(p.moneyMoved)} moved</span>
+              </span>
+              {signer ? (
+                <span className="flex items-center gap-2 text-small text-ink">
+                  <Avatar name={signer} size={20} />
+                  {signer}
+                </span>
+              ) : (
+                <Badge tone="waiting">{p.openItems} open</Badge>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </Stage>
   );
 }
@@ -598,28 +625,46 @@ function SlackMini() {
   );
 }
 
-/** Someone away hands their approvals to another person, and the waiting ones move with them. */
+/** Delegation as Settings has it: choose who gets your approvals and for which dates, save, and the waiting ones move. */
 function DelegateMini() {
-  const { ref, has, leaving } = useLoop(["to", "click", "on", "move", "leave"], 700, 700);
-  const on = has("on");
+  const { ref, has, leaving } = useLoop(["to", "click", "pick", "toSave", "save", "move", "leave"], 700, 600);
   const items = listWaitingActions()
     .filter((a) => a.type === "refund" || a.type === "store_credit")
     .slice(0, 2)
     .map((a) => a.summary);
+  const target = has("toSave") ? "save" : has("to") ? "person" : null;
+  const pressed = has("toSave") ? has("save") : has("click") && !has("pick");
   return (
-    <Stage rootRef={ref} leaving={leaving} pointer={<Pointer rootRef={ref} target={has("to") && !has("leave") ? "away" : null} pressed={has("click")} leaving={has("leave")} who="maya" />}>
+    <Stage rootRef={ref} leaving={leaving} pointer={<Pointer rootRef={ref} target={has("leave") ? null : target} pressed={pressed} leaving={has("leave")} who="maya" />}>
       <Head title="Delegation" aside={<span className="text-small text-ink-secondary">Maya Chen</span>} />
       <div className="flex flex-col gap-3 p-5">
-        <div className="flex items-center justify-between gap-3">
-          <span className="min-w-0">
-            <span className="block text-body text-ink">Away until Fri, Oct 23</span>
-            <span className="block text-small text-ink-secondary">Approvals go to Jonah Weiss</span>
+        <div className="grid grid-cols-2 gap-3">
+          <span className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-small font-medium text-ink">Send my approvals to</span>
+            <span className="mini-input" data-focus={(has("click") && !has("pick")) || undefined} data-pointer-target="person">
+              {has("pick") ? (
+                <>
+                  <Avatar name="Jonah Weiss" size={20} />
+                  <span className="truncate text-ink">Jonah Weiss</span>
+                </>
+              ) : (
+                <span className="truncate text-ink-tertiary">Choose a person</span>
+              )}
+            </span>
           </span>
-          <span data-pointer-target="away">
-            <Toggle checked={on} aria-label="Away" />
+          <span className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-small font-medium text-ink">Dates</span>
+            <span className="mini-input">
+              <span className="truncate text-ink">Oct 19 to Oct 23</span>
+            </span>
           </span>
         </div>
-        <ul className="flex flex-col gap-1 border-t border-border pt-3">
+        <div className="flex justify-end">
+          <Button variant="primary" size="sm" data-pointer-target="save">
+            Save
+          </Button>
+        </div>
+        <ul className="flex flex-col gap-1.5 border-t border-border pt-3">
           {items.map((t) => (
             <li key={t} className="flex items-center justify-between gap-3 text-small">
               <span className="min-w-0 truncate text-ink">{t}</span>
@@ -675,28 +720,50 @@ function LimitsMini() {
   );
 }
 
-/** A test action sent from the agent's page, answered the way a real one would be, with nothing paid. */
+/**
+ * A test action, as the agent page's sheet runs it: an amount typed in, what Warg would do worked out from the agent's
+ * real policy and limit, and the test recorded without reaching any real system.
+ */
 function TestMini() {
-  const { ref, has, leaving } = useLoop(["to", "click", "answer", "leave"], 900, 700);
+  const agent = getAgent("agt_support");
+  const { ref, has, leaving } = useLoop(["type", "verdict", "to", "click", "recorded", "leave"], 750, 400);
+  const AMOUNT = 820;
+  const { typed } = useTyping(String(AMOUNT), has("type"), 380);
+  if (!agent) return null;
+  const policy = listPolicies().find((p) => p.type === "action" && p.actionTypeIds.includes("refund") && p.appliesTo.includes(agent.id));
+  const v = policy ? evaluate(policy.nodes, { amount: AMOUNT, customer_tenure_years: 3 }) : undefined;
+  const verdict = v?.rule ? `${v.text}. ${policy!.name}, step ${v.rule.step}.` : "Approve automatically.";
+  const limit = getLimit(agent.id, "refund");
   return (
     <Stage rootRef={ref} leaving={leaving} pointer={<Pointer rootRef={ref} target={has("to") && !has("leave") ? "test" : null} pressed={has("click")} leaving={has("leave")} who="tom" />}>
-      <Head title="Send a test action" aside={<span className="text-small text-ink-secondary">Sierra agent</span>} />
+      <Head title="Send a test action" aside={<span className="text-small text-ink-secondary">{agent.name}</span>} />
       <div className="flex flex-col gap-3 p-5">
-        <dl className="flex flex-col gap-1.5 text-small">
-          {[["Action", "Refund"], ["Amount", usd(120)], ["Customer", "Dana Whitfield"]].map(([k, v]) => (
-            <div key={k} className="flex justify-between">
-              <dt className="text-ink-secondary">{k}</dt>
-              <dd className="text-ink">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex items-center gap-3">
-          <Button variant="primary" size="sm" data-pointer-target="test">
+        <div className="grid grid-cols-2 gap-3">
+          <span className="flex flex-col gap-1.5">
+            <span className="text-small font-medium text-ink">Action</span>
+            <span className="mini-input text-ink">{getActionType("refund")?.label}</span>
+          </span>
+          <span className="flex flex-col gap-1.5">
+            <span className="text-small font-medium text-ink">Amount, in dollars</span>
+            <span className="mini-input tabular text-ink" data-focus={(has("type") && !has("verdict")) || undefined}>
+              {typed}
+            </span>
+          </span>
+        </div>
+        <div className="mini-step rounded-card border border-border bg-section px-4 py-3" data-on={has("verdict") || undefined}>
+          <p className="flex items-center gap-2 text-label text-ink-secondary">
+            <FlaskConical className="size-3.5" aria-hidden />
+            Warg would
+          </p>
+          <p className="mt-1 text-body font-medium text-ink">{verdict}</p>
+          {limit && <p className="mt-0.5 text-small text-ink-secondary">{agent.name}&apos;s automatic limit is {formatMoney(limit.value)}, and this is over it.</p>}
+        </div>
+        <div className="grid items-center justify-items-end">
+          <Button variant="primary" size="sm" data-pointer-target="test" className="mini-swap-out [grid-area:1/1]" data-off={has("recorded") || undefined}>
             Send test
           </Button>
-          <span className="mini-step flex items-center gap-2" data-on={has("answer") || undefined}>
-            <StatusChip status="approved" />
-            <span className="text-small text-ink-secondary">Within its limit. Nothing was paid.</span>
+          <span className="mini-swap-in text-small text-ink-secondary [grid-area:1/1]" data-on={has("recorded") || undefined}>
+            Test recorded. It never counts in audits.
           </span>
         </div>
       </div>
@@ -776,50 +843,92 @@ function CustomerMoneyMini() {
   );
 }
 
-/** A refund the payment system ran twice, side by side with what was approved, as the money check shows it. */
+/**
+ * What the payment system reports about a refund Warg approved once: the first payment matches, then the same refund is
+ * paid again, and the second payment is flagged the same day, as the money checks list shows it.
+ */
 function TwiceMini() {
   const rec = listReconciliations().find((r) => r.check === "executed_twice");
-  const { ref, has, leaving } = useLoop(["a", "b"], 1100, 500);
+  const { ref, has, leaving } = useLoop(["p1", "m1", "p2", "flag", "note"], 850, 400);
   if (!rec) return null;
+  const dec = getDecision(rec.decisionId);
+  const by = dec?.decidedBy?.kind === "user" ? getUser(dec.decidedBy.userId)?.name : undefined;
+  const payments = [
+    { id: "p1", label: "Paid", on: has("p1"), chip: has("m1") ? <ResultChip value="matched" /> : null, bad: false },
+    { id: "p2", label: "Paid again", on: has("p2"), chip: has("flag") ? <Badge tone="rejected">Executed twice</Badge> : null, bad: has("flag") },
+  ];
   return (
     <Stage rootRef={ref} leaving={leaving}>
-      <Head title={`Refund ${formatMoney(rec.wargAmount)}`} aside={<span className="mini-step" data-on={has("b") || undefined}><Badge tone="rejected">Executed twice</Badge></span>} />
-      <div className="p-4">
-        <FieldCompare
-          compact
-          leftTitle="Warg"
-          rightTitle={rec.system}
-          rows={[
-            { label: "Amount", left: formatMoney(rec.wargAmount), right: rec.systemAmount != null ? formatMoney(rec.systemAmount) : "" , mismatch: has("a") },
-            { label: "Executed", left: "Once", right: has("a") ? "Twice" : "Once", mismatch: has("a") },
-          ]}
-        />
+      <Head title={dec?.action.summary ?? `Refund ${formatMoney(rec.wargAmount)}`} aside={<span className="mini-aside"><ResultChip value={has("flag") ? "exception" : has("m1") ? "matched" : "pending"} /></span>} />
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex items-center gap-3 rounded-card border border-border px-3 py-2">
+          <WargMark size={22} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-body text-ink">Approved once</span>
+            <span className="block text-small text-ink-secondary">{by ? `By ${by}` : "By policy"}</span>
+          </span>
+          <span className="tabular text-body text-ink">{formatMoney(rec.wargAmount)}</span>
+        </div>
+        <p className="-mb-1 px-1 text-label text-ink-secondary">What {rec.system} reported</p>
+        <ul className="flex flex-col gap-2">
+          {payments.map((p) => (
+            <li key={p.id} className="mini-pay flex items-center gap-3 rounded-card border border-border px-3 py-2.5" data-on={p.on || undefined} data-bad={p.bad || undefined}>
+              <MonoIcon name={rec.system} size={28} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-body text-ink">{p.label}</span>
+                <span className="block text-small text-ink-secondary">{formatShortDate(rec.at)}</span>
+              </span>
+              {/* The amount over its result, so the row stays two lines however narrow the piece. */}
+              <span className="flex flex-col items-end gap-1">
+                <span className={cn("tabular text-body transition-colors duration-300", p.bad ? "text-rejected" : "text-ink")}>{formatMoney(rec.wargAmount)}</span>
+                <span className="flex h-6 items-center">{p.chip}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mini-step px-1 text-small text-ink-secondary" data-on={has("note") || undefined}>
+          Flagged the same day. The month cannot be signed off until it is explained.
+        </p>
       </div>
     </Stage>
   );
 }
 
-/** An exception closed by a person: the reason typed, and it stays with the item, the report and the evidence. */
+/** An exception closed by a person, in the app's own dialog: the reason typed, and it goes in the report next to the item. */
 function ExplainMini() {
   const rec = listReconciliations().find((r) => r.status === "explained" && r.explanation);
-  const { ref, has, leaving } = useLoop(["typed", "to", "click", "done", "leave"], 900, 300);
+  const { ref, has, leaving } = useLoop(["typed", "to", "click", "done", "leave"], 950, 300);
   const note = rec?.explanation?.note ?? "";
-  const { typed, typing } = useTyping(note, has("typed"), 1300);
+  const { typed, typing } = useTyping(note, has("typed"), 1400);
   if (!rec) return null;
+  const item = getDecision(rec.decisionId)?.action.summary ?? rec.summary;
+  // The pointer is the person the record says explained it.
+  const who = rec.explanation!.by.replace("usr_", "") as PersonKey;
   return (
-    <Stage rootRef={ref} leaving={leaving} pointer={<Pointer rootRef={ref} target={has("to") && !has("leave") ? "explain" : null} pressed={has("click")} leaving={has("leave")} who="leah" />}>
-      <Head title="Mark as explained" aside={<ResultChip value={has("done") ? "explained" : "exception"} />} />
+    <Stage rootRef={ref} leaving={leaving} pointer={<Pointer rootRef={ref} target={has("to") && !has("leave") ? "explain" : null} pressed={has("click")} leaving={has("leave")} who={who in people ? who : "leah"} />}>
       <div className="flex flex-col gap-3 p-5">
-        <div className="mini-field text-small" data-typed={has("typed") || undefined}>
-          {typed}
-          <span className="mini-caret" data-on={typing || undefined} aria-hidden />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-heading font-medium text-ink">Mark as explained</span>
+          <span className="mini-aside"><ResultChip value={has("done") ? "explained" : "exception"} /></span>
+        </div>
+        <p className="text-body text-ink-secondary">{item}</p>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-small font-medium text-ink">Note</span>
+          <div className="mini-field text-small" data-typed={(has("typed") && !has("done")) || undefined}>
+            {typed || <span className="text-ink-tertiary">What happened and why it is acceptable</span>}
+            <span className="mini-caret" data-on={typing || undefined} aria-hidden />
+          </div>
+          <span className="text-small text-ink-secondary">Required. It goes in the report next to this item.</span>
         </div>
         <div className="grid justify-items-end">
-          <Button variant="primary" size="sm" data-pointer-target="explain" className="mini-swap-out [grid-area:1/1]" data-off={has("done") || undefined}>
-            Mark as explained
-          </Button>
+          <span className="mini-swap-out flex gap-2 [grid-area:1/1]" data-off={has("done") || undefined}>
+            <Button size="sm">Cancel</Button>
+            <Button variant="primary" size="sm" data-pointer-target="explain">
+              Mark as explained
+            </Button>
+          </span>
           <span className="mini-swap-in flex items-center gap-1.5 self-center text-small text-ink-secondary [grid-area:1/1]" data-on={has("done") || undefined}>
-            <Check className="size-3.5 text-approved" /> Explained by {getUser(rec.explanation!.by)?.name}, on the record
+            <Check className="size-3.5 text-approved" /> Explained by {getUser(rec.explanation!.by)?.name}, in the report
           </span>
         </div>
       </div>
@@ -827,22 +936,24 @@ function ExplainMini() {
   );
 }
 
-/** The controls each check satisfies, ticked as the month's checks pass, for the auditor's framework. */
+/** The money controls, each with the check that satisfies it, and this month's result from the real money checks. */
 function ControlsMini() {
-  const controls = Object.values(listControls())
-    .filter((c) => c.area === "Money")
-    .slice(0, 4);
+  const recs = listReconciliations();
+  const controls = Object.entries(listControls())
+    .filter(([, c]) => c.area === "Money")
+    .slice(0, 4)
+    .map(([check, c]) => ({ ...c, open: recs.filter((r) => r.check === check && r.status === "exception").length }));
   const { ref, has, leaving } = useLoop(controls.map((_, i) => `c${i}`), 650, 300);
   return (
     <Stage rootRef={ref} leaving={leaving}>
-      <Head title="Controls" aside={<span className="text-small text-ink-secondary">October 2026</span>} />
+      <Head title="Controls" aside={<span className="text-small text-ink-secondary">This month</span>} />
       <ul className="flex flex-col gap-1 p-3">
         {controls.map((c, i) => (
           <li key={c.id} className="mini-row" data-on={has(`c${i}`) || undefined}>
             <span className="w-14 shrink-0 font-mono text-label text-ink-secondary">{c.id}</span>
             <span className="min-w-0 flex-1 text-small text-ink">{c.name}</span>
             <span className="mini-step" data-on={has(`c${i}`) || undefined}>
-              <ResultChip value="passed" />
+              {c.open ? <Badge tone="rejected">{c.open} open</Badge> : <ResultChip value="passed" />}
             </span>
           </li>
         ))}
@@ -853,16 +964,41 @@ function ControlsMini() {
 
 /** A signed month changed later: the change is an amendment, with who and why, and the signed report stays as signed. */
 function AmendMini() {
-  const { ref, has, leaving } = useLoop(["a1"], 1400, 1200);
+  const p = listAuditPeriods().find((x) => x.signedOff);
+  const { ref, has, leaving } = useLoop(["late", "amend"], 1300, 900);
+  if (!p?.signedOff) return null;
+  const signer = getUser(p.signedOff.by)?.name;
+  const preparer = p.signedOff.preparedBy ? getUser(p.signedOff.preparedBy)?.name : undefined;
   return (
     <Stage rootRef={ref} leaving={leaving}>
-      <Head title="Audit report, September 2026" aside={<Badge tone="approved" icon={<Check aria-hidden strokeWidth={1.5} />}>Signed</Badge>} />
+      <Head title={`Audit report, ${formatPeriod(p.period)}`} aside={<Badge tone="approved" icon={<Lock aria-hidden strokeWidth={1.5} />}>Signed</Badge>} />
       <div className="flex flex-col gap-3 p-5">
-        <p className="text-small text-ink-secondary">Signed off by Priya Raman on Oct 3. Locked.</p>
-        <div className="mini-step rounded-card border border-border p-3" data-on={has("a1") || undefined}>
-          <span className="block text-small font-medium text-ink">Amendment 1</span>
-          <span className="block text-small text-ink-secondary">A late refund explained by Leah Novak. The signed report is unchanged.</span>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-small">
+          {preparer && (
+            <>
+              <dt className="text-ink-secondary">Prepared by</dt>
+              <dd className="text-ink">{preparer}</dd>
+            </>
+          )}
+          <dt className="text-ink-secondary">Signed off by</dt>
+          <dd className="text-ink">
+            {signer}, {formatShortDate(p.signedOff.at)}
+          </dd>
+        </dl>
+        {/* A change after sign-off arrives as its own line; the signed report above it does not move. */}
+        <div className="mini-pay flex items-start gap-3 rounded-card border border-border px-3 py-2.5" data-on={has("late") || undefined}>
+          <FileText className="mt-0.5 size-4 shrink-0 text-ink-secondary" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-small font-medium text-ink">Amendment 1</span>
+            <span className="block text-small text-ink-secondary">A change after sign-off, with who made it and why.</span>
+          </span>
+          <span className="mini-step" data-on={has("amend") || undefined}>
+            <Badge tone="neutral">Recorded</Badge>
+          </span>
         </div>
+        <p className="mini-step text-small text-ink-secondary" data-on={has("amend") || undefined}>
+          The signed report stays exactly as it was signed.
+        </p>
       </div>
     </Stage>
   );

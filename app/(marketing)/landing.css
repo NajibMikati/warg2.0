@@ -4172,6 +4172,41 @@ span.int-logo__icon img {
   justify-content: flex-end;
   min-width: 104px;
 }
+.mini-aside--sm {
+  min-width: 112px;
+}
+/* A field, drawn the way the app's inputs are, with the focus ring while the pointer is in it. */
+.mini-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  font-size: 14px;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.mini-input[data-focus] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+/* A payment reported by the payment system, arriving into its place; the second one turns red when it is flagged. */
+.mini-pay {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 280ms ease, transform 420ms cubic-bezier(0.23, 1, 0.32, 1), background-color 300ms ease, border-color 300ms ease;
+}
+.mini-pay[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.mini-pay[data-bad] {
+  border-color: color-mix(in oklab, var(--rejected) 35%, var(--border));
+  background: var(--rejected-tint);
+}
 /* A piece that floats on its panel without a window around it (Slack's own message). */
 .mini-float {
   pointer-events: none;
@@ -4766,7 +4801,9 @@ span.int-logo__icon img {
   .mini-check__what,
   .mini-stage,
   .mini-bar > span,
-  .mini-flow__link::after {
+  .mini-flow__link::after,
+  .mini-pay,
+  .mini-input {
     transition: none;
   }
   .mini-orbit__packet,
