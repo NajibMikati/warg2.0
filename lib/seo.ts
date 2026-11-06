@@ -27,7 +27,7 @@ export const siteHref = (path: string) => (docsOnOwnHost ? `${SITE_URL}${path}` 
 export const HOME_TITLE = "Warg: Financial control for AI agents";
 /** When the marketing copy and product screens were last changed; the sitemap's lastModified. */
 export const CONTENT_UPDATED = "2026-11-05";
-export const HOME_DESCRIPTION = "Warg controls the money your AI agents move: refunds and credits approved, checked and on the record, across Decagon, Sierra, Intercom Fin and your own agents. Run it in your browser.";
+export const HOME_DESCRIPTION = "Financial control for AI agents: every refund and credit approved, checked against your payments and on the record. Run Warg in your browser.";
 
 /**
  * A marketing page's metadata: its title (run through the "%s | Warg" template unless `absolute`), a description
@@ -43,6 +43,11 @@ export function pageMetadata({ title, description, path, absolute = false }: { t
     openGraph: { type: "website", url: path, siteName: SITE_NAME, locale: "en_US", title: full, description },
     twitter: { card: "summary_large_image", title: full, description },
   };
+}
+
+/** The questions a page answers, for search results that show them. */
+export function faqPage(faq: { q: string; a: string }[]) {
+  return { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
 }
 
 /** Plain JSON-LD for a page, as a script tag's contents. */

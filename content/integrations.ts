@@ -137,7 +137,7 @@ const core: Integration[] = [
     name: "Salesforce",
     kind: "agent",
     mark: "salesforce",
-    seoTitle: "Discount approvals and audit for Salesforce Agentforce agents",
+    seoTitle: "Discount approvals for Salesforce Agentforce agents",
     description: "Warg approves, checks and records the discounts your Agentforce agents offer, with a sales manager above every limit you set.",
     sub: "Agentforce agents ask Warg before they discount a deal, and a sales manager decides the ones over the line.",
     reads: agentReads,
@@ -332,10 +332,23 @@ const byKind: Record<IntegrationKind, (e: Entry) => Pick<Integration, "seoTitle"
   data: (e) => ({ seoTitle: `Send AI agent decisions to ${e.name}`, reads: ["Nothing. Warg only writes to the destination you choose."], acts: { heading: "What Warg sends", items: ["Every decision, with who or what decided and why", "Money checks and their results", "Customer checks and commitments", "Signed monthly reports"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose what to send.", "Records arrive as they happen."], shot: { still: "w-audits", label: "The record Warg sends: decisions, checks and reports." }, products: ["reports"], templates: [] }),
 };
 
+/** What Warg does with each kind of integration, said once after its own line, so every page's description is whole. */
+const whatWargDoes: Record<IntegrationKind, (name: string) => string> = {
+  agent: (n) => `Warg approves, checks and records what ${n} agents do with money.`,
+  system: (n) => `Warg checks every refund your AI agents approve against ${n}, the same day.`,
+  chat: (n) => `Decide what your AI agents ask from ${n}, on Warg's record.`,
+  sdk: () => "",
+  comms: (n) => `Warg checks what AI agents send through ${n} before it goes out.`,
+  it: (n) => `Warg sends AI agent access requests in ${n} to the right approver.`,
+  data: (n) => `Every AI agent decision Warg records, in ${n}.`,
+};
+
+/** Under 155 characters, cut at a word. */
+const fit = (s: string) => (s.length <= 155 ? s : `${s.slice(0, 154).replace(/\s\S*$/, "")}.`);
+
 const more: Integration[] = catalog.map((e, n) => {
   const k = byKind[e.kind](e);
-  const description = `${e.line} Warg approves, checks and records it, on one record with every other agent.`.slice(0, 154).replace(/\s\S*$/, "") + ".";
-  return { slug: e.slug, name: e.name, kind: e.kind, category: e.category, mark: e.mark, logo: e.logo, seoTitle: k.seoTitle, description: e.line.length < 150 ? e.line : description, sub: e.line, reads: k.reads, acts: e.acts ?? k.acts, setup: k.setup, shot: k.shot, tone: tones[n % tones.length]!, products: k.products, templates: k.templates };
+  return { slug: e.slug, name: e.name, kind: e.kind, category: e.category, mark: e.mark, logo: e.logo, seoTitle: k.seoTitle, description: fit(`${e.line} ${whatWargDoes[e.kind](e.name)}`.trim()), sub: e.line, reads: k.reads, acts: e.acts ?? k.acts, setup: k.setup, shot: k.shot, tone: tones[n % tones.length]!, products: k.products, templates: k.templates };
 });
 
 export const integrations: Integration[] = [...core, ...more];

@@ -29,6 +29,7 @@ import {
   TextButton,
   TokenChip,
   toast,
+  ConnectedChip,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { ControlsSection } from "./controls-section";
@@ -318,10 +319,7 @@ function Notifications() {
           <p className="text-small text-ink-secondary">{slack ? `Notifications go to @${handle} in the ${ident.company} workspace.` : "Connect Slack to get notifications and approve from Slack."}</p>
         </div>
         {slack ? (
-          <span className="flex items-center gap-1.5 text-body text-approved">
-            <span className="size-1.5 rounded-full bg-approved-solid" />
-            Connected
-          </span>
+          <ConnectedChip />
         ) : (
           <Button onClick={() => { setSlack(true); toast("Slack connected.", { body: "You can now turn on Slack notifications." }); }}>Connect</Button>
         )}
@@ -761,9 +759,8 @@ function Integrations() {
                     <p className="text-small text-ink-secondary">{desc}</p>
                   </div>
                   {connected[name] ? (
-                    <button type="button" onClick={() => g.group === "Agent sources" && router.push("/agents")} className="focus-ring flex items-center gap-1.5 rounded-control px-2 py-1 text-body text-approved hover:bg-hover">
-                      <span className="size-1.5 rounded-full bg-approved-solid" />
-                      Connected
+                    <button type="button" onClick={() => g.group === "Agent sources" && router.push("/agents")} className="focus-ring flex items-center gap-1.5 rounded-control p-1 hover:bg-hover">
+                      <ConnectedChip />
                       <ChevronRight className="size-4 text-ink-secondary" aria-hidden />
                     </button>
                   ) : (

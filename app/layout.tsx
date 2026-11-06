@@ -3,7 +3,7 @@ import "@fontsource-variable/inter/opsz.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
-import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { themeScript } from "@/lib/theme";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -11,6 +11,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: HOME_TITLE, template: "%s | Warg" },
   description: HOME_DESCRIPTION,
+  applicationName: SITE_NAME,
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  category: "technology",
+  formatDetection: { telephone: false, email: false, address: false },
+  // Rich previews in search: the large share image and full snippets. Private routes say noindex themselves.
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
 };
 
 export const viewport: Viewport = {

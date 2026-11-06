@@ -77,6 +77,15 @@ export function StatusChip({ status, className }: { status: DecisionStatus; clas
   );
 }
 
+/** A connected system or agent source, in the same chip as every other status. */
+export function ConnectedChip({ className }: { className?: string }) {
+  return (
+    <Badge tone="approved" icon={<CheckCircle2 aria-hidden strokeWidth={1.5} />} className={className}>
+      Connected
+    </Badge>
+  );
+}
+
 export function PendingChip({ children = "Pending" }: { children?: React.ReactNode }) {
   return (
     <Badge tone="neutral" icon={<CircleDashed aria-hidden strokeWidth={1.5} />}>

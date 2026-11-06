@@ -12,13 +12,16 @@ import { HOME_DESCRIPTION, HOME_TITLE, jsonLd, pageMetadata, SITE_NAME, SITE_URL
 export const metadata: Metadata = pageMetadata({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absolute: true });
 
 const structured = [
-  { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/brand/warg-mark.png` },
+  { "@context": "https://schema.org", "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/brand/warg-mark.png`, description: HOME_DESCRIPTION, contactPoint: { "@type": "ContactPoint", contactType: "sales", url: `${SITE_URL}/contact` } },
+  { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: SITE_URL, description: HOME_DESCRIPTION, publisher: { "@type": "Organization", name: SITE_NAME } },
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: SITE_NAME,
     url: SITE_URL,
     applicationCategory: "BusinessApplication",
+    applicationSubCategory: "Financial control for AI agents",
+    image: `${SITE_URL}/opengraph-image`,
     operatingSystem: "Web",
     description: HOME_DESCRIPTION,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Run Warg in your browser." },

@@ -13,6 +13,8 @@ export type ProductPage = {
   name: string;
   /** The page's title in search results and share cards, under the "%s | Warg" template. */
   seoTitle: string;
+  /** The page's description in search results and share cards, under 155 characters. */
+  description: string;
   title: string;
   sub: string;
   /** The page's own next step, under the title and again at the end. Left out, the title goes straight into the product. */
@@ -38,6 +40,7 @@ export const productPages: ProductPage[] = [
     cta: { label: "Set up approvals →", href: "/sign-up?source=approvals" },
     learn: ["approvals", "approvals/ask", "approval-authority", "approvals/delegation"],
     seoTitle: "Approvals for AI agent refunds and payments",
+    description: "Refunds and payments over an AI agent's limit go to the right person, with the whole case. Decide in Warg or Slack. Silence never approves.",
     name: "Approvals",
     title: "Approve every refund over your limit",
     sub: "The right person decides, with the whole case.",
@@ -54,6 +57,7 @@ export const productPages: ProductPage[] = [
     cta: { label: "Connect an agent →", href: "/sign-up?source=agents" },
     learn: ["agents/connect", "agents-and-limits", "agents/model-changes", "shadow-mode"],
     seoTitle: "Spending limits for every AI agent",
+    description: "One set of spending limits for Decagon, Sierra, Intercom Fin and your own AI agents, per kind of action, tightened when a model changes.",
     name: "Agents",
     title: "One set of limits for every agent",
     sub: "Decagon, Sierra, Intercom Fin, or your own.",
@@ -71,6 +75,7 @@ export const productPages: ProductPage[] = [
     beside: { title: "Write it the way you would say it.", line: "Warg turns it into steps.", example: SPEND_RULE },
     learn: ["policies", "policies/steps", "policies/versions", "policies/impact"],
     seoTitle: "Plain-English spending rules for AI agents",
+    description: "Write a spending rule for your AI agents as a sentence. Warg turns it into steps and shows what it would have done to the last 30 days.",
     name: "Policies",
     title: "Spending rules in plain English",
     sub: "Write a sentence. See what it would have done.",
@@ -86,7 +91,8 @@ export const productPages: ProductPage[] = [
     slug: "customers",
     cta: { label: "Book a demo →", href: "/contact?source=customers" },
     learn: ["customers", "customers/promises", "customers/privacy", "money-checks"],
-    seoTitle: "Refunds, credits and promises per customer across AI agents",
+    seoTitle: "Customer refunds, credits and promises across AI agents",
+    description: "Every refund, credit and promise your AI agents gave a customer, in one history across every agent, with every read of their personal data.",
     name: "Customers",
     title: "Every refund and promise, per customer",
     sub: "One history across every agent.",
@@ -97,9 +103,10 @@ export const productPages: ProductPage[] = [
     slug: "money",
     learn: ["money-checks", "money/exceptions", "money/evidence-packs", "money/systems"],
     seoTitle: "Refund and credit reconciliation for AI agents",
+    description: "Every refund and credit your AI agents move, checked against your payment systems the same day: wrong amounts and double payments caught.",
     name: "Money checks",
     title: "Catch the refund that doesn't match",
-    sub: "Every refund checked against Stripe, the same day.",
+    sub: "Every refund checked against your payments, the same day.",
     cta: { label: "Connect your payments →", href: "/sign-up?source=money" },
     window: { src: "/audits", tour: "evidence", poster: "p-money", tone: "ink", label: "A discount paid with no valid approval behind it, opened in Warg's money checks and its evidence pack downloaded.", person: "leah" },
     faq: [
@@ -114,6 +121,7 @@ export const productPages: ProductPage[] = [
     cta: { label: "Book a demo →", href: "/contact?source=reports" },
     learn: ["reports", "audits/auditor-links", "audits/controls", "money/evidence-packs"],
     seoTitle: "Month-end reports on the money AI agents move",
+    description: "A month-end report on every refund, check and decision your AI agents made, with evidence for each line, signed and shared with your auditor.",
     name: "Reports",
     title: "Month-end, ready to sign",
     sub: "Every refund, check and decision in one report.",

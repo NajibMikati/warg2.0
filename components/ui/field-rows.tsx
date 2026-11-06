@@ -36,14 +36,17 @@ export function FieldCompare({
   leftTitle,
   rightTitle,
   rows,
+  compact,
 }: {
   leftTitle: string;
   rightTitle: string;
+  /** A narrow label column, for small surfaces. */
+  compact?: boolean;
   rows: { label: string; left: React.ReactNode; right: React.ReactNode; mismatch?: boolean }[];
 }) {
   return (
     <div className="overflow-hidden rounded-card border border-border">
-      <div className="grid h-8 grid-cols-[9rem_1fr_1fr] items-center gap-4 border-b border-border px-4 text-label text-ink-secondary">
+      <div className={cn("grid h-8 items-center border-b border-border px-4 text-label text-ink-secondary", compact ? "grid-cols-[5rem_1fr_1fr] gap-3" : "grid-cols-[9rem_1fr_1fr] gap-4")}>
         <span>Field</span>
         <span>{leftTitle}</span>
         <span>{rightTitle}</span>
@@ -52,7 +55,8 @@ export function FieldCompare({
         <div
           key={r.label}
           className={cn(
-            "grid min-h-11 grid-cols-[9rem_1fr_1fr] items-center gap-4 border-b border-border px-4 text-body last:border-b-0",
+            "grid min-h-11 items-center border-b border-border px-4 text-body last:border-b-0",
+            compact ? "grid-cols-[5rem_1fr_1fr] gap-3" : "grid-cols-[9rem_1fr_1fr] gap-4",
             r.mismatch && "bg-rejected-tint",
           )}
         >

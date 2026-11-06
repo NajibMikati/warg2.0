@@ -16,6 +16,7 @@ import {
   RadioGroup,
   Select,
   toast,
+  ConnectedChip,
 } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { listActionTypes } from "@/lib/data";
@@ -127,10 +128,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
                     <span className="block text-small text-ink-secondary">{authorized ? "Connected as fieldstone-support" : "Not connected"}</span>
                   </span>
                   {authorized ? (
-                    <span className="flex items-center gap-1.5 text-body text-approved">
-                      <span className="size-1.5 rounded-full bg-approved-solid" />
-                      Connected
-                    </span>
+                    <ConnectedChip />
                   ) : (
                     <Button icon={<Link2 />} onClick={() => setAuthorized(true)}>
                       Connect {src.name}

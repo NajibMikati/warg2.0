@@ -55,7 +55,7 @@ const draft = (slug: string, title: string, description: string, sections: strin
 const integrationPages: DocEntry[] = integrations.map((i) => ({
   slug: `integrations/${i.slug}`,
   title: i.name,
-  description: i.description,
+  description: `Connect ${i.name} to Warg: what Warg reads from it, what it ${i.kind === "system" ? "checks" : "can approve or send"}, and how to set it up.`,
   blocks: [
     { p: i.sub },
     ...("still" in i.shot ? [{ still: i.shot.still, label: i.shot.label, tone: i.tone } as Block] : []),

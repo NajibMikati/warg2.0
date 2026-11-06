@@ -20,13 +20,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug?: st
   const url = docUrl(d.slug);
   // Setting openGraph and twitter here would otherwise drop the share card in the folder above.
   const inherited = await parent;
+  // A page's own line is short; search shows up to 155 characters, so a short one says what the docs are for too.
+  const description = d.description.length < 80 ? `${d.description} From the Warg docs: approvals, limits and money checks for AI agents.` : d.description;
   return {
     title: { absolute: title },
-    description: d.description,
+    description,
     alternates: { canonical: url, types: { "text/markdown": `${url.replace(/\/$/, "")}.md` } },
     robots: d.draft ? { index: false, follow: true } : undefined,
-    openGraph: { type: "website", url, siteName: `${SITE_NAME} docs`, title, description: d.description, images: inherited.openGraph?.images },
-    twitter: { card: "summary_large_image", title, description: d.description, images: inherited.twitter?.images },
+    openGraph: { type: "website", url, siteName: `${SITE_NAME} docs`, title, description, images: inherited.openGraph?.images },
+    twitter: { card: "summary_large_image", title, description, images: inherited.twitter?.images },
   };
 }
 

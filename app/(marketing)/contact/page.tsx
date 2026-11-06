@@ -4,13 +4,14 @@ import { ContactForm } from "@/components/landing/contact-form";
 import { Footer } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { contact as c } from "@/content/landing";
-import { pageMetadata } from "@/lib/seo";
+import { breadcrumbs, jsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({ title: "Contact", description: c.line, path: "/contact" });
 
 export default function ContactPage() {
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs([{ name: "Contact", path: "/contact" }])) }} />
       <SiteHeader />
       <main>
         <section className="landing-hero landing-container contact">

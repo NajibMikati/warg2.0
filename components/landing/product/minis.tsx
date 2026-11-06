@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, ChevronRight, FileText, Share2, X } from "lucide-react";
+import { Check, FileText, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { brandFor } from "@/lib/brands";
 import { WargMark } from "@/components/brand/warg-mark";
-import { Avatar, Button, FieldCompare, StatusChip, Toggle } from "@/components/ui";
+import { Avatar, Badge, Button, Checkbox, ConnectedChip, FieldCompare, StatusChip, Toggle } from "@/components/ui";
+import { ResultChip } from "@/components/audits/tables";
 import { getActionType, getAgent, getCustomer, getLimit, getPolicy, getUser, listAuditPeriods, listCommitments, listControls, listDataAccess, listReconciliations, listWaitingActions } from "@/lib/data";
 import { SlackPreview } from "@/components/approvals/slack-preview";
 import { RuleWarnings } from "@/components/policies/policy-insights";
@@ -35,6 +36,9 @@ function useLoop(ids: readonly string[], every: number, from: number) {
   const cues = useMemo(() => key.split(",").map((id, i) => ({ id, at: from + i * every })), [key, every, from]);
   return useCueTimeline(cues, LOOP);
 }
+
+/** A waiting action's line, from the demo company's queue. */
+const waitingSummary = (id: string) => listWaitingActions().find((a) => a.id === id)?.summary;
 
 const usd = (n: number) => formatMoney(n).replace(".00", "");
 
@@ -129,8 +133,8 @@ function Wordmark({ id }: { id: string }) {
 /** A window's title bar, as the app draws a page's header. */
 function Head({ title, aside }: { title: string; aside?: React.ReactNode }) {
   return (
-    <div className="flex h-12 items-center gap-3 border-b border-border px-5">
-      <span className="flex-1 truncate text-body font-medium text-ink">{title}</span>
+    <div className="flex min-h-12 items-center gap-3 border-b border-border px-5 py-2">
+      <span className="min-w-0 flex-1 text-body font-medium leading-5 text-ink">{title}</span>
       {aside}
     </div>
   );
@@ -148,7 +152,7 @@ function TimeoutMini() {
   ];
   return (
     <Stage rootRef={ref}>
-      <Head title="Refund $1,840.00 to Grace Liu" aside={<span className={cn("tabular text-small", has("rej") ? "text-rejected" : "text-ink-secondary")}>{has("rej") ? "Rejected" : `Times out in ${clock}`}</span>} />
+      <Head title={waitingSummary("act_8NC3T") ?? ""} aside={has("rej") ? <StatusChip status="rejected" /> : <span className="tabular text-small text-ink-secondary">Times out in {clock}</span>} />
       <div className="flex flex-col gap-1 p-3">
         {rows.map((r) => (
           <div key={r.name} className="mini-row" data-on={r.on || undefined}>
@@ -177,7 +181,7 @@ function UndoMini() {
   const approved = has("approved");
   return (
     <Stage rootRef={ref} pointer={<Pointer rootRef={ref} target={has("to") && !has("click") ? "approve" : null} pressed={has("click")} leaving={has("leave") || has("approved")} who="maya" />}>
-      <Head title="Refund $860.00 to Omar Haddad" aside={<span className={cn("text-small", approved ? "text-approved" : "text-ink-secondary")}>{approved ? "Approved" : "Waiting"}</span>} />
+      <Head title={waitingSummary("act_4OH9C") ?? ""} aside={<StatusChip status={approved ? "approved" : "waiting"} />} />
       <div className="flex flex-col gap-4 p-5">
         <p className="text-small text-ink-secondary">Over the support agent&apos;s limit. Customer since 2021.</p>
         {approved ? (
@@ -369,8 +373,6 @@ function OutcomesMini() {
 
 /* ----------------------------------------------------------------------------------------------- Customers */
 
-const PROMISE_LABEL = { kept: "Kept", open: "Due", overdue: "Overdue", broken: "Broken" } as const;
-
 /** The promises agents made to customers, tracked from the message they were made in until they are kept. */
 function PromisesMini() {
   const all = listCommitments();
@@ -385,11 +387,11 @@ function PromisesMini() {
           return (
             <li key={c.id} className="mini-row" data-on={shown || undefined} data-bad={(shown && c.status === "overdue") || undefined}>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-body text-ink">{c.text}</span>
+                <span className="block text-body text-ink">{c.text}</span>
                 <span className="block text-small text-ink-secondary">Due {formatShortDate(c.dueAt)}</span>
               </span>
-              <span className={cn("mini-step text-small", c.status === "kept" ? "text-approved" : c.status === "overdue" ? "text-rejected" : "text-ink-secondary")} data-on={shown || undefined}>
-                {PROMISE_LABEL[c.status]}
+              <span className="mini-step" data-on={shown || undefined}>
+                <ResultChip value={c.status} />
               </span>
             </li>
           );
@@ -410,19 +412,17 @@ function ExportMini() {
       <div className="flex flex-col gap-2.5 p-5">
         {EXPORT.map((e, i) => (
           <span key={e} className="flex items-center gap-2.5 text-body text-ink">
-            <span className="mini-tick" data-on={has(`e${i}`) || undefined}>
-              <Check className="size-3" strokeWidth={3} />
-            </span>
+            <Checkbox checked={has(`e${i}`)} aria-label={e} />
             {e}
           </span>
         ))}
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
           <Button variant="primary" size="sm" data-pointer-target="export">
             Prepare export
           </Button>
-          <span className="mini-step flex min-w-0 items-center gap-1.5 text-small text-ink" data-on={has("file") || undefined}>
+          <span className="mini-step flex items-center gap-1.5 text-small text-ink" data-on={has("file") || undefined}>
             <FileText className="size-3.5 shrink-0 text-ink-secondary" />
-            <span className="truncate font-mono">warg-cus_7HX2Q-history.pdf</span>
+            <span className="font-mono">warg-cus_7HX2Q-history.pdf</span>
           </span>
         </div>
       </div>
@@ -484,14 +484,10 @@ function ProvidersMini() {
               <MonoIcon name={name} size={36} />
               <span className="min-w-0 flex-1">
                 <span className="block text-body font-medium text-ink">{name}</span>
-                <span className="block truncate text-small text-ink-secondary">{desc}</span>
+                <span className="block text-small text-ink-secondary">{desc}</span>
               </span>
               {connected ? (
-                <span className="flex items-center gap-1.5 text-body text-approved">
-                  <span className="size-1.5 rounded-full bg-approved-solid" />
-                  Connected
-                  <ChevronRight className="size-4 text-ink-secondary" />
-                </span>
+                <ConnectedChip />
               ) : (
                 <Button size="sm" data-pointer-target={i === 1 ? "connect" : undefined}>
                   Connect
@@ -544,11 +540,13 @@ function MonthTilesMini() {
         {months.map((p, i) => (
           <div key={p.period} className="mini-tile" data-on={has(`m${i}`) || undefined} data-open={!p.signedOff || undefined}>
             <span className="text-small text-ink-secondary">{formatPeriod(p.period)}</span>
-            <span className={cn("flex items-center gap-1 text-body", p.signedOff ? "text-approved" : "text-ink")}>
-              {p.signedOff ? <Check className="size-3.5" /> : null}
-              {p.signedOff ? "Signed" : `${p.openItems} open`}
-            </span>
-            <Share2 className="mini-tile__share size-3.5" />
+            {p.signedOff ? (
+              <Badge tone="approved" icon={<Check aria-hidden strokeWidth={1.5} />}>
+                Signed
+              </Badge>
+            ) : (
+              <Badge tone="waiting">{p.openItems} open</Badge>
+            )}
           </div>
         ))}
       </div>
@@ -677,7 +675,7 @@ function TemplatesMini() {
       <ul className="flex flex-col gap-1 p-3">
         {TEMPLATES.map((t, i) => (
           <li key={t.slug} className="mini-row" data-on={i === on || undefined}>
-            <span className="min-w-0 flex-1 truncate text-body text-ink">{getPolicy(t.policyId)?.name ?? t.slug}</span>
+            <span className="min-w-0 flex-1 text-body text-ink">{getPolicy(t.policyId)?.name ?? t.slug}</span>
             <span className="text-small text-ink-secondary">{t.category}</span>
           </li>
         ))}
@@ -731,7 +729,7 @@ function CustomerMoneyMini() {
         {[["Refunds", m.refunds, "a"], ["Credits", m.credits, "b"], ["Goodwill", m.goodwill, "c"]].map(([k, v, cue]) => (
           <div key={k as string} className="mini-step rounded-card border border-border p-3" data-on={has(cue as string) || undefined}>
             <span className="block text-small text-ink-secondary">{k as string}</span>
-            <span className="tabular mt-1 block text-heading text-ink">{formatMoney(v as number)}</span>
+            <span className="tabular mt-1 block text-heading text-ink">{usd(v as number)}</span>
           </div>
         ))}
       </div>
@@ -746,9 +744,10 @@ function TwiceMini() {
   if (!rec) return null;
   return (
     <Stage rootRef={ref}>
-      <Head title={`Refund ${formatMoney(rec.wargAmount)}`} aside={<span className="mini-step text-small text-rejected" data-on={has("b") || undefined}>Executed twice</span>} />
+      <Head title={`Refund ${formatMoney(rec.wargAmount)}`} aside={<span className="mini-step" data-on={has("b") || undefined}><Badge tone="rejected">Executed twice</Badge></span>} />
       <div className="p-4">
         <FieldCompare
+          compact
           leftTitle="Warg"
           rightTitle={rec.system}
           rows={[
@@ -768,7 +767,7 @@ function ExplainMini() {
   if (!rec) return null;
   return (
     <Stage rootRef={ref} pointer={<Pointer rootRef={ref} target={has("to") && !has("leave") ? "explain" : null} pressed={has("click")} leaving={has("leave")} who="leah" />}>
-      <Head title="Mark as explained" aside={<span className={cn("text-small", has("done") ? "text-approved" : "text-ink-secondary")}>{has("done") ? "Explained" : "Exception"}</span>} />
+      <Head title="Mark as explained" aside={<ResultChip value={has("done") ? "explained" : "exception"} />} />
       <div className="flex flex-col gap-3 p-5">
         <div className="mini-field text-small" data-typed={has("typed") || undefined}>
           {rec.explanation!.note}
@@ -796,9 +795,9 @@ function ControlsMini() {
         {controls.map((c, i) => (
           <li key={c.id} className="mini-row" data-on={has(`c${i}`) || undefined}>
             <span className="w-14 shrink-0 font-mono text-label text-ink-secondary">{c.id}</span>
-            <span className="min-w-0 flex-1 truncate text-small text-ink">{c.name}</span>
-            <span className="mini-tick" data-on={has(`c${i}`) || undefined}>
-              <Check className="size-3" strokeWidth={3} />
+            <span className="min-w-0 flex-1 text-small text-ink">{c.name}</span>
+            <span className="mini-step" data-on={has(`c${i}`) || undefined}>
+              <ResultChip value="passed" />
             </span>
           </li>
         ))}
@@ -812,7 +811,7 @@ function AmendMini() {
   const { ref, has } = useLoop(["a1"], 1400, 1200);
   return (
     <Stage rootRef={ref}>
-      <Head title="Audit report, September 2026" aside={<span className="mini-badge is-on">Signed</span>} />
+      <Head title="Audit report, September 2026" aside={<Badge tone="approved" icon={<Check aria-hidden strokeWidth={1.5} />}>Signed</Badge>} />
       <div className="flex flex-col gap-3 p-5">
         <p className="text-small text-ink-secondary">Signed off by Priya Raman on Oct 3. Locked.</p>
         <div className="mini-step rounded-card border border-border p-3" data-on={has("a1") || undefined}>
