@@ -34,10 +34,11 @@
   --on-solid: #ffffff;
   --logo-tile: #ffffff;
 
-  --primary: #1c1b19;
-  --primary-hover: #2e2c29;
-  --primary-ink: #fcfbf9;
-  --primary-kbd: #3b3935;
+  /* Buttons that matter, in the brand blue. White on it is 5.9:1. */
+  --primary: #2147e8;
+  --primary-hover: #1a3bcc;
+  --primary-ink: #ffffff;
+  --primary-kbd: #4766ee;
 
   /* The brand blue, from the share image's ground: 5.9:1 on white, so links and highlights read as text. */
   --accent: #2147e8;
@@ -158,10 +159,10 @@
   --ink-inverse: #1a1917;
   --logo-tile: #f4f2ee;
 
-  --primary: #eeece8;
-  --primary-hover: #dcd9d3;
-  --primary-ink: #1a1917;
-  --primary-kbd: #cbc7c0;
+  --primary: #3456f0;
+  --primary-hover: #4866f5;
+  --primary-ink: #ffffff;
+  --primary-kbd: #5571f3;
 
   --accent: #8ea8ff;
   --accent-soft: #161d3a;
