@@ -665,8 +665,14 @@ function DesktopWindow({
           i = 0;
         }
         const s = tour[i++]!;
-        const doc = iframe.contentDocument;
+        let doc = iframe.contentDocument;
         let el = doc ? s.find(doc) : null;
+        // A page the last step opened may still be drawing: wait for what this step needs, briefly, before skipping it.
+        for (let t = 0; !el && t < 12 && !stopped; t++) {
+          await sleep(200);
+          doc = iframe.contentDocument;
+          el = doc ? s.find(doc) : null;
+        }
         // Wait for the app's layout to settle (fonts, the sidebar rail, data) before aiming at anything.
         for (let k = 0, last = ""; el && k < 12 && !stopped; k++) {
           const r = el.getBoundingClientRect();

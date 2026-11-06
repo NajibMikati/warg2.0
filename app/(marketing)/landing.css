@@ -3778,6 +3778,42 @@ html[data-announce] .announce {
 .hl-f {
   color: #c9c5be;
 }
+/* In light mode a code box is white paper with a hairline, like the rest of the page; dark mode keeps it dark. */
+html:not([data-theme="dark"]) .code {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--landing-outline);
+}
+html:not([data-theme="dark"]) .code__bar {
+  border-bottom-color: var(--landing-hairline);
+}
+html:not([data-theme="dark"]) :is(.code__title, .code__tab, .code__copy) {
+  color: var(--ink-tertiary);
+}
+html:not([data-theme="dark"]) :is(.code__tab:hover, .code__tab[data-on], .code__copy:hover) {
+  background: var(--bg-selected);
+  color: var(--ink);
+}
+html:not([data-theme="dark"]) .code__body {
+  color: var(--ink);
+}
+html:not([data-theme="dark"]) .hl-c {
+  color: #8a867e;
+}
+html:not([data-theme="dark"]) .hl-s {
+  color: #1f7a52;
+}
+html:not([data-theme="dark"]) .hl-k {
+  color: #2453e6;
+}
+html:not([data-theme="dark"]) :is(.hl-n, .hl-m) {
+  color: #b05a1c;
+}
+html:not([data-theme="dark"]) .hl-w {
+  color: #7a4fc0;
+}
+html:not([data-theme="dark"]) .hl-f {
+  color: #57534e;
+}
 
 /* API sections: what to send on the left, the call and its answer on the right. */
 .api-section {

@@ -76,7 +76,7 @@ const approvalsTour: TourStep[] = [
   { find: (d) => byText(d, "a, button", /^Review evidence$/), act: "hover", shot: { zoom: 1.25, find: (d) => region(byText(d, "a, button", /^Review evidence$/)) }, wait: 1500 },
   { find: (d) => button(d, /^Raise limit$/), act: "click", wait: 900 },
   { find: (d) => [...(dialog(d)?.querySelectorAll("button") ?? [])].filter((b) => /^Raise limit$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", shot: { zoom: 1.5, find: dialog }, wait: 1300 },
-  { find: (d) => smallest(d, "span, div, p", /per refund$/), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "span, div, p", /per refund$/)) }, wait: 1800 },
+  { find: (d) => smallest(d, "span, div, p", /per refund$/), act: "hover", scroll: true, shot: { zoom: 1.25, find: (d) => region(smallest(d, "span, div, p", /per refund$/)) }, wait: 1800 },
   { find: (d) => smallest(d, "p, span, div", /^Autonomy, weekly/), act: "hover", shot: "wide", wait: 1400 },
 ];
 
@@ -194,7 +194,7 @@ const queueTour: TourStep[] = [
 const authorityTour: TourStep[] = [
   { find: (d) => d.querySelector('input[aria-label^="Most Maya Chen"]'), act: "hover", shot: { zoom: 1.4, find: (d) => region(d.querySelector('input[aria-label^="Most Maya Chen"]')) }, wait: 1300 },
   { find: (d) => d.querySelector('input[aria-label^="Most Maya Chen"]'), act: { type: "5000" }, wait: 500 },
-  { find: (d) => button(d, /^Save$/), act: "click", wait: 600 },
+  { find: (d) => button(d, /^Save$/), act: "click", scroll: true, wait: 600 },
   { find: toast, act: "hover", shot: toastShot, wait: 1900 },
   { find: (d) => smallest(d, "h1, h2, div", /^Approval authority$/), act: "hover", shot: "wide", wait: 800 },
 ];
@@ -222,7 +222,7 @@ const modelTour: TourStep[] = [
 const watchCard = (d: Document) => d.querySelector('[aria-label^="Watch only"]')?.closest<HTMLElement>(".rounded-card") ?? null;
 const watchOnlyTour: TourStep[] = [
   // The settings open from their tab, by the pointer, never by the address.
-  { find: (d) => tab(d, /^Settings$/), act: "click", wait: 900 },
+  { find: (d) => tab(d, /^Settings$/), act: "click", scroll: true, wait: 900 },
   { find: watchCard, act: "hover", scroll: true, shot: "wide", wait: 900 },
   { find: (d) => d.querySelector('[aria-label^="Watch only"]'), act: "hover", shot: { zoom: 1.4, find: watchCard }, wait: 1100 },
   { find: (d) => d.querySelector('[aria-label^="Watch only"]'), act: "click", wait: 1000 },
@@ -259,9 +259,9 @@ const versionsTour: TourStep[] = [
 /** A customer's history, narrowed to the money, then the promises, then everything again. */
 const historyTour: TourStep[] = [
   { find: (d) => smallest(d, "li, div", /Support agent \(Decagon\) told Dana Whitfield/), act: "hover", scroll: true, shot: { zoom: 1.35 }, wait: 1500 },
-  { find: (d) => byText(d, "button[aria-pressed]", /^Money$/), act: "click", wait: 1200 },
-  { find: (d) => byText(d, "button[aria-pressed]", /^Commitments$/), act: "click", wait: 1300 },
-  { find: (d) => byText(d, "button[aria-pressed]", /^All$/), act: "click", shot: "wide", wait: 900 },
+  { find: (d) => byText(d, "button[aria-pressed]", /^Money$/), act: "click", scroll: true, wait: 1200 },
+  { find: (d) => byText(d, "button[aria-pressed]", /^Commitments$/), act: "click", scroll: true, wait: 1300 },
+  { find: (d) => byText(d, "button[aria-pressed]", /^All$/), act: "click", scroll: true, shot: "wide", wait: 900 },
 ];
 
 /** A refund paid at a different amount than approved: opened, the two amounts read, and given to someone to fix. */
@@ -338,12 +338,27 @@ const dataRequestTour: TourStep[] = [
 
 /** Money: a payment with no valid approval behind it, and its evidence pack for the auditors. */
 const evidenceTour: TourStep[] = [
-  { find: (d) => openRow(d, /No valid approval/), act: "click", shot: { zoom: 1.4 }, wait: 1000 },
+  { find: (d) => openRow(d, /No valid approval/), act: "click", scroll: true, shot: { zoom: 1.4 }, wait: 1000 },
   { find: (d) => dialog(d) && smallest(dialog(d)!, "p, div", /^No valid approval/), act: "hover", wait: 1700 },
   { find: (d) => inDialogButton(d, /Download evidence pack/), act: "click", wait: 900 },
   { find: filePage, act: "hover", shot: "wide", wait: 2200 },
   { find: closeFile, act: "click", wait: 700 },
   { find: (d) => inDialogButton(d, /Choose a person/), act: "hover", wait: 800 },
+];
+
+/** Money checks: every connection reporting, and the one that broke, in plain words, with the way to fix it. */
+const healthTour: TourStep[] = [
+  { find: (d) => smallest(d, "div, span", /^Stripe$/), act: "hover", wait: 1300 },
+  { find: (d) => smallest(d, "p, div, span", /401 Unauthorized\. NetSuite rejected/), act: "hover", scroll: true, shot: { zoom: 1.3 }, wait: 1900 },
+  { find: (d) => button(d, /^Reconnect NetSuite$/), act: "hover", scroll: true, wait: 1500 },
+  { find: (d) => smallest(d, "h1, h2, div", /^Integration health$/), act: "hover", scroll: true, shot: "wide", wait: 900 },
+];
+
+/** Customers: any customer found in a moment, with what agents last did for them. */
+const customersListTour: TourStep[] = [
+  { find: (d) => d.querySelector('input[aria-label="Search customers"]'), act: { type: "Whitfield" }, wait: 900 },
+  { find: (d) => smallest(d, "tr", /Dana Whitfield/), act: "hover", shot: "wide", wait: 1600 },
+  { find: (d) => smallest(d, "th, div, span", /^Money to customer/), act: "hover", wait: 1200 },
 ];
 
 /** Shadow: the report run again over this month instead of the last thirty days. */
@@ -393,6 +408,8 @@ export const tours = {
   dataRequest: dataRequestTour,
   evidence: evidenceTour,
   shadowPeriod: shadowPeriodTour,
+  health: healthTour,
+  customersList: customersListTour,
   slackSettings: slackSettingsTour,
 };
 export type TourName = keyof typeof tours;

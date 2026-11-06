@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Panel, type PanelTone } from "./motion/panel";
+
+/** The cool panels the landing's windows sit on, taken in turn by the docs' recordings so a long page has some variety. */
+const TONES: PanelTone[] = ["petrol", "sage", "clay", "ink"];
+const toneFor = (tour: string) => TONES[[...tour].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length]!;
 
 /**
  * A workflow in the docs: a recording of the real app, with its first frame as the picture. It loads as it nears the
@@ -47,6 +52,7 @@ export function DocsClip({ tour, label }: { tour: string; label: string }) {
   }, [tour]);
   return (
     <figure className="prose-clip">
+      <Panel tone={toneFor(tour)} className="prose-clip__panel">
       <div className="prose-clip__frame" data-nosnippet>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/docs-clips/${tour}-light.webp`} alt={label} loading="lazy" decoding="async" width={1180} height={700} className="dark:hidden" />
@@ -54,6 +60,7 @@ export function DocsClip({ tour, label }: { tour: string; label: string }) {
         <img src={`/docs-clips/${tour}-dark.webp`} alt="" aria-hidden loading="lazy" decoding="async" width={1180} height={700} className="hidden dark:block" />
         <video ref={ref} muted loop playsInline preload="none" aria-hidden data-playing={playing || undefined} onPlaying={() => setPlaying(true)} />
       </div>
+      </Panel>
       <figcaption>{label}</figcaption>
     </figure>
   );

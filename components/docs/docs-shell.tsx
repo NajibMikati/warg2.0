@@ -20,7 +20,7 @@ function Header({ active }: { active: string }) {
   return (
     <header className="dx-header">
       <Link href="/docs" className="dx-brand" aria-label="Warg docs home">
-        <WargMark size={20} />
+        <WargMark size={22} />
         <span className="dx-brand__name">Warg</span>
         <span className="dx-brand__docs">Docs</span>
       </Link>

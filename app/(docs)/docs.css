@@ -3,7 +3,8 @@
 .docs-site {
   /* The docs have their own sticky header and no announcement bar: none of the marketing site's offsets apply. */
   --announce-h: 0px;
-  --dx-header: 64px;
+  /* The landing header's size: 56px tall, a 22px mark, a 21px wordmark, 14px links and the same pills. */
+  --dx-header: 56px;
   --dx-side: 300px;
   background: var(--landing-bg);
 }
@@ -13,9 +14,9 @@
   z-index: 40;
   display: flex;
   align-items: stretch;
-  gap: 28px;
+  gap: 24px;
   height: var(--dx-header);
-  padding: 0 24px 0 28px;
+  padding: 0 20px;
   background: var(--landing-bg);
   border-bottom: 1px solid var(--landing-hairline);
 }
@@ -27,13 +28,13 @@
 }
 .dx-brand__name {
   font-family: var(--font-wordmark);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 600;
   letter-spacing: -0.035em;
   color: var(--ink);
 }
 .dx-brand__docs {
-  font-size: 20px;
+  font-size: 21px;
   letter-spacing: -0.02em;
   color: var(--ink-tertiary);
 }
@@ -48,7 +49,7 @@
   padding: 0 12px;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--ink-secondary);
   transition: color 140ms ease;
 }
@@ -66,10 +67,10 @@
   justify-content: center;
 }
 .dx-search .docs-search-btn {
-  width: min(420px, 100%);
-  height: 38px;
+  width: min(380px, 100%);
+  height: 32px;
   margin-left: 0;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 .dx-actions {
   display: flex;
@@ -269,18 +270,12 @@
 .docs-site .prose-steps__title {
   font-weight: 500;
 }
+/* Screens in the docs sit on the landing's cool panels, the app window floating on the color. */
 .docs-site .prose-shot__panel {
-  padding: 0 !important;
-  background: none !important;
-  border-radius: 0 !important;
-}
-.docs-site .prose-shot__panel > .panel-grain {
-  display: none;
+  padding: 28px;
 }
 .docs-site .prose-shot__frame {
-  border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: none;
 }
 .docs-site .prose-doc table {
   font-size: 14px;
@@ -425,8 +420,8 @@
     display: none;
   }
   .dx-actions .pill {
-    height: 34px;
-    padding: 0 14px;
+    height: 32px;
+    padding: 0 12px;
     font-size: 14px;
   }
   .dx-body {
@@ -723,17 +718,28 @@ html:has(.docs-site) {
   }
 }
 
-/* A workflow, recorded from the real app: as wide as the column, with nothing painted around it. */
+/* A workflow, recorded from the real app, floating on one of the landing's cool panels. */
 .docs-site .prose-clip {
   margin: 28px 0;
+}
+.prose-clip__panel {
+  padding: 28px;
 }
 .prose-clip__frame {
   position: relative;
   aspect-ratio: 1180 / 700;
   overflow: hidden;
-  border: 1px solid var(--landing-hairline);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--landing-card);
+  box-shadow: var(--window-shadow-dark);
+}
+@media (max-width: 899px) {
+  .prose-clip__panel {
+    padding: 12px;
+  }
+  .docs-site .prose-shot__panel {
+    padding: 12px;
+  }
 }
 .prose-clip__frame img,
 .prose-clip__frame video {
