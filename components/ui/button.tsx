@@ -18,7 +18,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-primary text-primary-ink hover:bg-primary-hover disabled:bg-sunken disabled:text-ink-tertiary",
+          "bg-primary bg-[image:var(--primary-gradient)] text-primary-ink hover:bg-[image:var(--primary-gradient-hover)] disabled:bg-sunken disabled:bg-none disabled:text-ink-tertiary",
         outline:
           "border border-border-strong bg-panel text-ink hover:bg-sunken disabled:border-border disabled:text-ink-tertiary",
         soft: "bg-soft text-ink hover:bg-selected disabled:text-ink-tertiary",

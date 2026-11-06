@@ -149,14 +149,14 @@
     color var(--dur-fast) var(--ease-ui);
 }
 .pill--filled {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--primary-gradient);
+  border-color: transparent;
   color: var(--primary-ink);
   font-weight: 450;
 }
 .pill--filled:hover {
-  background: var(--primary-hover);
-  border-color: var(--primary-hover);
+  background: var(--primary-gradient-hover);
+  border-color: transparent;
 }
 .pill--outline {
   border-color: var(--landing-outline);
