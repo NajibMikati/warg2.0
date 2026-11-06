@@ -9,12 +9,12 @@ const start = [
 ];
 
 const areas = [
-  { title: "Approvals", body: "Send risky actions to someone who may decide them, with the whole case.", href: "/docs/approvals" },
-  { title: "Policies", body: "Rules written as sentences, checked step by step, tested before you publish.", href: "/docs/policies" },
-  { title: "Agents and limits", body: "What each agent may do alone, and how limits follow the record.", href: "/docs/agents-and-limits" },
-  { title: "Money checks", body: "Every payment matched against what the system of record really did.", href: "/docs/money-checks" },
-  { title: "Customers", body: "One history per customer, with promises and personal data on the record.", href: "/docs/customers" },
-  { title: "Reports", body: "A month's record that writes itself and closes with two signatures.", href: "/docs/reports" },
+  { title: "Money checks", body: "Every refund and credit matched against what the payment system really paid.", href: "/docs/money-checks" },
+  { title: "Approvals", body: "Refunds and payments over a limit go to someone allowed to approve that amount.", href: "/docs/approvals" },
+  { title: "Reports", body: "A month-end report finance can sign off on, closed with two signatures.", href: "/docs/reports" },
+  { title: "Policies", body: "Spending rules written as sentences, checked step by step, tested before you publish.", href: "/docs/policies" },
+  { title: "Agents and limits", body: "How much each agent may pay alone, and how limits follow the record.", href: "/docs/agents-and-limits" },
+  { title: "Customers", body: "The same rules cover customers: one history each, with promises and personal data on the record.", href: "/docs/customers" },
 ];
 
 /** The docs home: what Warg is, the product at work, where to start, and every area of the docs. */
@@ -23,12 +23,12 @@ export function DocsHome() {
     { title: "Architecture", body: "The decision engine, the hash chain, tenant isolation and every failure mode, in depth.", href: "/docs/architecture" },
     { title: "API reference", body: "Check actions before agents take them, and read the record over HTTP.", href: "/docs/api" },
     { title: "SDKs", body: "TypeScript, Python and Go libraries, a CLI and an MCP server.", href: "/docs/sdks" },
-    { title: "Integrations", body: "Decagon, Sierra, Intercom Fin, Stripe, Shopify, NetSuite, Slack and more.", href: "/docs/integrations" },
+    { title: "Integrations", body: "Stripe, NetSuite, Shopify, Decagon, Sierra, Intercom Fin, Slack and more.", href: "/docs/integrations" },
   ];
   return (
     <div className="docs-home">
       <p className="docs-home__lead">
-        Warg is the control layer for the AI agents your company runs. It approves, checks and records every action they take, across Decagon, Sierra, Intercom Fin and the agents you build.
+        Warg controls the money your AI agents move. It approves, checks and records every refund, credit and payment they make, and the rest of what they do, across Decagon, Sierra, Intercom Fin and the agents you build.
       </p>
       <Panel tone="petrol" className="docs-home__hero">
         <video className="docs-home__video" src="/changelog/warg-1.mp4" poster="/changelog/warg-1.jpg" autoPlay muted loop playsInline preload="metadata" aria-label="The Warg approvals queue: a refund over its limit, why it needs a person, and the decision." />

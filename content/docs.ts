@@ -12,7 +12,7 @@ export const written: DocPage[] = [
     slug: "",
     group: "Get started",
     title: "Introduction",
-    description: "Warg is the control layer for every AI agent your company runs: it approves, checks and records every action they take.",
+    description: "Warg controls the money your AI agents move: it approves, checks and records every action they take.",
     blocks: [
       { p: "Warg sits between your AI agents and the systems they act on. Before an agent refunds a customer, discounts a deal or grants someone access, it asks Warg. Warg answers with a decision: go ahead, wait for a person, or stop. Afterwards, Warg checks that what really happened matches what was approved, and keeps all of it on one record." },
       { clip: "queue", label: "The approvals queue: an action over its limit, why it needs a person, and the decision." },
@@ -227,6 +227,7 @@ export const written: DocPage[] = [
     description: "Run Warg's policies over your agents' real actions without holding anything, and read what it would have decided.",
     blocks: [
       { p: "In shadow, every action runs as it does today. Warg records what it would have decided, so you can judge your policies and limits on your own data before turning them on." },
+      { p: "Two names, two things. **Shadow** is the free plan and the way every workspace starts. **Watch only** is the switch that puts one agent, or the whole workspace, in shadow. To see what your rules would have done before you connected anything, use **Replay**, below." },
       { clip: "watchOnly", label: "An agent's settings: Watch only switched on." },
       { list: ["**Watch only** is a setting for the whole workspace or for each agent.", "The **shadow report** shows, for any period, what Warg would have decided automatically, sent to people or blocked, and the money that would have waited, agent by agent.", "Export the report as a PDF to share it."] },
     ],

@@ -150,6 +150,7 @@ export function IntegrationPageView({ i }: { i: Integration }) {
               Warg for {i.name}
             </h1>
             <p className="tpl-lead">{i.sub}</p>
+            {i.kind !== "sdk" && <p className="feature-text__early">{i.kind === "system" ? "Connecting this system is in early access." : "This connection is in early access."}</p>}
             <div className="landing-hero__ctas">
               <Link href={`/sign-up?source=integration-${i.slug}`} className="pill pill--filled pill--lg">
                 Connect {i.kind === "sdk" ? "your agent" : i.name}
@@ -495,7 +496,7 @@ function TemplateCard({ t }: { t: Template }) {
 }
 
 export function TemplatesIndexView() {
-  const cats = ["Money", "Access", "Customers"] as const;
+  const cats = ["Money", "Customers", "Access"] as const;
   return (
     <>
       <section className="landing-hero landing-container" aria-labelledby="page-title">

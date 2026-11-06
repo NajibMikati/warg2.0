@@ -822,9 +822,18 @@
   color: var(--ink-secondary);
   text-align: center;
 }
+/* What is not running on a real workspace yet, said plainly beside the claim. */
+.feature-text__early {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--ink-secondary);
+}
 .integrations__grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 10px;
   margin-top: 20px;
 }
@@ -1362,7 +1371,7 @@
 
 @media (max-width: 899px) {
   .integrations__grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
   .integration-tile {

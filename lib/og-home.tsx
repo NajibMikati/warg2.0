@@ -77,9 +77,9 @@ export async function homeOgImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={line}>
-            Every action your
+            Every dollar your
             <Chip icon="bot" label="agents" />
-            take,
+            move,
           </div>
           <div style={line}>
             <Chip icon="check" label="approved" accent first tight />

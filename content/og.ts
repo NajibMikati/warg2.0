@@ -10,11 +10,11 @@ import { longDate } from "@/lib/dates";
 /** The share card for each marketing page. Titles stay within two lines at 60px in a 560px column. */
 export const cards = {
   home: {
-    title: "Control for every AI agent",
-    line: "Approvals, checks and audit across every vendor",
+    title: "Financial control for AI agents",
+    line: "Approvals, checks and audit, for finance, across every vendor",
     tone: "petrol",
     crop: "home",
-    alt: "Warg share card: Control for every AI agent, beside the Warg app showing a refund approved by Priya Raman.",
+    alt: "Warg share card: Financial control for AI agents, beside the Warg app showing a refund approved by Priya Raman.",
   },
   pricing: {
     title: "Pricing",

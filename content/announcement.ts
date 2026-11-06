@@ -9,7 +9,7 @@
 export const announcement = {
   id: "introducing-warg",
   enabled: true,
-  text: "Introducing Warg: control for every AI agent",
+  text: "Introducing Warg: financial control for AI agents",
   link: { label: "Read the post", href: "/blog/introducing-warg" },
 };
 

@@ -19,6 +19,8 @@ export type ProductPage = {
   cta?: { label: string; href: string };
   /** Opens beside the window instead of above it: what the story shows, in a panel of its own. */
   beside?: { title: string; line: string; example?: string };
+  /** Says plainly what is not running on a real workspace yet. */
+  earlyAccess?: string;
   /** Docs pages that go deeper, by slug. */
   learn: string[];
   /** The live app under the title: which page it opens and which story it plays, unlike any on the landing page. */
@@ -35,10 +37,10 @@ export const productPages: ProductPage[] = [
     slug: "approvals",
     cta: { label: "Set up approvals →", href: "/sign-up?source=approvals" },
     learn: ["approvals", "approvals/ask", "approval-authority", "approvals/delegation"],
-    seoTitle: "AI agent approvals",
+    seoTitle: "Approvals for AI agent refunds and payments",
     name: "Approvals",
-    title: "Human approval for risky agent actions",
-    sub: "Warg sends each one to someone allowed to decide it, with the whole case.",
+    title: "Approve agent refunds and payments over your limit",
+    sub: "Warg sends each one to someone allowed to approve that amount, with the whole case.",
     window: { src: "/approvals", tour: "ask", poster: "p-approvals", tone: "petrol", label: "Priya Raman reading why a $62,400.00 purchase order needs a person, and asking the procurement agent a question before deciding.", person: "priya" },
     faq: [
       { q: "What happens if nobody decides in time?", a: "It goes to the next person who can decide it. If they do not decide either, it is rejected and the agent is told. Silence never approves. You set the timeout, from one hour to a day." },
@@ -51,9 +53,9 @@ export const productPages: ProductPage[] = [
     slug: "agents",
     cta: { label: "Connect an agent →", href: "/sign-up?source=agents" },
     learn: ["agents/connect", "agents-and-limits", "agents/model-changes", "shadow-mode"],
-    seoTitle: "One set of rules for every AI agent",
+    seoTitle: "Spending limits for every AI agent",
     name: "Agents",
-    title: "One set of rules for every AI agent",
+    title: "One set of spending limits for every AI agent",
     sub: "Decagon, Sierra, Intercom Fin and the agents you build all report to Warg.",
     window: { src: "/agents", tour: "agents", poster: "p-agents", tone: "stone", label: "Tom Becker connecting a new Sierra agent to Warg: authorizing it, mapping its actions, setting its limits, and connecting it.", person: "tom" },
     faq: [
@@ -68,9 +70,9 @@ export const productPages: ProductPage[] = [
     cta: { label: "Browse policy templates →", href: "/templates" },
     beside: { title: "Write it the way you would say it.", line: "Warg turns the sentence into steps anyone can read.", example: SPEND_RULE },
     learn: ["policies", "policies/steps", "policies/versions", "policies/impact"],
-    seoTitle: "Plain-English policies for AI agents",
+    seoTitle: "Plain-English spending rules for AI agents",
     name: "Policies",
-    title: "Agent policies in plain English",
+    title: "Spending rules in plain English",
     sub: "Write a rule as a sentence, and see what it would have done before you publish.",
     window: { src: "/policies/pol_spend", tour: "spend", poster: "p-policies", tone: "clay", label: "Daniel Okafor typing a spend rule as a sentence into Spend over limit, adding the steps Warg drafts from it, and publishing it.", person: "daniel" },
     faq: [
@@ -84,10 +86,10 @@ export const productPages: ProductPage[] = [
     slug: "customers",
     beside: { title: "Answer a privacy request in one export.", line: "Everything Warg recorded about a customer, in one place." },
     learn: ["customers", "customers/promises", "customers/privacy"],
-    seoTitle: "Customer history and promises across AI agents",
+    seoTitle: "Refunds, credits and promises per customer across AI agents",
     name: "Customers",
-    title: "One history for every customer",
-    sub: "Every action your agents take for a customer, and every promise they make.",
+    title: "Every refund, credit and promise a customer got, in one place",
+    sub: "The rules that control your money also cover what agents say to each customer and who reads their data.",
     window: { src: "/customers/cus_7HX2Q", tour: "dataRequest", poster: "p-customers", tone: "sage", label: "Leah Novak answering a privacy request for Dana Whitfield with one export of everything Warg recorded about her.", person: "leah" },
     close: "Get started with Customers.",
   },
@@ -98,6 +100,7 @@ export const productPages: ProductPage[] = [
     name: "Money checks",
     title: "Payment checks for AI agents",
     sub: "Every refund and credit is matched against what really ran, so a mistake shows up the same day.",
+    earlyAccess: "Payment system connections are in early access.",
     window: { src: "/audits", tour: "evidence", poster: "p-money", tone: "ink", label: "A discount paid with no valid approval behind it, opened in Warg's money checks and its evidence pack downloaded.", person: "leah" },
     faq: [
       { q: "How do I close an exception?", a: "Assign it to a person, or mark it explained with a reason. Either way it stays on the record with the month's report." },
@@ -110,10 +113,10 @@ export const productPages: ProductPage[] = [
     slug: "reports",
     cta: { label: "Book a demo →", href: "/contact?source=reports" },
     learn: ["reports", "audits/auditor-links", "audits/controls"],
-    seoTitle: "Monthly audit reports for AI agent actions",
+    seoTitle: "Month-end reports on the money AI agents move",
     name: "Reports",
-    title: "Audit reports that write themselves",
-    sub: "Every action, check and decision of the month, ready for two people to sign.",
+    title: "A month-end report finance can sign off on",
+    sub: "Every refund, credit, check and decision of the month, ready for two people to sign.",
     window: { src: "/audits/reports/2026-10", tour: "report", poster: "p-reports", tone: "stone", label: "Priya Raman sharing October's report with an auditor as a read-only link, from Warg's reports.", person: "priya" },
     faq: [
       { q: "Can a signed report change?", a: "No. Any later change is recorded as an amendment." },

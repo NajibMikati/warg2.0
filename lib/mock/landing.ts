@@ -34,7 +34,7 @@ export const terminalTitle = "sales-agent";
 
 /* -------------------------------------------------------------------------------------- Integrations */
 
-export const integrationsRow = ["Decagon", "Sierra", "Intercom", "Zendesk", "Salesforce", "Stripe", "Shopify", "Slack"] as const;
+export const integrationsRow = ["Stripe", "NetSuite", "Shopify", "Decagon", "Sierra", "Intercom", "Zendesk", "Salesforce", "Slack"] as const;
 
 /* ------------------------------------------------------------------------------ Typed by the live tours */
 

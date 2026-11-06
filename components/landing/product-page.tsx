@@ -93,6 +93,7 @@ export function ProductPageView({ page }: { page: ProductPage }) {
         <h1 id="product-title" className="product-statement text-ink">
           {page.title}
           <span className="product-statement__sub">{page.sub}</span>
+          {page.earlyAccess && <span className="feature-text__early block">{page.earlyAccess}</span>}
         </h1>
         {page.cta && (
           <div className="landing-hero__ctas">

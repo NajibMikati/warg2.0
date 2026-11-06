@@ -59,5 +59,5 @@ export function llmsIndex(): string {
       return pages.length ? `## ${t.label}: ${g.title}\n\n${pages.map((p) => `- [${p.slug ? p.title : "Welcome"}](${url(p.slug)}): ${p.description}`).join("\n")}` : "";
     }),
   );
-  return ["# Warg documentation", "> Warg checks every action an AI agent wants to take against your limits and policies, then approves it, sends it to a person, or blocks it, and keeps a record that can be verified.", ...sections.filter(Boolean)].join("\n\n") + "\n";
+  return ["# Warg documentation", "> Warg controls the money AI agents move. It checks each refund, credit and other action against your limits and policies, then approves it, sends it to a person, or blocks it, and keeps a record that can be verified.", ...sections.filter(Boolean)].join("\n\n") + "\n";
 }

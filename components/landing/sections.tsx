@@ -42,6 +42,7 @@ const marks: Record<string, [w: number, h: number]> = {
   Salesforce: [81, 18],
   Stripe: [60, 25],
   Shopify: [72, 21],
+  NetSuite: [66, 24],
   Slack: [77, 20],
 };
 
@@ -88,6 +89,7 @@ export function FeatureBlock({ feature, tone, flip, extra, children }: { feature
             {feature.link} <span className="arrow">→</span>
           </span>
         </Link>
+        {feature.earlyAccess && <p className="feature-text__early">{feature.earlyAccess}</p>}
         {extra}
       </div>
       </div>
@@ -157,9 +159,11 @@ export function Changelog() {
   );
 }
 
-/** The latest posts from the blog (content/blog.ts), with their covers. */
+/** The posts the landing page features, from the blog (content/blog.ts): the money ones lead. */
+const FEATURED = ["reconciling-money-your-agents-move", "every-agent-needs-a-limit", "what-an-auditor-will-ask"];
+
 export function Highlights() {
-  const latest = blog.slice(0, 3);
+  const latest = FEATURED.map((slug) => blog.find((p) => p.slug === slug)).filter((p) => p !== undefined);
   return (
     <section className="landing-section landing-container" aria-labelledby="highlights-title">
       <h2 id="highlights-title" className="type-feature">

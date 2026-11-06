@@ -1,4 +1,5 @@
 import { SlackMockup } from "@/components/landing/mockups/slack-mockup";
+import Link from "next/link";
 import { LiveWindow } from "@/components/landing/live-window";
 import type { PanelTone } from "@/components/landing/motion/panel";
 import { Changelog, FeatureBlock, FinalCta, Footer, Hero, Highlights, InstallLine, Integrations, Pause, Testimonials } from "@/components/landing/sections";
@@ -34,6 +35,15 @@ export default function LandingPage() {
     approvals: { tone: "stone", window: <LiveWindow src="/agents/agt_support" tour="approvals" person="maya" label={labels.approvals} focus={{ x: 300, y: 120 }} /> },
     money: { tone: "sage", window: <LiveWindow src="/audits" tour="money" person="leah" label={labels.money} focus={{ x: 90, y: 40 }} dark /> },
     customers: { tone: "clay", window: <LiveWindow src="/customers/cus_7HX2Q" tour="customers" person="daniel" label={labels.customers} focus={{ x: 90, y: 40 }} dark /> },
+    audits: {
+      tone: "ink",
+      window: <LiveWindow src="/audits/reports/2026-10" tour="report" person="priya" label={labels.audits} focus={{ x: 90, y: 40 }} dark />,
+      extra: (
+        <Link href="/blog/what-an-auditor-will-ask" className="learn-link feature-text__link mt-3">
+          Read: What an auditor will ask about your AI agents <span className="arrow">→</span>
+        </Link>
+      ),
+    },
     policies: { tone: "petrol", window: <LiveWindow src="/policies/pol_refunds" tour="policies" person="jonah" label={labels.policies} focus={{ x: 90, y: 40 }} dark /> },
     slack: { tone: "ink", window: <SlackMockup />, extra: <InstallLine /> },
   };
@@ -44,7 +54,7 @@ export default function LandingPage() {
       <main>
         <Hero>
           <LiveWindow
-            src="/approvals"
+            src="/approvals?item=act_4OH9C"
             tour="hero"
             person="priya"
             label={labels.hero}
@@ -60,7 +70,7 @@ export default function LandingPage() {
         </Hero>
         <Integrations />
         <div className="landing-section">
-          {features.filter((f) => featuresShown.includes(f.id) && blocks[f.id]).map((f, i) => {
+          {featuresShown.flatMap((id) => features.filter((f) => f.id === id && blocks[f.id])).map((f, i) => {
             const b = blocks[f.id]!;
             return (
               <FeatureBlock key={f.id} feature={f} tone={b.tone} flip={i % 2 === 0} extra={b.extra}>

@@ -13,12 +13,12 @@ export const NAV: NavItem[] = [
     href: "/product",
     rows: 8,
     menu: [
-      { label: "Approvals", href: "/product/approvals" },
-      { label: "Agents", href: "/product/agents" },
-      { label: "Policies", href: "/product/policies" },
-      { label: "Customers", href: "/product/customers" },
       { label: "Money checks", href: "/product/money" },
+      { label: "Approvals", href: "/product/approvals" },
       { label: "Reports", href: "/product/reports" },
+      { label: "Policies", href: "/product/policies" },
+      { label: "Agents", href: "/product/agents" },
+      { label: "Customers", href: "/product/customers" },
     ],
   },
   { label: "Enterprise", href: "/contact" },
@@ -46,29 +46,30 @@ export const header = {
 };
 
 export const hero = {
-  title: "Warg is the control layer for every AI agent your company runs.",
+  title: "Warg controls the money your AI agents move.",
   primary: { label: "Run Warg in shadow", href: "/sign-up?source=hero" },
   secondary: { label: "Book a demo →", href: "/contact?source=demo" },
 };
 
 export const integrations = {
-  label: "Works with the agents and systems you already run",
+  label: "Works with the payment systems and agents you already run",
 };
 
-export type Feature = { id: string; title: string; body: string; link: string; href: string };
+/** `earlyAccess` says plainly what is not running on a real workspace yet, wherever the copy describes it. */
+export type Feature = { id: string; title: string; body: string; link: string; href: string; earlyAccess?: string };
 
 export const features: Feature[] = [
   {
     id: "approvals",
     title: "Approvals that learn.",
-    body: "Warg sends each risky action to the right person with the whole case, then learns which ones are safe to let through.",
+    body: "Anything over a limit goes to the person with authority to approve it, with the whole case. Warg shows which ones are safe to let through, and you decide when to raise a limit.",
     link: "Learn about approvals",
     href: "/product/approvals",
   },
   {
     id: "policies",
     title: "Rules in plain English.",
-    body: "Write a policy as a sentence. Warg turns it into steps and shows what it would have done last month before you publish.",
+    body: "Write your refund policy as a sentence. Warg turns it into steps and shows what it would have done last month, before you publish.",
     link: "Learn about policies",
     href: "/product/policies",
   },
@@ -82,46 +83,49 @@ export const features: Feature[] = [
   {
     id: "money",
     title: "Money that matches.",
-    body: "Every refund and credit your agents issue is matched against Stripe, Shopify, NetSuite and your bank, so a mistake shows up the same day, not at month end.",
+    body: "Every refund and credit your agents issue is matched against what Stripe, Shopify, NetSuite and your bank really paid, so a mistake shows up the same day, not at month end.",
+    earlyAccess: "Payment system connections are in early access.",
     link: "Learn about money checks",
     href: "/product/money",
   },
   {
     id: "customers",
-    title: "Every customer, every promise.",
-    body: "One history for each customer across every agent and channel, with every promise tracked until it is kept.",
+    title: "The same rules cover customers.",
+    body: "The controls on your money also cover what agents promise and who reads customer data, with one history for each customer and every promise tracked until it is kept.",
     link: "Learn about customers",
     href: "/product/customers",
   },
   {
     id: "shadow",
     title: "Try it on last month first.",
-    body: "Shadow mode replays a month of your agents' actions without acting, so you see every decision Warg would make before you turn it on.",
+    body: "Shadow is free. With Watch only on, Warg decides beside your agents without holding a single refund, and Replay runs your rules over the last 90 days, so you see every decision before you turn it on.",
     link: "Start in shadow",
     href: "/sign-up?source=shadow",
   },
   {
     id: "slack",
     title: "In Slack and in your code.",
-    body: "Approve from Slack in one click. Add one call before any action your own agents take.",
+    body: "Approvers decide from Slack in one click, with the case in the thread. Your engineers add one call before any action your own agents take.",
+    earlyAccess: "Slack approvals are in early access.",
     link: "Learn about approvals in Slack",
     href: "/product/approvals#where",
   },
   {
     id: "audits",
     title: "Month-end, already written.",
-    body: "Every month Warg assembles a signed report of every action, check and decision your agents made, ready for finance and the board.",
+    body: "Every month Warg assembles the exceptions, approvals and policy versions into one report. One person prepares it, another signs, and your auditor reads it through a link.",
+    earlyAccess: "Reports on your own payment data are in early access.",
     link: "Learn about reports",
     href: "/product/reports",
   },
 ];
 
 /** The features shown as full windows on the landing page, in order. The rest live in the card section. */
-export const featuresShown = ["approvals", "policies", "money", "customers", "slack"];
+export const featuresShown = ["money", "approvals", "audits", "policies", "customers", "slack"];
 
 export const installLine = "npm install @trywarg/sdk";
 
-export const pause = "The record for everything your agents do.";
+export const pause = "The record for every dollar your agents move.";
 
 
 export const changelogCopy = { title: "Changelog" };
@@ -140,12 +144,12 @@ export const footer = {
     {
       title: "Product",
       links: [
-        { label: "Approvals", href: "/product/approvals" },
-        { label: "Agents", href: "/product/agents" },
-        { label: "Policies", href: "/product/policies" },
-        { label: "Customers", href: "/product/customers" },
         { label: "Money checks", href: "/product/money" },
+        { label: "Approvals", href: "/product/approvals" },
         { label: "Reports", href: "/product/reports" },
+        { label: "Policies", href: "/product/policies" },
+        { label: "Agents", href: "/product/agents" },
+        { label: "Customers", href: "/product/customers" },
         { label: "Pricing", href: "/pricing" },
       ],
     },
@@ -172,13 +176,13 @@ export const footer = {
 
 /** Accessible descriptions of each mockup (role="img"). */
 export const labels = {
-  hero: "The Warg app, live: the approvals queue, decisions, customers and agents. You can use it.",
+  hero: "The Warg app, live: a refund over its limit in the approvals queue, then decisions, customers and agents. You can use it.",
   approvals: "Warg suggesting a higher refund limit for the support agent, with its evidence, and Maya Chen raising it in two clicks.",
   agents: "Four AI agents from different vendors reporting to Warg, with their actions arriving in one live feed.",
   money: "Warg flagging a refund Stripe paid twice, and Leah Novak opening it and marking it explained with a reason.",
   customers: "Dana Whitfield's history in Warg with an overdue promise, and Daniel Okafor approving the goodwill payment waiting for her.",
   slack: "A refund approved from Slack in one click by Maya Chen, then an in-house agent checking an action with one call to Warg's API.",
-  audits: "Warg assembling the October report from money, customer and decision checks, and Leah Novak, the controller, signing it.",
+  audits: "Warg's October report: the summary and its open items, and Priya Raman, the controller, sharing it with an auditor as a read-only link.",
   policies: "Jonah Weiss typing a refund rule as a sentence, adding the steps Warg drafts from it, and publishing the new version.",
   shadow: "Warg's shadow report: what it would have decided, the money it would have held, by agent, exported as a PDF.",
   readOnly: "Priya Raman connecting Decagon, Intercom and Stripe, then Warg replaying 90 days in shadow and showing what it would have decided.",
@@ -200,7 +204,7 @@ export const download = {
   soon: "Coming soon",
   soonMac: "Mac app coming soon",
   surfacesTitle: "Use Warg everywhere you decide",
-  surfacesLine: "One record for every agent action, on every surface.",
+  surfacesLine: "One record of the money your agents move, on every surface.",
   surfaces: [
     { id: "desktop", title: "Desktop", line: "The queue, the record and your agents in a native app for macOS, with keyboard shortcuts for every decision.", cta: "Download for macOS", soon: true, href: "" },
     { id: "mobile", title: "Mobile", line: "Approve or reject from a notification, with the agent's case and the policy that held it.", cta: "Get the iPhone app", soon: true, href: "" },
@@ -271,4 +275,4 @@ export const downloadPage = {
   notes: { label: "See what's new", href: "/changelog" },
 };
 
-export const footerLine = "Every action your agents take, on the record.";
+export const footerLine = "Every dollar your agents move, on the record.";
