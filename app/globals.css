@@ -34,16 +34,16 @@
   --on-solid: #ffffff;
   --logo-tile: #ffffff;
 
-  /* Buttons that matter, in the brand blue. White on it is 5.9:1. */
-  --primary: #2147e8;
-  --primary-hover: #1a3bcc;
-  --primary-ink: #ffffff;
-  --primary-kbd: #4766ee;
+  /* Buttons that matter, in the share image's light aqua-blue, with dark text on them (8.6:1). */
+  --primary: #36b9ec;
+  --primary-hover: #22a8de;
+  --primary-ink: #0b1d2b;
+  --primary-kbd: #6ccdf3;
 
-  /* The brand blue, from the share image's ground: 5.9:1 on white, so links and highlights read as text. */
-  --accent: #2147e8;
-  --accent-soft: #eaefff;
-  --accent-border: #c3d0fb;
+  /* The same aqua-blue, deepened so links and highlights read as text on white (4.8:1). */
+  --accent: #0a76b0;
+  --accent-soft: #e4f5fc;
+  --accent-border: #b3e2f5;
 
   --dot-grid: #d6d2ca;
 
@@ -52,10 +52,10 @@
   --approved-border: #b6dcc2;
   --approved-solid: #2c8552;
 
-  --changed-ink: #2147e8;
-  --changed-tint: #eaefff;
-  --changed-border: #c3d0fb;
-  --changed-solid: #2a55ee;
+  --changed-ink: #0a76b0;
+  --changed-tint: #e4f5fc;
+  --changed-border: #b3e2f5;
+  --changed-solid: #1ea6d9;
 
   --waiting-ink: #86570a;
   --waiting-tint: #faf0dc;
@@ -159,14 +159,14 @@
   --ink-inverse: #1a1917;
   --logo-tile: #f4f2ee;
 
-  --primary: #3456f0;
-  --primary-hover: #4866f5;
-  --primary-ink: #ffffff;
-  --primary-kbd: #5571f3;
+  --primary: #45c2f0;
+  --primary-hover: #5fcdf4;
+  --primary-ink: #0b1d2b;
+  --primary-kbd: #7ad4f5;
 
-  --accent: #8ea8ff;
-  --accent-soft: #161d3a;
-  --accent-border: #2a3770;
+  --accent: #6fd0f5;
+  --accent-soft: #0e2633;
+  --accent-border: #1d4a5e;
 
   --dot-grid: #2e2c29;
 
@@ -175,10 +175,10 @@
   --approved-border: rgba(46, 138, 85, 0.36);
   --approved-solid: #3fa56a;
 
-  --changed-ink: #9db4ff;
-  --changed-tint: rgba(33, 71, 232, 0.22);
-  --changed-border: rgba(110, 140, 255, 0.4);
-  --changed-solid: #5b7cff;
+  --changed-ink: #7fd5f6;
+  --changed-tint: rgba(54, 185, 236, 0.18);
+  --changed-border: rgba(111, 208, 245, 0.4);
+  --changed-solid: #45c2f0;
 
   --waiting-ink: #e9b864;
   --waiting-tint: rgba(181, 119, 16, 0.14);
