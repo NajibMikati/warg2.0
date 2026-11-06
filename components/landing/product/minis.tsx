@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { formatMoney, formatPeriod, formatShortDate } from "@/lib/format";
 import { defaultAuthority } from "@/lib/mock/authority";
 import { MODEL_CHANGE } from "@/lib/mock/decisions";
-import { people, type PersonKey } from "@/lib/mock/landing";
+import { IMPACT_PREVIEW, people, type PersonKey } from "@/lib/mock/landing";
 import { docsHref } from "@/lib/seo";
 import { Panel, type PanelTone } from "../motion/panel";
 import { ScriptedPointer } from "../motion/scripted-pointer";
@@ -282,11 +282,8 @@ function LimitChartMini() {
 function ImpactMini() {
   const { ref, has } = useLoop(["edit", "run"], 1300, 900);
   const draft = has("run");
-  const rows = [
-    ["Decided automatically", 1425, 1574],
-    ["Sent to people", 698, 594],
-    ["Blocked", 45, 0],
-  ] as const;
+  const rows = IMPACT_PREVIEW.rows.map((r) => [r.label, r.published, r.draft] as const);
+  const { threshold, refunds } = IMPACT_PREVIEW;
   return (
     <Stage rootRef={ref}>
       <Head title="Refunds over limit" aside={<span className="text-small text-ink-secondary">{draft ? "Draft" : "Published"}</span>} />
@@ -294,10 +291,10 @@ function ImpactMini() {
         <div className="flex items-center gap-2 text-body text-ink">
           Block refunds over
           <span className="mini-value tabular" data-changed={has("edit") || undefined}>
-            {has("edit") ? "$5,000.00" : "$2,000.00"}
+            {formatMoney(has("edit") ? threshold.draft : threshold.published)}
           </span>
         </div>
-        <p className="text-small text-ink-secondary">Impact on the last 30 days, 2,168 refunds</p>
+        <p className="text-small text-ink-secondary">Impact on the last 30 days, {refunds.toLocaleString("en-US")} refunds</p>
         <ul className="flex flex-col gap-2.5">
           {rows.map(([k, now, next]) => {
             const v = draft ? next : now;
@@ -306,7 +303,7 @@ function ImpactMini() {
               <li key={k} className="flex items-center gap-3 text-small">
                 <span className="w-36 shrink-0 text-ink-secondary">{k}</span>
                 <span className="mini-bar">
-                  <span style={{ width: `${(v / 2168) * 100}%` }} />
+                  <span style={{ width: `${(v / refunds) * 100}%` }} />
                 </span>
                 <span className="tabular w-11 text-right text-ink">{v.toLocaleString("en-US")}</span>
                 <span className={cn("mini-step tabular w-10 text-right", delta > 0 ? "text-approved" : "text-ink-secondary")} data-on={draft || undefined}>

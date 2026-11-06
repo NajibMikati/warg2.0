@@ -122,3 +122,17 @@ export const notificationsCard = {
     { text: "Warg suggests raising Support's refund limit to $1,000.00.", tag: "Update", tone: "neutral", time: "11:20 AM", read: true },
   ],
 };
+
+/**
+ * The policy editor's impact for Refunds over limit (pol_refunds), as its draft shows it: the block threshold raised, and
+ * what that would have done to the last 30 days' refunds against today's published version.
+ */
+export const IMPACT_PREVIEW = {
+  refunds: 2168,
+  threshold: { published: 2000, draft: 5000 },
+  rows: [
+    { label: "Decided automatically", published: 1425, draft: 1574 },
+    { label: "Sent to people", published: 698, draft: 594 },
+    { label: "Blocked", published: 45, draft: 0 },
+  ],
+} as const;
