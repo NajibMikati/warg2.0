@@ -21,7 +21,7 @@ const structured = [
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     description: HOME_DESCRIPTION,
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Run Warg in shadow on your own data." },
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Run Warg in your browser." },
   },
 ];
 

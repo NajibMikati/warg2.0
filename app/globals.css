@@ -48,11 +48,11 @@
   --primary-kbd: rgba(255, 255, 255, 0.22);
   --primary-gradient: linear-gradient(100deg, #2f5bf5 0%, #2b6fe6 100%);
   --primary-gradient-hover: linear-gradient(100deg, #2a52e4 0%, #2665d8 100%);
-  /* On the marketing site, its main buttons carry the logo's ribbon: blue running through aqua into lime, light
-     enough that dark text reads across all of it (5.4:1 at the blue end, white would fall to 1.2:1 on the lime). */
-  --cta-gradient: linear-gradient(100deg, #5b8cff 0%, #4fb8f0 38%, #4fd6c9 68%, #c8f57d 100%);
-  --cta-gradient-hover: linear-gradient(100deg, #4a7df5 0%, #3faae8 38%, #3fcbbd 68%, #b9ee6a 100%);
-  --cta-ink: #0b1d2b;
+  /* On the marketing site, its main buttons carry the logo's ribbon in its deep tones: violet, blue, into teal. White
+     reads on all of it, 4.6:1 or better at every point. */
+  --cta-gradient: linear-gradient(100deg, #4a3af5 0%, #2f5bf5 38%, #1a77c9 72%, #0f7c84 100%);
+  --cta-gradient-hover: linear-gradient(100deg, #5646f7 0%, #3a66f6 38%, #2283d3 72%, #138c95 100%);
+  --cta-ink: #ffffff;
 
   /* Warg blue for links and highlights, deep enough to read as text on white (5.6:1). */
   --accent: #2453e6;
@@ -180,9 +180,9 @@
   --primary-kbd: rgba(255, 255, 255, 0.22);
   --primary-gradient: linear-gradient(100deg, #3d66f7 0%, #2c6be8 100%);
   --primary-gradient-hover: linear-gradient(100deg, #4d74f8 0%, #3a78ee 100%);
-  --cta-gradient: linear-gradient(100deg, #6f9bff 0%, #5cc2f3 38%, #5cdccf 68%, #cff78a 100%);
-  --cta-gradient-hover: linear-gradient(100deg, #82a9ff 0%, #70cbf5 38%, #70e2d6 68%, #d8fa9b 100%);
-  --cta-ink: #0b1d2b;
+  --cta-gradient: linear-gradient(100deg, #4a3af5 0%, #2f5bf5 38%, #1a77c9 72%, #0f7c84 100%);
+  --cta-gradient-hover: linear-gradient(100deg, #5646f7 0%, #3a66f6 38%, #2283d3 72%, #138c95 100%);
+  --cta-ink: #ffffff;
 
   --accent: #8aa9ff;
   --accent-soft: #161d3a;

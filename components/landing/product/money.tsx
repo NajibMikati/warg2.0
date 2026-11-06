@@ -7,7 +7,9 @@ export function MoneySections() {
       <MiniGrid
         cards={[
           { id: "flow", title: "Caught the same day.", line: "What the agent asked, what Warg approved, what was paid.", doc: "money-checks" },
-          { id: "providers", title: "Works with how you pay.", line: "Connect the systems money moves through.", doc: "money/systems" },
+          { id: "providers", title: "Works with how you pay.", line: "Connect the systems money moves through.", href: "/integrations", link: "See integrations" },
+          { id: "twice", title: "Paid twice, caught once.", line: "One approval, two payments: flagged before month end.", doc: "money/exceptions" },
+          { id: "explain", title: "Closed with a reason.", line: "Every exception is explained, by name, on the record.", doc: "money/exceptions" },
         ]}
       />
       <Section id="health" title="Know the moment a connection breaks." sub="What failed, in plain words, and how to fix it.">

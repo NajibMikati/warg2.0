@@ -17,7 +17,7 @@ export const cards = {
   },
   pricing: {
     title: "Pricing",
-    line: "Run Warg in shadow on your own data, free",
+    line: "Run Warg in your browser, free",
     crop: "approvals",
     alt: "Warg share card: Pricing, beside the Warg approvals queue.",
   },

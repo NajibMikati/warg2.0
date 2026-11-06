@@ -4127,6 +4127,50 @@ span.int-logo__icon img {
   max-width: 420px;
   transform: translate(-50%, -50%);
 }
+/* A piece that floats on its panel without a window around it (Slack's own message). */
+.mini-float {
+  pointer-events: none;
+}
+.mini-toast {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: var(--bg-panel);
+  box-shadow: var(--window-shadow-dark);
+  font-size: 13px;
+  color: var(--ink);
+}
+/* A name changing to another in place, the old sliding up and out, the new in. */
+.mini-swap {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  height: 18px;
+  overflow: hidden;
+  color: var(--ink-secondary);
+}
+.mini-swap > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  text-align: right;
+  transition: transform 360ms cubic-bezier(0.23, 1, 0.32, 1), opacity 360ms ease;
+}
+.mini-swap > span:last-child {
+  transform: translateY(100%);
+  opacity: 0;
+  color: var(--accent);
+}
+.mini-swap[data-on] > span:first-child {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+.mini-swap[data-on] > span:last-child {
+  transform: none;
+  opacity: 1;
+}
 .mini-undo {
   display: flex;
   flex-direction: column;

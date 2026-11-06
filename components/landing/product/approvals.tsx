@@ -8,6 +8,8 @@ export function ApprovalsSections() {
         cards={[
           { id: "timeout", title: "Silence never approves.", line: "Nobody answers in time: it moves up, then it is rejected.", doc: "approvals" },
           { id: "undo", title: "Ten seconds to take it back.", line: "Then the decision is final, and on the record.", doc: "approvals" },
+          { id: "slack", title: "Decide from Slack.", line: "The whole case in the message. The decision lands on the record.", doc: "notifications-and-slack" },
+          { id: "delegate", title: "Away? Hand it over.", line: "Your approvals go to someone you choose, until you are back.", doc: "approvals/delegation" },
         ]}
       />
       <Section id="decide" title="Only the people you choose." sub="Each refund goes to the first person allowed to approve it.">

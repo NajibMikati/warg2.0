@@ -8,6 +8,8 @@ export function PoliciesSections() {
         cards={[
           { id: "impact", title: "See it before you publish.", line: "What a change would have done to the last 30 days.", doc: "policies/impact" },
           { id: "outcomes", title: "Four ways to decide.", line: "Approve, send to a person, approve a safer version, or block.", doc: "policies/steps" },
+          { id: "templates", title: "Start from a template.", line: "Policies Warg already runs, ready to change.", href: "/templates", link: "Browse templates" },
+          { id: "warnings", title: "Rules that make sense.", line: "Warg flags a step that can never run, before you publish.", doc: "policies/steps" },
         ]}
       />
       <Section id="versions" title="Every version kept." sub="Who changed a rule, when, and what it said before.">

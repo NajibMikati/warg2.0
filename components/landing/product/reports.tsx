@@ -8,6 +8,8 @@ export function ReportsSections() {
         cards={[
           { id: "evidence", title: "Every line has its evidence.", line: "What was asked, approved, paid, and who explained it.", doc: "money/evidence-packs" },
           { id: "months", title: "Every month, on the record.", line: "Share any month with an auditor as a read-only link.", doc: "audits/auditor-links" },
+          { id: "controls", title: "Mapped to your controls.", line: "Each check counts toward the control it satisfies.", doc: "audits/controls" },
+          { id: "amend", title: "Signed means signed.", line: "A change after sign-off is an amendment, never an edit.", doc: "reports" },
         ]}
       />
       <Section id="signed" title="Signed and locked." sub="One person prepares, another signs.">

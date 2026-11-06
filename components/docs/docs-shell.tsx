@@ -38,8 +38,8 @@ function Header({ active }: { active: string }) {
         <Link href={siteHref("/approvals")} className="pill pill--soft">
           Sign in
         </Link>
-        <Link href={siteHref("/sign-up?source=docs")} className="pill pill--filled">
-          Start in shadow
+        <Link href={siteHref("/approvals")} className="pill pill--filled">
+          Run Warg in your browser
         </Link>
       </div>
     </header>

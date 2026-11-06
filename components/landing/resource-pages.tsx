@@ -248,7 +248,7 @@ export function IntegrationPageView({ i }: { i: Integration }) {
       )}
 
       <Related products={i.products} />
-      <Close title={i.kind === "system" ? "Match every payment to its approval." : "Bring your agents under one set of rules."} href={`/sign-up?source=integration-${i.slug}`} label="Start in shadow" />
+      <Close title={i.kind === "system" ? "Match every payment to its approval." : "Bring your agents under one set of rules."} href="/approvals" label="Run Warg in your browser" />
     </>
   );
 }
@@ -294,8 +294,8 @@ export function IntegrationsIndexView() {
           {integrations.length} integrations across the agents you run, the systems money moves through, and the places your team decides. Warg sits between them, with one set of rules and one record.
         </p>
         <div className="landing-hero__ctas mt-8">
-          <Link href="/sign-up?source=integrations" className="pill pill--filled pill--lg">
-            Start in shadow
+          <Link href="/approvals" className="pill pill--filled pill--lg">
+            Run Warg in your browser
           </Link>
           <Link href="/contact?source=integration-request" className="pill pill--soft pill--lg">
             Request an integration →
@@ -314,7 +314,7 @@ export function IntegrationsIndexView() {
           <IntegrationTiles list={integrations.filter((i) => i.category === c)} />
         </Section>
       ))}
-      <Close title="Run Warg in shadow." href="/sign-up?source=integrations" label="Start in shadow" />
+      <Close title="See it on a sample company." href="/approvals" label="Run Warg in your browser" />
     </>
   );
 }
@@ -504,8 +504,8 @@ export function TemplatesIndexView() {
         </h1>
         <p className="journal-sub">Policies Warg already runs, ready to start from. Each is a sentence, checked step by step, and yours to change.</p>
         <div className="landing-hero__ctas mt-8">
-          <Link href="/sign-up?source=templates" className="pill pill--filled pill--lg">
-            Start in shadow
+          <Link href="/approvals" className="pill pill--filled pill--lg">
+            Run Warg in your browser
           </Link>
           <Link href="/docs/policies" className="pill pill--soft pill--lg">
             How policies work →
@@ -523,7 +523,7 @@ export function TemplatesIndexView() {
           </ul>
         </Section>
       ))}
-      <Close title="Write your first rule in a sentence." href="/sign-up?source=templates" label="Start in shadow" />
+      <Close title="Write your first rule in a sentence." href="/approvals" label="Run Warg in your browser" />
     </>
   );
 }

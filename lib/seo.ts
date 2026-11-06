@@ -27,7 +27,7 @@ export const siteHref = (path: string) => (docsOnOwnHost ? `${SITE_URL}${path}` 
 export const HOME_TITLE = "Warg: Financial control for AI agents";
 /** When the marketing copy and product screens were last changed; the sitemap's lastModified. */
 export const CONTENT_UPDATED = "2026-11-05";
-export const HOME_DESCRIPTION = "Warg controls the money your AI agents move: refunds and credits approved, checked and on the record, across Decagon, Sierra, Intercom Fin and your own agents. Run it free in shadow.";
+export const HOME_DESCRIPTION = "Warg controls the money your AI agents move: refunds and credits approved, checked and on the record, across Decagon, Sierra, Intercom Fin and your own agents. Run it in your browser.";
 
 /**
  * A marketing page's metadata: its title (run through the "%s | Warg" template unless `absolute`), a description

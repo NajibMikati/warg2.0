@@ -47,7 +47,7 @@ export const header = {
 
 export const hero = {
   title: "Warg controls the money your AI agents move.",
-  primary: { label: "Run Warg in shadow", href: "/sign-up?source=hero" },
+  primary: { label: "Run Warg in your browser", href: "/approvals" },
   secondary: { label: "Book a demo →", href: "/contact?source=demo" },
 };
 
@@ -98,8 +98,8 @@ export const features: Feature[] = [
     id: "shadow",
     title: "Try it on last month first.",
     body: "Shadow is free. See every decision Warg would make on your last 90 days before you turn it on.",
-    link: "Start in shadow",
-    href: "/sign-up?source=shadow",
+    link: "Run Warg in your browser",
+    href: "/approvals",
   },
   {
     id: "slack",
@@ -128,8 +128,8 @@ export const pause = "The record for every dollar your agents move.";
 export const changelogCopy = { title: "Changelog" };
 
 export const cta = {
-  title: "Run Warg in shadow.",
-  button: { label: "Start in shadow", href: "/sign-up?source=footer-cta" },
+  title: "Run Warg in your browser.",
+  button: { label: "Open Warg", href: "/approvals" },
   or: "or",
   demo: { label: "book a demo →", href: "/contact?source=demo" },
 };
@@ -220,7 +220,7 @@ export const contact = {
   thanks: "Thanks. We will reply within one business day.",
   notSent: "This did not go through, and nothing was sent. Please try again in a moment.",
   other: [
-    { title: "Run Warg in shadow", line: "Connect your agents and see what Warg would have decided on your last 90 days.", link: "Start in shadow", href: "/sign-up?source=contact" },
+    { title: "Run Warg in your browser", line: "Approvals, policies and money checks on a sample company. Nothing to install.", link: "Open Warg", href: "/approvals" },
     { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Ask our team", href: "/contact?source=security" },
   ],
 };
@@ -247,7 +247,7 @@ export const pricing = {
   yearly: "Yearly",
   plansTitle: "Plans",
   plans: [
-    { id: "shadow", name: "Shadow", price: { monthly: "Free", yearly: "Free" }, unit: "", intro: "Includes:", items: ["Connect your agents read-only", "Replay 90 days without acting", "Your shadow report"], cta: { label: "Start in shadow", href: "/sign-up?source=pricing" } },
+    { id: "shadow", name: "Shadow", price: { monthly: "Free", yearly: "Free" }, unit: "", intro: "Includes:", items: ["Connect your agents read-only", "Replay 90 days without acting", "Your shadow report"], cta: { label: "Start free", href: "/sign-up?source=pricing" } },
     { id: "team", name: "Team", badge: "Recommended", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Shadow, plus:", items: ["Approvals in Warg, Slack and email", "Policies with a 30 day forecast", "Money and customer checks", "Monthly signed report"], cta: { label: "Contact us", href: "/contact" }, primary: true },
     { id: "business", name: "Business", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Team, plus:", items: ["Approval authority by amount", "Admin activity log", "Developer API and webhooks"], cta: { label: "Contact us", href: "/contact" } },
     { id: "enterprise", name: "Enterprise", price: { monthly: "Custom", yearly: "Custom" }, unit: "", intro: "Everything in Business, plus:", items: ["SAML and SCIM", "Data residency", "Custom controls and evidence packs", "A named contact"], cta: { label: "Contact us", href: "/contact" } },
