@@ -97,7 +97,7 @@ export const features: Feature[] = [
   {
     id: "shadow",
     title: "Try it on last month first.",
-    body: "Shadow is free. See every decision Warg would make on your last 90 days before you turn it on.",
+    body: "Free to start. See every decision Warg would make on your last 90 days before you turn it on.",
     link: "Run Warg in your browser",
     href: "/approvals",
   },
@@ -247,8 +247,8 @@ export const pricing = {
   yearly: "Yearly",
   plansTitle: "Plans",
   plans: [
-    { id: "shadow", name: "Shadow", price: { monthly: "Free", yearly: "Free" }, unit: "", intro: "Includes:", items: ["Connect your agents read-only", "Replay 90 days without acting", "Your shadow report"], cta: { label: "Start free", href: "/sign-up?source=pricing" } },
-    { id: "team", name: "Team", badge: "Recommended", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Shadow, plus:", items: ["Approvals in Warg, Slack and email", "Policies with a 30 day forecast", "Money and customer checks", "Monthly signed report"], cta: { label: "Contact us", href: "/contact" }, primary: true },
+    { id: "shadow", name: "Free", price: { monthly: "Free", yearly: "Free" }, unit: "", intro: "Includes:", items: ["Connect your agents in Watch only", "Replay 90 days without acting", "A report of what Warg would have decided"], cta: { label: "Start free", href: "/sign-up?source=pricing" } },
+    { id: "team", name: "Team", badge: "Recommended", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Free, plus:", items: ["Approvals in Warg, Slack and email", "Policies with a 30 day forecast", "Money and customer checks", "Monthly signed report"], cta: { label: "Contact us", href: "/contact" }, primary: true },
     { id: "business", name: "Business", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Team, plus:", items: ["Approval authority by amount", "Admin activity log", "Developer API and webhooks"], cta: { label: "Contact us", href: "/contact" } },
     { id: "enterprise", name: "Enterprise", price: { monthly: "Custom", yearly: "Custom" }, unit: "", intro: "Everything in Business, plus:", items: ["SAML and SCIM", "Data residency", "Custom controls and evidence packs", "A named contact"], cta: { label: "Contact us", href: "/contact" } },
   ],
