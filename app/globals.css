@@ -39,9 +39,10 @@
   --primary-ink: #fcfbf9;
   --primary-kbd: #3b3935;
 
-  --accent: #1d5c6b;
-  --accent-soft: #e7f0f1;
-  --accent-border: #bcd6da;
+  /* The brand blue, from the share image's ground: 5.9:1 on white, so links and highlights read as text. */
+  --accent: #2147e8;
+  --accent-soft: #eaefff;
+  --accent-border: #c3d0fb;
 
   --dot-grid: #d6d2ca;
 
@@ -50,10 +51,10 @@
   --approved-border: #b6dcc2;
   --approved-solid: #2c8552;
 
-  --changed-ink: #1d5c6b;
-  --changed-tint: #e7f0f1;
-  --changed-border: #bcd6da;
-  --changed-solid: #2a7383;
+  --changed-ink: #2147e8;
+  --changed-tint: #eaefff;
+  --changed-border: #c3d0fb;
+  --changed-solid: #2a55ee;
 
   --waiting-ink: #86570a;
   --waiting-tint: #faf0dc;
@@ -117,7 +118,7 @@
 
   --scrim: rgba(24, 22, 19, 0.32);
   /* Onboarding carousel background (ADDENDUM-02 A6, redesigned). Light text passes AA on it, the supporting line at 80% too. */
-  --slide-approvals: #16454f;
+  --slide-approvals: #2147e8;
   --on-slide-light: #fcfbf9;
 
   /* A thin color rule per agent vendor on timeline events (ADDENDUM-02 A6, B3.27). */
@@ -162,9 +163,9 @@
   --primary-ink: #1a1917;
   --primary-kbd: #cbc7c0;
 
-  --accent: #7fc1cc;
-  --accent-soft: #16292d;
-  --accent-border: #27464c;
+  --accent: #8ea8ff;
+  --accent-soft: #161d3a;
+  --accent-border: #2a3770;
 
   --dot-grid: #2e2c29;
 
@@ -173,10 +174,10 @@
   --approved-border: rgba(46, 138, 85, 0.36);
   --approved-solid: #3fa56a;
 
-  --changed-ink: #8fcbd5;
-  --changed-tint: rgba(42, 115, 131, 0.22);
-  --changed-border: rgba(90, 160, 175, 0.4);
-  --changed-solid: #4a9aab;
+  --changed-ink: #9db4ff;
+  --changed-tint: rgba(33, 71, 232, 0.22);
+  --changed-border: rgba(110, 140, 255, 0.4);
+  --changed-solid: #5b7cff;
 
   --waiting-ink: #e9b864;
   --waiting-tint: rgba(181, 119, 16, 0.14);

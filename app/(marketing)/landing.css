@@ -10,31 +10,33 @@
   --landing-outline: color-mix(in oklab, var(--ink) 20%, transparent);
   --landing-hover-ink: color-mix(in oklab, var(--ink) 75%, transparent);
 
-  --panel-petrol: #16454f;
-  --panel-stone: #e7e2d9;
-  --panel-ink: #1c1b19;
-  --panel-sage: #59684f;
-  --panel-mist: #dce4e3;
-  --panel-clay: #7c4f3e;
-  --panel-petrol-light: #3f7f8c;
-  --panel-petrol-shade: #0c2c33;
-  --panel-stone-light: #f6f2ea;
-  --panel-stone-shade: #d4ccbe;
-  --panel-ink-light: #3a3833;
-  --panel-ink-shade: #0f0e0d;
-  --panel-sage-light: #8a9a7c;
-  --panel-sage-shade: #3c4836;
-  --panel-mist-light: #f1f5f4;
-  --panel-mist-shade: #c3cfcd;
-  --panel-clay-light: #b07a62;
-  --panel-clay-shade: #55342a;
+  /* Panels behind the app windows, from the share image's ground: violet, brand blue, aqua and lime. Each base sits
+     between two soft pools of its neighbors (Panel draws them), so every panel reads as a slice of that one gradient. */
+  --panel-petrol: #2147e8;
+  --panel-stone: #e6f5d3;
+  --panel-ink: #12205e;
+  --panel-sage: #1aa79c;
+  --panel-mist: #dde9ff;
+  --panel-clay: #4a3ce6;
+  --panel-petrol-light: #6247ff;
+  --panel-petrol-shade: #c3f07f;
+  --panel-stone-light: #ffffff;
+  --panel-stone-shade: #b9e6dc;
+  --panel-ink-light: #2c5cf0;
+  --panel-ink-shade: #23c3b2;
+  --panel-sage-light: #2b63ee;
+  --panel-sage-shade: #cdf47f;
+  --panel-mist-light: #f6f9ff;
+  --panel-mist-shade: #c3efe4;
+  --panel-clay-light: #8b5cff;
+  --panel-clay-shade: #22c8c0;
 
   --window-shadow-light: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(0, 0, 0, 0.12);
   --window-shadow-dark: 0 1px 2px rgba(0, 0, 0, 0.06), 0 12px 32px -8px rgba(0, 0, 0, 0.18);
   --flyout-shadow: 0 0 16px rgba(0, 0, 0, 0.02), 0 0 8px rgba(0, 0, 0, 0.008);
 
   /* Pointer name tags: deep colors in both themes, so the white name always reads (4.5:1 or better). */
-  --cursor-priya: #1d5c6b;
+  --cursor-priya: #2147e8;
   --cursor-marcus: #8a4a33;
   --cursor-daniel: #3f6b3a;
   --cursor-maya: #8a5a0b;
@@ -2210,8 +2212,21 @@
   margin-top: 28px;
 }
 @media (max-width: 899px) {
+  /* On a phone the title leads and its line steps down a size, so the opening reads in a glance. */
   .product-statement {
-    font-size: 28px;
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .product-statement__sub {
+    margin-top: 6px;
+    font-size: 19px;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .product-eyebrow {
+    margin-bottom: 8px;
+    font-size: 14px;
   }
   .product-steps {
     grid-template-columns: minmax(0, 1fr);

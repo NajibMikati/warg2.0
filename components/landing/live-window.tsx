@@ -689,12 +689,14 @@ function DesktopWindow({
         }
         // Something the layout hides (a sidebar link on a phone): act on it without a pointer to show.
         if (el.getClientRects().length === 0) {
+          if ((window as { __tourDebug?: boolean }).__tourDebug) console.log(`tour ${tourName} step ${tour.indexOf(s)}: SILENT hidden ${s.act}`);
           if (s.act === "click") press(el);
           await sleep(s.wait ?? 900);
           continue;
         }
         // On a phone the window never moves. A step whose target is outside it still happens, without the pointer.
         if (narrow() && outside(el.getBoundingClientRect())) {
+          if ((window as { __tourDebug?: boolean }).__tourDebug) console.log(`tour ${tourName} step ${tour.indexOf(s)}: SILENT outside ${s.act}`);
           if (s.act === "click") press(el);
           if (typeof s.act === "object" && s.act) await type(el, s.act.type);
           await sleep(s.wait ?? 900);

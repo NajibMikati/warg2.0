@@ -221,6 +221,8 @@ const modelTour: TourStep[] = [
  */
 const watchCard = (d: Document) => d.querySelector('[aria-label^="Watch only"]')?.closest<HTMLElement>(".rounded-card") ?? null;
 const watchOnlyTour: TourStep[] = [
+  // The settings open from their tab, by the pointer, never by the address.
+  { find: (d) => tab(d, /^Settings$/), act: "click", wait: 900 },
   { find: watchCard, act: "hover", scroll: true, shot: "wide", wait: 900 },
   { find: (d) => d.querySelector('[aria-label^="Watch only"]'), act: "hover", shot: { zoom: 1.4, find: watchCard }, wait: 1100 },
   { find: (d) => d.querySelector('[aria-label^="Watch only"]'), act: "click", wait: 1000 },
@@ -453,7 +455,7 @@ export const phoneTours: Partial<Record<TourName, TourStep[]>> = {
   shadow: shadowTour.slice(0, 6),
   report: reportTour.slice(0, 5),
   authority: authorityTour.slice(0, 4),
-  watchOnly: watchOnlyTour.slice(0, 5),
+  watchOnly: watchOnlyTour.slice(0, 6),
   agents: agentsTour.slice(0, 9),
   dataRequest: dataRequestTour.slice(0, 6),
   evidence: evidenceTour.slice(0, 4),

@@ -12,14 +12,17 @@ import { SITE_HOST } from "./seo";
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_TYPE = "image/png";
 
-/** The panel colors (app/(marketing)/landing.css) and whether off-white or ink reads on them. */
+/**
+ * The panel colors (app/(marketing)/landing.css), as one soft diagonal from each panel's light pool through its base to
+ * its shade, the way the share image's ground runs. And whether off-white or ink reads on them.
+ */
 const PANEL: Record<PanelTone, { bg: string; dark: boolean }> = {
-  petrol: { bg: "#16454f", dark: true },
-  stone: { bg: "#e7e2d9", dark: false },
-  ink: { bg: "#1c1b19", dark: true },
-  sage: { bg: "#59684f", dark: true },
-  mist: { bg: "#dce4e3", dark: false },
-  clay: { bg: "#7c4f3e", dark: true },
+  petrol: { bg: "linear-gradient(135deg, #5b45fb 0%, #2147e8 45%, #2a8fd8 78%, #c3f07f 118%)", dark: true },
+  stone: { bg: "linear-gradient(135deg, #ffffff 0%, #e6f5d3 55%, #b9e6dc 120%)", dark: false },
+  ink: { bg: "linear-gradient(135deg, #2c5cf0 -10%, #12205e 45%, #0e3a6a 85%, #23c3b2 135%)", dark: true },
+  sage: { bg: "linear-gradient(135deg, #2b63ee -10%, #1aa79c 50%, #cdf47f 125%)", dark: true },
+  mist: { bg: "linear-gradient(135deg, #f6f9ff 0%, #dde9ff 55%, #c3efe4 120%)", dark: false },
+  clay: { bg: "linear-gradient(135deg, #8b5cff 0%, #4a3ce6 50%, #22c8c0 130%)", dark: true },
 };
 
 export type OgCard = {
