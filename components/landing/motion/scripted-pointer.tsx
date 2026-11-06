@@ -156,6 +156,8 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
       aria-hidden
       style={{ position: "absolute", left: 0, top: 0, opacity: 0, pointerEvents: "none", zIndex: 30 }}
     >
+      {/* Drawn a quarter larger than life, the same as the live windows' pointer. */}
+      <div style={{ transformOrigin: "2px 2px", transform: "scale(1.25)" }}>
       <div ref={bodyRef} style={{ transformOrigin: "2px 2px" }}>
         <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.18))" }}>
           <path
@@ -185,6 +187,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
             {label}
           </span>
         ) : null}
+      </div>
       </div>
     </div>
   );

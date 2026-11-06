@@ -23,6 +23,25 @@ const MIN_ZOOM = 1.15;
 const GENTLE_ZOOM = 1.25;
 /** A zoomed shot's edge must fall in a real gap: this much empty space either side of it, in the app's pixels. */
 const GAP_X = 10;
+/**
+ * How large the pointer and its name are drawn. A phone shows the stage's pixels at under half size, so there they
+ * are drawn far larger, to read at the size of a real pointer on a phone screen.
+ */
+const DESK_POINTER = 1.25;
+const PHONE_POINTER = 2.8;
+/** What the pointer can land on, for the hover it shows: the control itself, not the text inside it. */
+const HOVERABLE = 'button, a, [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], summary, label, tr, li';
+/**
+ * Inside a window the app's own hover never fires, because the pointer is drawn and not real. These do it instead,
+ * the way the Slack window's button answers its pointer: a control darkens a touch under it, and dips when pressed.
+ */
+const DEMO_HOVER_CSS = `
+[data-demo-hover]{transition:filter 120ms ease,background-color 120ms ease,transform 120ms ease}
+:is(button,a,[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],summary,label)[data-demo-hover]{filter:brightness(.94)}
+:is(tr,li)[data-demo-hover]{background-color:var(--hover)}
+html[data-theme=dark] :is(button,a,[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],summary,label)[data-demo-hover]{filter:brightness(1.15)}
+[data-demo-press]{transform:scale(.97);filter:brightness(.88)!important}
+html[data-theme=dark] [data-demo-press]{filter:brightness(1.25)!important}`;
 const GAP_Y = 6;
 
 function arc(a: Point, b: Point, samples = 40): Point[] {
@@ -191,6 +210,7 @@ function DesktopWindow({
   const who = people[person];
   // On the stage the phone clips are recorded on, the workflow is written for the part of the desktop app a phone shows.
   const phoneStage = view !== undefined;
+  const pointerScale = phoneStage ? PHONE_POINTER : DESK_POINTER;
   const tour = (phoneStage && phoneTours[tourName]) || tours[tourName];
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -323,7 +343,14 @@ function DesktopWindow({
     const zoomOf = (t: string) => Number(/scale\(([\d.]+)\)/.exec(t)?.[1] ?? 1);
     /** The pointer shrinks as the camera zooms in, by the same curve, so on screen it never changes size. */
     const keepPointerSize = (from: string, to: string, ms: number) =>
-      counter.current?.animate([{ transform: `scale(${1 / zoomOf(from)})` }, { transform: `scale(${1 / zoomOf(to)})` }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
+      counter.current?.animate([{ transform: `scale(${pointerScale / zoomOf(from)})` }, { transform: `scale(${pointerScale / zoomOf(to)})` }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
+    /** The control under the pointer, shown hovered until the pointer moves on. */
+    let hovered: Element | null = null;
+    const hoverOn = (el: Element | null) => {
+      hovered?.removeAttribute("data-demo-hover");
+      hovered = el ? (el.closest(HOVERABLE) ?? el) : null;
+      hovered?.setAttribute("data-demo-hover", "");
+    };
     const moveCamera = async (to: string, ms: number) => {
       if (to === shot) return;
       // Promote the stage to its own layer a frame before moving, so the move runs on the compositor.
@@ -505,7 +532,7 @@ function DesktopWindow({
     /** Where a point in the app's own pixels sits in the window, which is where the pointer lives. */
     const toWindow = (x: number, y: number): Point => ({ x: at.left + x * k, y: at.top + CHROME + y * k });
     /** On the phone stage the pointer and its name always stay inside the crop. */
-    const inCrop = (p: Point): Point => (view ? { x: Math.max(view.x + 8, Math.min(view.x + view.width - 16, p.x)), y: Math.max(8, Math.min(vh - 26, p.y)) } : p);
+    const inCrop = (p: Point): Point => (view ? { x: Math.max(view.x + 8, Math.min(view.x + view.width - 16 * PHONE_POINTER, p.x)), y: Math.max(8, Math.min(vh - 26 * PHONE_POINTER, p.y)) } : p);
     /** The pointer's travel to a point, as one unhurried gesture of a hand on a trackpad. */
     const travel = async (to: Point) => {
       const from = pos ?? { x: view ? view.x + view.width * 0.7 : (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
@@ -515,7 +542,7 @@ function DesktopWindow({
       // Near the window's right edge the name sits to the pointer's left, so it is never cut.
       const label = body.current?.lastElementChild as HTMLElement | null;
       const edge = view ? view.x + view.width : ((narrow() ? panRef.current?.parentElement?.clientWidth : root.current?.clientWidth) ?? Infinity);
-      if (label) label.style.transform = to.x > edge - 72 ? "translateX(calc(-100% - 22px))" : "";
+      if (label) label.style.transform = to.x > edge - 72 * pointerScale ? "translateX(calc(-100% - 22px))" : "";
       await m
         .animate(
           arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })),
@@ -596,7 +623,12 @@ function DesktopWindow({
       while (!stopped && (!visible || !iframe.getAttribute("src") || iframe.contentDocument?.readyState !== "complete" || iframe.contentDocument?.URL === "about:blank")) await sleep(200);
       await iframe.contentDocument?.fonts?.ready.catch(() => undefined);
       // The story's presses are not keyboard focus, so the app draws no focus rings while it plays (globals.css).
-      if (iframe.contentDocument) iframe.contentDocument.documentElement.dataset.demo = "true";
+      if (iframe.contentDocument) {
+        iframe.contentDocument.documentElement.dataset.demo = "true";
+        const hover = iframe.contentDocument.createElement("style");
+        hover.textContent = DEMO_HOVER_CSS;
+        iframe.contentDocument.head.appendChild(hover);
+      }
       // The app's toast lands inside the crop, not past its right edge.
       if (view && iframe.contentDocument) {
         const style = iframe.contentDocument.createElement("style");
@@ -710,11 +742,13 @@ function DesktopWindow({
         const seenWidth = view ? Math.min(r.right, view.x + view.width) - seenLeft : r.width;
         const aim = { x: at.left + (seenLeft + Math.min(seenWidth * 0.45, 120)) * k, y: at.top + CHROME + (r.top + r.height * 0.6) * k };
         // On the phone stage the pointer and its name always stay inside the crop. The recorder checks that this changed nothing.
-        const to = view ? { x: Math.max(view.x + 8, Math.min(view.x + view.width - 16, aim.x)), y: Math.max(8, Math.min(vh - 26, aim.y)) } : aim;
+        const to = inCrop(aim);
         if (view) (window as Window & { __tourLog?: unknown[] }).__tourLog?.push({ step: tour.indexOf(s), act: typeof s.act === "object" ? "type" : s.act, aim, to, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
         // Camera and pointer move at the same time, so it reads as one gesture.
+        hoverOn(null);
         await Promise.all([moveCamera(nextShot, nextShot === shot ? 0 : 850), travel(to)]);
         if (stopped) return;
+        hoverOn(el);
         await sleep(220);
         if (s.act === "click" || (typeof s.act === "object" && s.act)) {
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
@@ -730,6 +764,9 @@ function DesktopWindow({
           // The press is about to change the page: pull back to the wide shot as it lands, so the result arrives
           // whole instead of reflowing under a zoom. Presses inside a dialog keep the dialog's shot.
           if (camera && !narrow() && shot !== WIDE && !el.closest('[role="dialog"], [role="alertdialog"]')) void moveCamera(WIDE, 520);
+          const pressed = hovered;
+          pressed?.setAttribute("data-demo-press", "");
+          window.setTimeout(() => pressed?.removeAttribute("data-demo-press"), 140);
           press(el);
         }
         if (typeof s.act === "object" && s.act) await type(el, s.act.type);
@@ -774,6 +811,7 @@ function DesktopWindow({
         await settle(s.wait ?? 900);
       }
       // The tour is done: the pointer steps aside and the window rests on the wide shot.
+      hoverOn(null);
       if (!stopped && pos) {
         await moveCamera(WIDE, 900);
         m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" });
@@ -934,7 +972,7 @@ function DesktopWindow({
 
   const pointer = (
           <div ref={mover} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10" style={{ opacity: 0 }}>
-              <div ref={counter} style={{ transformOrigin: "2px 2px" }}>
+              <div ref={counter} style={{ transformOrigin: "2px 2px", transform: `scale(${pointerScale})` }}>
               <div ref={body} style={{ transformOrigin: "2px 2px" }}>
                 <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.18))" }}>
                   <path d="M2.2 1.6 15.4 8.4c.6.3.5 1.2-.1 1.4l-5.3 1.5-2.4 5c-.3.6-1.2.6-1.4-.1L1.2 2.6c-.2-.7.4-1.3 1-1Z" fill={who.tone} stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
