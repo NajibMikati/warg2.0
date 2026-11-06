@@ -123,6 +123,11 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
       [{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }],
       { duration: 180, easing: "cubic-bezier(.25, 1, .5, 1)" },
     );
+    // Where the press landed, for a moment, so the click reads even when the change it causes is small.
+    const ripple = document.createElement("span");
+    ripple.className = "pointer-ripple";
+    moverRef.current?.prepend(ripple);
+    window.setTimeout(() => ripple.remove(), 500);
     el?.setAttribute("data-pointer-pressed", "true");
     const t = window.setTimeout(() => el?.removeAttribute("data-pointer-pressed"), 120);
     return () => {

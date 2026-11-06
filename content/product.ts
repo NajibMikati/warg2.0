@@ -101,7 +101,7 @@ export const productPages: ProductPage[] = [
     title: "Catch the refund that doesn't match",
     sub: "Every refund checked against Stripe, the same day.",
     earlyAccess: "Shopify, NetSuite and bank feeds: early access.",
-    cta: { label: "Connect Stripe →", href: "/sign-up?source=money" },
+    cta: { label: "Connect your payments →", href: "/sign-up?source=money" },
     window: { src: "/audits", tour: "evidence", poster: "p-money", tone: "ink", label: "A discount paid with no valid approval behind it, opened in Warg's money checks and its evidence pack downloaded.", person: "leah" },
     faq: [
       { q: "How do I close an exception?", a: "Assign it to a person, or mark it explained with a reason. Either way it stays on the record with the month's report." },

@@ -43,6 +43,15 @@ function useTyped(text: string, typing: boolean, finished: boolean) {
   return finished ? text : typing ? text.slice(0, n) : "";
 }
 
+/** A trackpad's overlay scrollbar, shown for a moment each time the piece scrolls, its thumb going the same way. */
+function Scrollbar({ down }: { down: boolean }) {
+  const [moves, setMoves] = useState(0);
+  useEffect(() => {
+    setMoves((n) => n + 1); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [down]);
+  return moves > 1 ? <span key={moves} aria-hidden className="setup-scrollbar" data-dir={down ? "down" : "up"} /> : null;
+}
+
 /** The panel's contents: the piece, which takes no input, and the pointer over it. */
 function Stage({ rootRef, id, children, pointer }: { rootRef: React.RefObject<HTMLDivElement | null>; id?: string; children: React.ReactNode; pointer?: React.ReactNode }) {
   return (
@@ -71,6 +80,7 @@ function SetupPiece() {
           <SetupSteps done={done} open={open} />
         </div>
       </div>
+      <Scrollbar down={has("scroll") && !has("slack")} />
     </Stage>
   );
 }
@@ -98,6 +108,7 @@ function PausePiece() {
           </Button>
         </div>
       </div>
+      <Scrollbar down={has("scroll") && !paused} />
     </Stage>
   );
 }

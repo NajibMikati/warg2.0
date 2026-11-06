@@ -758,8 +758,8 @@ function DesktopWindow({
         await sleep(220);
         if (s.act === "click" || (typeof s.act === "object" && s.act)) {
           body.current?.animate([{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 180 });
-          // A tap on the phone stage shows where the finger landed.
-          if (phoneStage) {
+          // Every press leaves a ripple where it landed, so the click reads even when the change it causes is small.
+          {
             const ring = document.createElement("span");
             ring.style.cssText = "position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:var(--accent);pointer-events:none;";
             m.appendChild(ring);
