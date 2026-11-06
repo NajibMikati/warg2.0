@@ -29,7 +29,7 @@ function arc(a: Point, b: Point, samples = 40): Point[] {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
-  const c = { x: (a.x + b.x) / 2 + (-dy / len) * len * 0.12, y: (a.y + b.y) / 2 + (dx / len) * len * 0.12 };
+  const c = { x: (a.x + b.x) / 2 + (-dy / len) * len * 0.05, y: (a.y + b.y) / 2 + (dx / len) * len * 0.05 };
   return Array.from({ length: samples + 1 }, (_, i) => {
     const t = i / samples;
     const u = 1 - t;
@@ -197,6 +197,8 @@ function DesktopWindow({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const mover = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  /** Undoes the camera's zoom on the pointer, so it stays one size as the shot moves, as a real one does on screen. */
+  const counter = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
   const [visit, setVisit] = useState(0);
   const [visitor, setVisitor] = useState(false);
@@ -318,17 +320,23 @@ function DesktopWindow({
       });
     const narrow = () => crop !== undefined || window.matchMedia("(max-width: 899px)").matches;
 
+    const zoomOf = (t: string) => Number(/scale\(([\d.]+)\)/.exec(t)?.[1] ?? 1);
+    /** The pointer shrinks as the camera zooms in, by the same curve, so on screen it never changes size. */
+    const keepPointerSize = (from: string, to: string, ms: number) =>
+      counter.current?.animate([{ transform: `scale(${1 / zoomOf(from)})` }, { transform: `scale(${1 / zoomOf(to)})` }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
     const moveCamera = async (to: string, ms: number) => {
       if (to === shot) return;
       // Promote the stage to its own layer a frame before moving, so the move runs on the compositor.
       st.style.willChange = "transform";
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const a = st.animate([{ transform: shot }, { transform: to }], { duration: ms, easing: EASE_CAMERA, fill: "forwards" });
+      keepPointerSize(shot, to, ms);
       shot = to;
       await a.finished.catch(() => undefined);
       // The shot is checked where it really landed: if it cuts any text, it goes back to wide.
       if (to !== WIDE && !gentle.has(to) && !clean()) {
         const back = st.animate([{ transform: to }, { transform: WIDE }], { duration: 420, easing: EASE_CAMERA, fill: "forwards" });
+        keepPointerSize(to, WIDE, 420);
         shot = WIDE;
         await back.finished.catch(() => undefined);
       }
@@ -907,6 +915,7 @@ function DesktopWindow({
 
   const pointer = (
           <div ref={mover} aria-hidden className="pointer-events-none absolute left-0 top-0 z-10" style={{ opacity: 0 }}>
+              <div ref={counter} style={{ transformOrigin: "2px 2px" }}>
               <div ref={body} style={{ transformOrigin: "2px 2px" }}>
                 <svg width="18" height="18" viewBox="0 0 18 18" style={{ display: "block", filter: "drop-shadow(0 1px 2px rgba(0,0,0,.18))" }}>
                   <path d="M2.2 1.6 15.4 8.4c.6.3.5 1.2-.1 1.4l-5.3 1.5-2.4 5c-.3.6-1.2.6-1.4-.1L1.2 2.6c-.2-.7.4-1.3 1-1Z" fill={who.tone} stroke="white" strokeWidth="1.5" strokeLinejoin="round" />
@@ -914,6 +923,7 @@ function DesktopWindow({
                 <span className="absolute left-3.5 top-[18px] whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-medium leading-[14px]" style={{ transition: "transform 240ms cubic-bezier(.23, 1, .32, 1)", background: who.tone, color: "var(--on-solid)" }}>
                   {who.first}
                 </span>
+              </div>
               </div>
             </div>
   );

@@ -84,7 +84,7 @@ export const features: Feature[] = [
     id: "money",
     title: "Money that matches.",
     body: "Every refund and credit your agents issue is matched against what Stripe, Shopify, NetSuite and your bank really paid, so a mistake shows up the same day, not at month end.",
-    earlyAccess: "Payment system connections are in early access.",
+    earlyAccess: "Stripe is live. Shopify, NetSuite and bank feeds are in early access.",
     link: "Learn about money checks",
     href: "/product/money",
   },
@@ -108,7 +108,7 @@ export const features: Feature[] = [
     body: "Approvers decide from Slack in one click, with the case in the thread. Your engineers add one call before any action your own agents take.",
     earlyAccess: "Slack approvals are in early access.",
     link: "Learn about approvals in Slack",
-    href: "/product/approvals#where",
+    href: "/docs/notifications-and-slack",
   },
   {
     id: "audits",

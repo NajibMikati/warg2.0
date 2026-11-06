@@ -150,7 +150,8 @@ export function IntegrationPageView({ i }: { i: Integration }) {
               Warg for {i.name}
             </h1>
             <p className="tpl-lead">{i.sub}</p>
-            {i.kind !== "sdk" && <p className="feature-text__early">{i.kind === "system" ? "Connecting this system is in early access." : "This connection is in early access."}</p>}
+            {/* The SDK and Stripe run today; every other connection says plainly that it does not yet. */}
+            {i.kind !== "sdk" && i.slug !== "stripe" && <p className="feature-text__early">{i.kind === "system" ? "Connecting this system is in early access." : "This connection is in early access."}</p>}
             <div className="landing-hero__ctas">
               <Link href={`/sign-up?source=integration-${i.slug}`} className="pill pill--filled pill--lg">
                 Connect {i.kind === "sdk" ? "your agent" : i.name}
