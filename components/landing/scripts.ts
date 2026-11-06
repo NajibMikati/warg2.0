@@ -41,14 +41,15 @@ export const slackApiCues = [
 
 /** Set it up once: each piece of the product doing what it does, on a loop while it is on screen. */
 export const setupStepsCues = [
-  { id: "scroll", at: 500 },
-  { id: "to.team", at: 1200 },
-  { id: "click.team", at: 2100 },
-  { id: "team", at: 2250 },
-  { id: "to.slack", at: 3000 },
-  { id: "click.slack", at: 3900 },
-  { id: "slack", at: 4050 },
-  { id: "pointer.leave", at: 4500 },
+  { id: "to.list", at: 300 },
+  { id: "scroll", at: 1200 },
+  { id: "to.team", at: 1900 },
+  { id: "click.team", at: 2800 },
+  { id: "team", at: 2950 },
+  { id: "to.slack", at: 3700 },
+  { id: "click.slack", at: 4600 },
+  { id: "slack", at: 4750 },
+  { id: "pointer.leave", at: 5200 },
 ] as const satisfies readonly Cue[];
 export const setupHealthCues = [
   { id: "pointer.move", at: 900 },
@@ -58,11 +59,12 @@ export const setupHealthCues = [
 ] as const satisfies readonly Cue[];
 export const setupPauseCues = [
   { id: "type", at: 600 },
-  { id: "scroll", at: 3900 },
-  { id: "pointer.move", at: 4500 },
-  { id: "pointer.click", at: 5400 },
-  { id: "paused", at: 5550 },
-  { id: "pointer.leave", at: 6000 },
+  { id: "to.form", at: 3400 },
+  { id: "scroll", at: 4300 },
+  { id: "pointer.move", at: 4900 },
+  { id: "pointer.click", at: 5800 },
+  { id: "paused", at: 5950 },
+  { id: "pointer.leave", at: 6400 },
 ] as const satisfies readonly Cue[];
 export const setupSearchCues = [
   { id: "press", at: 700 },

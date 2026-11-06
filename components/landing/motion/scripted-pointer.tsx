@@ -34,12 +34,12 @@ function centerOf(base: HTMLElement, target: Element): Point {
   return { x: (t.left - r.left + t.width * 0.45) / k, y: (t.top - r.top + t.height * 0.6) / k };
 }
 
-/** Points along a quadratic curve from a to b, bowed perpendicular to the path by 12% of its length. */
+/** Points along a quadratic curve from a to b, bowed perpendicular to the path by 5% of its length: a hand, not a swoop. */
 function arc(a: Point, b: Point, samples = 16): Point[] {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const len = Math.hypot(dx, dy) || 1;
-  const bow = len * 0.12;
+  const bow = len * 0.05;
   const c = { x: (a.x + b.x) / 2 + (-dy / len) * bow, y: (a.y + b.y) / 2 + (dx / len) * bow };
   const pts: Point[] = [];
   for (let i = 0; i <= samples; i++) {

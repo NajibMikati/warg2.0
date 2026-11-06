@@ -502,11 +502,37 @@ function DesktopWindow({
       for (const type of ["pointerdown", "wheel", "keydown", "touchstart"] as const) w.addEventListener(type, takeOver, { passive: true });
     };
 
-    /** On the phone stage: scrolls whatever holds the element up or down, gently, until it sits clear of the crop's edges. */
+    /** Where a point in the app's own pixels sits in the window, which is where the pointer lives. */
+    const toWindow = (x: number, y: number): Point => ({ x: at.left + x * k, y: at.top + CHROME + y * k });
+    /** On the phone stage the pointer and its name always stay inside the crop. */
+    const inCrop = (p: Point): Point => (view ? { x: Math.max(view.x + 8, Math.min(view.x + view.width - 16, p.x)), y: Math.max(8, Math.min(vh - 26, p.y)) } : p);
+    /** The pointer's travel to a point, as one unhurried gesture of a hand on a trackpad. */
+    const travel = async (to: Point) => {
+      const from = pos ?? { x: view ? view.x + view.width * 0.7 : (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
+      const dist = Math.hypot(to.x - from.x, to.y - from.y);
+      // A phone draws the stage's pixels at under half size, on a far smaller screen, so the same distance takes longer to read.
+      const duration = view ? Math.min(1500, Math.max(700, 450 + dist * 1.2)) : moveMs(dist);
+      // Near the window's right edge the name sits to the pointer's left, so it is never cut.
+      const label = body.current?.lastElementChild as HTMLElement | null;
+      const edge = view ? view.x + view.width : ((narrow() ? panRef.current?.parentElement?.clientWidth : root.current?.clientWidth) ?? Infinity);
+      if (label) label.style.transform = to.x > edge - 72 ? "translateX(calc(-100% - 22px))" : "";
+      await m
+        .animate(
+          arc(from, to).map((q, n, all) => ({ transform: `translate3d(${q.x}px, ${q.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })),
+          { duration, easing: EASE_MOVE, fill: "forwards" },
+        )
+        .finished.catch(() => undefined);
+      pos = to;
+    };
+
+    /**
+     * Brings the element into view the way a person would: the pointer moves over what scrolls, then the content glides
+     * under it. On the phone stage it scrolls only until the element sits clear of the crop's edges; elsewhere it centres it.
+     */
     const glide = async (el: Element) => {
       const w = iframe.contentWindow as (Window & typeof globalThis) | null;
       if (!w) return;
-      const margin = { top: 64, bottom: 72 };
+      const margin = phoneStage ? { top: 64, bottom: 72 } : { top: 24, bottom: 24 };
       const moves: { box: Element; top: number; dy: number }[] = [];
       for (let box = el.parentElement; box && box !== el.ownerDocument.documentElement; box = box.parentElement) {
         const cs = w.getComputedStyle(box);
@@ -517,26 +543,36 @@ function DesktopWindow({
         const top = Math.max(b.top, margin.top);
         const bottom = Math.min(b.bottom, vh - margin.bottom);
         let dy = 0;
-        if (canY && (r.top < top || r.bottom > bottom)) dy = r.height > bottom - top ? r.top - top : r.top + r.height / 2 - (top + bottom) / 2;
+        if (phoneStage) {
+          if (r.top < top || r.bottom > bottom) dy = r.height > bottom - top ? r.top - top : r.top + r.height / 2 - (top + bottom) / 2;
+        } else if (r.top < top || r.bottom > bottom) dy = r.top + r.height / 2 - (top + bottom) / 2;
         dy = Math.max(-box.scrollTop, Math.min(box.scrollHeight - box.clientHeight - box.scrollTop, dy));
         if (Math.abs(dy) > 1) moves.push({ box, top: box.scrollTop, dy });
       }
       if (!moves.length) return;
-      const ms = Math.min(720, Math.max(380, Math.max(...moves.map((m) => Math.abs(m.dy))) * 1.1));
+      // The pointer goes over the part that scrolls, near where it is headed, before anything moves.
+      const b = moves[0]!.box.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const visTop = Math.max(b.top, 0);
+      const visBottom = Math.min(b.bottom, vh);
+      const x = Math.max(b.left + 24, Math.min(b.right - 24, r.left + Math.min(r.width * 0.45, 120)));
+      const y = visTop + (visBottom - visTop) * (moves[0]!.dy > 0 ? 0.62 : 0.38);
+      if (!narrow() || phoneStage) await travel(inCrop(toWindow(x, y)));
+      if (stopped) return;
+      await sleep(160);
+      const ms = Math.min(1100, Math.max(520, Math.max(...moves.map((mv) => Math.abs(mv.dy))) * 1.3));
       const t0 = performance.now();
       await new Promise<void>((done) => {
         const frame = () => {
           const p = Math.min(1, (performance.now() - t0) / ms);
           const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
-          for (const m of moves) {
-            m.box.scrollTop = m.top + m.dy * e;
-          }
+          for (const mv of moves) mv.box.scrollTop = mv.top + mv.dy * e;
           if (p < 1 && !stopped) requestAnimationFrame(frame);
           else done();
         };
         requestAnimationFrame(frame);
       });
-      await sleep(140);
+      await sleep(180);
     };
 
     const type = async (el: Element, text: string) => {
@@ -617,16 +653,14 @@ function DesktopWindow({
           await sleep(300);
           continue;
         }
+        // Anything out of view is scrolled to by the pointer, on every screen, never jumped to.
         if (s.act === "scroll") {
-          el.scrollIntoView({ block: "center" });
+          if (el.getClientRects().length) await glide(el);
           await sleep(s.wait ?? 500);
           continue;
         }
-        if (phoneStage) {
-          if (el.getClientRects().length) await glide(el);
-        } else if (s.scroll) {
-          el.scrollIntoView({ block: "center" });
-          await sleep(350);
+        if (el.getClientRects().length && (phoneStage || s.scroll)) {
+          await glide(el);
           el = (doc ? s.find(doc) : null) ?? el;
         }
         if (stopped) return;
@@ -676,25 +710,8 @@ function DesktopWindow({
         // On the phone stage the pointer and its name always stay inside the crop. The recorder checks that this changed nothing.
         const to = view ? { x: Math.max(view.x + 8, Math.min(view.x + view.width - 16, aim.x)), y: Math.max(8, Math.min(vh - 26, aim.y)) } : aim;
         if (view) (window as Window & { __tourLog?: unknown[] }).__tourLog?.push({ step: tour.indexOf(s), act: typeof s.act === "object" ? "type" : s.act, aim, to, left: r.left, right: r.right, top: r.top, bottom: r.bottom });
-        const from = pos ?? { x: view ? view.x + view.width * 0.7 : (root.current?.clientWidth ?? frame.width) * 0.86, y: (root.current?.clientHeight ?? frame.height) + 24 };
-        const dist = Math.hypot(to.x - from.x, to.y - from.y);
-        // A phone draws the stage's pixels at under half size, on a far smaller screen, so the same distance takes longer to read.
-        const duration = view ? Math.min(1500, Math.max(700, 450 + dist * 1.2)) : moveMs(dist);
-        // Near the window's right edge the name sits to the pointer's left, so it is never cut.
-        const label = body.current?.lastElementChild as HTMLElement | null;
-        const edge = view ? view.x + view.width : ((narrow() ? panRef.current?.parentElement?.clientWidth : root.current?.clientWidth) ?? Infinity);
-        if (label) label.style.transform = to.x > edge - 72 ? "translateX(calc(-100% - 22px))" : "";
         // Camera and pointer move at the same time, so it reads as one gesture.
-        await Promise.all([
-          moveCamera(nextShot, nextShot === shot ? 0 : 850),
-          m
-            .animate(
-              arc(from, to).map((p, n, all) => ({ transform: `translate3d(${p.x}px, ${p.y}px, 0)`, opacity: pos ? 1 : Math.min(1, (n / all.length) * 4) })),
-              { duration, easing: EASE_MOVE, fill: "forwards" },
-            )
-            .finished.catch(() => undefined),
-        ]);
-        pos = to;
+        await Promise.all([moveCamera(nextShot, nextShot === shot ? 0 : 850), travel(to)]);
         if (stopped) return;
         await sleep(220);
         if (s.act === "click" || (typeof s.act === "object" && s.act)) {

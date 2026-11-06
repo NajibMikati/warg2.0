@@ -59,14 +59,17 @@ function SetupPiece() {
   const { ref, has } = useCueTimeline(setupStepsCues, LOOP);
   const done: SetupStep[] = ["agent", "policy", ...(has("team") ? (["team"] as const) : []), ...(has("slack") ? (["slack"] as const) : [])];
   const open = has("slack") ? null : has("team") ? "slack" : "team";
-  const target = has("to.slack") ? "setup-slack" : has("to.team") ? "setup-team" : null;
+  // The pointer rests on the guide before it scrolls, so the scroll reads as a person's.
+  const target = has("to.slack") ? "setup-slack" : has("to.team") ? "setup-team" : has("to.list") ? "setup-list" : null;
   const pressed = has("to.slack") ? has("click.slack") : has("click.team");
   return (
     <Stage rootRef={ref} pointer={<ScriptedPointer rootRef={ref} target={target} pressed={pressed} leaving={has("pointer.leave")} label={people.priya.first} tone={people.priya.tone} />}>
       {/* The steps run below the panel's edge, so the guide scrolls to them, and back to say it is finished. */}
       <div className="setup-scroll p-5" style={{ transform: has("scroll") && !has("slack") ? "translateY(-128px)" : undefined }}>
         <SetupHeading done={done.length} />
-        <SetupSteps done={done} open={open} />
+        <div data-pointer-target="setup-list">
+          <SetupSteps done={done} open={open} />
+        </div>
       </div>
     </Stage>
   );
@@ -79,7 +82,7 @@ function PausePiece() {
   const reason = useTyped(REASON, has("type"), has("scroll"));
   const paused = has("paused");
   return (
-    <Stage rootRef={ref} pointer={<ScriptedPointer rootRef={ref} target={has("pointer.move") ? "pause" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.jonah.first} tone={people.jonah.tone} />}>
+    <Stage rootRef={ref} pointer={<ScriptedPointer rootRef={ref} target={has("pointer.move") ? "pause" : has("to.form") ? "pause-form" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.jonah.first} tone={people.jonah.tone} />}>
       {/* Pausing does what it does in the app: a banner that says who, when and why, on every screen. */}
       <div className="setup-scroll" style={{ transform: has("scroll") && !paused ? "translateY(-112px)" : undefined }}>
         {paused && (
@@ -88,7 +91,7 @@ function PausePiece() {
           </Banner>
         )}
         <div className="flex h-13 items-center border-b border-border px-6 text-body font-medium">Pause agents</div>
-        <div className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-4 p-6" data-pointer-target="pause-form">
           <PauseFields scope="all" options={[{ value: "all", label: "Every agent, every action" }]} reason={reason} />
           <Button variant="danger" data-pointer-target="pause" disabled={!reason}>
             Pause
