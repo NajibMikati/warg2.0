@@ -1,1 +1,1 @@
-export { listAgents as GET } from "@/server/api/records";
+export { listAgents as GET, createAgent as POST } from "@/server/api/records";

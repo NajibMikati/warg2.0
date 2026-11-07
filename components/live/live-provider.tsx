@@ -210,7 +210,19 @@ export type LiveApi = {
   setApprovalTimeout: (minutes: number) => void;
   /** Publishes a policy's next version, or a new policy when it has no id yet. Answers the policy's id and version. */
   publishPolicy: (p: { id?: string; name: string; nodes: PolicyNode[]; sentence: string; agentIds: string[]; actionTypes: string[] }) => Promise<{ id: string; version: number }>;
+  /** Connects an agent on the server. Limits are in cents. Answers its id. */
+  connectAgent: (a: { name: string; vendor: string; limits: Record<string, number>; watchOnly: boolean }) => Promise<{ id: string }>;
+  /** One agent's activity, read fresh: how the app notices its first action arriving. */
+  agentActivity: (id: string) => Promise<AgentActivity>;
   signOut: () => void;
+};
+
+/** What GET /v1/agents/:id says an agent has done. */
+export type AgentActivity = {
+  first_action_at: string | null;
+  last_action_at: string | null;
+  actions_30d: number;
+  first_action: { id: string; type: string; amount: number | null; summary: string; status: string; reason: string; created_at: string } | null;
 };
 
 const Ctx = createContext<LiveApi | null>(null);
@@ -387,6 +399,21 @@ function Live({ children }: { children: React.ReactNode }) {
     [load],
   );
 
+  const connectAgent = useCallback<LiveApi["connectAgent"]>(
+    async (a) => {
+      const res = await send("/v1/agents", "POST", { name: a.name, vendor: a.vendor, limits: a.limits, watch_only: a.watchOnly });
+      await load();
+      return res as unknown as { id: string };
+    },
+    [load],
+  );
+
+  const agentActivity = useCallback<LiveApi["agentActivity"]>(async (id) => {
+    const res = await fetch(`/v1/agents/${encodeURIComponent(id)}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("Warg could not be reached.");
+    return ((await res.json()) as { activity: AgentActivity }).activity;
+  }, []);
+
   const signOut = useCallback(() => {
     void fetch("/auth/signout", { method: "POST" }).finally(() => {
       clearHint();
@@ -420,12 +447,14 @@ function Live({ children }: { children: React.ReactNode }) {
       answered: (id) => !!data.answers[id],
       updateAgent,
       publishPolicy,
+      connectAgent,
+      agentActivity,
       settingsLoaded: !!settings,
       setAuthority,
       setApprovalTimeout,
       signOut,
     };
-  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, updateAgent, publishPolicy, settings, setAuthority, setApprovalTimeout, signOut]);
+  }, [queue, data, records, history, offline, decisions, kept, decide, undoDecision, setDelegation, askAgent, updateAgent, publishPolicy, connectAgent, agentActivity, settings, setAuthority, setApprovalTimeout, signOut]);
 
   if (failed && !queue) {
     return (

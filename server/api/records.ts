@@ -1,4 +1,6 @@
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { actionTypes, vendors } from "@/lib/mock/registry";
 import type { Tx } from "@/server/db/client";
 import { asCaller, authenticate, PERSON_SCOPE } from "./auth";
 import { parse, readJson } from "./checks";
@@ -136,6 +138,68 @@ export const updateAgent = endpoint(async (req: Request, ctx: IdCtx) => {
     return updated;
   });
   return json(formatAgent(after));
+});
+
+/* ---------------------------------------------------------------- Connecting an agent */
+
+const AGENT_ID = /^agt_[a-z0-9_]{2,48}$/;
+const agentCreate = z.strictObject({
+  id: z.string().regex(AGENT_ID, "id must look like agt_returns_agent: lowercase letters, digits and underscores after agt_.").optional(),
+  name: z.string({ error: "name is required." }).trim().min(1, "name is required.").max(80, "name can be at most 80 characters."),
+  vendor: z.enum(vendors.map((v) => v.id) as [string, ...string[]], { error: `vendor must be one of ${vendors.map((v) => v.id).join(", ")}.` }),
+  limits: z
+    .partialRecord(z.enum(actionTypes.map((t) => t.id) as [string, ...string[]], { error: "Each limit must be for a Warg action type." }), z.number().int("Each limit must be a whole number.").min(0, "A limit cannot be negative.").max(Number.MAX_SAFE_INTEGER))
+    .default({}),
+  watch_only: z.boolean({ error: "watch_only must be true or false." }).default(true),
+});
+
+/** A new agent's id from its name, with a short random tail so two agents of the same name never collide. */
+const newAgentId = (name: string) => `agt_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 36) || "agent"}_${randomBytes(3).toString("hex")}`;
+
+/**
+ * Connects an agent: from now on its actions are checked against these limits. A new agent starts in Watch only unless
+ * told otherwise, so its first actions are recorded and decided without anything being held. A signed-in person must be
+ * an owner or admin, and may give it limits only up to their own approval authority; a key needs agents:write.
+ */
+export const createAgent = endpoint(async (req: Request) => {
+  const { db, caller } = await authenticate(req, ["agents:write", PERSON_SCOPE], "other");
+  const body = parse(agentCreate, await readJson(req));
+  const limits = body.limits as Record<string, number>;
+  const id = body.id ?? newAgentId(body.name);
+  const by = caller.person?.id ?? caller.keyId;
+  const row = await asCaller(db, caller, async (tx) => {
+    if (caller.person) await mayLoosen(tx, caller.person.id, { id, name: body.name, vendor: body.vendor, model: null, owner_id: null, status: "active", watch_only: true, limits: {} }, limits, "active", true);
+    const { rows } = await tx.query<{ out: number }>("SELECT warg_connect_agent($1, $2, $3, $4::jsonb, $5, $6) AS out", [id, body.name, body.vendor, JSON.stringify(limits), body.watch_only, by]);
+    const out = Number(rows[0]!.out);
+    if (out === -1) throw new ApiError("forbidden", caller.person ? "Only an owner or admin of this workspace can connect an agent." : "This key does not have the `agents:write` scope.");
+    if (out === 0) throw new ApiError("agent_exists", `An agent ${id} already exists in this workspace.`, "id");
+    await appendEvent(tx, caller, { type: "agent.connected", subject: id, occurredAt: new Date(), payload: { key_id: caller.keyId, ...(caller.person ? { connected_by: caller.person.id } : {}), name: body.name, vendor: body.vendor, limits, watch_only: body.watch_only } });
+    return (await tx.query<AgentRow>("SELECT * FROM agents WHERE id = $1", [id])).rows[0]!;
+  });
+  return json(formatAgent(row), 201);
+});
+
+type ActivityRow = { first_at: unknown; last_at: unknown; recent: number };
+
+/**
+ * One agent, with what it has done: when its first and latest actions arrived, and its first action itself. A new agent
+ * shows nothing until its first action, which is how the app notices the agent is really routing through Warg.
+ */
+export const getAgent = endpoint(async (req: Request, ctx: IdCtx) => {
+  const { db, caller } = await authenticate(req, "records:read", "other");
+  const { id } = await ctx.params;
+  const out = await asCaller(db, caller, async (tx) => {
+    const agent = (await tx.query<AgentRow & { connected_at: unknown; connected_by: string | null }>("SELECT * FROM agents WHERE id = $1", [id])).rows[0];
+    if (!agent) throw new ApiError("not_found", `No agent ${id} in this workspace.`);
+    const a = (await tx.query<ActivityRow>("SELECT min(created_at) AS first_at, max(created_at) AS last_at, count(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS recent FROM actions WHERE agent_id = $1", [id])).rows[0]!;
+    const first = (await tx.query<ActionRow>("SELECT * FROM actions WHERE agent_id = $1 ORDER BY created_at, id LIMIT 1", [id])).rows[0];
+    return { agent, a, first };
+  });
+  return json({
+    ...formatAgent(out.agent),
+    connected_at: iso(out.agent.connected_at),
+    activity: { first_action_at: out.a.first_at ? iso(out.a.first_at) : null, last_action_at: out.a.last_at ? iso(out.a.last_at) : null, actions_30d: Number(out.a.recent), first_action: out.first ? formatAction(out.first) : null },
+  });
 });
 
 /* ---------------------------------------------------------------- The record */

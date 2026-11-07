@@ -148,8 +148,9 @@ const agentsTour: TourStep[] = [
   { find: (d) => inDialogButton(d, /^Next$/), act: "click", shot: "wide", wait: 1300 },
   { find: (d) => inDialogButton(d, /^Next$/), act: "click", shot: "wide", wait: 1300 },
   { find: (d) => inDialogButton(d, /^Connect agent$/), act: "click", shot: "wide", wait: 700 },
-  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
-  { find: (d) => smallest(d, "h1, span, div", /^Agents$/), act: "hover", shot: "wide", wait: 800 },
+  // The wizard listens until the agent's first action arrives, and shows it: proof it now routes through Warg.
+  { find: (d) => d.querySelector("[data-first-action]"), act: "hover", shot: "wide", wait: 2200 },
+  { find: (d) => inDialogButton(d, /^Open agent$/), act: "hover", shot: "wide", wait: 900 },
 ];
 
 /**

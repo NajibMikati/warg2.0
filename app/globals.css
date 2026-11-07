@@ -845,3 +845,54 @@ html[data-embedded] button[aria-label="Expand sidebar"] {
 html[data-live="pending"] .warg-app {
   visibility: hidden;
 }
+
+/* Connect agent: listening for the first action, the actions Warg found, and the first action arriving. */
+.listen-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--approved-solid);
+}
+.listen-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--approved-solid);
+  animation: listen-ring 1600ms cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+@keyframes listen-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+}
+.detect-row {
+  animation: detect-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.detect-row:nth-child(2) { animation-delay: 0ms; }
+.detect-row:nth-child(3) { animation-delay: 60ms; }
+.detect-row:nth-child(4) { animation-delay: 120ms; }
+.detect-row:nth-child(5) { animation-delay: 180ms; }
+.detect-row:nth-child(6) { animation-delay: 240ms; }
+@keyframes detect-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.first-action {
+  animation: detect-in 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .listen-dot::after,
+  .detect-row,
+  .first-action {
+    animation: none;
+  }
+}

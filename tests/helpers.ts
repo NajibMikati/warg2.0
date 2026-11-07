@@ -8,7 +8,7 @@ import { getSettings, setAuthority, updateWorkspace } from "@/server/api/setting
 import { getHistory } from "@/server/api/history";
 import { getQueue } from "@/server/api/queue";
 import { listKeys, revokeKey, rotateKey } from "@/server/api/keys";
-import { getAction, getDecision, listActions, listAgents, listDecisions, listRecordEvents, updateAgent, verifyTheRecord } from "@/server/api/records";
+import { createAgent, getAction, getAgent, getDecision, listActions, listAgents, listDecisions, listRecordEvents, updateAgent, verifyTheRecord } from "@/server/api/records";
 import { migrate, openLocal, setDb, type Db } from "@/server/db/client";
 import { seedDemo } from "@/server/seed";
 
@@ -54,6 +54,8 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "PATCH" && path === "/v1/settings") return updateWorkspace(req, undefined);
   if (m === "PUT" && (hit = /^\/v1\/settings\/authority\/([^/]+)$/.exec(path))) return setAuthority(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/agents") return listAgents(req, undefined);
+  if (m === "POST" && path === "/v1/agents") return createAgent(req, undefined);
+  if (m === "GET" && (hit = /^\/v1\/agents\/([^/]+)$/.exec(path))) return getAgent(req, withId(hit[1]!));
   if (m === "PATCH" && (hit = /^\/v1\/agents\/([^/]+)$/.exec(path))) return updateAgent(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/keys") return listKeys(req, undefined);
   if (m === "POST" && (hit = /^\/v1\/keys\/([^/]+)\/rotate$/.exec(path))) return rotateKey(req, withId(hit[1]!));

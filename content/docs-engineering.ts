@@ -128,6 +128,7 @@ export const eventTypes: [string, string, string][] = [
   ["delegation.ended", "The person's id", "The delegation was ended early."],
   ["key.rotated", "The old key's id", "A key was replaced. Holds which key did it, and both hints. Never a key or a hash."],
   ["key.revoked", "The key's id", "A key was stopped. Holds which key did it, and the hint."],
+  ["agent.connected", "The agent's id", "An agent was connected. Holds who connected it, where it runs, its limits and whether it started in Watch only."],
   ["agent.updated", "The agent's id", "A limit, Watch only or the agent's status changed. Holds what changed."],
   ["policy.published", "The policy's id", "A new policy version went live."],
   ["replay.run", "The replay's id", "Someone asked what today's rules would have done. Holds who, how many actions and which policy versions. Nothing else changed."],

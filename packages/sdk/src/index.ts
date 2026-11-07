@@ -50,6 +50,9 @@ export type Question = { id: string; object: "question"; action: string; agent: 
 /** How a wait ended. `waiting` means your own time ran out first: the action is still undecided, so do not act on it. */
 export type WaitResult = { status: "waiting" } | { status: "approved" | "rejected" | "blocked" | "reversed"; decision: Decision };
 export type Agent = { id: string; object: "agent"; name: string; vendor: string; model: string | null; owner: string | null; status: "active" | "paused"; watch_only: boolean; limits: Record<string, number> };
+/** One agent with what it has done. `first_action` is null until its first check arrives. */
+export type AgentDetail = Agent & { connected_at: string; activity: { first_action_at: string | null; last_action_at: string | null; actions_30d: number; first_action: Action | null } };
+export type AgentVendor = "decagon" | "sierra" | "intercom" | "ada" | "zendesk" | "salesforce" | "kustomer" | "gorgias" | "freshdesk" | "in_house";
 export type RecordVerification = { object: "record_verification"; valid: boolean; events: number; head_hash: string; first_invalid_seq?: number; problem?: string; checked_at: string; livemode: boolean };
 export type RecordEventItem = { object: "record_event"; workspace_id: string; mode: "live" | "test"; seq: number; id: string; type: string; subject: string; occurred_at: string; payload: unknown; prev_hash: string; hash: string };
 export type Page<T> = { object: "list"; data: T[]; has_more: boolean; next_cursor: string | null };
@@ -179,6 +182,9 @@ export class Warg {
 
   readonly agents = {
     list: (params: PageParams = {}) => this.request<Page<Agent>>("GET", `/v1/agents${query(params)}`),
+    /** Connects an agent. It starts in Watch only unless `watch_only` is false. Limits are in cents. */
+    create: (agent: { name: string; vendor: AgentVendor; limits?: Record<string, number>; watch_only?: boolean; id?: string }) => this.request<Agent>("POST", "/v1/agents", agent),
+    retrieve: (id: string) => this.request<AgentDetail>("GET", `/v1/agents/${encodeURIComponent(id)}`),
     update: (id: string, changes: { limits?: Record<string, number>; watch_only?: boolean; status?: "active" | "paused" }) => this.request<Agent>("PATCH", `/v1/agents/${encodeURIComponent(id)}`, changes),
   };
 

@@ -162,6 +162,8 @@ export const deepen: Record<string, Block[]> = {
       ["`actions.list(params)`, `.retrieve(id)`, `.iterate(params)`", "`records:read`", "`Action`s"],
       ["`decisions.list(params)`, `.retrieve(id)`, `.iterate(params)`", "`records:read`", "`Decision`s"],
       ["`agents.list(params)`", "`records:read`", "`Agent`s"],
+      ["`agents.create(agent)`", "`agents:write`", "`Agent`"],
+      ["`agents.retrieve(id)`", "`records:read`", "`AgentDetail`"],
       ["`agents.update(id, changes)`", "`agents:write`", "`Agent`"],
       ["`record.verify()`", "`records:read`", "`RecordVerification`"],
       ["`record.events(params)`", "`records:read`", "A page of events, oldest first"],
