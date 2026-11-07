@@ -108,6 +108,8 @@ export function AgentDetail({ id }: { id: string }) {
   const decisions = listDecisions().filter((d) => d.action.agentId === agent.id && (typeFilter === "all" || d.action.type === typeFilter));
   const policies = listPolicies().filter((p) => p.actionTypeIds.some((t) => agent.limits.some((l) => l.actionTypeId === t)));
   const autonomy = s.actions ? s.byPolicy / s.actions : 0;
+  // Nothing has come through yet: the page waits for the first action rather than show a page of zeros.
+  const waiting = getAgentStats(agent.id, 3650).actions === 0 && !testActions.some((t) => t.agentId === agent.id);
   const model = getModelChange(agent.id);
   const shadowed = live ? !!agent.watchOnly : shadow.workspace || shadow.agents.includes(agent.id);
   const weekly = getWeeklyAutonomy(agent.id);
@@ -262,6 +264,31 @@ export function AgentDetail({ id }: { id: string }) {
               {suggestion.evidence.badOutcomes === 0 ? "none had a bad outcome." : `${suggestion.evidence.badOutcomes} had a bad outcome.`}
             </Banner>
           )}
+          {waiting ? (
+            <section aria-label="Waiting for the first action" className="flex items-center gap-4 rounded-card border border-border bg-panel p-6 max-md:flex-col max-md:items-start">
+              {agent.firstAction ? <Check className="size-4 shrink-0 text-approved" aria-hidden /> : <span className="listen-dot shrink-0" aria-hidden />}
+              {agent.firstAction ? (
+                <div className="min-w-0 flex-1">
+                  <p className="text-body font-medium text-ink">First action: {agent.firstAction.summary}</p>
+                  <p className="mt-0.5 text-small text-ink-secondary">
+                    {agent.firstAction.reason} Its numbers fill in here as it keeps acting.
+                  </p>
+                </div>
+              ) : (
+                <div className="min-w-0 flex-1">
+                  <p className="text-body font-medium text-ink">Waiting for {agent.name}&apos;s first action</p>
+                  <p className="mt-0.5 text-small text-ink-secondary">
+                    {shadowed ? "It is in Watch only: Warg decides and records each action, and holds nothing. " : "Actions over its limits will wait in Approvals. "}
+                    Its first action shows up here, and in Decisions, the moment it arrives.
+                  </p>
+                </div>
+              )}
+              <Button icon={<FlaskConical />} onClick={() => setTesting(true)}>
+                Send a test action
+              </Button>
+            </section>
+          ) : (
+          <>
           <div className="grid grid-cols-[2fr_1fr_1fr_1fr] gap-4 max-xl:grid-cols-2 max-md:grid-cols-1">
             <MetricCard label="Autonomy" icon={<Gauge />} help="Share of actions decided by policy, without a person." value={autonomy} format={{ style: "percent", maximumFractionDigits: 0 }} detail={`of ${formatCount(s.actions)} actions in the period`}>
               <MetricCard nested dotClassName="bg-approved-solid" label="By policy" value={s.byPolicy} detail="automatic" />
@@ -295,6 +322,8 @@ export function AgentDetail({ id }: { id: string }) {
               </span>
             </div>
           </section>
+          </>
+          )}
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
@@ -318,11 +347,13 @@ export function AgentDetail({ id }: { id: string }) {
                     <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-ink-secondary [&_svg]:size-4">
                       <ActionTypeIcon type={l.actionTypeId} />
                     </span>
-                    <div className="min-w-0 flex-1">
+                    {/* Room for a two-word kind, so a long limit beside it never runs over it. */}
+                    <div className="min-w-32 flex-1">
                       <p className="text-body font-medium text-ink">{def?.label}</p>
                       <p className="text-small text-ink-secondary">{def?.domain === "money" ? "Money" : def?.domain === "customer" ? "Customers" : def?.domain === "access" ? "Access" : "Communication"}</p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    {/* One width on every row, so the counts beside it line up down the list. */}
+                    <div className="flex w-60 shrink-0 items-center justify-end gap-2">
                       {isEditing ? (
                         <form
                           className="flex items-center gap-1"
@@ -351,7 +382,7 @@ export function AgentDetail({ id }: { id: string }) {
                         </form>
                       ) : (
                         <>
-                          <div className="flex flex-col text-right">
+                          <div className="flex flex-col whitespace-nowrap text-right">
                             <span className="tabular text-body text-ink">{formatLimit({ ...l, value }, def?.noun)}</span>
                             <span className="text-small text-ink-secondary">Automatic limit</span>
                           </div>
@@ -369,7 +400,8 @@ export function AgentDetail({ id }: { id: string }) {
                       )}
                     </div>
                     <VDivider className="h-10 max-lg:hidden" />
-                    <div className="flex gap-5 max-lg:hidden">
+                    {/* The counts give way first: each keeps its column, and they share whatever the limit leaves. */}
+                    <div className="flex min-w-0 gap-4 max-lg:hidden">
                       {(
                         [
                           ["Decided", r.decided],
@@ -379,7 +411,7 @@ export function AgentDetail({ id }: { id: string }) {
                           ["Bad outcomes", r.bad],
                         ] as const
                       ).map(([k, v]) => (
-                        <div key={k} className="flex w-24 flex-col whitespace-nowrap">
+                        <div key={k} className="flex w-22 min-w-0 shrink flex-col whitespace-nowrap">
                           <span className={cn("tabular text-body", k === "Bad outcomes" && v > 0 ? "text-rejected" : "text-ink")}>{formatCount(v)}</span>
                           <span className="text-small text-ink-secondary">{k}</span>
                         </div>

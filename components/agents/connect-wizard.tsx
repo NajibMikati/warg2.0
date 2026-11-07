@@ -29,6 +29,7 @@ import { formatMoney } from "@/lib/format";
 import { NOW } from "@/lib/clock";
 import { useAppState } from "@/lib/store";
 import { useRouter } from "next/navigation";
+import type { Agent } from "@/lib/types";
 
 const steps = ["Choose source", "Authorize", "Detect actions", "Set limits", "Review", "First action"] as const;
 const FIRST_ACTION = steps.length - 1;
@@ -74,7 +75,7 @@ const DEMO_FIRST_MS = 2200;
  * person sees with their own eyes that the agent now routes through Warg.
  */
 export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const { connectAgent, completeSetup, toggleWatching } = useAppState();
+  const { connectAgent, completeSetup, toggleWatching, shadow, setShadow } = useAppState();
   const live = useLive();
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -88,6 +89,8 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
   const [connecting, setConnecting] = useState(false);
   const [agentId, setAgentId] = useState<string | null>(null);
   const [first, setFirst] = useState<AgentActivity["first_action"]>(null);
+  /** The demo's agent as connected, so its first action can be kept on it. */
+  const [demoAgent, setDemoAgent] = useState<Agent | null>(null);
 
   const reset = () => {
     setStep(0);
@@ -95,6 +98,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
     setDetected(false);
     setAgentId(null);
     setFirst(null);
+    setDemoAgent(null);
     setConnecting(false);
   };
   const src = sources.find((s) => s.id === source)!;
@@ -144,7 +148,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
       const customer = listCustomers()[3]?.name ?? "a customer";
       const label = types.find((x) => x.id === type)?.label ?? "Refund";
       const within = amount <= max;
-      setFirst({
+      const seen = {
         id: `act_first_${agentId}`,
         type,
         amount: amount * 100,
@@ -152,10 +156,12 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
         status: watchOnly ? "approved" : within ? "approved" : "waiting",
         reason: watchOnly ? `Watch only: Warg would ${within ? "approve it, within the limit" : "send it to a person"}. Nothing was held.` : within ? `Within ${name}'s ${label.toLowerCase()} limit of ${formatMoney(max)}.` : "Over the limit, so a person decides.",
         created_at: NOW.toISOString(),
-      });
+      };
+      setFirst(seen);
+      if (demoAgent) connectAgent({ ...demoAgent, firstAction: { summary: seen.summary, reason: seen.reason, at: seen.created_at } });
     }, DEMO_FIRST_MS);
     return () => window.clearTimeout(t);
-  }, [step, agentId, first, live, limited, limits, types, watchOnly, name]);
+  }, [step, agentId, first, live, limited, limits, types, watchOnly, name, demoAgent, connectAgent]);
 
   const finish = async () => {
     const cents = Object.fromEntries(limited.map((t) => [t, Math.round(Number(limits[t] ?? START[t] ?? 0) * 100)]));
@@ -166,7 +172,7 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
         setAgentId(id);
       } else {
         const id = `agt_${name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${Object.keys(limits).length}`;
-        connectAgent({
+        const made: Agent = {
           id,
           name: name.trim(),
           vendorId: source === "custom" ? "in_house" : source,
@@ -181,8 +187,11 @@ export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenCha
             const def = types.find((x) => x.id === t);
             return { actionTypeId: t, kind: def?.limitKind === "count" ? ("count" as const) : ("amount" as const), value: Number(limits[t] ?? START[t] ?? 0), currency: "USD", period: def?.limitKind === "count" ? ("day" as const) : ("action" as const) };
           }),
-        });
+        };
+        connectAgent(made);
+        setDemoAgent(made);
         toggleWatching(id);
+        if (watchOnly && !shadow.workspace) setShadow({ ...shadow, agents: [...shadow.agents.filter((x) => x !== id), id] });
         completeSetup("agent");
         setAgentId(id);
       }

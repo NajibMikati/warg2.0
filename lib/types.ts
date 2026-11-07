@@ -79,6 +79,8 @@ export type Agent = {
   watching: boolean;
   description: string;
   limits: Limit[];
+  /** In the demo, the first action seen when the agent was connected, kept so its page can show it. */
+  firstAction?: { summary: string; reason: string; at: ISODate };
 };
 
 /** Who did something. One shape everywhere: avatars, timelines, "decided by". */
