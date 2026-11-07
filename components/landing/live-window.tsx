@@ -68,14 +68,6 @@ const subscribeNarrow = (fn: () => void) => {
 };
 const subscribeNever = () => () => {};
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
-/** A mouse or trackpad: the one kind of device the hero can be used with. Tablets and phones watch it play. */
-const FINE = "(hover: hover) and (pointer: fine)";
-const subscribeFine = (fn: () => void) => {
-  const mq = window.matchMedia(FINE);
-  mq.addEventListener("change", fn);
-  return () => mq.removeEventListener("change", fn);
-};
-const useFinePointer = () => useSyncExternalStore(subscribeFine, () => window.matchMedia(FINE).matches, () => false);
 /** A cropped card sits in the same frame as every drawn card piece (.buy-piece in landing.css): centered, 28px down, off the bottom. */
 const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transform: "translateX(-50%)", top: 28, bottom: -18 } as const;
 
@@ -294,9 +286,8 @@ function DesktopWindow({
   }, [boot]);
   // A cropped card is a small window onto the app, at every width.
   const narrow = crop !== undefined;
-  // Only the landing's hero can be used, and only on a desktop with a mouse or trackpad. Everything else only plays.
-  const fine = useFinePointer();
-  const interactive = loop && !narrow && fine;
+  // Only the landing's hero can be used; every other window only plays. Phones get a picture instead (PhoneStill).
+  const interactive = loop && !narrow;
   const k = crop ?? place.width / viewport;
   const shell = rail ? "warg-rail" : compact ? "warg-compact" : undefined;
   const still = poster;
