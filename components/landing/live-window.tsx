@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { people, type PersonKey } from "@/lib/mock/landing";
 import { FIT_NOW } from "./motion/fit-script";
+import { hitsCursor, poof } from "./motion/poof";
 import { PHONE_VIDEOS, PhoneVideo } from "./phone-video";
 import { useFit, useServerHtml } from "./motion/use-fit";
 import { useReducedMotion } from "./motion/use-reduced-motion";
@@ -71,6 +72,15 @@ const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.match
 /** A cropped card sits in the same frame as every drawn card piece (.buy-piece in landing.css): centered, 28px down, off the bottom. */
 const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transform: "translateX(-50%)", top: 28, bottom: -18 } as const;
 
+
+/** The cursor goes in a puff and stays hidden, ready to be shown again as it was. */
+async function vanish(mover: HTMLElement, body: HTMLElement | null, tone: string) {
+  if (Number(getComputedStyle(mover).opacity) < 0.1 || !body) return;
+  await poof(body, body.parentElement ?? mover, tone);
+  mover.getAnimations().forEach((a) => a.cancel());
+  mover.style.opacity = "0";
+  body.getAnimations().forEach((a) => a.cancel());
+}
 
 /**
  * Brings an element to the middle of its scrolling box, up or down only, smoothly, as a person scrolls. Unlike
@@ -225,6 +235,8 @@ function DesktopWindow({
   const stage = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const mover = useRef<HTMLDivElement>(null);
+  /** Stops the running tour with the cursor's puff; set while a tour runs. */
+  const dismissRef = useRef<(() => Promise<void>) | null>(null);
   const body = useRef<HTMLDivElement>(null);
   /** Undoes the camera's zoom on the pointer, so it stays one size as the shot moves, as a real one does on screen. */
   const counter = useRef<HTMLDivElement>(null);
@@ -506,14 +518,22 @@ function DesktopWindow({
       return r.top <= 4 || r.bottom >= vh - 4 ? WIDE : shotFor(r, MAX_ZOOM);
     };
 
-    const takeOver = (e: Event) => {
-      if (stopped || !e.isTrusted) return;
+    /**
+     * The tour gives way: the cursor goes in a puff, the camera eases back out to the whole window, and only then is
+     * the window handed over, since handing over clears the stage and would cut both short.
+     */
+    const dismiss = async () => {
+      if (stopped) return;
       stopped = true;
       delete iframe.contentDocument?.documentElement.dataset.demo;
       window.clearTimeout(timer);
-      m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
-      void moveCamera(WIDE, 700);
+      await Promise.all([vanish(m, body.current, who.tone), moveCamera(WIDE, 700)]);
       setVisitor(true);
+    };
+    dismissRef.current = dismiss;
+    // In the hero, a click, scroll or key from the visitor is them taking over.
+    const takeOver = (e: Event) => {
+      if (e.isTrusted) void dismiss();
     };
     const attach = () => {
       const w = iframe.contentWindow;
@@ -834,6 +854,7 @@ function DesktopWindow({
 
     return () => {
       stopped = true;
+      dismissRef.current = null;
       window.clearTimeout(timer);
       io.disconnect();
       iframe.removeEventListener("load", onLoad);
@@ -876,7 +897,12 @@ function DesktopWindow({
       if (!e.isTrusted) return;
       lastInput = performance.now();
       playing++;
-      hide();
+      // Interrupted, it goes in a puff; finishing on its own, it fades (hide).
+      if (shown) {
+        shown = false;
+        pos = null;
+        void vanish(m, body.current, who.tone);
+      }
     };
     const listen = () => {
       const w = iframe.contentWindow;
@@ -996,6 +1022,10 @@ function DesktopWindow({
       suppressHydrationWarning
       className={narrow ? "absolute inset-0" : "mockup-anchor"}
       style={narrow ? { pointerEvents: "none" } : { width: frame.width, height: frame.height, ...shift }}
+      // A window that takes no input still notices a click on its cursor: the cursor goes, and the tour with it.
+      onPointerDown={(e) => {
+        if (hitsCursor(body.current, e.clientX, e.clientY)) void dismissRef.current?.();
+      }}
       // A cropped card is a picture that plays: nothing in it can be tapped, scrolled or focused.
       inert={narrow || undefined}
     >

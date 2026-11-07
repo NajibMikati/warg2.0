@@ -63,6 +63,8 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
     visitor: false,
     /** Index of the last input cue the visitor has performed. */
     allowedUpTo: -1,
+    /** Its cursor was clicked away: it holds where it is until it leaves the screen and is rewound. */
+    halted: false,
   });
 
   const toAuto = useCallback(() => {
@@ -144,7 +146,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
 
   const resume = useCallback(() => {
     const c = clock.current;
-    if (!c.started || c.running) return;
+    if (!c.started || c.running || c.halted) return;
     const done = !loop && c.lastFired >= sorted.length;
     if (done) return;
     c.running = true;
@@ -197,6 +199,7 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
             cancelAnimationFrame(c.raf);
             c.running = false;
             c.started = false;
+            c.halted = false;
             c.pausedElapsed = 0;
             markInstant();
             toAuto();
@@ -218,10 +221,17 @@ export function useCueTimeline<const C extends readonly Cue[]>(cues: C, options:
       else if (trigger === "mount" || c.visibleEnough || !loop) resume();
     };
     document.addEventListener("visibilitychange", onVisibility);
+    // Its cursor clicked away (ScriptedPointer): the mockup stops on the state it has reached.
+    const onDismiss = () => {
+      c.halted = true;
+      pause();
+    };
+    el.addEventListener("cursor-dismiss", onDismiss);
 
     return () => {
       io?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
+      el.removeEventListener("cursor-dismiss", onDismiss);
       cancelAnimationFrame(c.raf);
       c.running = false;
     };

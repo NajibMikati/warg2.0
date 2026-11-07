@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type RefObject } from "react";
+import { hitsCursor, poof } from "./poof";
 import { useReducedMotion } from "./use-reduced-motion";
 
 type Point = { x: number; y: number };
@@ -63,6 +64,32 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
   const pos = useRef<Point | null>(null);
   const hoverTimer = useRef<number | undefined>(undefined);
   const labelRef = useRef<HTMLSpanElement>(null);
+  /** Clicked away: it stays gone for the rest of this run, and comes back when the mockup plays again. */
+  const dismissed = useRef(false);
+
+  // Clicking the cursor sends it off in a puff. The mockup takes no input, so the click lands on its root.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || reduced) return;
+    const onDown = (e: PointerEvent) => {
+      const mover = moverRef.current;
+      const body = bodyRef.current;
+      if (dismissed.current || !mover || !body || Number(getComputedStyle(mover).opacity) < 0.1) return;
+      if (!hitsCursor(body, e.clientX, e.clientY)) return;
+      dismissed.current = true;
+      root.querySelectorAll("[data-pointer-hover]").forEach((n) => n.removeAttribute("data-pointer-hover"));
+      // The mockup stops where it is, as the live windows' tours do (useCueTimeline listens for this).
+      root.dispatchEvent(new CustomEvent("cursor-dismiss"));
+      void poof(body, body.parentElement ?? mover, tone).then(() => {
+        mover.getAnimations().forEach((a) => a.cancel());
+        mover.style.opacity = "0";
+        body.getAnimations().forEach((a) => a.cancel());
+        pos.current = null;
+      });
+    };
+    root.addEventListener("pointerdown", onDown);
+    return () => root.removeEventListener("pointerdown", onDown);
+  }, [rootRef, reduced, tone]);
 
   // The first render carries the server's final state (every cue fired). Ignore it: the pointer only
   // reacts to cue changes that happen after mount, once the timeline has reset and started playing.
@@ -81,6 +108,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
     if (!armed.current || !root || !mover || reduced || !wide) return;
     if (!target) {
       // The timeline rewound (the mockup left the screen): hide the pointer and start the next run from off screen.
+      dismissed.current = false;
       if (pos.current) {
         mover.getAnimations().forEach((a) => a.cancel());
         mover.style.opacity = "0";
@@ -88,6 +116,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
       }
       return;
     }
+    if (dismissed.current) return;
     const el = root.querySelector(`[data-pointer-target="${target}"]`);
     if (!el) return;
 
@@ -121,7 +150,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
   useEffect(() => {
     const root = rootRef.current;
     const body = bodyRef.current;
-    if (!armed.current || !pressed || !root || !body || !target || reduced || !wide) return;
+    if (!armed.current || dismissed.current || !pressed || !root || !body || !target || reduced || !wide) return;
     const el = root.querySelector(`[data-pointer-target="${target}"]`);
     body.animate(
       [{ transform: "scale(1)" }, { transform: "scale(0.88)", offset: 0.4 }, { transform: "scale(1)" }],
@@ -144,7 +173,7 @@ export function ScriptedPointer({ rootRef, target, pressed, leaving, label, tone
   useEffect(() => {
     const mover = moverRef.current;
     const root = rootRef.current;
-    if (!armed.current || !leaving || !mover || !pos.current || reduced || !wide) return;
+    if (!armed.current || dismissed.current || !leaving || !mover || !pos.current || reduced || !wide) return;
     root?.querySelectorAll("[data-pointer-hover]").forEach((n) => n.removeAttribute("data-pointer-hover"));
     const { x, y } = pos.current;
     mover.animate(
