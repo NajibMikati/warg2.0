@@ -107,16 +107,6 @@ function press(el: Element) {
   (el as HTMLElement).click();
 }
 
-/** Background preloading runs through one queue, starting a little after the page has loaded. */
-let bootQueue: Promise<void> =
-  typeof window === "undefined"
-    ? Promise.resolve()
-    : new Promise((r) => {
-        const go = () => window.setTimeout(r, 1800);
-        if (document.readyState === "complete") go();
-        else window.addEventListener("load", go, { once: true });
-      });
-
 export type LiveWindowProps = {
   src: string;
   /**
@@ -244,46 +234,28 @@ function DesktopWindow({
   /** The live app is shown only once it has fully laid out; until then the screenshot of the same screen shows. */
   const [ready, setReady] = useState(false);
   /**
-   * Feature apps start only when their own section reaches the screen. Starting a whole app is heavy work, and if
-   * the neighbours started early they would steal frames from the camera move of the section being watched.
+   * A feature window runs its app only while its section is near the screen: it starts a screen ahead, so it is ready
+   * when the visitor arrives, and stops once they are far away. Each running window is a whole copy of the app, and
+   * five of them idling below would take memory and frames from the hero the visitor is using. While stopped, its
+   * picture shows, and coming back plays the tour from the start, as it always has.
    */
   const [boot, setBoot] = useState(loop);
   const loadedAt = useRef<number | null>(null);
-  // Preload in the background, one app at a time, once the hero has settled, so each feature is ready before the
-  // visitor reaches it, and no two apps start up together (that would steal frames from a camera move).
   useEffect(() => {
-    if (boot) return;
-    let cancelled = false;
-    const turn = (bootQueue = bootQueue.then(
-      () =>
-        new Promise<void>((done) => {
-          if (cancelled) return done();
-          setBoot(true);
-          const iframe = iframeRef.current;
-          const finish = () => window.setTimeout(done, 700);
-          if (!iframe) return finish();
-          iframe.addEventListener("load", finish, { once: true });
-          window.setTimeout(done, 8000);
-        }),
-    ));
-    void turn;
-    return () => {
-      cancelled = true;
-    };
-  }, [boot]);
-  useEffect(() => {
-    if (boot) return;
+    if (loop) return;
     const el = root.current?.closest<HTMLElement>("[data-cue-trigger]") ?? root.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      if (e?.isIntersecting) {
-        setBoot(true);
-        io.disconnect();
-      }
-    }, { rootMargin: "900px 0px" });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const near = !!e?.isIntersecting;
+        setBoot(near);
+        if (!near) setReady(false);
+      },
+      { rootMargin: "100% 0px" },
+    );
     io.observe(el);
     return () => io.disconnect();
-  }, [boot]);
+  }, [loop]);
   // A cropped card is a small window onto the app, at every width.
   const narrow = crop !== undefined;
   // Only the landing's hero can be used; every other window only plays. Phones get a picture instead (PhoneStill).

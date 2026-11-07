@@ -46,13 +46,8 @@ export function Panel({
           background: `radial-gradient(60% 70% at 18% 12%, color-mix(in oklab, var(--panel-${tone}-light) 40%, transparent) 0%, transparent 70%), radial-gradient(55% 60% at 88% 100%, color-mix(in oklab, var(--panel-${tone}-shade) 50%, transparent) 0%, transparent 70%)`,
         }}
       />
-      {/* Grain, never animated. */}
-      <svg aria-hidden className="panel-grain pointer-events-none absolute inset-0 size-full opacity-[0.07] mix-blend-overlay">
-        <filter id={`grain-${tone}`}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" />
-        </filter>
-        <rect width="100%" height="100%" filter={`url(#grain-${tone})`} />
-      </svg>
+      {/* Grain, never animated: a small tile drawn once, where a live noise filter would be recomputed on every repaint. */}
+      <div aria-hidden className="panel-grain pointer-events-none absolute inset-0 opacity-[0.07] mix-blend-overlay" style={{ backgroundImage: "url(/landing/grain.png)", backgroundSize: "128px 128px" }} />
       <div className="relative size-full">{children}</div>
     </div>
   );
