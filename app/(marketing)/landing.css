@@ -4148,13 +4148,13 @@ span.int-logo__icon img {
   grid-column: span 6;
 }
 .setup-grid--product .setup-card__stage {
-  min-height: 420px;
+  min-height: 440px;
 }
 .setup-grid--product .setup-piece {
   top: 50%;
   bottom: auto;
-  width: calc(100% - 64px);
-  max-width: 420px;
+  width: calc(100% - 80px);
+  max-width: 400px;
   transform: translate(-50%, -50%);
 }
 /* Between two runs of a piece's loop: it fades out on its last state and back in on its first. */
@@ -4206,6 +4206,81 @@ span.int-logo__icon img {
 .mini-pay[data-bad] {
   border-color: color-mix(in oklab, var(--rejected) 35%, var(--border));
   background: var(--rejected-tint);
+}
+/* A line that rises in each time it changes (it is keyed, so it mounts afresh). */
+.mini-rise {
+  animation: mini-rise 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes mini-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* Something arriving into its place, already holding its room. */
+.mini-rise-in {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 300ms ease, transform 420ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mini-rise-in[data-on] {
+  opacity: 1;
+  transform: none;
+}
+/* The promise picked out of the message, as if with a highlighter, left to right. */
+.mini-mark {
+  padding: 1px 2px;
+  border-radius: 3px;
+  color: inherit;
+  background: linear-gradient(var(--waiting-tint), var(--waiting-tint)) no-repeat left / 0% 100%;
+  transition: background-size 620ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.mini-mark[data-on] {
+  background-size: 100% 100%;
+}
+/* Two views in one place: the gallery slides away left as the template slides in from the right. */
+.mini-pane {
+  transition: transform 520ms cubic-bezier(0.65, 0, 0.35, 1), opacity 360ms ease;
+}
+.mini-pane[data-at="left"] {
+  opacity: 0;
+  transform: translateX(-28%);
+  pointer-events: none;
+}
+.mini-pane[data-at="right"] {
+  opacity: 0;
+  transform: translateX(28%);
+  pointer-events: none;
+}
+.mini-card {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-panel);
+  transition: transform 160ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.mini-card[data-pointer-hover] {
+  border-color: var(--border-strong);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.mini-card[data-picked] {
+  transform: scale(0.98);
+  border-color: var(--accent);
+}
+/* One customer's money as one bar: even at first, then split into its parts. */
+.mini-split {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.mini-split > span {
+  flex-basis: 0;
+  border-radius: 9999px;
+  opacity: 0.25;
+  transition: flex-grow 900ms cubic-bezier(0.65, 0, 0.35, 1), opacity 400ms ease;
+}
+.mini-split[data-on] > span {
+  opacity: 1;
 }
 /* A piece that floats on its panel without a window around it (Slack's own message). */
 .mini-float {
@@ -4338,7 +4413,41 @@ span.int-logo__icon img {
   font-size: 12.5px;
   background: var(--bg-selected);
   color: var(--ink-secondary);
-  transition: background-color 260ms ease, color 260ms ease;
+  transition: background-color 260ms ease, color 260ms ease, transform 320ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 260ms ease;
+}
+/* The four outcomes as tiles: the one the policy gives lights in its tone and lifts a little. */
+.grid > .mini-outcome {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--ink-tertiary);
+}
+.mini-outcome[data-on] {
+  transform: translateY(-1px);
+}
+.mini-outcome[data-on][data-tone="approved"] {
+  background: var(--approved-tint);
+  color: var(--approved);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--approved) 30%, transparent);
+}
+.mini-outcome[data-on][data-tone="waiting"] {
+  background: var(--waiting-tint);
+  color: var(--waiting);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--waiting) 30%, transparent);
+}
+.mini-outcome[data-on][data-tone="accent"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent);
+}
+.mini-outcome[data-on][data-tone="rejected"] {
+  background: var(--rejected-tint);
+  color: var(--rejected);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rejected) 30%, transparent);
 }
 .mini-row[data-on] .mini-outcome[data-tone="approved"] {
   background: var(--approved-tint);
@@ -4371,11 +4480,9 @@ span.int-logo__icon img {
   min-height: 52px;
   padding: 8px 12px;
   border-radius: 8px;
-  opacity: 0.5;
-  transition: opacity 260ms ease, background-color 260ms ease;
+  transition: background-color 260ms ease;
 }
 .mini-row[data-on] {
-  opacity: 1;
   background: var(--bg-selected);
 }
 .mini-row[data-past] {
@@ -4803,9 +4910,15 @@ span.int-logo__icon img {
   .mini-bar > span,
   .mini-flow__link::after,
   .mini-pay,
-  .mini-input {
+  .mini-input,
+  .mini-rise-in,
+  .mini-mark,
+  .mini-pane,
+  .mini-split > span,
+  .mini-outcome {
     transition: none;
   }
+  .mini-rise,
   .mini-orbit__packet,
   .mini-orbit__center[data-hit],
   .mini-row--timed[data-on] .mini-drain > span {

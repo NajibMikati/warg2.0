@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, FileText, FlaskConical, Lock, X } from "lucide-react";
+import { Check, FileText, FlaskConical, KeyRound, Lock, MessagesSquare, Wallet, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { brandFor } from "@/lib/brands";
 import { WargMark } from "@/components/brand/warg-mark";
-import { Avatar, Badge, Button, Checkbox, ConnectedChip, LineChart, StatusChip } from "@/components/ui";
+import { AgentAvatar, Avatar, Badge, Button, Checkbox, ConnectedChip, LineChart, StatusChip } from "@/components/ui";
 import { ResultChip } from "@/components/audits/tables";
 import { getActionType, getCustomerTimeline, getDecision, listPolicies, getAgent, getCustomer, getLimit, getPolicy, getUser, listAuditPeriods, listCommitments, listControls, listDataAccess, listReconciliations, listWaitingActions } from "@/lib/data";
 import { SlackPreview } from "@/components/approvals/slack-preview";
@@ -13,7 +13,7 @@ import { RuleWarnings } from "@/components/policies/policy-insights";
 import type { PolicyNode } from "@/lib/types";
 import { templates as TEMPLATES } from "@/content/templates";
 import { cn } from "@/lib/cn";
-import { evaluate } from "@/lib/policy-eval";
+import { evaluate, rulesOf } from "@/lib/policy-eval";
 import { formatMoney, formatPeriod, formatShortDate } from "@/lib/format";
 import { LIMIT_RAISED_AT, MODEL_CHANGE } from "@/lib/mock/decisions";
 import { IMPACT_PREVIEW, people, type PersonKey } from "@/lib/mock/landing";
@@ -63,6 +63,27 @@ function useTyping(text: string, on: boolean, ms: number) {
     return () => cancelAnimationFrame(raf);
   }, [text, on, ms]);
   return { typed: on ? text.slice(0, n) : "", typing: on && n < text.length };
+}
+
+/** A number that runs to its new value instead of jumping, eased, as a figure being worked out. */
+function useCountTo(value: number, ms = 600) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const tick = () => {
+      const t = ms > 0 ? Math.min(1, (performance.now() - start) / ms) : 1;
+      const v = a + (value - a) * (1 - Math.pow(1 - t, 3));
+      from.current = v;
+      setShown(v);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return shown;
 }
 
 const usd = (n: number) => formatMoney(n).replace(".00", "");
@@ -355,74 +376,102 @@ function ImpactMini() {
   );
 }
 
-type RuleNode = { kind: string; field?: string; operator?: string; value?: string; outcome?: string; target?: string };
-const conditionText = (n: RuleNode) =>
-  n.field === "amount" ? `Amount is ${n.operator === "gt" ? "over" : "under"} ${formatMoney(Number(n.value))}` : n.field === "customer_tenure_years" ? `Customer tenure is ${n.operator === "lt" ? "under" : "over"} ${n.value} year` : `${n.field} ${n.operator} ${n.value}`;
+/** Refunds the policy is tested with, one for each thing it can do: the outcome is worked out by Warg's own policy logic. */
+const TRIES = [
+  { amount: 120, customer_tenure_years: 4 },
+  { amount: 300, customer_tenure_years: 0.5 },
+  { amount: 760, customer_tenure_years: 4 },
+  { amount: 6200, customer_tenure_years: 3 },
+] as const;
+const OUTCOME_TONE: Record<string, string> = { approve: "approved", route: "waiting", safer: "accent", block: "rejected", block_message: "rejected" };
 
-/** The four things a rule can do, each as the policy editor writes it, taken from Refunds over limit, lit in turn. */
+/** One refund tried against Refunds over limit as its amount changes, and the one outcome of four the policy gives it. */
 function OutcomesMini() {
-  const nodes = (getPolicy("pol_refunds")?.draftNodes ?? []) as RuleNode[];
-  const pick = (outcome: string) => {
-    const i = nodes.findIndex((n) => n.outcome === outcome);
-    return { when: i > 0 ? conditionText(nodes[i - 1]!) : "", target: nodes[i]?.target ?? "" };
-  };
-  const limit = getLimit("agt_support", "refund");
-  const route = pick("route");
-  const safer = pick("safer");
-  const block = pick("block");
-  const items = [
-    { name: "Approve", tone: "approved", when: `Amount is ${limit ? formatMoney(limit.value) : ""} or less` },
-    { name: `Send to ${route.target}`, tone: "waiting", when: route.when },
-    { name: safer.target, tone: "accent", when: safer.when },
-    { name: "Block", tone: "rejected", when: block.when },
+  const nodes = (getPolicy("pol_refunds")?.draftNodes ?? []) as PolicyNode[];
+  const { ref, has, leaving } = useLoop(TRIES.map((_, i) => `t${i}`), 1700, 200);
+  const at = TRIES.reduce((n, _, i) => (has(`t${i}`) ? i : n), 0);
+  const facts = TRIES[at]!;
+  const v = evaluate(nodes, { ...facts });
+  // A new run starts on its first amount; only the changes within a run count up or down.
+  const amount = useCountTo(facts.amount, at === 0 ? 0 : 520);
+  const outcomes = [
+    { key: "approve", label: "Approve" },
+    ...rulesOf(nodes)
+      .slice()
+      .reverse()
+      .map((r) => ({ key: r.outcome.outcome, label: r.outcome.outcome === "route" ? `Send to ${r.outcome.target}` : r.outcome.outcome === "safer" ? (r.outcome.target ?? "Safer version") : "Block" })),
   ];
-  const { ref, has, leaving } = useLoop(items.map((_, i) => `o${i}`), 1000, 300);
-  const on = items.reduce((n, _, i) => (has(`o${i}`) ? i : n), 0);
   return (
     <Stage rootRef={ref} leaving={leaving}>
-      <Head title="Refunds over limit" aside={<span className="text-small text-ink-secondary">Steps</span>} />
-      <ul className="flex flex-col gap-1 p-3">
-        {items.map((o, i) => (
-          <li key={o.name} className="mini-row" data-on={i === on || undefined}>
-            <span className="min-w-0 flex-1 truncate text-small text-ink-secondary">
-              <span className="text-ink-tertiary">If</span> {o.when}
+      <Head title="Refunds over limit" aside={<span className="text-small text-ink-secondary">Test the policy</span>} />
+      <div className="flex flex-col gap-4 p-5">
+        <div className="flex items-end justify-between gap-3">
+          <span className="flex flex-col gap-0.5">
+            <span className="text-small text-ink-secondary">A refund of</span>
+            <span className="tabular text-[28px] leading-8 tracking-[-0.02em] text-ink">{formatMoney(Math.round(amount))}</span>
+          </span>
+          <span className="pb-1 text-small text-ink-secondary">Customer for {facts.customer_tenure_years < 1 ? "under a year" : `${facts.customer_tenure_years} years`}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {outcomes.map((o) => (
+            <span key={o.key} className="mini-outcome" data-tone={OUTCOME_TONE[o.key]} data-on={o.key === v.outcome || undefined}>
+              {o.label}
             </span>
-            <span className="mini-outcome" data-tone={o.tone}>
-              {o.name}
-            </span>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </div>
+        <p key={at} className="mini-rise text-small text-ink-secondary">
+          {v.why[0]}
+        </p>
+      </div>
     </Stage>
   );
 }
 
 /* ----------------------------------------------------------------------------------------------- Customers */
 
-/** The promises agents made to customers, tracked from the message they were made in until they are kept. */
+/**
+ * A promise in an agent's own message, picked out and tracked: Warg records it as a commitment with its date, and flags it
+ * when the date passes and it has not been kept. Dana Whitfield's real history.
+ */
 function PromisesMini() {
-  const all = listCommitments();
-  const picks = [all.find((c) => c.status === "kept"), all.find((c) => c.status === "open"), all.find((c) => c.status === "overdue")].filter((c) => c !== undefined);
-  const { ref, has, leaving } = useLoop(picks.map((_, i) => `p${i}`), 900, 400);
+  const id = "cus_7HX2Q";
+  const events = getCustomerTimeline(id);
+  const msg = events.find((e) => e.type === "message" && e.message);
+  const promise = listCommitments().find((c) => c.customerId === id);
+  const over = events.find((e) => e.type === "commitment" && e.subtype === "overdue");
+  const { ref, has, leaving } = useLoop(["msg", "mark", "card", "due", "over"], 900, 300);
+  if (!msg?.message || !promise) return null;
+  // Sentences end at a stop followed by a capital, so "$2,000.00" stays whole.
+  const sentences = msg.message.split(/(?<=[.!?])\s+(?=[A-Z])/);
+  const said = sentences.find((x) => /ship by/i.test(x)) ?? sentences.at(-1)!;
+  const before = sentences[sentences.indexOf(said) - 1] ?? "";
+  const agent = msg.actor.kind === "agent" ? getAgent(msg.actor.agentId) : undefined;
   return (
     <Stage rootRef={ref} leaving={leaving}>
-      <Head title="Commitments" aside={<span className="text-small text-ink-secondary">{all.length.toLocaleString("en-US")} tracked</span>} />
-      <ul className="flex flex-col gap-1 p-3">
-        {picks.map((c, i) => {
-          const shown = has(`p${i}`);
-          return (
-            <li key={c.id} className="mini-row" data-on={shown || undefined}>
-              <span className="min-w-0 flex-1">
-                <span className="block text-body text-ink">{c.text}</span>
-                <span className="block text-small text-ink-secondary">Due {formatShortDate(c.dueAt)}</span>
-              </span>
-              <span className="mini-step" data-on={shown || undefined}>
-                <ResultChip value={c.status} />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <Head title={getCustomer(id)?.name ?? "Customer"} aside={<span className="text-small text-ink-secondary">Promises</span>} />
+      <div className="flex flex-col gap-3 p-4">
+        <div className="mini-rise-in flex gap-2.5" data-on={has("msg") || undefined}>
+          {agent && <AgentAvatar id={agent.id} name={agent.name} size={24} />}
+          <span className="min-w-0 flex-1">
+            <span className="block text-label text-ink-secondary">{agent?.name}</span>
+            <span className="mt-1 block rounded-card bg-section px-3 py-2 text-small leading-5 text-ink">
+              {before} <mark className="mini-mark" data-on={has("mark") || undefined}>{said.trim()}</mark>
+            </span>
+          </span>
+        </div>
+        <div className="mini-rise-in flex items-center gap-3 rounded-card border border-border px-3 py-2.5" data-on={has("card") || undefined}>
+          <span className="min-w-0 flex-1">
+            <span className="block text-body text-ink">{promise.text}</span>
+            <span className={cn("block text-small transition-colors duration-300", has("due") ? "text-waiting" : "text-ink-secondary")}>Due {formatShortDate(promise.dueAt)}</span>
+          </span>
+          <span className="mini-aside mini-aside--sm">
+            <ResultChip value={has("over") ? "overdue" : "open"} />
+          </span>
+        </div>
+        <p className="mini-step text-small text-ink-secondary" data-on={has("over") || undefined}>
+          {over?.text ?? "Overdue: it was not kept by its date."}
+        </p>
+      </div>
     </Stage>
   );
 }
@@ -771,21 +820,49 @@ function TestMini() {
   );
 }
 
-/** Templates, each a policy Warg already runs, ready to start from. */
+const CATEGORY_ICON = { Money: Wallet, Access: KeyRound, Customers: MessagesSquare } as const;
+
+/** The template gallery: the pointer opens one, reads what it decides, and starts a draft from it. */
 function TemplatesMini() {
-  const { ref, has, leaving } = useLoop(TEMPLATES.map((_, i) => `t${i}`), 650, 300);
-  const on = TEMPLATES.reduce((n, _, i) => (has(`t${i}`) ? i : n), 0);
+  const shown = TEMPLATES.filter((t) => ["refund-approval", "discount-and-purchase-order-approval", "sensitive-system-access", "promises-and-mass-email"].includes(t.slug));
+  const pick = shown[0]!;
+  const policy = getPolicy(pick.policyId);
+  const { ref, has, leaving } = useLoop(["to", "click", "open", "toUse", "use", "made", "leave"], 750, 500);
+  const open = has("open");
+  const target = has("leave") ? null : has("toUse") ? "use" : has("to") && !open ? "card" : null;
+  const pressed = has("toUse") ? has("use") : has("click");
   return (
-    <Stage rootRef={ref} leaving={leaving}>
-      <Head title="Templates" aside={<span className="text-small text-ink-secondary">{TEMPLATES.length} ready</span>} />
-      <ul className="flex flex-col gap-1 p-3">
-        {TEMPLATES.map((t, i) => (
-          <li key={t.slug} className="mini-row" data-on={i === on || undefined}>
-            <span className="min-w-0 flex-1 text-body text-ink">{getPolicy(t.policyId)?.name ?? t.slug}</span>
-            <span className="text-small text-ink-secondary">{t.category}</span>
-          </li>
-        ))}
-      </ul>
+    <Stage rootRef={ref} leaving={leaving} pointer={<Pointer rootRef={ref} target={target} pressed={pressed} leaving={has("leave")} who="daniel" />}>
+      <Head title={open ? (policy?.name ?? "Template") : "Templates"} aside={open ? <Badge tone="neutral">{pick.category}</Badge> : <span className="text-small text-ink-secondary">{TEMPLATES.length} ready</span>} />
+      <div className="grid overflow-hidden">
+        {/* The gallery and the template share one place: one slides away as the other slides in. */}
+        <div className="mini-pane grid grid-cols-2 gap-2.5 p-4 [grid-area:1/1]" data-at={open ? "left" : "in"}>
+          {shown.map((t, i) => {
+            const Icon = CATEGORY_ICON[t.category];
+            return (
+              <div key={t.slug} className="mini-card" data-pointer-target={i === 0 ? "card" : undefined} data-picked={(i === 0 && has("click")) || undefined}>
+                <span className="mini-mono" style={{ width: 28, height: 28 }}>
+                  <Icon className="size-3.5" aria-hidden strokeWidth={1.75} />
+                </span>
+                <span className="mt-2 block text-small font-medium leading-4 text-ink">{getPolicy(t.policyId)?.name ?? t.slug}</span>
+                <span className="mt-0.5 block text-label text-ink-secondary">{t.category}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="mini-pane flex flex-col gap-3 p-5 [grid-area:1/1]" data-at={open ? "in" : "right"}>
+          <p className="rounded-card border border-border px-3 py-2.5 text-small leading-5 text-ink">{policy?.versions[0]?.sentence}</p>
+          <p className="text-small text-ink-secondary">{pick.covers}</p>
+          <div className="grid items-center justify-items-end">
+            <Button variant="primary" size="sm" data-pointer-target="use" className="mini-swap-out [grid-area:1/1]" data-off={has("made") || undefined}>
+              Use template
+            </Button>
+            <span className="mini-swap-in flex items-center gap-1.5 text-small text-ink-secondary [grid-area:1/1]" data-on={has("made") || undefined}>
+              <Check className="size-3.5 text-approved" /> Draft ready to change
+            </span>
+          </div>
+        </div>
+      </div>
     </Stage>
   );
 }
@@ -799,11 +876,11 @@ function DataReadsMini() {
   return (
     <Stage rootRef={ref} leaving={leaving}>
       <Head title="Data access" aside={<span className="text-small text-ink-secondary">Personal data</span>} />
-      <ul className="flex flex-col gap-1 p-3">
+      <ul className="flex flex-col gap-2 p-4">
         {rows.map((d, i) => {
           const bad = d.id === flagged?.id;
           return (
-            <li key={d.id} className="mini-row" data-on={has(`d${i}`) || undefined} data-bad={(bad && has(`d${i}`)) || undefined}>
+            <li key={d.id} className="mini-pay flex items-center gap-3 rounded-card border border-border px-3 py-2.5" data-on={has(`d${i}`) || undefined} data-bad={(bad && has(`d${i}`)) || undefined}>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-body text-ink">
                   {getAgent(d.agentId)?.name ?? "Agent"} {d.access} {d.data}
@@ -818,12 +895,20 @@ function DataReadsMini() {
   );
 }
 
-/** What one customer got, across every agent: refunds, credits and goodwill, from the record. */
+/** What one customer got, across every agent: the sum runs up from nothing, and the bar splits into its parts. */
 function CustomerMoneyMini() {
-  const c = getCustomer("cus_7HX2Q");
-  const { ref, has, leaving } = useLoop(["a", "b", "c"], 600, 300);
+  // Grace Liu, already met on the Approvals page, has all three kinds, so the split has something to show.
+  const c = getCustomer("cus_3GL5Q");
+  const { ref, has, leaving } = useLoop(["go", "split"], 1200, 300);
+  const m = c?.moneyToCustomer ?? { refunds: 0, credits: 0, goodwill: 0 };
+  const parts = [
+    { label: "Refunds", value: m.refunds, tone: "var(--accent)" },
+    { label: "Credits", value: m.credits, tone: "var(--approved-solid)" },
+    { label: "Goodwill", value: m.goodwill, tone: "var(--waiting-solid)" },
+  ];
+  const total = parts.reduce((n, x) => n + x.value, 0) || 1;
+  const sum = useCountTo(has("go") ? total : 0, 900);
   if (!c) return null;
-  const m = c.moneyToCustomer;
   return (
     <Stage rootRef={ref} leaving={leaving}>
       <div className="flex h-12 items-center gap-2.5 border-b border-border px-5">
@@ -831,13 +916,27 @@ function CustomerMoneyMini() {
         <span className="text-body font-medium text-ink">{c.name}</span>
         <span className="ml-auto text-small text-ink-secondary">Money to customer</span>
       </div>
-      <div className="grid grid-cols-3 gap-3 p-5">
-        {[["Refunds", m.refunds, "a"], ["Credits", m.credits, "b"], ["Goodwill", m.goodwill, "c"]].map(([k, v, cue]) => (
-          <div key={k as string} className="mini-step rounded-card border border-border p-3" data-on={has(cue as string) || undefined}>
-            <span className="block text-small text-ink-secondary">{k as string}</span>
-            <span className="tabular mt-1 block text-heading text-ink">{usd(v as number)}</span>
-          </div>
-        ))}
+      <div className="flex flex-col gap-4 p-5">
+        <span className="flex flex-col gap-0.5">
+          <span className="text-small text-ink-secondary">Across every agent</span>
+          <span className="tabular text-[28px] leading-8 tracking-[-0.02em] text-ink">{formatMoney(Math.round(sum * 100) / 100)}</span>
+        </span>
+        <span className="mini-split" data-on={has("split") || undefined} aria-hidden>
+          {parts.map((x) => (
+            <span key={x.label} style={{ flexGrow: has("split") ? Math.max(x.value / total, 0.02) : 1, background: x.tone }} />
+          ))}
+        </span>
+        <ul className="grid grid-cols-3 gap-3">
+          {parts.map((x) => (
+            <li key={x.label} className="flex flex-col gap-0.5">
+              <span className="flex items-center gap-1.5 text-small text-ink-secondary">
+                <span className="size-2 rounded-full" style={{ background: x.tone }} aria-hidden />
+                {x.label}
+              </span>
+              <span className="tabular text-body text-ink">{usd(x.value)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </Stage>
   );
