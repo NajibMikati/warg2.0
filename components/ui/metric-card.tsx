@@ -1,6 +1,5 @@
 "use client";
 
-import { Children } from "react";
 
 import NumberFlow, { type Format } from "@number-flow/react";
 import { CircleHelp } from "lucide-react";
@@ -87,7 +86,8 @@ export function MetricCard({
         </div>
         {detail && <div className="mt-1.5 text-small text-ink-secondary [&_b]:font-medium [&_b]:text-ink">{detail}</div>}
       </div>
-      {children && <div className={cn("flex gap-2 max-md:mt-2 max-md:[&>*]:flex-1", stack && "mt-2 [&>*]:flex-1", stack && Children.count(children) > 3 && "grid grid-cols-2")}>{children}</div>}
+      {/* Stacked sub-cards share the row while they fit, and wrap to a second row when the card is too narrow for them. */}
+      {children && <div className={cn(stack ? "mt-2 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,13rem))] gap-2" : "flex gap-2 max-md:mt-2 max-md:[&>*]:flex-1")}>{children}</div>}
     </div>
   );
 }

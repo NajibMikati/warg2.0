@@ -194,9 +194,12 @@ export function CustomerPage({ id }: { id: string }) {
           </Banner>
         )}
         <p className="border-b border-border px-8 py-4 text-body text-ink max-md:px-4">{customerSummary(c.id)}</p>
-        <div data-tour="customer-metrics" className="grid grid-cols-[2fr_1fr_1fr_1fr_1fr] gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-3 max-md:grid-cols-1 max-md:px-4">
+        {/* Five across on a wide screen. Narrower, the money card takes the first row whole, so its three amounts sit side
+            by side, and the four counts share the row below. */}
+        <div data-tour="customer-metrics" className="grid grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))] gap-4 bg-sunken px-8 py-6 max-2xl:grid-cols-4 max-lg:grid-cols-2 max-md:grid-cols-1 max-md:px-4">
           <MetricCard
             stack
+            className="max-2xl:col-span-4 max-lg:col-span-2 max-md:col-span-1"
             label="Net money to customer"
             icon={<CircleDollarSign />}
             help="Refunds, credits, and goodwill payments agents gave this customer, after reversals, confirmed by the payment system."

@@ -68,9 +68,36 @@ const subscribeNarrow = (fn: () => void) => {
 };
 const subscribeNever = () => () => {};
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+/** A mouse or trackpad: the one kind of device the hero can be used with. Tablets and phones watch it play. */
+const FINE = "(hover: hover) and (pointer: fine)";
+const subscribeFine = (fn: () => void) => {
+  const mq = window.matchMedia(FINE);
+  mq.addEventListener("change", fn);
+  return () => mq.removeEventListener("change", fn);
+};
+const useFinePointer = () => useSyncExternalStore(subscribeFine, () => window.matchMedia(FINE).matches, () => false);
 /** A cropped card sits in the same frame as every drawn card piece (.buy-piece in landing.css): centered, 28px down, off the bottom. */
 const CARD_FRAME = { left: "50%", width: "min(319px, calc(100% - 40px))", transform: "translateX(-50%)", top: 28, bottom: -18 } as const;
 
+
+/**
+ * Brings an element to the middle of its scrolling box, up or down only, smoothly, as a person scrolls. Unlike
+ * scrollIntoView it never moves anything sideways, so a box that is a little too wide cannot slide the page across.
+ */
+function scrollToCenter(el: Element) {
+  const w = el.ownerDocument.defaultView;
+  let box = el.parentElement;
+  while (box && w) {
+    const oy = w.getComputedStyle(box).overflowY;
+    if ((oy === "auto" || oy === "scroll") && box.scrollHeight > box.clientHeight) break;
+    box = box.parentElement;
+  }
+  const scroller = box ?? el.ownerDocument.scrollingElement;
+  if (!scroller) return;
+  const r = el.getBoundingClientRect();
+  const b = box ? box.getBoundingClientRect() : { top: 0, height: w?.innerHeight ?? 0 };
+  scroller.scrollTo({ top: scroller.scrollTop + (r.top + r.height / 2) - (b.top + b.height / 2), behavior: "smooth" });
+}
 
 /**
  * Presses an element the way a hand does: pointer and mouse down, up, then click. The app's tabs and menus act on
@@ -267,6 +294,9 @@ function DesktopWindow({
   }, [boot]);
   // A cropped card is a small window onto the app, at every width.
   const narrow = crop !== undefined;
+  // Only the landing's hero can be used, and only on a desktop with a mouse or trackpad. Everything else only plays.
+  const fine = useFinePointer();
+  const interactive = loop && !narrow && fine;
   const k = crop ?? place.width / viewport;
   const shell = rail ? "warg-rail" : compact ? "warg-compact" : undefined;
   const still = poster;
@@ -909,7 +939,7 @@ function DesktopWindow({
         // A section below the fold is brought into view first, the way a person would scroll to it.
         const vr = el.getBoundingClientRect();
         if (vr.top < 0 || vr.bottom > (iframe.contentWindow?.innerHeight ?? 0)) {
-          el.scrollIntoView({ block: "center" });
+          scrollToCenter(el);
           await sleep(320);
           if (run !== playing) return;
         }
@@ -1029,12 +1059,12 @@ function DesktopWindow({
                   name={shell}
                   title={label}
                   className="live-frame absolute left-0 top-0 border-0"
-                  tabIndex={loop ? undefined : -1}
+                  tabIndex={interactive ? undefined : -1}
                   data-ready={ready || undefined}
                   onLoad={() => {
                     loadedAt.current = performance.now();
                   }}
-                  style={{ width: appW, height: appH, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: loop && !narrow ? undefined : "none" }}
+                  style={{ width: appW, height: appH, transform: `scale(${k})`, transformOrigin: "0 0", pointerEvents: interactive ? undefined : "none" }}
                 />
                 {narrow && pointer}
               </div>

@@ -137,7 +137,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         ref={setPanel}
         id="main"
         className={cn(
-          "relative isolate my-1.5 mr-1.5 flex min-w-0 flex-1 flex-col overflow-hidden rounded-panel border border-border bg-panel",
+          // Clip, not hidden: a hidden overflow can still be scrolled by script (scrollIntoView), which slid the whole page sideways.
+          "relative isolate my-1.5 mr-1.5 flex min-w-0 flex-1 flex-col overflow-clip rounded-panel border border-border bg-panel",
           "max-md:m-0 max-md:rounded-none max-md:border-0",
         )}
       >
