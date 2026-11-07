@@ -28,28 +28,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
   const [sheet, setSheet] = useState(false);
   const [sheetSection, setSheetSection] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const float = useRef<HTMLLIElement>(null);
   const baseId = useId();
-
-  /**
-   * One pill floats behind the nav items and glides to whichever the pointer is on. Coming in from outside, it appears
-   * where the pointer is instead of sliding in from the last item. Set on the element, so hovering never re-renders.
-   */
-  const floatTo = (el: HTMLElement, pointerType: string) => {
-    const f = float.current;
-    if (!f || pointerType !== "mouse") return;
-    const shown = f.dataset.on === "true";
-    if (!shown) f.dataset.instant = "true";
-    const list = f.parentElement!.getBoundingClientRect();
-    const at = el.getBoundingClientRect();
-    f.style.setProperty("--x", `${at.left - list.left}px`);
-    f.style.setProperty("--w", `${at.width}px`);
-    f.dataset.on = "true";
-    if (!shown) requestAnimationFrame(() => delete f.dataset.instant);
-  };
-  const floatOut = () => {
-    if (float.current) float.current.dataset.on = "false";
-  };
 
   const schedule = useCallback((fn: () => void, ms: number) => {
     window.clearTimeout(timer.current);
@@ -124,8 +103,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
           </Link>
 
           <nav className="site-nav" aria-label="Main">
-            <ul className="site-nav__list" onPointerLeave={floatOut}>
-              <li ref={float} className="site-nav__float" aria-hidden data-on="false" />
+            <ul className="site-nav__list">
               {NAV.map((item) => (
                 <li
                   key={item.label}
@@ -143,7 +121,6 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
                       <button
                         type="button"
                         className="site-nav__btn site-nav__btn--menu"
-                        onPointerEnter={(e) => floatTo(e.currentTarget, e.pointerType)}
                         aria-expanded={open === item.label}
                         aria-controls={`${baseId}-${item.label}`}
                         // A mouse has already opened it by hovering, so a click keeps it open; a tap toggles it.
@@ -171,7 +148,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
                       </div>
                     </>
                   ) : (
-                    <Link href={item.href} className="site-nav__btn" onPointerEnter={(e) => floatTo(e.currentTarget, e.pointerType)}>
+                    <Link href={item.href} className="site-nav__btn">
                       {item.label}
                     </Link>
                   )}

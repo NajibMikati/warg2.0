@@ -26,8 +26,8 @@ import { setupHealthCues, setupPauseCues, setupSearchCues, setupStepsCues } from
  * They play on a loop while on screen and take no input. For anyone who asks for less motion they rest on their last moment.
  */
 
-/** Each run holds on its last state, fades, and starts again faded in, as the product pages' pieces do. */
-const LOOP = { trigger: "in-view", loop: true, holdMs: 3000, fadeMs: 420 } as const;
+/** Each piece plays once as it comes into view and rests on how it ends, as the product pages' pieces do. */
+const LOOP = { trigger: "in-view", loop: false } as const;
 
 /** What a person has typed so far: a character at a time while typing, all of it once finished. */
 function useTyped(text: string, typing: boolean, finished: boolean) {
@@ -54,9 +54,9 @@ function Scrollbar({ down }: { down: boolean }) {
 }
 
 /** The panel's contents: the piece, which takes no input, and the pointer over it. */
-function Stage({ rootRef, leaving, id, children, pointer }: { rootRef: React.RefObject<HTMLDivElement | null>; leaving: boolean; id?: string; children: React.ReactNode; pointer?: React.ReactNode }) {
+function Stage({ rootRef, id, children, pointer }: { rootRef: React.RefObject<HTMLDivElement | null>; id?: string; children: React.ReactNode; pointer?: React.ReactNode }) {
   return (
-    <div ref={rootRef} className="mini-stage absolute inset-0" data-id={id} data-leaving={leaving || undefined}>
+    <div ref={rootRef} className="absolute inset-0" data-id={id}>
       <div className="setup-piece" aria-hidden inert>
         {children}
       </div>
@@ -66,14 +66,14 @@ function Stage({ rootRef, leaving, id, children, pointer }: { rootRef: React.Ref
 }
 
 function SetupPiece() {
-  const { ref, has, leaving } = useCueTimeline(setupStepsCues, LOOP);
+  const { ref, has } = useCueTimeline(setupStepsCues, LOOP);
   const done: SetupStep[] = ["agent", "policy", ...(has("team") ? (["team"] as const) : []), ...(has("slack") ? (["slack"] as const) : [])];
   const open = has("slack") ? null : has("team") ? "slack" : "team";
   // The pointer rests on the guide before it scrolls, so the scroll reads as a person's.
   const target = has("to.slack") ? "setup-slack" : has("to.team") ? "setup-team" : has("to.list") ? "setup-list" : null;
   const pressed = has("to.slack") ? has("click.slack") : has("click.team");
   return (
-    <Stage rootRef={ref} leaving={leaving} pointer={<ScriptedPointer rootRef={ref} target={target} pressed={pressed} leaving={has("pointer.leave")} label={people.priya.first} tone={people.priya.tone} />}>
+    <Stage rootRef={ref} pointer={<ScriptedPointer rootRef={ref} target={target} pressed={pressed} leaving={has("pointer.leave")} label={people.priya.first} tone={people.priya.tone} />}>
       {/* The steps run below the panel's edge, so the guide scrolls to them, and back to say it is finished. */}
       <div className="setup-scroll p-5" style={{ transform: has("scroll") && !has("slack") ? "translateY(-128px)" : undefined }}>
         <SetupHeading done={done.length} />
@@ -89,11 +89,11 @@ function SetupPiece() {
 const REASON = "Stripe is reporting duplicate refunds. Pausing until it is fixed.";
 
 function PausePiece() {
-  const { ref, has, leaving } = useCueTimeline(setupPauseCues, LOOP);
+  const { ref, has } = useCueTimeline(setupPauseCues, LOOP);
   const reason = useTyped(REASON, has("type"), has("scroll"));
   const paused = has("paused");
   return (
-    <Stage rootRef={ref} leaving={leaving} pointer={<ScriptedPointer rootRef={ref} target={has("pointer.move") ? "pause" : has("to.form") ? "pause-form" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.jonah.first} tone={people.jonah.tone} />}>
+    <Stage rootRef={ref} pointer={<ScriptedPointer rootRef={ref} target={has("pointer.move") ? "pause" : has("to.form") ? "pause-form" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.jonah.first} tone={people.jonah.tone} />}>
       {/* Pausing does what it does in the app: a banner that says who, when and why, on every screen. */}
       <div className="setup-scroll" style={{ transform: has("scroll") && !paused ? "translateY(-112px)" : undefined }}>
         {paused && (
@@ -119,9 +119,9 @@ const STRIPE: HealthRow = { name: "Stripe", kind: "Payments", status: "healthy",
 const SHOPIFY: HealthRow = { name: "Shopify", kind: "Commerce", status: "healthy", lastEvent: "2026-10-18T16:40:22.647Z", today: 9, errors: [] };
 
 function HealthPiece() {
-  const { ref, has, leaving } = useCueTimeline(setupHealthCues, LOOP);
+  const { ref, has } = useCueTimeline(setupHealthCues, LOOP);
   return (
-    <Stage rootRef={ref} leaving={leaving} pointer={<ScriptedPointer rootRef={ref} target={has("pointer.move") && !has("fixed") ? "reconnect" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.tom.first} tone={people.tom.tone} />}>
+    <Stage rootRef={ref} pointer={<ScriptedPointer rootRef={ref} target={has("pointer.move") && !has("fixed") ? "reconnect" : null} pressed={has("pointer.click")} leaving={has("pointer.leave")} label={people.tom.first} tone={people.tom.tone} />}>
       <ul className="flex flex-col gap-3 p-4">
         <HealthCard row={connection(has("fixed"))} />
         <HealthCard row={STRIPE} />
@@ -132,10 +132,10 @@ function HealthPiece() {
 }
 
 function CommandPiece() {
-  const { ref, has, leaving } = useCueTimeline(setupSearchCues, LOOP);
+  const { ref, has } = useCueTimeline(setupSearchCues, LOOP);
   const query = useTyped("refund", has("type"), has("typed"));
   return (
-    <Stage rootRef={ref} leaving={leaving} id="command">
+    <Stage rootRef={ref} id="command">
       <div className="setup-palette" data-open={has("open") || undefined}>
         <Command label="Search Warg" shouldFilter={false} value={query ? "refund-1" : "go-approvals"}>
           <div className="flex h-12 items-center gap-3 border-b border-border px-4">

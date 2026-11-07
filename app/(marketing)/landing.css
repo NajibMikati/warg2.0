@@ -580,34 +580,6 @@
   display: flex;
   align-items: center;
 }
-/* The pill floating behind the nav items: it glides to the one under the pointer and fades when the pointer leaves. */
-.site-nav__float {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: var(--w, 0px);
-  height: 30px;
-  border-radius: var(--radius-pill);
-  background: var(--landing-tile);
-  opacity: 0;
-  transform: translate(var(--x, 0px), -50%);
-  pointer-events: none;
-  transition:
-    transform 280ms cubic-bezier(0.23, 1, 0.32, 1),
-    width 280ms cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 180ms ease;
-}
-.site-nav__float[data-on="true"] {
-  opacity: 1;
-}
-.site-nav__float[data-instant] {
-  transition: opacity 180ms ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .site-nav__float {
-    transition: opacity 120ms ease;
-  }
-}
 .site-nav__item {
   position: relative;
   display: flex;
@@ -644,11 +616,22 @@
   font-size: 14px;
   line-height: 1.5;
   cursor: pointer;
-  transition: color var(--dur-fast) var(--ease-ui);
+  transition: color var(--dur-fast) var(--ease-ui), transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .site-nav__btn:hover,
 .site-nav__btn[aria-expanded="true"] {
   color: var(--landing-hover-ink);
+}
+/* On hover an item pops: it lifts a touch and grows a little, with nothing drawn around it. */
+@media (hover: hover) {
+  .site-nav__btn:hover {
+    transform: translateY(-1px) scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav__btn:hover {
+    transform: none;
+  }
 }
 .site-nav__btn:focus-visible,
 .site-nav__link:focus-visible {
@@ -4157,14 +4140,6 @@ span.int-logo__icon img {
   max-width: 400px;
   transform: translate(-50%, -50%);
 }
-/* Between two runs of a piece's loop: it fades out on its last state and back in on its first. */
-.mini-stage {
-  transition: opacity 380ms cubic-bezier(0.23, 1, 0.32, 1), filter 380ms ease;
-}
-.mini-stage[data-leaving] {
-  opacity: 0;
-  filter: blur(2px);
-}
 /* A status that changes in a piece's title bar keeps one width, so the title beside it never rewraps mid-run. */
 .mini-aside {
   display: flex;
@@ -4281,6 +4256,19 @@ span.int-logo__icon img {
 }
 .mini-split[data-on] > span {
   opacity: 1;
+}
+/* A part that folds open and shut, its height easing with it (the window around it eases too, from its centre). */
+.mini-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 480ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.mini-fold[data-open] {
+  grid-template-rows: 1fr;
+}
+.mini-fold > div {
+  min-height: 0;
+  overflow: hidden;
 }
 /* A piece that floats on its panel without a window around it (Slack's own message). */
 .mini-float {
@@ -4889,6 +4877,11 @@ span.int-logo__icon img {
   .mini-orbit {
     transform: scale(0.74);
   }
+  .mini-flow {
+    width: calc((100% - 16px) / 0.84);
+    flex: none;
+    transform: scale(0.84);
+  }
   /* Slack's own message, scaled down whole like the pieces, so its buttons keep their one line. */
   .mini-float {
     width: calc((100% - 16px) / 0.8);
@@ -4906,7 +4899,6 @@ span.int-logo__icon img {
   .mini-field,
   .mini-orbit__item,
   .mini-check__what,
-  .mini-stage,
   .mini-bar > span,
   .mini-flow__link::after,
   .mini-pay,
@@ -4914,6 +4906,7 @@ span.int-logo__icon img {
   .mini-rise-in,
   .mini-mark,
   .mini-pane,
+  .mini-fold,
   .mini-split > span,
   .mini-outcome {
     transition: none;
