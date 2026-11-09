@@ -415,10 +415,14 @@ function Live({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(() => {
-    void fetch("/auth/signout", { method: "POST" }).finally(() => {
-      clearHint();
-      window.location.assign("/sign-in");
-    });
+    void fetch("/auth/signout", { method: "POST" })
+      .then((r) => (r.status === 200 ? (r.json() as Promise<{ logout_url?: string }>) : null))
+      .catch(() => null)
+      .then((out) => {
+        clearHint();
+        // A WorkOS session ends there too, or the next sign-in would pass straight through.
+        window.location.assign(out?.logout_url ?? "/sign-in");
+      });
   }, []);
 
   const api = useMemo<LiveApi | null>(() => {

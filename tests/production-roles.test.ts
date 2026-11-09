@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApiKey, createSession } from "@/server/admin";
+import { addPerson, createApiKey, createSession } from "@/server/admin";
+import { finishSignIn, setAuthProvider, startSignIn } from "@/server/api/session-routes";
 import { sweepTimeouts } from "@/server/api/approvals";
 import { asCaller, DEFAULT_SCOPES } from "@/server/api/auth";
 import { submitLead } from "@/server/api/contact";
@@ -50,6 +51,7 @@ describe("the logins production uses", () => {
     testKey = (await createApiKey(db, workspace, "test", "Test")).key;
     session = (await createSession(db, workspace, "usr_maya", "test")).token;
     managerKey = (await createApiKey(db, workspace, "test", "Manager", [...DEFAULT_SCOPES, "keys:write"])).key;
+    await addPerson(db, workspace, { id: "usr_solo", name: "Solo Admin", email: "solo@fieldstone.test", role: "admin", authority: { refund: null } });
     await seedDemo(db, OTHER, "Other Co");
     await db.query(`INSERT INTO workspace_settings (workspace_id) VALUES ('${WORKSPACE}'), ('${OTHER}')`);
     for (const w of [WORKSPACE, OTHER]) for (const mode of ["test", "live"]) await addActivity(db, w, mode);
@@ -215,6 +217,20 @@ describe("the logins production uses", () => {
       const verify = await call(testKey, "GET", "/v1/record/verify");
       expect(((await verify.json()) as { valid: boolean }).valid).toBe(true);
     });
+  });
+
+  it("signs a person in through WorkOS, and that admin connects an agent, with this login's rights alone", async () => {
+    setAuthProvider({ authorizationUrl: ({ state }) => `https://auth.test/?state=${state}`, exchange: async () => ({ userId: "user_solo", email: "solo@fieldstone.test", emailVerified: true, sessionId: "sid_1" }), logoutUrl: () => "" });
+    const out = await startSignIn(new Request("http://warg.test/auth/login"));
+    const state = /state=([^&]+)/.exec(out.headers.get("location")!)![1]!;
+    const back = await finishSignIn(new Request(`http://warg.test/auth/callback?code=c&state=${state}`, { headers: { Cookie: out.headers.getSetCookie()[0]!.split(";")[0]! } }));
+    setAuthProvider(null);
+    expect(back.headers.get("location")).toBe("/approvals");
+    const token = /warg_session=(ws_[^;]+)/.exec(back.headers.getSetCookie().join("\n"))![1]!;
+    const made = await call(token, "POST", "/v1/agents", { name: "Roles agent", vendor: "sierra", limits: { refund: 10000 } });
+    expect(made.status).toBe(201);
+    await expect(db.query("UPDATE people SET auth_user_id = 'x'")).rejects.toThrow(/permission denied/);
+    await expect(db.query("SELECT * FROM sessions")).rejects.toThrow(/permission denied/);
   });
 
   it("gets a connection string through Neon's pooler", () => {

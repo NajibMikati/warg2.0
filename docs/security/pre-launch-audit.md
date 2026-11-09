@@ -80,7 +80,7 @@ it needs every page rendered per request, with no CDN caching. That is a real co
 | HSTS | It is on for a year on every subdomain of whichever domain serves it. Check no subdomain of trywarg.com needs plain HTTP before connecting the domain. Preload is left off: a separate decision, and slow to undo. |
 | Vercel Toolbar on previews | It will be blocked by the CSP. Add its hosts for previews only if you use it. |
 | `onUnreachable: "allow"` on a 429 | See `drafts/failure-mode-contract.md`. It answers `approve` when rate limited, not only in an outage. |
-| WorkOS | An account, API key, client id and redirect URIs. Also a design point: `createSession` inserts into `sessions`, which `warg_api` rightly cannot, so sign-in needs a narrow `SECURITY DEFINER` door. |
+| WorkOS | Built (`server/api/session-routes.ts`, migration 015). It needs an account, `WORKOS_API_KEY` and `WORKOS_CLIENT_ID` in Vercel, and the callback listed in the dashboard. A person is matched once by verified email, then bound to their WorkOS user. `warg_sign_in` takes an identity the callback has confirmed, so finding 1 applies to it and it belongs in the review below. |
 | Sentry | An account, a DSN, its DPA, and a decision on scrubbing personal data from events. The CSP's `connect-src` must then allow its ingest host, or events go through a tunnel route. |
 | KMS token storage | A cloud account, and what the tokens are: nothing stores third-party tokens yet. Decide alongside the MCP proxy and Slack. |
 | MCP proxy | A design: where it runs, how it authenticates, and its own failure mode, which the SDK's default does not cover. |
