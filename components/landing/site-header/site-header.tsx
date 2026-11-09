@@ -170,8 +170,9 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
             <Link href="/contact" className="pill pill--outline">
               {header.contact}
             </Link>
-            <Link href="/download" className="pill pill--filled">
-              {header.download}
+            <Link href="/approvals" className="pill pill--filled" aria-label={header.run}>
+              <span className="site-header__run-long">{header.run}</span>
+              <span className="site-header__run-short">{header.runShort}</span>
             </Link>
             <button
               type="button"
@@ -221,8 +222,8 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
           )}
         </nav>
         <div className="mobile-sheet__ctas">
-          <Link href="/download" className="pill pill--filled">
-            {header.download}
+          <Link href="/approvals" className="pill pill--filled">
+            {header.run}
           </Link>
           <Link href="/contact" className="pill pill--outline">
             {header.contact}

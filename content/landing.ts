@@ -41,7 +41,8 @@ export const header = {
   signIn: "Sign in",
   signUp: "Sign up",
   contact: "Contact",
-  download: "Download",
+  run: "Run Warg in your browser",
+  runShort: "Run Warg",
   open: "Open Warg",
 };
 
@@ -118,7 +119,7 @@ export const features: Feature[] = [
 ];
 
 /** The features shown as full windows on the landing page, in order. The rest live in the card section. */
-export const featuresShown = ["money", "approvals", "audits", "policies", "customers", "slack"];
+export const featuresShown = ["money", "approvals", "agents", "audits", "policies", "slack"];
 
 export const installLine = "npm install @trywarg/sdk";
 
@@ -175,7 +176,7 @@ export const footer = {
 export const labels = {
   hero: "The Warg app, live: a refund over its limit in the approvals queue, then decisions, customers and agents. You can use it.",
   approvals: "Warg suggesting a higher refund limit for the support agent, with its evidence, and Maya Chen raising it in two clicks.",
-  agents: "Four AI agents from different vendors reporting to Warg, with their actions arriving in one live feed.",
+  agents: "AI agents from different vendors in one list in Warg, under one set of rules, narrowed to the ones being watched.",
   money: "Warg flagging a refund Stripe paid twice, and Leah Novak opening it and marking it explained with a reason.",
   customers: "Dana Whitfield's history in Warg with an overdue promise, and Daniel Okafor approving the goodwill payment waiting for her.",
   slack: "A refund approved from Slack in one click by Maya Chen, then an in-house agent checking an action with one call to Warg's API.",

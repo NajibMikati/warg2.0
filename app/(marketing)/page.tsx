@@ -37,7 +37,7 @@ export default function LandingPage() {
   const blocks: Partial<Record<string, { tone: PanelTone; window: React.ReactNode; extra?: React.ReactNode }>> = {
     approvals: { tone: "stone", window: <LiveWindow src="/agents/agt_support" tour="approvals" person="maya" label={labels.approvals} focus={{ x: 300, y: 120 }} /> },
     money: { tone: "sage", window: <LiveWindow src="/audits" tour="money" person="leah" label={labels.money} focus={{ x: 90, y: 40 }} dark /> },
-    customers: { tone: "clay", window: <LiveWindow src="/customers/cus_7HX2Q" tour="customers" person="daniel" label={labels.customers} focus={{ x: 90, y: 40 }} dark /> },
+    agents: { tone: "clay", window: <LiveWindow src="/agents" tour="agentsList" poster="agents" person="tom" label={labels.agents} focus={{ x: 90, y: 40 }} dark /> },
     audits: {
       tone: "ink",
       window: <LiveWindow src="/audits/reports/2026-10" tour="report" person="priya" label={labels.audits} focus={{ x: 90, y: 40 }} dark />,
