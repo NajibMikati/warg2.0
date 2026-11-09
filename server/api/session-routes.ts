@@ -1,5 +1,7 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { WorkOS } from "@workos-inc/node";
+import { z } from "zod";
+import { actionTypes } from "@/lib/mock/registry";
 import { createSession } from "@/server/admin";
 import { sha256 } from "@/server/core/canonical";
 import { newId } from "@/server/core/ids";
@@ -14,10 +16,16 @@ const HOURS = 12;
 const STATE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-warg_auth_state" : "warg_auth_state";
 
 /** What Warg needs from the identity provider. WorkOS in production; tests give their own. */
+export type Identity = { userId: string; email: string; emailVerified: boolean; sessionId: string | null; name?: string };
 export type AuthProvider = {
-  authorizationUrl: (o: { redirectUri: string; state: string }) => string;
-  exchange: (code: string) => Promise<{ userId: string; email: string; emailVerified: boolean; sessionId: string | null }>;
+  /** `provider` goes straight to Google or Microsoft, `organizationId` to a company's SSO; neither is WorkOS's own page. */
+  authorizationUrl: (o: { redirectUri: string; state: string; provider?: string; organizationId?: string; loginHint?: string }) => string;
+  exchange: (code: string) => Promise<Identity>;
   logoutUrl: (sessionId: string, returnTo: string) => string;
+  /** The company whose SSO covers this email's domain, if any has set it up. */
+  ssoOrganization: (domain: string) => Promise<string | null>;
+  sendCode: (email: string) => Promise<void>;
+  verifyCode: (email: string, code: string) => Promise<Identity>;
 };
 
 /** The WorkOS session id, from the `sid` claim of an access token just received from WorkOS over TLS. */
@@ -33,14 +41,22 @@ function workosProvider(): AuthProvider | null {
   const apiKey = process.env.WORKOS_API_KEY;
   const clientId = process.env.WORKOS_CLIENT_ID;
   if (!apiKey || !clientId) return null;
-  const { userManagement } = new WorkOS(apiKey, { clientId });
+  const { userManagement, organizations } = new WorkOS(apiKey, { clientId });
+  const identity = (r: Awaited<ReturnType<typeof userManagement.authenticateWithCode>>): Identity => ({
+    userId: r.user.id,
+    email: r.user.email,
+    emailVerified: r.user.emailVerified,
+    sessionId: sessionIdOf(r.accessToken),
+    name: [r.user.firstName, r.user.lastName].filter(Boolean).join(" ") || undefined,
+  });
   return {
-    authorizationUrl: ({ redirectUri, state }) => userManagement.getAuthorizationUrl({ provider: "authkit", clientId, redirectUri, state }),
-    exchange: async (code) => {
-      const r = await userManagement.authenticateWithCode({ clientId, code });
-      return { userId: r.user.id, email: r.user.email, emailVerified: r.user.emailVerified, sessionId: sessionIdOf(r.accessToken) };
-    },
+    authorizationUrl: ({ redirectUri, state, provider, organizationId, loginHint }) =>
+      userManagement.getAuthorizationUrl({ ...(organizationId ? { organizationId } : { provider: provider ?? "authkit" }), clientId, redirectUri, state, loginHint }),
+    exchange: async (code) => identity(await userManagement.authenticateWithCode({ clientId, code })),
     logoutUrl: (sessionId, returnTo) => userManagement.getLogoutUrl({ sessionId, returnTo }),
+    ssoOrganization: async (domain) => (await organizations.listOrganizations({ domains: [domain] })).data[0]?.id ?? null,
+    sendCode: async (email) => void (await userManagement.createMagicAuth({ email })),
+    verifyCode: async (email, code) => identity(await userManagement.authenticateWithMagicAuth({ clientId, email, code })),
   };
 }
 
@@ -58,10 +74,11 @@ const redirect = (headers: Headers, location: string) => {
   headers.set("Location", location);
   return new Response(null, { status: 303, headers });
 };
-const problem = (code: string, clearState = true) => {
+type Intent = "signin" | "signup";
+const problem = (code: string, intent: Intent = "signin", clearState = true) => {
   const h = new Headers();
   if (clearState) h.append("Set-Cookie", `${STATE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure()}`);
-  return redirect(h, `/sign-in?error=${code}`);
+  return redirect(h, `/${intent === "signup" ? "sign-up" : "sign-in"}?error=${code}`);
 };
 
 /** The session itself is out of reach of page scripts. The second cookie holds no secret: it only says one exists. */
@@ -72,14 +89,53 @@ function signedInHeaders(token: string, location: string) {
   return h;
 }
 
-/** Starts sign-in: remembers a random state in this browser, and sends it to WorkOS. */
+const PROVIDERS: Record<string, string> = { google: "GoogleOAuth", microsoft: "MicrosoftOAuth" };
+
+/**
+ * Starts sign-in with Google, Microsoft or a company's SSO: remembers a random state in this browser, carrying whether
+ * the person is signing up, and sends them on. With no `provider`, WorkOS's own page (its "initiate login" address).
+ */
 export async function startSignIn(req: Request) {
+  const q = new URL(req.url).searchParams;
+  const intent: Intent = q.get("intent") === "signup" ? "signup" : "signin";
   const auth = authProvider();
-  if (!auth) return problem("unavailable", false);
-  const state = randomBytes(32).toString("base64url");
+  if (!auth) return problem("unavailable", intent, false);
+  const email = q.get("email") ?? undefined;
+  let organizationId: string | undefined;
+  if (q.get("provider") === "sso") {
+    const domain = email?.split("@")[1]?.toLowerCase();
+    organizationId = (domain && (await auth.ssoOrganization(domain).catch(() => null))) || undefined;
+    if (!organizationId) return problem("no_sso", intent, false);
+  }
+  const state = `${randomBytes(32).toString("base64url")}.${intent}`;
   const h = new Headers();
   h.append("Set-Cookie", `${STATE_COOKIE}=${state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600${secure()}`);
-  return redirect(h, auth.authorizationUrl({ redirectUri: process.env.WORKOS_REDIRECT_URI ?? `${new URL(req.url).origin}/auth/callback`, state }));
+  return redirect(h, auth.authorizationUrl({ redirectUri: process.env.WORKOS_REDIRECT_URI ?? `${new URL(req.url).origin}/auth/callback`, state, provider: PROVIDERS[q.get("provider") ?? ""], organizationId, loginHint: email }));
+}
+
+/** A new workspace's name, from a work email's domain: ada@acme-labs.com is Acme Labs. A personal address gets a plain one. */
+function workspaceName(email: string) {
+  const domain = email.split("@")[1]?.toLowerCase() ?? "";
+  const word = domain.split(".")[0] ?? "";
+  if (!word || /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|aol)$/.test(word)) return "My workspace";
+  return word.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+/**
+ * Starts a Warg session for someone WorkOS has confirmed. The email counts only if verified, because that address is what
+ * first matches a person here. Someone new gets a workspace of their own if they chose to sign up, and nothing if not.
+ */
+async function startSession(who: Identity, intent: Intent): Promise<{ token: string } | { problem: string }> {
+  if (!who.emailVerified) return { problem: "unverified" };
+  const { token, hash } = mintSession();
+  const db = await getDb();
+  const signIn = await db.query<{ outcome: string }>("SELECT warg_sign_in($1, $2, $3, $4, $5, $6) AS outcome", [who.userId, who.email, newId("ses"), hash, HOURS, who.sessionId]);
+  let outcome = signIn.rows[0]!.outcome;
+  if (outcome === "no_workspace" && intent === "signup") {
+    const made = await db.query<{ outcome: string }>("SELECT warg_sign_up($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS outcome", [who.userId, who.email, who.name ?? who.email.split("@")[0], newId("wsp"), workspaceName(who.email), actionTypes.map((t) => t.id), newId("ses"), hash, HOURS, who.sessionId]);
+    outcome = made.rows[0]!.outcome;
+  }
+  return outcome === "ok" ? { token } : { problem: outcome };
 }
 
 function sameState(a: string | undefined, b: string | null) {
@@ -89,31 +145,69 @@ function sameState(a: string | undefined, b: string | null) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-/**
- * The return from WorkOS. The email counts only if WorkOS says it is verified, because that address is what first
- * matches a person here. Anyone Warg has no record of is told so and gets no session.
- */
+/** The return from WorkOS, in the browser that left for it. */
 export async function finishSignIn(req: Request) {
   const auth = authProvider();
   if (!auth) return problem("unavailable");
   const q = new URL(req.url).searchParams;
   const code = q.get("code");
-  if (!code || !sameState(cookieOf(req, STATE_COOKIE), q.get("state"))) return problem("failed");
+  const state = q.get("state");
+  const intent: Intent = state?.endsWith(".signup") ? "signup" : "signin";
+  if (!code || !sameState(cookieOf(req, STATE_COOKIE), state)) return problem("failed", intent);
   let who;
   try {
     who = await auth.exchange(code);
   } catch {
-    return problem("failed");
+    return problem("failed", intent);
   }
-  if (!who.emailVerified) return problem("unverified");
-  const { token, hash } = mintSession();
-  const db = await getDb();
-  const { rows } = await db.query<{ outcome: string }>("SELECT warg_sign_in($1, $2, $3, $4, $5, $6) AS outcome", [who.userId, who.email, newId("ses"), hash, HOURS, who.sessionId]);
-  const outcome = rows[0]!.outcome;
-  if (outcome !== "ok") return problem(outcome);
-  const h = signedInHeaders(token, "/approvals");
+  const out = await startSession(who, intent);
+  if ("problem" in out) return problem(out.problem, intent);
+  const h = signedInHeaders(out.token, "/approvals");
   h.append("Set-Cookie", `${STATE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure()}`);
   return new Response(null, { status: 303, headers: h });
+}
+
+const CODES_PER_HOUR = 10;
+const email = z.email().max(320);
+
+/** Emails a six-digit code. The answer is the same whether or not an account exists, so this reveals nobody's email. */
+export async function sendSignInCode(req: Request) {
+  const auth = authProvider();
+  if (!auth || !fromOurPages(req)) return Response.json({ error: "Sign-in is not available right now." }, { status: 403 });
+  const body = (await req.json().catch(() => null)) as { email?: unknown } | null;
+  const address = email.safeParse(body?.email);
+  if (!address.success) return Response.json({ error: "Enter a valid email address." }, { status: 400 });
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const db = await getDb();
+  const hits = await db.query<{ hits: number }>("SELECT warg_lead_rate_hit($1) AS hits", [sha256(`code:${ip}`)]);
+  if (Number(hits.rows[0]!.hits) > CODES_PER_HOUR) return Response.json({ error: "Too many codes requested. Try again in an hour." }, { status: 429 });
+  try {
+    await auth.sendCode(address.data);
+  } catch {
+    return Response.json({ error: "We could not send a code. Try again." }, { status: 502 });
+  }
+  return Response.json({ ok: true });
+}
+
+/** Checks the emailed code and starts the session. */
+export async function verifySignInCode(req: Request) {
+  const auth = authProvider();
+  if (!auth || !fromOurPages(req)) return Response.json({ error: "Sign-in is not available right now." }, { status: 403 });
+  const body = (await req.json().catch(() => null)) as { email?: unknown; code?: unknown; intent?: unknown } | null;
+  const address = email.safeParse(body?.email);
+  if (!address.success || typeof body?.code !== "string" || !/^\d{6}$/.test(body.code)) return Response.json({ error: "That code is not right." }, { status: 400 });
+  let who;
+  try {
+    who = await auth.verifyCode(address.data, body.code);
+  } catch {
+    return Response.json({ error: "That code is not right, or it has expired." }, { status: 400 });
+  }
+  const out = await startSession(who, body.intent === "signup" ? "signup" : "signin");
+  if ("problem" in out) return Response.json({ problem: out.problem }, { status: 403 });
+  const h = signedInHeaders(out.token, "/approvals");
+  h.delete("Location");
+  h.set("Content-Type", "application/json");
+  return new Response(JSON.stringify({ next: "/approvals" }), { status: 200, headers: h });
 }
 
 /**

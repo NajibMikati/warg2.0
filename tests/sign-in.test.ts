@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { addPerson, createWorkspace } from "@/server/admin";
-import { finishSignIn, setAuthProvider, signOut, startSignIn, type AuthProvider } from "@/server/api/session-routes";
+import { finishSignIn, sendSignInCode, setAuthProvider, signOut, startSignIn, verifySignInCode, type AuthProvider } from "@/server/api/session-routes";
 import { call, setup, type Setup } from "./helpers";
 
 let s: Setup;
@@ -20,12 +20,18 @@ const useProvider = (who: Who | Error) =>
       return who;
     },
     logoutUrl: (id, returnTo) => `https://auth.test/logout?sid=${id}&to=${encodeURIComponent(returnTo)}`,
+    ssoOrganization: async (domain) => (domain === "bigco.test" ? "org_big" : null),
+    sendCode: async () => {},
+    verifyCode: async (_email, code) => {
+      if (who instanceof Error || code !== "123456") throw new Error("bad code");
+      return who;
+    },
   });
 
 const cookies = (r: Response) => r.headers.getSetCookie();
 /** Leaves for the provider and comes back, as a browser would. */
-async function signIn(state?: string) {
-  const out = await startSignIn(new Request("http://warg.test/auth/login"));
+async function signIn(state?: string, query = "") {
+  const out = await startSignIn(new Request(`http://warg.test/auth/login${query}`));
   const sent = /state=([^&]+)/.exec(out.headers.get("location")!)![1]!;
   const cookie = cookies(out)[0]!.split(";")[0]!;
   return finishSignIn(new Request(`http://warg.test/auth/callback?code=c1&state=${state ?? sent}`, { headers: { Cookie: cookie } }));
@@ -86,6 +92,42 @@ describe("signing in through WorkOS", () => {
     await addPerson(s.db, other, { id: "usr_twice", name: "Twice", email: "twice@both.test" });
     useProvider(person({ userId: "user_twice", email: "twice@both.test" }));
     expect((await signIn()).headers.get("location")).toBe("/sign-in?error=ambiguous");
+  });
+
+  it("signing up makes a workspace with its owner; signing in does not; and it is only made once", async () => {
+    useProvider(person({ userId: "user_ada", email: "ada@acme-labs.test", name: "Ada Owner" }));
+    expect((await signIn()).headers.get("location")).toBe("/sign-in?error=no_workspace");
+    const back = await signIn(undefined, "?intent=signup");
+    expect(back.headers.get("location")).toBe("/approvals");
+    const me = (await (await call(tokenOf(back)!, "GET", "/v1/me")).json()) as { name: string };
+    expect(me.name).toBe("Ada Owner");
+    const row = (await s.db.query("SELECT w.name, p.role FROM people p JOIN workspaces w ON w.id = p.workspace_id WHERE p.auth_user_id = 'user_ada'")).rows;
+    expect(row).toEqual([{ name: "Acme Labs", role: "owner" }]);
+    expect(((await (await call(tokenOf(back)!, "GET", "/v1/agents")).json()) as { data: unknown[] }).data).toEqual([]);
+    expect((await signIn(undefined, "?intent=signup")).headers.get("location")).toBe("/approvals");
+    expect((await s.db.query("SELECT 1 FROM people WHERE auth_user_id = 'user_ada'")).rows).toHaveLength(1);
+  });
+
+  it("goes straight to Google or a company's SSO, and says when a domain has no SSO", async () => {
+    let url = "";
+    setAuthProvider({ authorizationUrl: (o) => (url = JSON.stringify(o)), exchange: async () => person(), logoutUrl: () => "", ssoOrganization: async (d) => (d === "bigco.test" ? "org_big" : null), sendCode: async () => {}, verifyCode: async () => person() });
+    await startSignIn(new Request("http://warg.test/auth/login?provider=google"));
+    expect(url).toContain("GoogleOAuth");
+    await startSignIn(new Request("http://warg.test/auth/login?provider=sso&email=a@bigco.test"));
+    expect(url).toContain("org_big");
+    expect((await startSignIn(new Request("http://warg.test/auth/login?provider=sso&email=a@small.test"))).headers.get("location")).toBe("/sign-in?error=no_sso");
+  });
+
+  it("signs in with an emailed code, only from Warg's own pages, and refuses a wrong one", async () => {
+    useProvider(person());
+    const post = (path: string, body: object, origin = "http://warg.test") => (path.endsWith("verify") ? verifySignInCode : sendSignInCode)(new Request(`http://warg.test${path}`, { method: "POST", headers: { Origin: origin, Host: "warg.test" }, body: JSON.stringify(body) }));
+    expect((await post("/auth/code", { email: "priya@fieldstone.com" }, "https://evil.test")).status).toBe(403);
+    expect((await post("/auth/code", { email: "nope" })).status).toBe(400);
+    expect((await post("/auth/code", { email: "priya@fieldstone.com" })).status).toBe(200);
+    expect((await post("/auth/code/verify", { email: "priya@fieldstone.com", code: "000000", intent: "signin" })).status).toBe(400);
+    const ok = await post("/auth/code/verify", { email: "priya@fieldstone.com", code: "123456", intent: "signin" });
+    expect(ok.status).toBe(200);
+    expect((await call(tokenOf(ok)!, "GET", "/v1/me")).status).toBe(200);
   });
 
   it("signing out ends both sessions", async () => {

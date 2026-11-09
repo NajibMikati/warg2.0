@@ -220,7 +220,7 @@ describe("the logins production uses", () => {
   });
 
   it("signs a person in through WorkOS, and that admin connects an agent, with this login's rights alone", async () => {
-    setAuthProvider({ authorizationUrl: ({ state }) => `https://auth.test/?state=${state}`, exchange: async () => ({ userId: "user_solo", email: "solo@fieldstone.test", emailVerified: true, sessionId: "sid_1" }), logoutUrl: () => "" });
+    setAuthProvider({ authorizationUrl: ({ state }) => `https://auth.test/?state=${state}`, exchange: async () => ({ userId: "user_solo", email: "solo@fieldstone.test", emailVerified: true, sessionId: "sid_1" }), logoutUrl: () => "", ssoOrganization: async () => null, sendCode: async () => {}, verifyCode: async () => { throw new Error("unused"); } });
     const out = await startSignIn(new Request("http://warg.test/auth/login"));
     const state = /state=([^&]+)/.exec(out.headers.get("location")!)![1]!;
     const back = await finishSignIn(new Request(`http://warg.test/auth/callback?code=c&state=${state}`, { headers: { Cookie: out.headers.getSetCookie()[0]!.split(";")[0]! } }));
@@ -229,6 +229,8 @@ describe("the logins production uses", () => {
     const token = /warg_session=(ws_[^;]+)/.exec(back.headers.getSetCookie().join("\n"))![1]!;
     const made = await call(token, "POST", "/v1/agents", { name: "Roles agent", vendor: "sierra", limits: { refund: 10000 } });
     expect(made.status).toBe(201);
+    const signedUp = await db.query<{ outcome: string }>("SELECT warg_sign_up('user_n', 'n@new.test', 'New', 'wsp_new', 'New Co', ARRAY['refund'], 'ses_new', 'hash_new', 1, NULL) AS outcome");
+    expect(signedUp.rows[0]!.outcome).toBe("ok");
     await expect(db.query("UPDATE people SET auth_user_id = 'x'")).rejects.toThrow(/permission denied/);
     await expect(db.query("SELECT * FROM sessions")).rejects.toThrow(/permission denied/);
   });
