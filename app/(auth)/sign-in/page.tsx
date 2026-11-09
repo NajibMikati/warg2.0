@@ -16,14 +16,14 @@ const PROBLEMS: Record<string, string> = {
 };
 
 /** With WorkOS set up, signing in happens there, and this page only says what went wrong. Without it, it is the demo's form. */
-export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string; signed_out?: string }> }) {
-  const { error, signed_out } = await searchParams;
+export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   if (!signInConfigured() && error !== "unavailable") return <SignInForm />;
-  if (!error && !signed_out) redirect("/auth/login");
+  if (!error) redirect("/auth/login");
   return (
     <>
-      <AuthTitle>{signed_out ? "You are signed out" : "Sign in to Warg"}</AuthTitle>
-      {error && <p className="text-body text-ink-secondary">{PROBLEMS[error] ?? PROBLEMS.failed}</p>}
+      <AuthTitle>Sign in to Warg</AuthTitle>
+      <p className="text-body text-ink-secondary">{PROBLEMS[error] ?? PROBLEMS.failed}</p>
       <Button asChild variant="primary" size="lg" block className="mt-5">
         <a href="/auth/login">Sign in</a>
       </Button>

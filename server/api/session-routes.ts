@@ -148,5 +148,5 @@ export async function signOut(req: Request) {
   const auth = authProvider();
   if (!authSession || !auth) return new Response(null, { status: 204, headers: h });
   h.set("Content-Type", "application/json");
-  return new Response(JSON.stringify({ logout_url: auth.logoutUrl(authSession, `${new URL(req.url).origin}/sign-in?signed_out=1`) }), { status: 200, headers: h });
+  return new Response(JSON.stringify({ logout_url: auth.logoutUrl(authSession, `${new URL(req.url).origin}/sign-in`) }), { status: 200, headers: h });
 }
