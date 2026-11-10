@@ -119,11 +119,13 @@ export async function startSignIn(req: Request) {
   return redirect(h, auth.authorizationUrl({ redirectUri: process.env.WORKOS_REDIRECT_URI ?? `${new URL(req.url).origin}/auth/callback`, state, provider: PROVIDERS[q.get("provider") ?? ""], organizationId, loginHint: email }));
 }
 
+const NO_NAME = "My workspace";
+
 /** A new workspace's name, from a work email's domain: ada@acme-labs.com is Acme Labs. A personal address gets a plain one. */
 function workspaceName(email: string) {
   const domain = email.split("@")[1]?.toLowerCase() ?? "";
   const word = domain.split(".")[0] ?? "";
-  if (!word || /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|aol)$/.test(word)) return "My workspace";
+  if (!word || /^(gmail|googlemail|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|aol)$/.test(word)) return NO_NAME;
   return word.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
@@ -131,7 +133,7 @@ function workspaceName(email: string) {
  * Starts a Warg session for someone WorkOS has confirmed. The email counts only if verified, because that address is what
  * first matches a person here. Someone new gets a workspace of their own if they chose to sign up, and nothing if not.
  */
-async function startSession(who: Identity, intent: Intent): Promise<{ token: string } | { problem: string }> {
+async function startSession(who: Identity, intent: Intent): Promise<{ token: string; next: string } | { problem: string }> {
   if (!who.emailVerified) return { problem: "unverified" };
   const { token, hash } = mintSession();
   const db = await getDb();
@@ -141,8 +143,21 @@ async function startSession(who: Identity, intent: Intent): Promise<{ token: str
     const made = await db.query<{ outcome: string }>("SELECT warg_sign_up($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) AS outcome", [who.userId, who.email, who.name ?? who.email.split("@")[0], newId("wsp"), workspaceName(who.email), actionTypes.map((t) => t.id), newId("ses"), hash, HOURS, who.sessionId]);
     outcome = made.rows[0]!.outcome;
   }
-  return outcome === "ok" ? { token } : { problem: outcome };
+  if (outcome !== "ok") return { problem: outcome };
+  const state = await setupOf(hash);
+  return { token, next: state?.needsSetup ? "/welcome" : "/approvals" };
 }
+
+async function setupOf(hash: string) {
+  const db = await getDb();
+  const row = (await db.query<{ needs_setup: boolean; person_name: string; email: string; workspace_name: string }>("SELECT * FROM warg_setup_state($1)", [hash])).rows[0];
+  if (!row) return null;
+  // What signing up had to guess is left blank, for the person to say.
+  return { needsSetup: row.needs_setup, name: row.person_name === row.email.split("@")[0] ? "" : row.person_name, company: row.workspace_name === NO_NAME ? "" : row.workspace_name };
+}
+
+/** Whether a signed-in person still has onboarding ahead of them, and what it starts from. Null when the session is not one. */
+export const setupState = (token: string) => setupOf(sha256(token));
 
 function sameState(a: string | undefined, b: string | null) {
   if (!a || !b) return false;
@@ -169,7 +184,7 @@ export async function finishSignIn(req: Request) {
   }
   const out = await startSession(who, intent);
   if ("problem" in out) return problem(out.problem, intent);
-  const h = signedInHeaders(out.token, "/approvals");
+  const h = signedInHeaders(out.token, out.next);
   h.append("Set-Cookie", `${STATE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure()}`);
   return new Response(null, { status: 303, headers: h });
 }
@@ -213,10 +228,10 @@ export async function verifySignInCode(req: Request) {
   }
   const out = await startSession(who, body.intent === "signup" ? "signup" : "signin");
   if ("problem" in out) return Response.json({ problem: out.problem }, { status: 403 });
-  const h = signedInHeaders(out.token, "/approvals");
+  const h = signedInHeaders(out.token, out.next);
   h.delete("Location");
   h.set("Content-Type", "application/json");
-  return new Response(JSON.stringify({ next: "/approvals" }), { status: 200, headers: h });
+  return new Response(JSON.stringify({ next: out.next }), { status: 200, headers: h });
 }
 
 /**

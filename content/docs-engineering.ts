@@ -138,6 +138,7 @@ export const eventTypes: [string, string, string][] = [
   ["money.explained", "The money check's id", "A person said why an exception is all right. Holds the check, the note and who."],
   ["authority.changed", "The person's id", "What someone may approve changed. Holds who changed it, before and after."],
   ["workspace.updated", "The workspace's id", "The approval timeout changed. Holds who changed it, before and after."],
+  ["workspace.set_up", "The workspace's id", "Its owner finished onboarding. Holds who, the workspace's name and how many people they added."],
 ];
 
 /* ------------------------------------------------------------------------------------------------------- Pages */

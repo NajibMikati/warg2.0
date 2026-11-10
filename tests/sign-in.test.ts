@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { addPerson, createWorkspace } from "@/server/admin";
-import { finishSignIn, sendSignInCode, setAuthProvider, signOut, startSignIn, verifySignInCode, type AuthProvider } from "@/server/api/session-routes";
+import { finishSignIn, sendSignInCode, setAuthProvider, setupState, signOut, startSignIn, verifySignInCode, type AuthProvider } from "@/server/api/session-routes";
 import { call, setup, type Setup } from "./helpers";
 
 let s: Setup;
@@ -98,14 +98,51 @@ describe("signing in through WorkOS", () => {
     useProvider(person({ userId: "user_ada", email: "ada@acme-labs.test", name: "Ada Owner" }));
     expect((await signIn()).headers.get("location")).toBe("/sign-in?error=no_workspace");
     const back = await signIn(undefined, "?intent=signup");
-    expect(back.headers.get("location")).toBe("/approvals");
+    expect(back.headers.get("location")).toBe("/welcome");
     const me = (await (await call(tokenOf(back)!, "GET", "/v1/me")).json()) as { name: string };
     expect(me.name).toBe("Ada Owner");
     const row = (await s.db.query("SELECT w.name, p.role FROM people p JOIN workspaces w ON w.id = p.workspace_id WHERE p.auth_user_id = 'user_ada'")).rows;
     expect(row).toEqual([{ name: "Acme Labs", role: "owner" }]);
     expect(((await (await call(tokenOf(back)!, "GET", "/v1/agents")).json()) as { data: unknown[] }).data).toEqual([]);
-    expect((await signIn(undefined, "?intent=signup")).headers.get("location")).toBe("/approvals");
+    expect((await signIn(undefined, "?intent=signup")).headers.get("location")).toBe("/welcome");
     expect((await s.db.query("SELECT 1 FROM people WHERE auth_user_id = 'user_ada'")).rows).toHaveLength(1);
+  });
+
+  it("onboarding names the workspace once, adds people with no authority, and only the owner can do it", async () => {
+    useProvider(person({ userId: "user_noor", email: "noor@gmail.test", name: "noor" }));
+    const owner = tokenOf(await signIn(undefined, "?intent=signup"))!;
+    expect(await setupState(owner)).toMatchObject({ needsSetup: true, name: "" });
+
+    const answers = { name: "Noor Haddad", title: "Finance or controller", company: "Fieldline", agents_today: "1 to 2", invites: ["Sam@Fieldline.test", "sam@fieldline.test", "priya@fieldstone.com"] };
+    const done = await call(owner, "POST", "/v1/setup", answers);
+    expect(done.status).toBe(200);
+    expect(await done.json()).toEqual({ skipped: ["priya@fieldstone.com"] });
+    expect(await setupState(owner)).toMatchObject({ needsSetup: false, name: "Noor Haddad", company: "Fieldline" });
+    expect((await call(owner, "POST", "/v1/setup", { ...answers, company: "Again" })).status).toBe(403);
+
+    const added = (await s.db.query<{ id: string; workspace_id: string; role: string }>("SELECT id, workspace_id, role FROM people WHERE email = 'sam@fieldline.test'")).rows;
+    expect(added).toHaveLength(1);
+    expect(added[0]!.role).toBe("member");
+    expect((await s.db.query("SELECT 1 FROM authority WHERE workspace_id = $1 AND person_id = $2", [added[0]!.workspace_id, added[0]!.id])).rows).toEqual([]);
+
+    // Back from sign-in now goes to the app, and the person added joins by their address.
+    expect((await signIn()).headers.get("location")).toBe("/approvals");
+    useProvider(person({ userId: "user_sam", email: "sam@fieldline.test" }));
+    const sam = await signIn();
+    expect(sam.headers.get("location")).toBe("/approvals");
+    expect(((await (await call(tokenOf(sam)!, "GET", "/v1/me")).json()) as { id: string }).id).toBe(added[0]!.id);
+  });
+
+  it("does not send a member of an unfinished workspace through onboarding, or let them finish it", async () => {
+    useProvider(person({ userId: "user_lee", email: "lee@owner.test", name: "Lee" }));
+    const owner = tokenOf(await signIn(undefined, "?intent=signup"))!;
+    const w = (await s.db.query<{ workspace_id: string }>("SELECT workspace_id FROM people WHERE auth_user_id = 'user_lee'")).rows[0]!.workspace_id;
+    await s.db.query("INSERT INTO people (workspace_id, id, name, email, role) VALUES ($1, 'usr_m', 'Mo', 'mo@owner.test', 'member')", [w]);
+    useProvider(person({ userId: "user_mo", email: "mo@owner.test" }));
+    const member = await signIn();
+    expect(member.headers.get("location")).toBe("/approvals");
+    expect((await call(tokenOf(member)!, "POST", "/v1/setup", { name: "Mo", title: "", company: "Taken", agents_today: "", invites: [] })).status).toBe(403);
+    expect(await setupState(owner)).toMatchObject({ needsSetup: true });
   });
 
   it("goes straight to Google or a company's SSO, and says when a domain has no SSO", async () => {

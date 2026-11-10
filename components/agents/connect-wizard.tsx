@@ -74,12 +74,14 @@ const DEMO_FIRST_MS = 2200;
  * the person sets limits, and once it is connected the wizard listens until the agent's first action arrives, so the
  * person sees with their own eyes that the agent now routes through Warg.
  */
-export function ConnectWizard({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function ConnectWizard({ open, onOpenChange, initialSource }: { open: boolean; onOpenChange: (o: boolean) => void; initialSource?: string | null }) {
+  /** Chosen during onboarding, so that choice is not asked again. */
+  const chosen = sources.find((s) => s.id === initialSource)?.id;
   const { connectAgent, completeSetup, toggleWatching, shadow, setShadow } = useAppState();
   const live = useLive();
   const router = useRouter();
-  const [step, setStep] = useState(0);
-  const [source, setSource] = useState("decagon");
+  const [step, setStep] = useState(chosen ? 1 : 0);
+  const [source, setSource] = useState(chosen ?? "decagon");
   const [authorized, setAuthorized] = useState(false);
   const [name, setName] = useState("Returns agent");
   const [mapping, setMapping] = useState<Record<string, string | null>>({});

@@ -4,7 +4,7 @@ import { createCheck } from "@/server/api/checks";
 import { createPolicy, publishVersion } from "@/server/api/policies";
 import { connectPayments, disconnectPayments, explainMoneyCheck, listConnections, listMoneyChecks, receiveStripeEvent } from "@/server/api/money";
 import { createReplay, getReplay, listReplays } from "@/server/api/replays";
-import { getSettings, setAuthority, updateWorkspace } from "@/server/api/settings";
+import { getSettings, setAuthority, updateWorkspace, finishSetup } from "@/server/api/settings";
 import { getHistory } from "@/server/api/history";
 import { getQueue } from "@/server/api/queue";
 import { listKeys, revokeKey, rotateKey } from "@/server/api/keys";
@@ -52,6 +52,7 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "GET" && (hit = /^\/v1\/replays\/([^/]+)$/.exec(path))) return getReplay(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/settings") return getSettings(req, undefined);
   if (m === "PATCH" && path === "/v1/settings") return updateWorkspace(req, undefined);
+  if (m === "POST" && path === "/v1/setup") return finishSetup(req, undefined);
   if (m === "PUT" && (hit = /^\/v1\/settings\/authority\/([^/]+)$/.exec(path))) return setAuthority(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/agents") return listAgents(req, undefined);
   if (m === "POST" && path === "/v1/agents") return createAgent(req, undefined);

@@ -7,6 +7,7 @@ import { WargLogo, WargMark } from "@/components/brand/warg-mark";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Avatar, Button, Field, Input, Select, TextButton, TokenChip } from "@/components/ui";
 import { cn } from "@/lib/cn";
+import { LIVE_COOKIE } from "@/lib/live";
 import { demoActions, type Account } from "@/lib/store";
 import { Showcase } from "./showcase";
 
@@ -103,7 +104,7 @@ function WorkspacePreview({ name, role, company, source, connected, invites }: {
 }
 
 /** Three steps that build a real workspace, with a live preview beside them. Unify 13, made into a profile builder. */
-export function Onboarding() {
+export function Onboarding({ real }: { real?: { name: string; company: string } }) {
   const router = useRouter();
   const account = useSyncExternalStore(() => () => {}, readAccount, () => null);
   const [step, setStep] = useState(0);
@@ -113,13 +114,55 @@ export function Onboarding() {
   const [tokens, setTokens] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
 
-  const name = f.name ?? account?.name ?? "";
-  const company = f.company ?? account?.company ?? "";
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** Addresses left out because they already belong to someone at Warg. Shown once, before moving on. */
+  const [skipped, setSkipped] = useState<string[] | null>(null);
+
+  const name = f.name ?? real?.name ?? account?.name ?? "";
+  const company = f.company ?? real?.company ?? account?.company ?? "";
   const slug = company.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const ready0 = name.trim() && company.trim() && f.role && f.agents;
   const valid = tokens.filter((t) => EMAIL.test(t));
+  const ready1 = real ? !!source : connected;
+
+  /** A real workspace goes on to connect the agent they chose, for real. */
+  const next = source ? `/agents?connect=1&source=${source.toLowerCase()}` : "/approvals";
+
+  const finishReal = async () => {
+    if (skipped) return window.location.assign(next);
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/v1/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), title: f.role, company: company.trim(), agents_today: f.agents, invites: valid }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const out = (await res.json()) as { skipped: string[] };
+      if (out.skipped.length) {
+        setSkipped(out.skipped);
+        setSaving(false);
+      } else window.location.assign(next);
+    } catch {
+      setError("Your workspace could not be saved. Try again.");
+      setSaving(false);
+    }
+  };
+
+  const logOut = () => {
+    void fetch("/auth/signout", { method: "POST" })
+      .then((r) => (r.status === 200 ? (r.json() as Promise<{ logout_url?: string }>) : null))
+      .catch(() => null)
+      .then((out) => {
+        document.cookie = `${LIVE_COOKIE}=; Path=/; Max-Age=0`;
+        window.location.assign(out?.logout_url ?? "/sign-in");
+      });
+  };
 
   const finish = () => {
+    if (real) return void finishReal();
     demoActions.setAccount({ name: name.trim(), email: account?.email ?? "", company: company.trim(), role: f.role, agentCount: f.agents });
     if (connected) demoActions.completeSetup("agent");
     if (valid.length) {
@@ -140,7 +183,7 @@ export function Onboarding() {
   const titles = [
     { title: "Create your profile", sub: "Approvers see your name and role on every decision you make." },
     { title: "Where do your agents run?", sub: "Connect one now. You can add every other vendor and your in-house agents later." },
-    { title: "Who approves with you?", sub: "Invite the people who decide refunds, discounts, and access. They join as approvers." },
+    { title: "Who approves with you?", sub: real ? "Add the people who decide refunds, discounts, and access. You set what each one may approve in Settings." : "Invite the people who decide refunds, discounts, and access. They join as approvers." },
   ][step]!;
 
   return (
@@ -148,7 +191,7 @@ export function Onboarding() {
       <div className="flex w-1/2 flex-col max-lg:w-full">
         <header className="flex h-18 items-center gap-2 px-10 max-sm:px-5">
           <WargLogo />
-          <TextButton tone="secondary" className="ml-auto" onClick={() => router.push("/sign-in")}>
+          <TextButton tone="secondary" className="ml-auto" onClick={() => (real ? logOut() : router.push("/sign-in"))}>
             Log out
           </TextButton>
         </header>
@@ -186,7 +229,7 @@ export function Onboarding() {
                 <Field label="Your role">
                   {(x) => <Select id={x.id} placeholder="Choose your role" value={f.role || undefined} onValueChange={(v) => setF({ ...f, role: v })} options={roles.map((v) => ({ value: v, label: v }))} />}
                 </Field>
-                <Field label="Company" help={slug ? `Your workspace: warg.app/${slug}` : "This names your workspace."}>
+                <Field label="Company" help={slug && !real ? `Your workspace: warg.app/${slug}` : "This names your workspace."}>
                   {(x) => <Input id={x.id} size="lg" autoComplete="organization" placeholder="Northwind" value={company} aria-describedby={x.describedBy} onChange={(e) => setF({ ...f, company: e.target.value })} />}
                 </Field>
                 <fieldset>
@@ -237,8 +280,8 @@ export function Onboarding() {
                 </div>
                 {source && (
                   <div className="mt-4 flex items-center gap-3 rounded-card border border-border bg-section p-4">
-                    <span className="flex-1 text-small text-ink">{connected ? `${source} is connected. Its actions now check with Warg first.` : `Warg will ask ${source} for read access to agent actions.`}</span>
-                    {connected ? (
+                    <span className="flex-1 text-small text-ink">{real ? `You will connect ${source} right after this, and choose what it may do.` : connected ? `${source} is connected. Its actions now check with Warg first.` : `Warg will ask ${source} for read access to agent actions.`}</span>
+                    {real ? null : connected ? (
                       <span className="flex items-center gap-1 text-small font-medium text-approved">
                         <Check className="size-4" aria-hidden />
                         Connected
@@ -255,12 +298,12 @@ export function Onboarding() {
                     Back
                   </Button>
                   <span className="flex-1" />
-                  {!connected && (
+                  {!ready1 && (
                     <TextButton tone="secondary" onClick={() => setStep(2)}>
                       Skip for now
                     </TextButton>
                   )}
-                  <Button variant="primary" size="lg" disabled={!connected} onClick={() => setStep(2)}>
+                  <Button variant="primary" size="lg" disabled={!ready1} onClick={() => setStep(2)}>
                     Continue
                   </Button>
                 </div>
@@ -294,20 +337,24 @@ export function Onboarding() {
                       className="h-7 min-w-40 flex-1 bg-transparent px-1.5 text-body outline-none placeholder:text-ink-tertiary"
                     />
                   </div>
-                  <p className="mt-2 text-label text-ink-secondary">Press Enter or comma after each address. You can change roles later in Settings.</p>
+                  <p className="mt-2 text-label text-ink-secondary">
+                    {real ? `Press Enter or comma after each address. Warg does not email them yet: they join when they sign in at ${window.location.host} with that address.` : "Press Enter or comma after each address. You can change roles later in Settings."}
+                  </p>
+                  {skipped && <p className="mt-3 text-small text-ink">Not added, because they already use Warg: {skipped.join(", ")}.</p>}
+                  {error && <p role="alert" className="mt-3 text-small text-rejected">{error}</p>}
                 </div>
                 <div className="mt-8 flex items-center gap-3">
                   <Button variant="ghost" size="lg" onClick={() => setStep(1)}>
                     Back
                   </Button>
                   <span className="flex-1" />
-                  {!valid.length && (
-                    <TextButton tone="secondary" onClick={finish}>
+                  {!valid.length && !skipped && (
+                    <TextButton tone="secondary" onClick={finish} disabled={saving}>
                       Skip for now
                     </TextButton>
                   )}
-                  <Button variant="primary" size="lg" disabled={!valid.length} onClick={finish}>
-                    {valid.length ? `Invite ${valid.length} and finish` : "Finish"}
+                  <Button variant="primary" size="lg" disabled={(!valid.length && !skipped) || saving} onClick={finish}>
+                    {skipped ? "Continue" : valid.length ? `${real ? "Add" : "Invite"} ${valid.length} and finish` : "Finish"}
                   </Button>
                 </div>
               </>

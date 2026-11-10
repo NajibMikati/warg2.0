@@ -295,7 +295,7 @@ export function AgentsList() {
         </>
       )}
       <PauseDialog agent={pausing} onOpenChange={(o) => !o && setPausing(null)} />
-      <ConnectWizard open={connectOpen} onOpenChange={setConnectOpen} />
+      <ConnectWizard open={connectOpen} onOpenChange={setConnectOpen} initialSource={params.get("source")} />
     </>
   );
 }

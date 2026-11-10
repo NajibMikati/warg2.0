@@ -4,6 +4,7 @@ import { asCaller, authenticate, PERSON_SCOPE, type Caller } from "./auth";
 import { parse, readJson } from "./checks";
 import { ApiError, endpoint, json } from "./http";
 import { appendEvent } from "./ledger";
+import { newId } from "@/server/core/ids";
 
 type IdCtx = { params: Promise<{ id: string }> };
 
@@ -66,4 +67,26 @@ export const updateWorkspace = endpoint(async (req: Request) => {
     await onBothChains(tx, caller, { type: "workspace.updated", subject: caller.workspaceId, occurredAt: new Date(), payload: { changed_by: caller.person!.id, before: { approval_timeout_minutes: before }, after: body } });
   });
   return json(body);
+});
+
+const setupBody = z.strictObject({
+  name: z.string().trim().min(1, "Say your name.").max(120),
+  title: z.string().trim().max(80),
+  company: z.string().trim().min(1, "Say your company.").max(120),
+  agents_today: z.string().max(40),
+  invites: z.array(z.email().max(254)).max(50),
+});
+
+/** Onboarding's answers, saved once. The door checks the owner and that it has not already been done. */
+export const finishSetup = endpoint(async (req: Request) => {
+  const { db, caller } = await authenticate(req, PERSON_SCOPE, "other");
+  const body = parse(setupBody, await readJson(req));
+  const emails = [...new Map(body.invites.map((e) => [e.toLowerCase(), e.toLowerCase()])).values()];
+  const skipped = await asCaller(db, caller, async (tx) => {
+    const left = (await tx.query<{ left_out: string[] | null }>("SELECT warg_finish_setup($1, $2, $3, $4, $5, $6, $7) AS left_out", [caller.keyHash, body.name, body.title, body.company, body.agents_today, emails, emails.map(() => newId("usr"))])).rows[0]!.left_out;
+    if (left === null) throw new ApiError("forbidden", "Setup is finished, or needs the workspace's owner.");
+    await onBothChains(tx, caller, { type: "workspace.set_up", subject: caller.workspaceId, occurredAt: new Date(), payload: { changed_by: caller.person!.id, name: body.company, added: emails.length - left.length } });
+    return left;
+  });
+  return json({ skipped });
 });
