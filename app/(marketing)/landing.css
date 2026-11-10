@@ -719,6 +719,18 @@
 }
 
 /* Mobile */
+/* The call to action shortens before it reaches the nav. */
+.site-header__run-short {
+  display: none;
+}
+@media (max-width: 1279px) {
+  .site-header__run-long {
+    display: none;
+  }
+  .site-header__run-short {
+    display: inline;
+  }
+}
 .site-header__menu-btn {
   display: none;
   position: relative;

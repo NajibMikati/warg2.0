@@ -60,13 +60,13 @@ export const changelog: ChangelogEntry[] = [
   {
     slug: "shadow-mode-and-approval-authority",
     date: "2026-10-20",
-    title: "Shadow mode, approval authority and the activity log",
+    title: "Watch only, approval authority and the activity log",
     summary: "Try Warg on your real actions without holding any, decide who may approve how much, and see every change people make to Warg.",
     tone: "petrol",
     crop: "agents",
     still: "w-agent-phone",
     blocks: [
-      { h2: "Shadow mode" },
+      { h2: "Watch only" },
       { p: "Turn on Watch only for the workspace or one agent. Every action runs as before; Warg records what it would have decided. The shadow report shows it for any period, agent by agent, and exports as a PDF." },
       { h2: "Approval authority" },
       { p: "Each person has the kinds of actions they may approve and the most they may approve. An action goes to the first person whose authority covers it." },
