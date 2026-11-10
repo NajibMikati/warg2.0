@@ -89,6 +89,12 @@ function signedInHeaders(token: string, location: string) {
   return h;
 }
 
+/** What WorkOS said when it refused, for the deployment's logs. Addresses are removed: logs are not for personal data. */
+function logAuthFailure(step: string, e: unknown) {
+  const { status, code, name, message } = (e ?? {}) as { status?: number; code?: string; name?: string; message?: string };
+  console.error(`auth ${step} failed`, JSON.stringify({ status, code, name, message: message?.replace(/\S+@\S+/g, "[email]").slice(0, 300) }));
+}
+
 const PROVIDERS: Record<string, string> = { google: "GoogleOAuth", microsoft: "MicrosoftOAuth" };
 
 /**
@@ -157,7 +163,8 @@ export async function finishSignIn(req: Request) {
   let who;
   try {
     who = await auth.exchange(code);
-  } catch {
+  } catch (e) {
+    logAuthFailure("exchange", e);
     return problem("failed", intent);
   }
   const out = await startSession(who, intent);
@@ -183,7 +190,8 @@ export async function sendSignInCode(req: Request) {
   if (Number(hits.rows[0]!.hits) > CODES_PER_HOUR) return Response.json({ error: "Too many codes requested. Try again in an hour." }, { status: 429 });
   try {
     await auth.sendCode(address.data);
-  } catch {
+  } catch (e) {
+    logAuthFailure("sendCode", e);
     return Response.json({ error: "We could not send a code. Try again." }, { status: 502 });
   }
   return Response.json({ ok: true });
@@ -199,7 +207,8 @@ export async function verifySignInCode(req: Request) {
   let who;
   try {
     who = await auth.verifyCode(address.data, body.code);
-  } catch {
+  } catch (e) {
+    logAuthFailure("verifyCode", e);
     return Response.json({ error: "That code is not right, or it has expired." }, { status: 400 });
   }
   const out = await startSession(who, body.intent === "signup" ? "signup" : "signin");
