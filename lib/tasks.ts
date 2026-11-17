@@ -70,7 +70,7 @@ export function demoTrend(taskId: string) {
   let next = closed[0] ? weekEnd(closed[0].closedAt!) : "";
   for (const c of closed) {
     while (c.closedAt! > next) {
-      if (n) weeks.push({ week: next.slice(0, 10), lower: lowerBound(right, n), rate: right / n, graded: n });
+      if (n) weeks.push({ week: next.slice(0, 10), lower: lowerBound(right, n, task.bar), rate: right / n, graded: n });
       // The next day is always in the next week: weekEnd is the last second of a Sunday.
       next = weekEnd(new Date(Date.parse(next) + 86_400_000).toISOString());
     }
@@ -80,7 +80,7 @@ export function demoTrend(taskId: string) {
       if (g.ai === "right") right++;
     }
   }
-  if (n) weeks.push({ week: next.slice(0, 10), lower: lowerBound(right, n), rate: right / n, graded: n });
+  if (n) weeks.push({ week: next.slice(0, 10), lower: lowerBound(right, n, task.bar), rate: right / n, graded: n });
   return weeks;
 }
 

@@ -435,7 +435,7 @@ const gradedTour: TourStep[] = [
 
 /** A verdict you can sign: every task, go or not yet, and the export a risk team signs. */
 const verdictTour: TourStep[] = [
-  { find: (d) => smallest(d, "#main p", /are ready to hand over/), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "#main p", /are ready to hand over/)) }, wait: 1500 },
+  { find: (d) => smallest(d, "#main p", /ready to hand over\./), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "#main p", /ready to hand over\./)) }, wait: 1500 },
   { find: (d) => smallest(d, "#main p", /short of your/), act: "hover", scroll: true, shot: "wide", wait: 1500 },
   { find: (d) => smallest(d, "#main p", /more cases will not get there/), act: "hover", scroll: true, wait: 1500 },
   { find: (d) => button(d, /^Export to sign$/), act: "hover", shot: { zoom: 1.4, find: (d) => button(d, /^Export to sign$/) }, wait: 1600 },

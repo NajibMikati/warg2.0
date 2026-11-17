@@ -8,7 +8,7 @@ import { pct, stepLabel, verdictSentence, type TaskView } from "@/lib/tasks";
 export const METHOD = [
   "Each case was handled twice: by the team as usual, and by the AI in the background. The AI's actions were captured and answered, and never sent to a customer or a live system.",
   "Both sides are graded against what actually happened once the case closed, not against each other. A refund later reversed, or a claim reopened, counts against whichever side got it wrong.",
-  `The lowest supported rate is the lower end of a one-sided ${Math.round(CONFIDENCE * 100)}% Wilson score interval. Go means that rate is at or above the bar the company set, not just the average.`,
+  `The lowest supported rate comes from a ${Math.round(CONFIDENCE * 100)}% confidence sequence, which stays valid however often the verdict is read as cases arrive. Go means that rate is at or above the bar the company set, not just the average.`,
   "Reports describe cases and teams, never individual people.",
 ];
 

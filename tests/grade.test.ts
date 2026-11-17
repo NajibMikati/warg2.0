@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { casesNeeded, decisionOf, gradeCase, lowerBound, verdictFor, type Case, type Task } from "@/server/core/grade";
+import { casesNeeded, decisionOf, gradeCase, logGamma, lowerBound, verdictFor, type Case, type Task } from "@/server/core/grade";
 
 const refunds: Task = { id: "tsk_refunds", name: "Refund requests", bar: 0.97, fields: [{ name: "decision", kind: "exact" }, { name: "amount", kind: "amount", tolerance: 0 }] };
 const step = (action: string, fields: Case["team"][number]["fields"]) => ({ action, fields });
@@ -49,13 +49,44 @@ describe("grading one case", () => {
 describe("the lowest supported rate", () => {
   it("is honest about small samples", () => {
     // The pivot's own example: 99.4% on 300 and on 30,000 cases are different claims.
-    expect(lowerBound(298.2, 300)).toBeCloseTo(0.982, 2);
-    expect(lowerBound(29_820, 30_000)).toBeCloseTo(0.9933, 3);
+    const small = lowerBound(298.2, 300, 0.97);
+    const large = lowerBound(29_820, 30_000, 0.97);
+    expect(small).toBeGreaterThan(0.96);
+    expect(small).toBeLessThan(0.975);
+    expect(large).toBeGreaterThan(0.991);
+    expect(large).toBeLessThan(0.994);
   });
   it("is zero with no cases, and below the rate seen", () => {
-    expect(lowerBound(0, 0)).toBe(0);
-    expect(lowerBound(10, 10)).toBeLessThan(1);
+    expect(lowerBound(0, 0, 0.97)).toBe(0);
+    expect(lowerBound(10, 10, 0.97)).toBeLessThan(1);
+    expect(lowerBound(0, 10, 0.97)).toBe(0);
+    for (const n of [50, 500, 5000]) expect(lowerBound(0.98 * n, n, 0.97)).toBeLessThan(0.98);
   });
+  it("matches log-gamma at known points", () => {
+    expect(logGamma(1)).toBeCloseTo(0, 10);
+    expect(logGamma(5)).toBeCloseTo(Math.log(24), 10);
+    expect(logGamma(0.5)).toBeCloseTo(0.5 * Math.log(Math.PI), 10);
+  });
+  it("stays valid when the verdict is read after every case", () => {
+    // A true rate exactly at the bar must not reach go more than 5% of the time, however often the verdict is read.
+    // A fixed-sample interval read the same way said go in about 30% of runs.
+    const bar = 0.97;
+    const runs = 300;
+    let falseGo = 0;
+    for (let r = 0; r < runs; r++) {
+      let seed = (r * 7919 + 1) >>> 0;
+      const next = () => ((seed = (seed * 1664525 + 1013904223) >>> 0), seed / 4294967296);
+      let right = 0;
+      for (let n = 1; n <= 2000; n++) {
+        if (next() < bar) right++;
+        if (lowerBound(right, n, bar) >= bar) {
+          falseGo++;
+          break;
+        }
+      }
+    }
+    expect(falseGo / runs).toBeLessThanOrEqual(0.05);
+  }, 60_000);
 });
 
 describe("cases needed", () => {
@@ -65,8 +96,8 @@ describe("cases needed", () => {
     const n = casesNeeded(99, 100, 0.97)!;
     expect(n).toBeGreaterThan(0);
     const total = 100 + n;
-    expect(lowerBound(0.99 * total, total)).toBeGreaterThanOrEqual(0.97);
-    expect(lowerBound(0.99 * (total - 1), total - 1)).toBeLessThan(0.97);
+    expect(lowerBound(0.99 * total, total, 0.97)).toBeGreaterThanOrEqual(0.97);
+    expect(lowerBound(0.99 * (total - 1), total - 1, 0.97)).toBeLessThan(0.97);
   });
 });
 

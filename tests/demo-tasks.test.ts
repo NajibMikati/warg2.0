@@ -6,11 +6,14 @@ describe("the demo's tasks", () => {
   const tasks = listDemoTasks();
   const byId = Object.fromEntries(tasks.map((t) => [t.id, t.verdict]));
 
-  it("has two tasks at go and two not yet, for different reasons", () => {
+  it("shows each kind of answer: go, nearly there, far off, and fix first", () => {
     expect(byId.tsk_refunds!.verdict).toBe("go");
-    expect(byId.tsk_access!.verdict).toBe("go");
+    // Above the bar on what was seen, but not yet proven: a few hundred more cases would do it.
+    expect(byId.tsk_access).toMatchObject({ verdict: "not_yet" });
+    expect(byId.tsk_access!.rate).toBeGreaterThan(byId.tsk_access!.bar);
+    expect(byId.tsk_access!.needed).toBeGreaterThan(0);
     expect(byId.tsk_invoices).toMatchObject({ verdict: "not_yet" });
-    expect(byId.tsk_invoices!.needed).toBeGreaterThan(0);
+    expect(byId.tsk_invoices!.needed).toBeGreaterThan(byId.tsk_access!.needed!);
     // Below the bar: more cases will not help, and the page says where it fails.
     expect(byId.tsk_claims).toMatchObject({ verdict: "not_yet", needed: null });
     expect(byId.tsk_claims!.failures[0]!.where).toBe("set_reserve");

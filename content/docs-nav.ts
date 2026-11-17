@@ -99,7 +99,7 @@ const firstVerdict: DocEntry = page("first-verdict", "Quickstart: your first ver
   { p: "GET /v1/tasks/{task_id} returns the verdict: cases graded, how often the AI and the team were right by the same outcomes, the lowest rate the evidence supports, and go when that clears the bar. Not yet comes with how many more cases at this rate would clear it, or, when the AI is below the bar, that more cases will not, and the steps where it fails." },
   { h2: "4. Shadow live cases" },
   { p: "On new cases, the AI's tool calls go to Warg instead of the real system. POST /v1/cases/{case_id}/actions records the action on the case's AI track and answers it as the real system would, marked captured and never sent. When the case closes, POST /v1/cases/{case_id}/outcome adds what really happened. A later outcome replaces an earlier one, so a reversed refund changes the grade at once, and both stay on the record." },
-  { note: "Grades and verdicts are computed from the cases, never stored. The lowest supported rate is the lower end of a one-sided 95% Wilson score interval." },
+  { note: "Grades and verdicts are computed from the cases, never stored. The lowest supported rate comes from a 95% confidence sequence (a beta-binomial mixture), so it stays valid however often the verdict is read. A fixed-sample interval read after every case would say go wrongly far more often than it claims." },
 ]);
 
 export const docTabs: DocTab[] = [
