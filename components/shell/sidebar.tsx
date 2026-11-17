@@ -29,6 +29,8 @@ import { useLive } from "@/components/live/live-provider";
 import { openAuditItems } from "@/lib/audit-status";
 import { AvatarMenu } from "./avatar-menu";
 import { footerIcons, mainNav } from "./nav-config";
+
+const SETUP_SHOWN = false;
 import { NotificationsPopover } from "./notifications";
 import { useInbox } from "./inbox-items";
 import { PauseDialog } from "./incident";
@@ -252,7 +254,8 @@ export function Sidebar({
 
       {/* Notifications, Help, Settings */}
       <ul className="flex shrink-0 flex-col gap-1">
-        {!live && setupDone.length < setupItems.length && (
+        {/* Getting started sets up 2.0's control (an agent, a policy, approvers, Slack), set aside with it. */}
+        {SETUP_SHOWN && !live && setupDone.length < setupItems.length && (
           <li className="embed-hide">
             <SidebarItem
               label="Getting started"

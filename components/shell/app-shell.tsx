@@ -87,7 +87,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       const key = e.key.toLowerCase();
       // Check the chord first, so G then G reaches Agents instead of restarting the chord.
       if (now - gPressed.current < 800) {
-        const map: Record<string, string> = { a: "/approvals", d: "/decisions", c: "/customers", g: "/agents", p: "/policies", u: "/audits", s: "/settings/profile" };
+        const map: Record<string, string> = { t: "/tasks", c: "/cases", p: "/past-cases", r: "/reports", g: "/agents", s: "/settings/profile" };
         const href = map[key];
         gPressed.current = 0;
         if (href) {

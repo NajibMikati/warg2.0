@@ -52,7 +52,7 @@ describe("signing in through WorkOS", () => {
 
     const back = await signIn();
     expect(back.status).toBe(303);
-    expect(back.headers.get("location")).toBe("/approvals");
+    expect(back.headers.get("location")).toBe("/tasks");
     const me = await call(tokenOf(back)!, "GET", "/v1/me");
     expect(me.status).toBe(200);
     expect(((await me.json()) as { id: string }).id).toBe("usr_priya");
@@ -126,10 +126,10 @@ describe("signing in through WorkOS", () => {
     expect((await s.db.query("SELECT 1 FROM authority WHERE workspace_id = $1 AND person_id = $2", [added[0]!.workspace_id, added[0]!.id])).rows).toEqual([]);
 
     // Back from sign-in now goes to the app, and the person added joins by their address.
-    expect((await signIn()).headers.get("location")).toBe("/approvals");
+    expect((await signIn()).headers.get("location")).toBe("/tasks");
     useProvider(person({ userId: "user_sam", email: "sam@fieldline.test" }));
     const sam = await signIn();
-    expect(sam.headers.get("location")).toBe("/approvals");
+    expect(sam.headers.get("location")).toBe("/tasks");
     expect(((await (await call(tokenOf(sam)!, "GET", "/v1/me")).json()) as { id: string }).id).toBe(added[0]!.id);
   });
 
@@ -140,7 +140,7 @@ describe("signing in through WorkOS", () => {
     await s.db.query("INSERT INTO people (workspace_id, id, name, email, role) VALUES ($1, 'usr_m', 'Mo', 'mo@owner.test', 'member')", [w]);
     useProvider(person({ userId: "user_mo", email: "mo@owner.test" }));
     const member = await signIn();
-    expect(member.headers.get("location")).toBe("/approvals");
+    expect(member.headers.get("location")).toBe("/tasks");
     expect((await call(tokenOf(member)!, "POST", "/v1/setup", { name: "Mo", title: "", company: "Taken", agents_today: "", invites: [] })).status).toBe(403);
     expect(await setupState(owner)).toMatchObject({ needsSetup: true });
   });

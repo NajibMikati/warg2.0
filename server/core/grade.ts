@@ -8,6 +8,9 @@
  * and so counts against whichever side got it wrong, team or AI.
  */
 
+/** One import holds up to this many cases. The API enforces it and the Past cases page states it. */
+export const MAX_IMPORT_CASES = 5000;
+
 export type Value = string | number | boolean;
 
 /** One field a task is graded on. An amount matches within its tolerance, in the field's own unit (cents for money). */

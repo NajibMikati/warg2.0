@@ -227,7 +227,7 @@ describe("the logins production uses", () => {
     const state = /state=([^&]+)/.exec(out.headers.get("location")!)![1]!;
     const back = await finishSignIn(new Request(`http://warg.test/auth/callback?code=c&state=${state}`, { headers: { Cookie: out.headers.getSetCookie()[0]!.split(";")[0]! } }));
     setAuthProvider(null);
-    expect(back.headers.get("location")).toBe("/approvals");
+    expect(back.headers.get("location")).toBe("/tasks");
     const token = /warg_session=(ws_[^;]+)/.exec(back.headers.getSetCookie().join("\n"))![1]!;
     const made = await call(token, "POST", "/v1/agents", { name: "Roles agent", vendor: "sierra", limits: { refund: 10000 } });
     expect(made.status).toBe(201);

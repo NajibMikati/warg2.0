@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { gradeCase, verdictFor, type Case, type GradeField, type Step } from "@/server/core/grade";
+import { gradeCase, MAX_IMPORT_CASES, verdictFor, type Case, type GradeField, type Step } from "@/server/core/grade";
 import { newId } from "@/server/core/ids";
 import type { Tx } from "@/server/db/client";
 import { asCaller, authenticate, PERSON_SCOPE } from "./auth";
@@ -14,7 +14,7 @@ import { appendEvent } from "./ledger";
  * as captured. Warg never forwards them anywhere.
  */
 
-export const MAX_IMPORT_CASES = 5000;
+export { MAX_IMPORT_CASES };
 const MAX_BODY = 8 * 1024 * 1024;
 const MAX_STEPS = 100;
 const MAX_CASES_SHOWN = 50;

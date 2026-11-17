@@ -35,10 +35,10 @@ function Header({ active }: { active: string }) {
         <DocsSearch items={items} />
       </div>
       <div className="dx-actions">
-        <Link href={siteHref("/approvals")} className="pill pill--soft">
+        <Link href={siteHref("/tasks")} className="pill pill--soft">
           Sign in
         </Link>
-        <Link href={siteHref("/approvals")} className="pill pill--filled">
+        <Link href={siteHref("/tasks")} className="pill pill--filled">
           Run Warg in your browser
         </Link>
       </div>

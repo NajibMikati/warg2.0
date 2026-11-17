@@ -3,9 +3,7 @@
 import { Dialog, DialogBody, DialogContent, DialogHeader, Kbd } from "@/components/ui";
 
 const groups: { title: string; items: [string, string[]][] }[] = [
-  { title: "Everywhere", items: [["Search", ["⌘", "K"]], ["Keyboard shortcuts", ["?"]], ["Go to Approvals", ["G", "A"]], ["Go to Decisions", ["G", "D"]], ["Go to Customers", ["G", "C"]], ["Go to Audits", ["G", "U"]]] },
-  { title: "Approvals", items: [["Next and previous", ["J", "K"]], ["Approve", ["A"]], ["Reject", ["R"]], ["Change", ["E"]], ["Select for bulk approval", ["X"]], ["Confirm", ["Enter"]], ["Cancel", ["Esc"]]] },
-  { title: "Records", items: [["Next and previous record", ["J", "K"]], ["Search the table", ["/"]], ["Close", ["Esc"]]] },
+  { title: "Everywhere", items: [["Search", ["⌘", "K"]], ["Keyboard shortcuts", ["?"]], ["Go to Tasks", ["G", "T"]], ["Go to Cases", ["G", "C"]], ["Go to Past cases", ["G", "P"]], ["Go to Report", ["G", "R"]], ["Go to Agents", ["G", "G"]]] },
 ];
 
 export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {

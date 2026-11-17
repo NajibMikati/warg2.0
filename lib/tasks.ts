@@ -1,0 +1,115 @@
+/**
+ * The door to Warg 3.0's data: tasks, their cases and verdicts. Like lib/data, components never import lib/mock. The demo
+ * reads Fieldstone's cases; a signed-in workspace reads its own through /v1/tasks (components/tasks/use-tasks). Either way
+ * every grade and verdict comes from the same engine, server/core/grade.ts.
+ */
+import { demoCases, demoTasks, type DemoCase } from "./mock/tasks";
+import { gradeCase, lowerBound, verdictFor, type Case, type Grade, type GradeField, type Step, type Verdict } from "@/server/core/grade";
+
+export type { Grade, GradeField, Step, Verdict };
+export { MAX_IMPORT_CASES } from "@/server/core/grade";
+
+export type TaskView = {
+  id: string;
+  name: string;
+  bar: number;
+  fields: GradeField[];
+  verdict: Verdict;
+  /** Demo only: what the task is, and where its cases and outcomes are read from. */
+  noun?: string;
+  reads?: { cases: string; outcomes: string };
+  agent?: string;
+};
+
+export type CaseView = {
+  id: string;
+  taskId: string;
+  ref: string;
+  title?: string;
+  source: "past" | "live";
+  openedAt?: string;
+  closedAt?: string;
+  team: Step[];
+  ai: Step[];
+  outcome?: Case["outcome"];
+  grade: Grade;
+};
+
+const byTask = new Map<string, DemoCase[]>();
+for (const c of demoCases) byTask.set(c.taskId, [...(byTask.get(c.taskId) ?? []), c]);
+
+const taskViews: TaskView[] = demoTasks.map((t) => ({ ...t, verdict: verdictFor(t, byTask.get(t.id) ?? []) }));
+
+const caseView = (c: DemoCase): CaseView => {
+  const task = demoTasks.find((t) => t.id === c.taskId)!;
+  return { id: c.id, taskId: c.taskId, ref: c.ref, title: c.title, source: c.source, openedAt: c.openedAt, closedAt: c.closedAt, team: c.team, ai: c.ai, outcome: c.outcome, grade: gradeCase(task, c) };
+};
+
+export const listDemoTasks = () => taskViews;
+export const getDemoTask = (id: string) => taskViews.find((t) => t.id === id);
+
+/** Newest first, like the record. */
+export function listDemoCases(taskId?: string): CaseView[] {
+  const cases = taskId ? (byTask.get(taskId) ?? []) : demoCases;
+  return [...cases].sort((a, b) => b.openedAt.localeCompare(a.openedAt)).map(caseView);
+}
+
+export function getDemoCase(id: string) {
+  const c = demoCases.find((x) => x.id === id);
+  return c ? caseView(c) : undefined;
+}
+
+/** How the lowest supported rate moved as cases were graded, one point a week, for the verdict's chart. */
+export function demoTrend(taskId: string) {
+  const task = demoTasks.find((t) => t.id === taskId);
+  if (!task) return [];
+  const closed = (byTask.get(taskId) ?? []).filter((c) => c.closedAt).sort((a, b) => a.closedAt!.localeCompare(b.closedAt!));
+  const weeks: { week: string; lower: number; rate: number; graded: number }[] = [];
+  let right = 0;
+  let n = 0;
+  let next = closed[0] ? weekEnd(closed[0].closedAt!) : "";
+  for (const c of closed) {
+    while (c.closedAt! > next) {
+      if (n) weeks.push({ week: next.slice(0, 10), lower: lowerBound(right, n), rate: right / n, graded: n });
+      // The next day is always in the next week: weekEnd is the last second of a Sunday.
+      next = weekEnd(new Date(Date.parse(next) + 86_400_000).toISOString());
+    }
+    const g = gradeCase(task, c);
+    if (g.status === "graded") {
+      n++;
+      if (g.ai === "right") right++;
+    }
+  }
+  if (n) weeks.push({ week: next.slice(0, 10), lower: lowerBound(right, n), rate: right / n, graded: n });
+  return weeks;
+}
+
+function weekEnd(iso: string) {
+  const d = new Date(iso);
+  const end = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + ((7 - d.getUTCDay()) % 7), 23, 59, 59));
+  return end.toISOString();
+}
+
+/** Past-case imports, as the Past cases page lists them: one per task, last month's closed cases. */
+export function demoImports() {
+  return demoTasks.map((t) => {
+    const past = (byTask.get(t.id) ?? []).filter((c) => c.source === "past");
+    const verdict = verdictFor(t, past);
+    return { taskId: t.id, task: t.name, from: t.reads.cases, outcomes: t.reads.outcomes, cases: past.length, first: past[0]?.openedAt, last: past.at(-1)?.openedAt, importedAt: "2026-10-02T15:10:00Z", verdict };
+  });
+}
+
+/** Words for the screens. */
+export const pct = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+export const stepLabel = (action: string) => (action.startsWith("missing ") ? `Never set ${action.slice(8)}` : action.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()));
+
+/** One sentence for a verdict, the way a risk team reads it. */
+export function verdictSentence(t: Pick<TaskView, "verdict" | "noun" | "name">) {
+  const v = t.verdict;
+  const noun = t.noun ?? "case";
+  if (!v.graded) return "No graded cases yet. Import last month's closed cases to get a first verdict.";
+  const right = `The AI was right on ${v.aiRight.toLocaleString("en-US")} of ${v.graded.toLocaleString("en-US")} ${noun}s (${pct(v.rate)}).`;
+  if (v.verdict === "go") return `${right} The evidence supports at least ${pct(v.lower)}, which clears your ${pct(v.bar, 0)} bar.`;
+  if (v.needed === null) return `${right} That is below your ${pct(v.bar, 0)} bar, so more cases will not get there. Fix where it fails first.`;
+  return `${right} The evidence supports at least ${pct(v.lower)}, short of your ${pct(v.bar, 0)} bar. About ${v.needed.toLocaleString("en-US")} more cases at this rate would clear it.`;
+}
