@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { createSession } from "@/server/admin";
+import { verdictFor, type Case } from "@/server/core/grade";
 import { call, setup, type Setup } from "./helpers";
 
 let s: Setup;
@@ -95,4 +96,25 @@ describe("isolation", () => {
     const out = await body(await call(s.liveKey, "GET", "/v1/tasks"));
     expect(out.data[0]).toMatchObject({ id: taskId, bar: 0.97, verdict: { verdict: "not_yet" } });
   });
+});
+
+describe("stored grades", () => {
+  it("always match the engine run over the raw tracks", async () => {
+    const api = await body(await call(priya, "GET", `/v1/tasks/${taskId}`));
+    const { rows } = await s.db.query<{ id: string; team: Case["team"]; ai: Case["ai"]; outcome: Case["outcome"] | null }>("SELECT id, team, ai, outcome FROM cases WHERE task_id = $1", [taskId]);
+    const fresh = verdictFor({ bar: 0.97, fields: [{ name: "decision", kind: "exact" }, { name: "amount", kind: "amount", tolerance: 0 }] }, rows.map((r) => ({ ...r, outcome: r.outcome ?? undefined })));
+    expect(api.verdict).toEqual(fresh);
+  });
+
+  it("answers a verdict over five thousand cases quickly, without reading their tracks", async () => {
+    const big = (await body(await call(priya, "POST", "/v1/tasks", { name: "Bulk", bar: 0.97, fields: [{ name: "decision", kind: "exact" }, { name: "amount", kind: "amount", tolerance: 0 }] }))).id;
+    const cases = Array.from({ length: 5000 }, (_, i) => refund(`bulk_${i}`, 100, i % 400 === 0 ? 200 : 100, 100));
+    expect((await call(s.liveKey, "POST", `/v1/tasks/${big}/cases`, { cases })).status).toBe(201);
+    const t0 = performance.now();
+    const v = (await body(await call(priya, "GET", `/v1/tasks/${big}`))).verdict;
+    const ms = performance.now() - t0;
+    expect(v).toMatchObject({ graded: 5000, aiRight: 4987, failures: [{ where: "issue_refund", cases: 13 }] });
+    // The in-memory Postgres in tests is far slower than Neon; this guards against reading every case again.
+    expect(ms).toBeLessThan(1500);
+  }, 60_000);
 });

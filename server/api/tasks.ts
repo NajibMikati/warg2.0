@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { gradeCase, MAX_IMPORT_CASES, verdictFor, type Case, type GradeField, type Step } from "@/server/core/grade";
+import { gradeCase, gradeColumns, MAX_IMPORT_CASES, verdictFromTally, type Case, type GradeField, type Step, type Tally } from "@/server/core/grade";
 import { newId } from "@/server/core/ids";
 import type { Tx } from "@/server/db/client";
 import { asCaller, authenticate, PERSON_SCOPE } from "./auth";
@@ -18,8 +18,6 @@ export { MAX_IMPORT_CASES };
 const MAX_BODY = 8 * 1024 * 1024;
 const MAX_STEPS = 100;
 const MAX_CASES_SHOWN = 50;
-/** How many cases a verdict reads. A task with more is graded on its most recent ones, and says so. */
-export const MAX_GRADED = 50_000;
 
 type IdCtx = { params: Promise<{ id: string }> };
 
@@ -76,10 +74,28 @@ async function loadTask(tx: Tx, id: string) {
   return taskOf(row);
 }
 
+/**
+ * A task's verdict, from two aggregates over the grades kept on its cases. No case's tracks are read, so this costs the
+ * same for a hundred cases or a million.
+ */
 async function verdictOf(tx: Tx, task: ReturnType<typeof taskOf>) {
-  const rows = (await tx.query<CaseRow>("SELECT id, team, ai, outcome FROM cases WHERE task_id = $1 ORDER BY created_at DESC LIMIT $2", [task.id, MAX_GRADED])).rows;
-  return { ...verdictFor(task, rows.map(asCase)), capped: rows.length === MAX_GRADED };
+  const n = (v: unknown) => Number(v ?? 0);
+  const totals = (
+    await tx.query<{ graded: unknown; open: unknown; ai_right: unknown; team_right: unknown; caught: unknown }>(
+      `SELECT count(*) FILTER (WHERE graded) AS graded, count(*) FILTER (WHERE NOT graded) AS open,
+              count(*) FILTER (WHERE ai_right) AS ai_right, count(*) FILTER (WHERE team_right) AS team_right,
+              count(*) FILTER (WHERE ai_right AND NOT team_right) AS caught
+       FROM cases WHERE task_id = $1`,
+      [task.id],
+    )
+  ).rows[0]!;
+  const failures = (await tx.query<{ ai_where: string; cases: unknown }>("SELECT ai_where, count(*) AS cases FROM cases WHERE task_id = $1 AND graded AND NOT ai_right AND ai_where IS NOT NULL GROUP BY ai_where", [task.id])).rows;
+  const tally: Tally = { graded: n(totals.graded), open: n(totals.open), aiRight: n(totals.ai_right), teamRight: n(totals.team_right), aiCaughtTeam: n(totals.caught), failures: failures.map((f) => ({ where: f.ai_where, cases: n(f.cases) })) };
+  return verdictFromTally(task, tally);
 }
+
+/** The grade columns for a case, as one row of the update or insert that changed it. */
+const graded = (task: Pick<ReturnType<typeof taskOf>, "fields">, c: Case) => gradeColumns(gradeCase(task, c));
 
 export const createTask = endpoint(async (req: Request) => {
   const { db, caller } = await authenticate(req, PERSON_SCOPE, "other");
@@ -139,10 +155,11 @@ export const importCases = endpoint(async (req: Request, ctx: IdCtx) => {
   const out = await asCaller(db, caller, async (tx) => {
     const task = await loadTask(tx, id);
     const ids = input.cases.map(() => newId("cas"));
+    const grades = input.cases.map((c) => graded(task, { id: c.id, team: c.team, ai: c.ai, outcome: c.outcome }));
     const { rows } = await tx.query<{ id: string }>(
-      `INSERT INTO cases (workspace_id, mode, id, task_id, external_id, source, opened_at, closed_at, team, ai, outcome)
-       SELECT $1, $2, cid, $3, ext, $4, op, cl, tm::jsonb, ai::jsonb, oc::jsonb
-       FROM unnest($5::text[], $6::text[], $7::timestamptz[], $8::timestamptz[], $9::text[], $10::text[], $11::text[]) AS t(cid, ext, op, cl, tm, ai, oc)
+      `INSERT INTO cases (workspace_id, mode, id, task_id, external_id, source, opened_at, closed_at, team, ai, outcome, graded, ai_right, team_right, ai_where)
+       SELECT $1, $2, cid, $3, ext, $4, op, cl, tm::jsonb, ai::jsonb, oc::jsonb, g, ar, tr, wh
+       FROM unnest($5::text[], $6::text[], $7::timestamptz[], $8::timestamptz[], $9::text[], $10::text[], $11::text[], $12::boolean[], $13::boolean[], $14::boolean[], $15::text[]) AS t(cid, ext, op, cl, tm, ai, oc, g, ar, tr, wh)
        ON CONFLICT (workspace_id, mode, task_id, external_id) DO NOTHING
        RETURNING id`,
       [
@@ -157,6 +174,10 @@ export const importCases = endpoint(async (req: Request, ctx: IdCtx) => {
         input.cases.map((c) => JSON.stringify(c.team)),
         input.cases.map((c) => JSON.stringify(c.ai)),
         input.cases.map((c) => (c.outcome ? JSON.stringify(c.outcome) : null)),
+        grades.map((g) => g.graded),
+        grades.map((g) => g.ai_right),
+        grades.map((g) => g.team_right),
+        grades.map((g) => g.ai_where),
       ],
     );
     const imported = rows.length;
@@ -201,7 +222,9 @@ export const captureAction = endpoint(async (req: Request, ctx: IdCtx) => {
     const row = await loadCase(tx, id);
     if (row.ai.length >= MAX_STEPS) throw new ApiError("invalid_request", `A track holds up to ${MAX_STEPS} steps.`);
     const n = row.ai.length + 1;
-    await tx.query("UPDATE cases SET ai = ai || $2::jsonb, updated_at = now() WHERE id = $1", [id, JSON.stringify([s])]);
+    const task = await loadTask(tx, row.task_id);
+    const g = graded(task, { ...asCase(row), ai: [...row.ai, s] });
+    await tx.query("UPDATE cases SET ai = ai || $2::jsonb, graded = $3, ai_right = $4, team_right = $5, ai_where = $6, updated_at = now() WHERE id = $1", [id, JSON.stringify([s]), g.graded, g.ai_right, g.team_right, g.ai_where]);
     await appendEvent(tx, caller, { type: "case.action_captured", subject: id, occurredAt: new Date(), payload: { step: n, action: s.action, fields: s.fields } });
     return { case_id: id, step: n, captured: true, sent: false, reply: capturedReply(id, n, s) };
   });
@@ -220,7 +243,8 @@ export const setOutcome = endpoint(async (req: Request, ctx: IdCtx) => {
     const row = await loadCase(tx, id);
     const task = await loadTask(tx, row.task_id);
     const before = gradeCase(task, asCase(row));
-    const updated = (await tx.query<CaseRow>("UPDATE cases SET outcome = $2::jsonb, closed_at = coalesce(closed_at, now()), updated_at = now() WHERE id = $1 RETURNING *", [id, JSON.stringify(o)])).rows[0]!;
+    const g = graded(task, { ...asCase(row), outcome: o });
+    const updated = (await tx.query<CaseRow>("UPDATE cases SET outcome = $2::jsonb, closed_at = coalesce(closed_at, now()), graded = $3, ai_right = $4, team_right = $5, ai_where = $6, updated_at = now() WHERE id = $1 RETURNING *", [id, JSON.stringify(o), g.graded, g.ai_right, g.team_right, g.ai_where])).rows[0]!;
     const result = caseOut(task, updated);
     await appendEvent(tx, caller, { type: "case.outcome", subject: id, occurredAt: new Date(), payload: { by: caller.person?.id ?? caller.keyId, outcome: o, before: before.status === "graded" ? { ai: before.ai, team: before.team } : null, after: result.grade.status === "graded" ? { ai: result.grade.ai, team: result.grade.team } : null } });
     return result;

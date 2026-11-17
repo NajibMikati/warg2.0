@@ -198,36 +198,49 @@ export type Verdict = {
   aiCaughtTeam: number;
 };
 
-/** The answer for one task: go, or not yet with what it would take. */
+/** What a verdict is made from: counts, which a database can add up without reading a single case. */
+export type Tally = { graded: number; open: number; aiRight: number; teamRight: number; aiCaughtTeam: number; failures: { where: string; cases: number }[] };
+
+/** The answer for one task from its counts: go, or not yet with what it would take. */
+export function verdictFromTally(task: Pick<Task, "bar">, t: Tally): Verdict {
+  const lower = lowerBound(t.aiRight, t.graded, task.bar);
+  const go = t.graded > 0 && lower >= task.bar;
+  return {
+    verdict: go ? "go" : "not_yet",
+    graded: t.graded,
+    open: t.open,
+    aiRight: t.aiRight,
+    teamRight: t.teamRight,
+    rate: t.graded ? t.aiRight / t.graded : 0,
+    lower,
+    teamRate: t.graded ? t.teamRight / t.graded : 0,
+    bar: task.bar,
+    needed: go ? 0 : casesNeeded(t.aiRight, t.graded, task.bar),
+    failures: [...t.failures].sort((a, b) => b.cases - a.cases || a.where.localeCompare(b.where)),
+    aiCaughtTeam: t.aiCaughtTeam,
+  };
+}
+
+/** The answer for one task from its cases. */
 export function verdictFor(task: Pick<Task, "bar" | "fields">, cases: Case[]): Verdict {
-  let graded = 0;
-  let aiRight = 0;
-  let teamRight = 0;
-  let aiCaughtTeam = 0;
+  const t: Tally = { graded: 0, open: 0, aiRight: 0, teamRight: 0, aiCaughtTeam: 0, failures: [] };
   const fails = new Map<string, number>();
   for (const c of cases) {
     const g = gradeCase(task, c);
-    if (g.status === "open") continue;
-    graded++;
-    if (g.ai === "right") aiRight++;
-    if (g.team === "right") teamRight++;
-    if (g.ai === "right" && g.team === "wrong") aiCaughtTeam++;
+    if (g.status === "open") {
+      t.open++;
+      continue;
+    }
+    t.graded++;
+    if (g.ai === "right") t.aiRight++;
+    if (g.team === "right") t.teamRight++;
+    if (g.ai === "right" && g.team === "wrong") t.aiCaughtTeam++;
     if (g.ai === "wrong" && g.where) fails.set(g.where, (fails.get(g.where) ?? 0) + 1);
   }
-  const lower = lowerBound(aiRight, graded, task.bar);
-  const go = graded > 0 && lower >= task.bar;
-  return {
-    verdict: go ? "go" : "not_yet",
-    graded,
-    open: cases.length - graded,
-    aiRight,
-    teamRight,
-    rate: graded ? aiRight / graded : 0,
-    lower,
-    teamRate: graded ? teamRight / graded : 0,
-    bar: task.bar,
-    needed: go ? 0 : casesNeeded(aiRight, graded, task.bar),
-    failures: [...fails].map(([where, n]) => ({ where, cases: n })).sort((a, b) => b.cases - a.cases || a.where.localeCompare(b.where)),
-    aiCaughtTeam,
-  };
+  t.failures = [...fails].map(([where, n]) => ({ where, cases: n }));
+  return verdictFromTally(task, t);
 }
+
+/** A grade as the database keeps it on the case's row. */
+export const gradeColumns = (g: Grade) =>
+  g.status === "open" ? { graded: false, ai_right: null, team_right: null, ai_where: null } : { graded: true, ai_right: g.ai === "right", team_right: g.team === "right", ai_where: g.ai === "wrong" ? (g.where ?? null) : null };
