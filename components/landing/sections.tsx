@@ -16,6 +16,8 @@ export function Hero({ children }: { children: React.ReactNode }) {
     <section className="landing-hero landing-container" aria-labelledby="hero-title">
       <h1 id="hero-title" className="type-hero">
         {hero.title}
+        {/* The same grey second line the product pages use under their statement. */}
+        <span className="product-statement__sub">{hero.line}</span>
       </h1>
       <div className="landing-hero__ctas">
         <Link href={hero.primary.href} className="pill pill--filled pill--lg">
@@ -159,8 +161,8 @@ export function Changelog() {
   );
 }
 
-/** The posts the landing page features, from the blog (content/blog.ts): the money ones lead. */
-const FEATURED = ["reconciling-money-your-agents-move", "every-agent-needs-a-limit", "what-an-auditor-will-ask"];
+/** The posts the landing page features, from the blog (content/blog.ts): the pivot leads. */
+const FEATURED = ["know-which-work-ai-can-take-over", "what-an-auditor-will-ask"];
 
 export function Highlights() {
   const latest = FEATURED.map((slug) => blog.find((p) => p.slug === slug)).filter((p) => p !== undefined);

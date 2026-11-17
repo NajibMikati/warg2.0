@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { pricing } from "@/content/landing";
 import { breadcrumbs, jsonLd, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata({ title: "Pricing", description: `Warg pricing: start free in your browser. ${pricing.note}`, path: "/pricing" });
+export const metadata: Metadata = pageMetadata({ title: "Pricing", description: `Warg pricing: start with a pilot on last month's cases. ${pricing.note}`, path: "/pricing" });
 
 export default function PricingPage() {
   return (

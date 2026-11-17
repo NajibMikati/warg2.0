@@ -77,7 +77,7 @@ const core: Integration[] = [
     setup: agentSetup("Decagon", customerActions),
     shot: { still: "w-agent", label: "A Decagon support agent in Warg: its autonomy, its limits and a suggested higher limit." },
     tone: "petrol",
-    products: ["agents", "approvals", "customers"],
+    products: ["shadow", "verdicts", "grading"],
     templates: ["refund-approval", "promises-and-mass-email"],
   },
   {
@@ -94,7 +94,7 @@ const core: Integration[] = [
     setup: agentSetup("Sierra", "refunds, store credit, promises and access grants"),
     shot: { still: "w-agent-phone", label: "A Sierra phone agent's settings in Warg, with Watch only switched on." },
     tone: "sage",
-    products: ["agents", "approvals"],
+    products: ["shadow", "verdicts"],
     templates: ["refund-approval", "sensitive-system-access"],
   },
   {
@@ -111,7 +111,7 @@ const core: Integration[] = [
     setup: agentSetup("Intercom", customerActions),
     shot: { still: "w-connect", label: "Warg's Connect agent dialog, choosing where the agent runs: Decagon, Sierra, Intercom and more." },
     tone: "mist",
-    products: ["agents", "approvals", "customers"],
+    products: ["shadow", "verdicts", "grading"],
     templates: ["refund-approval", "return-terms-in-refund-messages"],
   },
   {
@@ -128,7 +128,7 @@ const core: Integration[] = [
     setup: agentSetup("Zendesk", customerActions),
     shot: { still: "w-connect", label: "Warg's Connect agent dialog, choosing where the agent runs." },
     tone: "stone",
-    products: ["agents", "customers"],
+    products: ["shadow", "grading"],
     templates: ["refund-approval", "only-confirmed-delivery-dates"],
   },
   {
@@ -145,7 +145,7 @@ const core: Integration[] = [
     setup: agentSetup("Salesforce", "discounts and promises"),
     shot: { still: "w-connect", label: "Warg's Connect agent dialog, choosing where the agent runs." },
     tone: "petrol",
-    products: ["agents", "policies"],
+    products: ["shadow", "verdicts"],
     templates: ["discount-and-purchase-order-approval"],
   },
   {
@@ -162,7 +162,7 @@ const core: Integration[] = [
     setup: systemSetup("Stripe"),
     shot: { still: "w-audits", label: "Warg's money checks: matched payments, exceptions and what Stripe paid beside what Warg approved." },
     tone: "ink",
-    products: ["money", "reports"],
+    products: ["grading", "reports"],
     templates: ["refund-approval"],
   },
   {
@@ -179,7 +179,7 @@ const core: Integration[] = [
     setup: systemSetup("NetSuite"),
     shot: { still: "w-audits", label: "Warg's money checks: matched payments and exceptions." },
     tone: "clay",
-    products: ["money", "reports"],
+    products: ["grading", "reports"],
     templates: ["discount-and-purchase-order-approval"],
   },
   {
@@ -196,7 +196,7 @@ const core: Integration[] = [
     setup: systemSetup("Shopify"),
     shot: { still: "w-audits", label: "Warg's money checks: matched payments and exceptions, system by system." },
     tone: "sage",
-    products: ["money", "reports"],
+    products: ["grading", "reports"],
     templates: ["refund-approval"],
   },
   {
@@ -213,7 +213,7 @@ const core: Integration[] = [
     setup: ["In Warg, open Settings, then Notifications, and connect Slack.", "Choose what reaches Slack: approvals assigned to you, ones close to timing out, limit suggestions.", "Decide in the thread. Warg replies with what happened and where it is recorded."],
     shot: { slack: true },
     tone: "ink",
-    products: ["approvals"],
+    products: ["verdicts"],
     templates: ["refund-approval"],
   },
   {
@@ -230,7 +230,7 @@ const core: Integration[] = [
     setup: ["Install the SDK from npm, or call the same HTTP API from any language.", "Before an action, call warg.check with the agent, the action and the amount.", "Act on the outcome. Every check lands on the same record as every other agent's actions."],
     shot: { terminal: true },
     tone: "ink",
-    products: ["agents"],
+    products: ["shadow"],
     templates: ["discount-and-purchase-order-approval"],
   },
 ];
@@ -323,12 +323,12 @@ const catalog: Entry[] = [
 const tones: PanelTone[] = ["petrol", "sage", "clay", "stone", "mist", "ink"];
 
 const byKind: Record<IntegrationKind, (e: Entry) => Pick<Integration, "seoTitle" | "reads" | "acts" | "setup" | "shot" | "products" | "templates">> = {
-  agent: (e) => ({ seoTitle: `Refund approvals and audit for ${e.name} agents`, reads: agentReads, acts: { heading: "What Warg can approve or block", items: ["Refunds", "Store credit", "Goodwill payments", "Promises to customers"] }, setup: agentSetup(e.name, customerActions), shot: { still: "w-connect", label: "Warg's Connect agent dialog, choosing where the agent runs." }, products: ["agents", "approvals", "customers"], templates: ["refund-approval", "return-terms-in-refund-messages"] }),
-  system: (e) => ({ seoTitle: `${e.name} reconciliation for AI agent actions`, reads: systemReads("payment"), acts: checks, setup: systemSetup(e.name), shot: { still: "w-audits", label: "Warg's money checks: matched payments and exceptions." }, products: ["money", "reports"], templates: ["refund-approval"] }),
-  chat: (e) => ({ seoTitle: `Approve AI agent actions in ${e.name}`, reads: [`Nothing from your ${e.name} workspace beyond Warg's own messages and the decisions made on them.`], acts: { heading: `What reaches ${e.name}`, items: ["Approvals assigned to you", "Approvals close to timing out", "Limit suggestions", "Audit exceptions"] }, setup: [`In Warg, open Settings, then Notifications, and connect ${e.name}.`, "Choose what reaches it, and for whom.", "Decide from the message, or open the case in Warg."], shot: { still: "notifications", label: "Warg's notification settings." }, products: ["approvals"], templates: ["refund-approval"] }),
+  agent: (e) => ({ seoTitle: `Refund approvals and audit for ${e.name} agents`, reads: agentReads, acts: { heading: "What Warg can approve or block", items: ["Refunds", "Store credit", "Goodwill payments", "Promises to customers"] }, setup: agentSetup(e.name, customerActions), shot: { still: "w-connect", label: "Warg's Connect agent dialog, choosing where the agent runs." }, products: ["shadow", "verdicts", "grading"], templates: ["refund-approval", "return-terms-in-refund-messages"] }),
+  system: (e) => ({ seoTitle: `${e.name} reconciliation for AI agent actions`, reads: systemReads("payment"), acts: checks, setup: systemSetup(e.name), shot: { still: "w-audits", label: "Warg's money checks: matched payments and exceptions." }, products: ["grading", "reports"], templates: ["refund-approval"] }),
+  chat: (e) => ({ seoTitle: `Approve AI agent actions in ${e.name}`, reads: [`Nothing from your ${e.name} workspace beyond Warg's own messages and the decisions made on them.`], acts: { heading: `What reaches ${e.name}`, items: ["Approvals assigned to you", "Approvals close to timing out", "Limit suggestions", "Audit exceptions"] }, setup: [`In Warg, open Settings, then Notifications, and connect ${e.name}.`, "Choose what reaches it, and for whom.", "Decide from the message, or open the case in Warg."], shot: { still: "notifications", label: "Warg's notification settings." }, products: ["verdicts"], templates: ["refund-approval"] }),
   sdk: () => ({ seoTitle: "", reads: [], acts: { heading: "", items: [] }, setup: [], shot: { terminal: true }, products: [], templates: [] }),
-  comms: (e) => ({ seoTitle: `Check AI agent campaigns and messages in ${e.name}`, reads: e.reads ?? ["Each campaign or message before it sends: the audience, the content and who it is from.", "What the agent promised, so it is tracked as a commitment."], acts: e.acts ?? { heading: "What Warg checks", items: ["Audience size over your limit", "Required wording, such as terms", "Statements an agent must never make", "Promises with a date"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose which campaigns and messages Warg checks.", "Start from a template, such as Promises and mass email, and change any step."], shot: { still: "w-policies", label: "Warg's policies, including customer checks." }, products: ["customers", "policies"], templates: ["promises-and-mass-email", "return-terms-in-refund-messages"] }),
-  it: (e) => ({ seoTitle: `Approvals for AI agent access requests in ${e.name}`, reads: ["The access an agent proposes: the system, the person and the level.", "The person's role and manager, to find who may approve it."], acts: { heading: "What Warg can approve or block", items: ["Access to sensitive systems", "Changes to payroll and finance tools", "Removals, when someone leaves"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose the systems that always need a person.", "Start from the Sensitive system access template."], shot: { still: "w-agents", label: "Warg's agents, including the IT agent." }, products: ["agents", "policies"], templates: ["sensitive-system-access"] }),
+  comms: (e) => ({ seoTitle: `Check AI agent campaigns and messages in ${e.name}`, reads: e.reads ?? ["Each campaign or message before it sends: the audience, the content and who it is from.", "What the agent promised, so it is tracked as a commitment."], acts: e.acts ?? { heading: "What Warg checks", items: ["Audience size over your limit", "Required wording, such as terms", "Statements an agent must never make", "Promises with a date"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose which campaigns and messages Warg checks.", "Start from a template, such as Promises and mass email, and change any step."], shot: { still: "w-policies", label: "Warg's policies, including customer checks." }, products: ["grading", "verdicts"], templates: ["promises-and-mass-email", "return-terms-in-refund-messages"] }),
+  it: (e) => ({ seoTitle: `Approvals for AI agent access requests in ${e.name}`, reads: ["The access an agent proposes: the system, the person and the level.", "The person's role and manager, to find who may approve it."], acts: { heading: "What Warg can approve or block", items: ["Access to sensitive systems", "Changes to payroll and finance tools", "Removals, when someone leaves"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose the systems that always need a person.", "Start from the Sensitive system access template."], shot: { still: "w-agents", label: "Warg's agents, including the IT agent." }, products: ["shadow", "verdicts"], templates: ["sensitive-system-access"] }),
   data: (e) => ({ seoTitle: `Send AI agent decisions to ${e.name}`, reads: ["Nothing. Warg only writes to the destination you choose."], acts: { heading: "What Warg sends", items: ["Every decision, with who or what decided and why", "Money checks and their results", "Customer checks and commitments", "Signed monthly reports"] }, setup: [`In Warg, open Settings, then Integrations, and connect ${e.name}.`, "Choose what to send.", "Records arrive as they happen."], shot: { still: "w-audits", label: "The record Warg sends: decisions, checks and reports." }, products: ["reports"], templates: [] }),
 };
 

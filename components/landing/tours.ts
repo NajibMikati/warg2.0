@@ -382,6 +382,82 @@ const slackSettingsTour: TourStep[] = [
   { find: (d) => smallest(d, "h1, h2", /^Notifications$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
+/* ------------------------------------------------------------------------------ Warg 3.0 */
+
+const taskRow = (d: Document, name: RegExp) => byText(d, "#main li", name);
+const badge = (d: Document, text: RegExp) => smallest(d, "#main span", text);
+
+/**
+ * Hero, looping, no camera: past cases graded and a task reaching go. Tasks with their verdicts, the refund task's page
+ * where the evidence clears the bar, then one case with the team and the AI side by side, and back.
+ */
+const tasksHeroTour: TourStep[] = [
+  { find: (d) => taskRow(d, /^Refund requests/), act: "hover", wait: 1100 },
+  { find: (d) => taskRow(d, /^Claims intake/), act: "hover", wait: 1100 },
+  { find: (d) => byText(d, "#main a", /^Refund requests$/), act: "click", wait: 1200 },
+  { find: (d) => smallest(d, "#main div", /^Go\. The AI was right/), act: "hover", wait: 1600 },
+  { find: (d) => smallest(d, "#main span", /cleared the/), act: "hover", wait: 1300 },
+  { find: (d) => navLink(d, "/cases"), act: "click", wait: 1000 },
+  // The newest cases are still open. Open the first where a side was wrong, so the case shows what grading found.
+  { find: (d) => [...d.querySelectorAll("#main tbody tr")].find((t) => /Wrong/.test(t.textContent ?? "")), act: "scroll", wait: 600 },
+  { find: (d) => [...d.querySelectorAll("#main tbody tr")].find((t) => /Wrong/.test(t.textContent ?? ""))?.querySelector("a"), act: "click", wait: 1200 },
+  { find: (d) => smallest(d, "#main span", /^Differs from the outcome$/), act: "hover", wait: 1400 },
+  { find: (d) => smallest(d, "#main span", /^Captured, never sent$/), act: "hover", wait: 1200 },
+  { find: (d) => navLink(d, "/tasks"), act: "click", wait: 1300 },
+];
+
+/** Start with last month: closed cases imported, each with a first verdict. Camera on the imports, then a task. */
+const pastCasesTour: TourStep[] = [
+  { find: (d) => smallest(d, "#main h2", /^Imports$/), act: "hover", scroll: true, wait: 700 },
+  { find: (d) => byText(d, "#main li", /^Refund requests/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Refund requests/) }, wait: 1500 },
+  { find: (d) => byText(d, "#main li", /^Claims intake/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Claims intake/) }, wait: 1500 },
+  { find: (d) => byText(d, "#main a", /^Refund requests$/), act: "click", shot: "wide", wait: 1200 },
+  { find: (d) => smallest(d, "#main div", /^Go\. The AI was right/), act: "hover", wait: 1600 },
+];
+
+/** Beside your team: one claim, the team's steps and the AI's, and where the AI's reserve differs from the outcome. */
+const besideTour: TourStep[] = [
+  { find: (d) => smallest(d, "#main h2", /^What really happened$/), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "#main h2", /^What really happened$/)) }, wait: 1500 },
+  { find: (d) => smallest(d, "#main h2", /^The team$/), act: "hover", shot: "wide", wait: 1000 },
+  { find: (d) => smallest(d, "#main span", /^Captured, never sent$/), act: "hover", wait: 1200 },
+  { find: (d) => badge(d, /^Differs from the outcome$/), act: "hover", shot: { zoom: 1.35, find: (d) => region(badge(d, /^Differs from the outcome$/)) }, wait: 1800 },
+  { find: (d) => smallest(d, "#main p", /first went wrong at/), act: "hover", shot: "wide", wait: 1400 },
+];
+
+/** Graded by what happened: cases changed after closing, one opened, and the reversal that flipped the team's grade. */
+const gradedTour: TourStep[] = [
+  { find: (d) => tab(d, /^Changed after closing$/), act: "click", wait: 1000 },
+  { find: (d) => firstIn(d, "#main tbody tr"), act: "hover", shot: { zoom: 1.3, find: (d) => firstIn(d, "#main tbody tr") }, wait: 1500 },
+  { find: (d) => firstIn(d, "#main tbody tr a"), act: "click", shot: "wide", wait: 1200 },
+  { find: (d) => smallest(d, "div", /^Changed after closing\./), act: "hover", shot: { zoom: 1.3 }, wait: 1800 },
+  { find: (d) => smallest(d, "#main span", /^Team/), act: "hover", shot: "wide", wait: 1400 },
+];
+
+/** A verdict you can sign: every task, go or not yet, and the export a risk team signs. */
+const verdictTour: TourStep[] = [
+  { find: (d) => smallest(d, "#main p", /are ready to hand over/), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "#main p", /are ready to hand over/)) }, wait: 1500 },
+  { find: (d) => smallest(d, "#main p", /short of your/), act: "hover", scroll: true, shot: "wide", wait: 1500 },
+  { find: (d) => smallest(d, "#main p", /more cases will not get there/), act: "hover", scroll: true, wait: 1500 },
+  { find: (d) => button(d, /^Export to sign$/), act: "hover", shot: { zoom: 1.4, find: (d) => button(d, /^Export to sign$/) }, wait: 1600 },
+];
+
+/** Grading, for its product page: the task the AI is not ready for, and where it fails. */
+const failuresTour: TourStep[] = [
+  { find: (d) => smallest(d, "#main div", /^Not yet\. The AI was right/), act: "hover", wait: 1400 },
+  { find: (d) => smallest(d, "#main h2", /^Where the AI fails$/), act: "hover", shot: { zoom: 1.3, find: (d) => region(smallest(d, "#main li", /^Set reserve/)) }, wait: 1800 },
+  { find: (d) => smallest(d, "#main h2", /^Where a side was wrong$/), act: "hover", scroll: true, shot: "wide", wait: 1200 },
+  { find: (d) => firstIn(d, "#main tbody tr a"), act: "click", wait: 1200 },
+  { find: (d) => badge(d, /^Differs from the outcome$/), act: "hover", wait: 1500 },
+];
+
+/** Verdicts, for its product page: a task that needs more cases, and how many. */
+const neededTour: TourStep[] = [
+  { find: (d) => smallest(d, "#main div", /^Not yet\. The AI was right/), act: "hover", shot: { zoom: 1.25 }, wait: 1800 },
+  { find: (d) => smallest(d, "#main h2", /^The evidence against the bar$/), act: "hover", shot: "wide", wait: 1200 },
+  { find: (d) => smallest(d, "#main h3", /^Lowest supported rate, week by week$/), act: "hover", scroll: true, wait: 1600 },
+  { find: (d) => button(d, /^Export verdict$/), act: "hover", wait: 1200 },
+];
+
 export const tours = {
   hero: heroTour,
   approvals: approvalsTour,
@@ -412,6 +488,13 @@ export const tours = {
   health: healthTour,
   customersList: customersListTour,
   slackSettings: slackSettingsTour,
+  tasksHero: tasksHeroTour,
+  pastCases: pastCasesTour,
+  beside: besideTour,
+  graded: gradedTour,
+  verdict: verdictTour,
+  failures: failuresTour,
+  needed: neededTour,
 };
 export type TourName = keyof typeof tours;
 

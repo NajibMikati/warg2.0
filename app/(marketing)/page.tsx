@@ -1,9 +1,8 @@
-import { SlackMockup } from "@/components/landing/mockups/slack-mockup";
 import Link from "next/link";
 import { LiveWindow } from "@/components/landing/live-window";
 import type { PanelTone } from "@/components/landing/motion/panel";
 import { Changelog, FeatureBlock, FinalCta, Footer, Hero, Highlights, InstallLine, Integrations, Pause, Testimonials } from "@/components/landing/sections";
-import { Flexible } from "@/components/landing/flexible";
+import { SHOWCASE } from "@/lib/tasks";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import type { Metadata } from "next";
 import { features, featuresShown, labels } from "@/content/landing";
@@ -20,7 +19,7 @@ const structured = [
     name: SITE_NAME,
     url: SITE_URL,
     applicationCategory: "BusinessApplication",
-    applicationSubCategory: "Financial control for AI agents",
+    applicationSubCategory: "Shadow testing for AI on real work",
     image: `${SITE_URL}/opengraph-image`,
     operatingSystem: "Web",
     description: HOME_DESCRIPTION,
@@ -30,25 +29,26 @@ const structured = [
 
 /**
  * The landing page. Every window is the real Warg app, running live: the hero walks the app with no camera and
- * loops; each feature tours one real page with a camera, once per visit. Visitors can take over any of them.
- * Only the Slack thread is a drawing, because it is Slack's screen, not Warg's.
+ * loops; each of the four parts of the product tours one real page with a camera, once per visit. Visitors can take
+ * over the hero. Every figure in a window is computed by Warg's engine from the demo's cases.
  */
 export default function LandingPage() {
   const blocks: Partial<Record<string, { tone: PanelTone; window: React.ReactNode; extra?: React.ReactNode }>> = {
-    approvals: { tone: "stone", window: <LiveWindow src="/agents/agt_support" tour="approvals" person="maya" label={labels.approvals} focus={{ x: 300, y: 120 }} /> },
-    money: { tone: "sage", window: <LiveWindow src="/audits" tour="money" person="leah" label={labels.money} focus={{ x: 90, y: 40 }} dark /> },
-    agents: { tone: "clay", window: <LiveWindow src="/agents" tour="agentsList" poster="agents" person="tom" label={labels.agents} focus={{ x: 90, y: 40 }} dark /> },
-    audits: {
+    lastMonth: { tone: "stone", window: <LiveWindow src="/past-cases" tour="pastCases" person="priya" label={labels.lastMonth} focus={{ x: 90, y: 40 }} /> },
+    beside: { tone: "sage", window: <LiveWindow src={`/cases/${SHOWCASE.aiWrong}`} tour="beside" person="maya" label={labels.beside} focus={{ x: 90, y: 40 }} dark /> },
+    graded: { tone: "clay", window: <LiveWindow src="/cases?task=tsk_refunds" tour="graded" person="leah" label={labels.graded} focus={{ x: 90, y: 40 }} dark /> },
+    verdict: {
       tone: "ink",
-      window: <LiveWindow src="/audits/reports/2026-10" tour="report" person="priya" label={labels.audits} focus={{ x: 90, y: 40 }} dark />,
+      window: <LiveWindow src="/reports" tour="verdict" person="priya" label={labels.verdict} focus={{ x: 90, y: 40 }} dark />,
       extra: (
-        <Link href="/blog/what-an-auditor-will-ask" className="learn-link feature-text__link mt-3">
-          Read: What an auditor will ask about your AI agents <span className="arrow">→</span>
-        </Link>
+        <>
+          <Link href="/blog/know-which-work-ai-can-take-over" className="learn-link feature-text__link mt-3">
+            Read: Know which work AI can take over <span className="arrow">→</span>
+          </Link>
+          <InstallLine />
+        </>
       ),
     },
-    policies: { tone: "petrol", window: <LiveWindow src="/policies/pol_refunds" tour="policies" person="jonah" label={labels.policies} focus={{ x: 90, y: 40 }} dark /> },
-    slack: { tone: "ink", window: <SlackMockup />, extra: <InstallLine /> },
   };
   return (
     <>
@@ -57,8 +57,8 @@ export default function LandingPage() {
       <main>
         <Hero>
           <LiveWindow
-            src="/approvals?item=act_4OH9C"
-            tour="hero"
+            src="/tasks"
+            tour="tasksHero"
             person="priya"
             label={labels.hero}
             frame={{ width: 1300, height: 720 }}
@@ -82,7 +82,6 @@ export default function LandingPage() {
             );
           })}
         </div>
-        <Flexible />
         <Pause />
         <Testimonials />
         <Changelog />

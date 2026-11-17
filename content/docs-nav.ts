@@ -69,12 +69,45 @@ const integrationPages: DocEntry[] = integrations.map((i) => ({
   ],
 }));
 
+/** Warg 3.0's quickstart: from last month's closed cases to a first verdict, with the endpoints that exist today. */
+const firstVerdict: DocEntry = page("first-verdict", "Quickstart: your first verdict", "Find out whether AI can take over a recurring task: import last month's closed cases, and Warg grades the AI by what really happened.", [
+  { p: "Warg answers one question per task: can AI take it over? It runs your AI on real cases beside your team, grades both against what actually happened, and gives the task a verdict: go, or not yet. Nothing the AI does reaches a customer or a live system." },
+  { h2: "1. Name the task and its bar" },
+  { p: "A task is one kind of recurring work, such as refund requests. Its bar is the success rate you require before handing it over, and its fields are what each case is graded on. Amounts match within a tolerance, in the field's own unit. Create it from Past cases in the app, or with a signed-in session:" },
+  { code: `POST /v1/tasks
+{
+  "name": "Refund requests",
+  "bar": 0.98,
+  "fields": [
+    { "name": "decision", "kind": "exact" },
+    { "name": "amount", "kind": "amount", "tolerance": 0 }
+  ]
+}`, title: "Create a task" },
+  { h2: "2. Import last month's closed cases" },
+  { p: "Each case holds the team's steps, the AI's steps from running it on the same case, and the outcome: what the business ended up with once the case closed. Their outcomes are already known, so the verdict comes back with the import. A case already imported, by its id in your system, is skipped." },
+  { code: `POST /v1/tasks/{task_id}/cases
+{
+  "source": "past",
+  "cases": [{
+    "id": "ord_48213",
+    "team": [{ "action": "issue_refund", "fields": { "decision": "refund", "amount": 4200 } }],
+    "ai":   [{ "action": "issue_refund", "fields": { "decision": "refund", "amount": 4200 } }],
+    "outcome": { "fields": { "decision": "refund", "amount": 4200 } }
+  }]
+}`, title: "Import cases" },
+  { h2: "3. Read the verdict" },
+  { p: "GET /v1/tasks/{task_id} returns the verdict: cases graded, how often the AI and the team were right by the same outcomes, the lowest rate the evidence supports, and go when that clears the bar. Not yet comes with how many more cases at this rate would clear it, or, when the AI is below the bar, that more cases will not, and the steps where it fails." },
+  { h2: "4. Shadow live cases" },
+  { p: "On new cases, the AI's tool calls go to Warg instead of the real system. POST /v1/cases/{case_id}/actions records the action on the case's AI track and answers it as the real system would, marked captured and never sent. When the case closes, POST /v1/cases/{case_id}/outcome adds what really happened. A later outcome replaces an earlier one, so a reversed refund changes the grade at once, and both stay on the record." },
+  { note: "Grades and verdicts are computed from the cases, never stored. The lowest supported rate is the lower end of a one-sided 95% Wilson score interval." },
+]);
+
 export const docTabs: DocTab[] = [
   {
     id: "guides",
     label: "Guides",
     groups: [
-      { title: "Get started", pages: [w(""), w("quickstart"), w("how-warg-works"), draft("concepts", "Core concepts", "Actions, decisions, limits, approval authority, policies and the record, and how they fit together.", ["Actions", "Decisions", "Limits", "Approval authority", "Policies", "The record"])] },
+      { title: "Get started", pages: [w(""), firstVerdict, w("quickstart"), w("how-warg-works"), draft("concepts", "Core concepts", "Actions, decisions, limits, approval authority, policies and the record, and how they fit together.", ["Actions", "Decisions", "Limits", "Approval authority", "Policies", "The record"])] },
       {
         title: "Agents",
         pages: [

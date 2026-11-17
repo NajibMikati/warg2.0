@@ -113,3 +113,15 @@ export function verdictSentence(t: Pick<TaskView, "verdict" | "noun" | "name">) 
   if (v.needed === null) return `${right} That is below your ${pct(v.bar, 0)} bar, so more cases will not get there. Fix where it fails first.`;
   return `${right} The evidence supports at least ${pct(v.lower)}, short of your ${pct(v.bar, 0)} bar. About ${v.needed.toLocaleString("en-US")} more cases at this rate would clear it.`;
 }
+
+/**
+ * The cases the landing page opens, picked from the demo by what they show rather than by id, so they stay right as the
+ * demo changes: a claim where the AI set the reserve wrong, and a refund the team got wrong that was reversed after closing.
+ */
+export const SHOWCASE = (() => {
+  const claims = listDemoCases("tsk_claims");
+  const aiWrong = claims.find((c) => c.grade.status === "graded" && c.grade.ai === "wrong" && c.grade.team === "right" && c.grade.where === "set_reserve");
+  const refunds = listDemoCases("tsk_refunds");
+  const reversed = refunds.find((c) => c.outcome?.changed && c.grade.status === "graded" && c.grade.ai === "right" && c.grade.team === "wrong");
+  return { aiWrong: aiWrong!.id, reversed: reversed!.id };
+})();

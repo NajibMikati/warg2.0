@@ -20,6 +20,36 @@ export type BlogPost = {
 
 export const blog: BlogPost[] = [
   {
+    slug: "know-which-work-ai-can-take-over",
+    date: "2026-11-17",
+    category: "Company",
+    title: "Know which work AI can take over",
+    summary: "Why Warg now starts at the first decision a company makes about AI: whether it should take over a task at all.",
+    author: "The Warg team",
+    minutes: 5,
+    tone: "petrol",
+    crop: "tasks",
+    blocks: [
+      { p: "Every company has work its people repeat all day: refund requests, invoice matching, access requests, claims intake. AI can now do much of it. But a company will only hand a task over if the AI gets it right almost every time, and today nobody can show that before the switch is flipped." },
+      { p: "Warg shows it. The AI works the same real cases as the team, in the background, and changes nothing. Each case is graded against what actually happened. For every task, Warg reports how often the AI was right, how certain that number is, and a verdict: go, or not yet." },
+      { h2: "Why we changed what Warg does" },
+      { p: "Until now, Warg controlled AI agents that were already live. It decided, action by action, whether to let an agent act. That product is built and it works. But it answers a question companies reach late. The question they reach first is whether the AI should take over the task at all, and today that call rests on demos and test sets written by the people who want the AI to ship." },
+      { p: "A demo shows the AI can do a task. Only real cases, graded by what the business really did, show it does the task well enough to stop checking. So Warg now starts at that first decision. The control engine we built is kept for the moment a task goes live." },
+      { h2: "How it works" },
+      { steps: [
+        { title: "Start with last month", body: "Warg runs your AI on last month's closed cases, whose outcomes are already known. A first verdict comes back in days, without touching a live system." },
+        { title: "Beside your team", body: "On new cases, the AI works alongside the people who do the work today. Its actions are captured and answered realistically, and never sent. Nothing reaches a customer or a live system." },
+        { title: "Graded by what happened", body: "Each case is scored against its outcome, not against the team's opinion. A reversed refund or a reopened claim counts against whichever side got it wrong, team or AI." },
+        { title: "A verdict you can sign", body: "Go when the lowest rate the evidence supports clears the bar you set. Otherwise not yet, with how many more cases are needed, or the steps where the AI fails." },
+      ] },
+      { h2: "Why the lowest supported rate, not the average" },
+      { p: "The same success rate means different things on a few hundred cases and on tens of thousands. Warg reports the lowest rate the evidence supports, and says go only when that clears your bar. As more cases are graded, the number rises toward what the AI really does. If the AI is below your bar, Warg says so plainly: more cases will not help, and here is where it fails." },
+      { h2: "What stays narrow" },
+      { p: "Warg answers one question per task, with evidence a risk team will sign. Anything that does not change a verdict, or the evidence behind one, waits until a customer asks for it." },
+      { p: "[Run Warg in your browser](/tasks) to see four tasks graded on a sample company, or [talk to us](/contact?source=blog) about a pilot on your own past cases." },
+    ],
+  },
+  {
     slug: "what-an-auditor-will-ask",
     date: "2026-10-23",
     category: "Guides",

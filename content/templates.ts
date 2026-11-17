@@ -43,7 +43,7 @@ export const templates: Template[] = [
     description: "A ready policy for AI agent refunds: large ones blocked, refunds over your limit sent to a support lead, everything else approved and recorded.",
     covers: "Refunds, store credit and goodwill payments proposed by support and phone agents.",
     tone: "petrol",
-    products: ["approvals", "policies", "money"],
+    products: ["verdicts", "grading"],
     integrations: ["decagon", "sierra", "intercom-fin", "zendesk", "stripe", "shopify"],
   },
   {
@@ -61,7 +61,7 @@ export const templates: Template[] = [
     description: "A ready policy for AI agent spending: large purchase orders go to the controller, deep discounts to a sales manager, the rest is approved.",
     covers: "Discounts proposed by sales agents and purchase orders raised by procurement agents.",
     tone: "clay",
-    products: ["policies", "approvals"],
+    products: ["verdicts"],
     integrations: ["salesforce", "netsuite", "sdk"],
   },
   {
@@ -77,7 +77,7 @@ export const templates: Template[] = [
     description: "A ready policy for AI agents that grant access: anything touching payroll goes to an IT admin before it is granted.",
     covers: "Access grants proposed by IT agents, by the system they open.",
     tone: "sage",
-    products: ["policies", "agents"],
+    products: ["verdicts", "shadow"],
     integrations: ["sierra", "sdk"],
   },
   {
@@ -93,7 +93,7 @@ export const templates: Template[] = [
     description: "A ready policy for what AI agents tell customers: very large email campaigns wait for the controller before they send.",
     covers: "Promises to customers and email campaigns proposed by phone, support and marketing agents.",
     tone: "stone",
-    products: ["customers", "policies"],
+    products: ["grading", "verdicts"],
     integrations: ["decagon", "sierra"],
   },
   {
@@ -109,7 +109,7 @@ export const templates: Template[] = [
     description: "A ready customer check: every refund message an AI agent sends must include your return terms, or it is flagged for review.",
     covers: "Refund messages that support and phone agents send to customers.",
     tone: "mist",
-    products: ["customers", "reports"],
+    products: ["grading", "reports"],
     integrations: ["decagon", "intercom-fin", "zendesk"],
   },
   {
@@ -125,7 +125,7 @@ export const templates: Template[] = [
     description: "A ready customer check: an AI agent can only promise a delivery date your order system has confirmed. Any other promise is stopped.",
     covers: "Delivery promises that support and phone agents make to customers.",
     tone: "ink",
-    products: ["customers"],
+    products: ["grading"],
     integrations: ["zendesk", "decagon"],
   },
 ];

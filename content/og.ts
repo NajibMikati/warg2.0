@@ -66,7 +66,7 @@ export const cards = {
 } satisfies Record<string, OgCard>;
 
 /** The crop each product page's card shows: its own screen in the app. */
-const PRODUCT_CROP: Record<ProductPage["slug"], string> = { approvals: "approvals", agents: "agents", policies: "policies", customers: "customers", money: "money", reports: "reports" };
+const PRODUCT_CROP: Record<ProductPage["slug"], string> = { shadow: "tasks", grading: "tasks", verdicts: "tasks", reports: "tasks" };
 
 export function productCard(page: ProductPage): OgCard {
   return {
