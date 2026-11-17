@@ -44,11 +44,12 @@ export function RateMeter({ verdict, className, compact }: { verdict: Pick<Verdi
         <div className={cn("absolute border-l border-dashed border-accent", compact ? "top-0 h-6" : "top-0 h-7")} style={{ left: at(verdict.bar) }} />
         {!compact && (
           <>
-            <span className="absolute top-6 -translate-x-1/2 whitespace-nowrap text-micro text-accent" style={{ left: at(verdict.bar) }}>
+            <span className={cn("absolute top-6 whitespace-nowrap text-micro text-accent", (1 - verdict.bar) / (1 - lo) < 0.06 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: at(verdict.bar) }}>
               bar {pct(verdict.bar, 0)}
             </span>
-            <span className="absolute left-0 top-6 text-micro text-ink-tertiary">{pct(lo, 0)}</span>
-            <span className="absolute right-0 top-6 text-micro text-ink-tertiary">100%</span>
+            {/* An end label gives way when the bar's own label would sit on it. */}
+            {(verdict.bar - lo) / (1 - lo) > 0.12 && <span className="absolute left-0 top-6 text-micro text-ink-tertiary">{pct(lo, 0)}</span>}
+            {(1 - verdict.bar) / (1 - lo) > 0.12 && <span className="absolute right-0 top-6 text-micro text-ink-tertiary">100%</span>}
           </>
         )}
       </div>

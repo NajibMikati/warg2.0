@@ -221,8 +221,8 @@ export function verdictFromTally(task: Pick<Task, "bar">, t: Tally): Verdict {
   };
 }
 
-/** The answer for one task from its cases. */
-export function verdictFor(task: Pick<Task, "bar" | "fields">, cases: Case[]): Verdict {
+/** Every case graded and counted: what a verdict is made from. */
+export function tallyOf(task: Pick<Task, "fields">, cases: Case[]): Tally {
   const t: Tally = { graded: 0, open: 0, aiRight: 0, teamRight: 0, aiCaughtTeam: 0, failures: [] };
   const fails = new Map<string, number>();
   for (const c of cases) {
@@ -238,8 +238,11 @@ export function verdictFor(task: Pick<Task, "bar" | "fields">, cases: Case[]): V
     if (g.ai === "wrong" && g.where) fails.set(g.where, (fails.get(g.where) ?? 0) + 1);
   }
   t.failures = [...fails].map(([where, n]) => ({ where, cases: n }));
-  return verdictFromTally(task, t);
+  return t;
 }
+
+/** The answer for one task from its cases. */
+export const verdictFor = (task: Pick<Task, "bar" | "fields">, cases: Case[]): Verdict => verdictFromTally(task, tallyOf(task, cases));
 
 /** A grade as the database keeps it on the case's row. */
 export const gradeColumns = (g: Grade) =>

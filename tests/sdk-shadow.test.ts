@@ -27,11 +27,11 @@ describe("the SDK, from nothing to a verdict", () => {
   it("shadows an agent's tools on a live case: writes captured and never run, reads run as today", async () => {
     await agent.tasks.importCases(taskId, [{ id: "live_1", team: [{ action: "refund", fields: { amount: 25 } }] }], { source: "live" });
     const caseId = (await person.tasks.retrieve(taskId)).cases.find((c) => c.external_id === "live_1")!.id;
-    const issueRefund = vi.fn(async (_: { amount: number }) => ({ id: "re_real" }));
-    const lookupOrder = vi.fn(async (_: { order: string }) => ({ total: 25 }));
+    const issueRefund = vi.fn(async (args: { amount: number }) => ({ id: "re_real", amount: args.amount }));
+    const lookupOrder = vi.fn(async (args: { order: string }) => ({ order: args.order, total: 25 }));
     const tools = agent.shadow(caseId, { lookupOrder, issueRefund }, { writes: ["issueRefund"], actions: { issueRefund: "refund" } });
 
-    expect(await tools.lookupOrder({ order: "o1" })).toEqual({ total: 25 });
+    expect(await tools.lookupOrder({ order: "o1" })).toEqual({ order: "o1", total: 25 });
     const reply = await tools.issueRefund({ amount: 25 });
     expect(issueRefund).not.toHaveBeenCalled();
     expect(lookupOrder).toHaveBeenCalledOnce();

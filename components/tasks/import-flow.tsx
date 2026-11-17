@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { readCaseFile, SAMPLE_CSV, toApiCases, type CaseFile } from "@/lib/case-file";
 import { formatCount } from "@/lib/format";
 import { MAX_IMPORT_CASES, pct, verdictSentence } from "@/lib/tasks";
-import { verdictFor, type GradeField } from "@/server/core/grade";
+import { tallyOf, verdictFromTally, type GradeField } from "@/server/core/grade";
 import { RateMeter, VerdictBadge } from "./verdict-bits";
 
 /** Files over this are read but not previewed in full: a browser tab should never stall on a drop. */
@@ -19,6 +19,26 @@ async function post(path: string, body: unknown) {
   const r = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const out = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(out?.error?.message ?? "That did not work, and nothing was saved. Try again.");
+  return out;
+}
+
+/** Under the API's limits on both counts: cases per request, and bytes per request with room to spare. */
+const MAX_PART_BYTES = 6 * 1024 * 1024;
+function chunks<T>(all: T[]): T[][] {
+  const out: T[][] = [];
+  let part: T[] = [];
+  let bytes = 0;
+  for (const c of all) {
+    const size = JSON.stringify(c).length + 1;
+    if (part.length && (part.length >= MAX_IMPORT_CASES || bytes + size > MAX_PART_BYTES)) {
+      out.push(part);
+      part = [];
+      bytes = 0;
+    }
+    part.push(c);
+    bytes += size;
+  }
+  if (part.length) out.push(part);
   return out;
 }
 
@@ -61,7 +81,9 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
 
   const fields: GradeField[] = useMemo(() => (file ? file.read.fields.filter((f) => !off.has(f.name)) : []), [file, off]);
   const barValue = Math.min(99.9, Math.max(50, Number(bar) || 0)) / 100;
-  const preview = useMemo(() => (file && fields.length ? verdictFor({ bar: barValue, fields }, file.read.cases) : null), [file, fields, barValue]);
+  // Grading reads every case, so it runs when the file or the fields change, not on each key typed into the bar.
+  const tally = useMemo(() => (file && fields.length ? tallyOf({ fields }, file.read.cases) : null), [file, fields]);
+  const preview = useMemo(() => (tally ? verdictFromTally({ bar: barValue }, tally) : null), [tally, barValue]);
 
   const run = async () => {
     if (!file || !preview) return;
@@ -77,9 +99,11 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
       }
       const all = toApiCases(file.read.cases);
       let imported = 0;
-      for (let i = 0; i < all.length; i += MAX_IMPORT_CASES) {
-        setBusy(`Importing ${formatCount(Math.min(all.length, i + MAX_IMPORT_CASES))} of ${formatCount(all.length)}`);
-        imported += (await post(`/v1/tasks/${encodeURIComponent(id)}/cases`, { source: "past", cases: all.slice(i, i + MAX_IMPORT_CASES) })).imported;
+      let sent = 0;
+      for (const part of chunks(all)) {
+        sent += part.length;
+        setBusy(`Importing ${formatCount(sent)} of ${formatCount(all.length)}`);
+        imported += (await post(`/v1/tasks/${encodeURIComponent(id)}/cases`, { source: "past", cases: part })).imported;
       }
       toast(`${formatCount(imported)} cases imported.`, { body: imported < all.length ? `${formatCount(all.length - imported)} were already there and were skipped.` : "The verdict is ready." });
       router.push(`/tasks/${encodeURIComponent(id)}`);

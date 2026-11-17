@@ -3,7 +3,7 @@
 import { ListChecks, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import { Button, FilterPill, InlineState, Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { Button, FilterPill, InlineState, Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@/components/ui";
 import { PageHeader, PageLoading, Toolbar } from "@/components/shell/page-header";
 import { formatCount } from "@/lib/format";
 import { stepLabel, type CaseView } from "@/lib/tasks";
@@ -53,14 +53,12 @@ export function CasesView() {
   return (
     <>
       <PageHeader title="Cases" count={formatCount(matching.length)} />
-      <Toolbar className="gap-4">
-        <Tabs value={filter} onValueChange={(v) => set("show", v)}>
-          <TabsList>
-            {Object.entries(FILTERS).map(([k, f]) => (
-              <TabsTrigger key={k} value={k}>{f.label}</TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+      <Toolbar>
+        <div role="group" aria-label="Show" className="flex items-center gap-2">
+          {Object.entries(FILTERS).map(([k, f]) => (
+            <FilterPill key={k} pressed={filter === k} onClick={() => set("show", k)}>{f.label}</FilterPill>
+          ))}
+        </div>
         <div className="flex-1" />
         {where && (
           <FilterPill pressed icon={<X />} onClick={() => set("where", "all")} aria-label={`Stop showing only cases that failed at ${stepLabel(where).toLowerCase()}`}>
