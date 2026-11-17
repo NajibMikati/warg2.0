@@ -72,6 +72,27 @@ const integrationPages: DocEntry[] = integrations.map((i) => ({
 /** Warg 3.0's quickstart: from last month's closed cases to a first verdict, with the endpoints that exist today. */
 const firstVerdict: DocEntry = page("first-verdict", "Quickstart: your first verdict", "Find out whether AI can take over a recurring task: import last month's closed cases, and Warg grades the AI by what really happened.", [
   { p: "Warg answers one question per task: can AI take it over? It runs your AI on real cases beside your team, grades both against what actually happened, and gives the task a verdict: go, or not yet. Nothing the AI does reaches a customer or a live system." },
+  { h2: "With no code" },
+  { p: "Open Past cases in Warg and drop a CSV of last month's closed cases, one row per case: columns starting team_ hold the team's answer, ai_ the AI's, and outcome_ what really happened. Warg works out what the task is graded on from the outcome columns and shows the verdict in your browser before anything is imported. A sample file is on the page." },
+  { code: `id,team_decision,team_amount,ai_step,ai_decision,ai_amount,outcome_decision,outcome_amount
+ord_48213,refund,42.00,issue_refund,refund,42.00,refund,42.00
+ord_48214,refund,118.50,issue_refund,refund,128.50,refund,118.50`, title: "cases.csv" },
+  { h2: "With the SDK" },
+  { p: "Wrap the tools you already give your agent. Writes are captured and answered as the real system would, and never run; reads run as they do today. A retry after a timeout is recorded once." },
+  { code: `import { Warg } from "@trywarg/sdk";
+
+const warg = new Warg(); // WARG_API_KEY
+
+// Last month first: closed cases, outcomes known. Any number; split for you.
+await warg.tasks.importCases(taskId, pastCases);
+
+// Then live cases, beside your team.
+const tools = warg.shadow(caseId, { lookupOrder, issueRefund }, { writes: ["issueRefund"] });
+await agent.run({ tools }); // issueRefund is captured, never sent
+
+// When the case closes, what really happened:
+await warg.cases.setOutcome(caseId, { fields: { decision: "refund", amount: 4200 } });`, title: "Shadow an agent" },
+  { h2: "With the API" },
   { h2: "1. Name the task and its bar" },
   { p: "A task is one kind of recurring work, such as refund requests. Its bar is the success rate you require before handing it over, and its fields are what each case is graded on. Amounts match within a tolerance, in the field's own unit. Create it from Past cases in the app, or with a signed-in session:" },
   { code: `POST /v1/tasks
@@ -98,7 +119,7 @@ const firstVerdict: DocEntry = page("first-verdict", "Quickstart: your first ver
   { h2: "3. Read the verdict" },
   { p: "GET /v1/tasks/{task_id} returns the verdict: cases graded, how often the AI and the team were right by the same outcomes, the lowest rate the evidence supports, and go when that clears the bar. Not yet comes with how many more cases at this rate would clear it, or, when the AI is below the bar, that more cases will not, and the steps where it fails." },
   { h2: "4. Shadow live cases" },
-  { p: "On new cases, the AI's tool calls go to Warg instead of the real system. POST /v1/cases/{case_id}/actions records the action on the case's AI track and answers it as the real system would, marked captured and never sent. When the case closes, POST /v1/cases/{case_id}/outcome adds what really happened. A later outcome replaces an earlier one, so a reversed refund changes the grade at once, and both stay on the record." },
+  { p: "On new cases, the AI's tool calls go to Warg instead of the real system. POST /v1/cases/{case_id}/actions records the action on the case's AI track and answers it as the real system would, marked captured and never sent. Send a key with each step, the same on every retry, and it is recorded once. When the case closes, POST /v1/cases/{case_id}/outcome adds what really happened. A later outcome replaces an earlier one, so a reversed refund changes the grade at once, and both stay on the record." },
   { note: "Grades and verdicts are computed from the cases, never stored. The lowest supported rate comes from a 95% confidence sequence (a beta-binomial mixture), so it stays valid however often the verdict is read. A fixed-sample interval read after every case would say go wrongly far more often than it claims." },
 ]);
 

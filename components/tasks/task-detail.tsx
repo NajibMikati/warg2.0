@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Clock3, Download, History, Scale, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
-import { Badge, Banner, Button, InlineState, LineChart, MetricCard, Table, TBody, Td, Th, THead, Tr } from "@/components/ui";
+import { Badge, Banner, Button, InlineState, LineChart, MetricCard, Table, TBody, Td, Th, THead, Tr, VDivider } from "@/components/ui";
 import { DetailHeader, PageHeader, PageLoading } from "@/components/shell/page-header";
 import { useLive } from "@/components/live/live-provider";
 import { getWorkspace } from "@/lib/data";
@@ -15,7 +15,7 @@ import { useTask } from "./use-tasks";
 const PERCENT = { style: "percent", maximumFractionDigits: 1 } as const;
 
 /** A row of cases, shared by the task page and the Cases page. */
-export function CaseRows({ cases, showTask }: { cases: CaseView[]; showTask?: (id: string) => string }) {
+export function CaseRows({ cases, showTask, selected }: { cases: CaseView[]; showTask?: (id: string) => string; selected?: string | null }) {
   return (
     <div className="overflow-x-auto">
       <Table className="min-w-180">
@@ -32,7 +32,7 @@ export function CaseRows({ cases, showTask }: { cases: CaseView[]; showTask?: (i
         </THead>
         <TBody>
           {cases.map((c) => (
-            <Tr key={c.id} interactive className="relative">
+            <Tr key={c.id} interactive selected={selected === c.id} data-row={c.id} className="relative">
               <Td>
                 <Link href={`/cases/${c.id}`} className="focus-ring flex min-w-0 flex-col rounded-tiny after:absolute after:inset-0">
                   <span className="tabular font-medium text-ink">{c.ref}</span>
@@ -82,13 +82,13 @@ export function TaskDetail({ id }: { id: string }) {
         meta={
           <>
             {t.agent && <span>{t.agent}</span>}
-            {t.agent && <span aria-hidden>·</span>}
+            {t.agent && <VDivider />}
             <span>Bar {pct(v.bar, 0)}</span>
-            <span aria-hidden>·</span>
+            <VDivider />
             <span>Graded on {t.fields.map((f) => f.name).join(", ")}</span>
             {t.reads && (
               <>
-                <span aria-hidden>·</span>
+                <VDivider />
                 <span>Outcomes from {t.reads.outcomes}</span>
               </>
             )}
@@ -131,10 +131,10 @@ export function TaskDetail({ id }: { id: string }) {
             {v.failures.length ? (
               <ul className="flex flex-col divide-y divide-border rounded-card border border-border">
                 {v.failures.map((f) => (
-                  <li key={f.where} className="flex items-center justify-between gap-4 px-4 py-3">
-                    <span className="text-body text-ink">{stepLabel(f.where)}</span>
+                  <li key={f.where} className="relative flex items-center justify-between gap-4 px-4 py-3 hover:bg-hover">
+                    <Link href={`/cases?task=${t.id}&where=${encodeURIComponent(f.where)}`} className="focus-ring rounded-tiny text-body text-ink after:absolute after:inset-0">{stepLabel(f.where)}</Link>
                     <span className="tabular text-small text-ink-secondary">
-                      {formatCount(f.cases)} {f.cases === 1 ? "case" : "cases"} · {pct(f.cases / Math.max(1, v.graded - v.aiRight), 0)} of its mistakes
+                      {formatCount(f.cases)} {f.cases === 1 ? "case" : "cases"}, {pct(f.cases / Math.max(1, v.graded - v.aiRight), 0)} of its mistakes
                     </span>
                   </li>
                 ))}

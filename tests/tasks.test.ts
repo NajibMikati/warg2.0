@@ -72,6 +72,15 @@ describe("live cases", () => {
     expect(rows[0]!.type).toBe("case.action_captured");
   });
 
+  it("records a retried capture once, and answers it the same way", async () => {
+    const send = () => call(s.liveKey, "POST", `/v1/cases/${caseId}/actions`, { action: "notify_customer", fields: { channel: "email" }, key: "attempt-1" });
+    const first = await body(await send());
+    const again = await body(await send());
+    expect(again).toMatchObject({ step: first.step, replayed: true, reply: first.reply });
+    const c = await body(await call(priya, "GET", `/v1/cases/${caseId}`));
+    expect(c.ai.filter((x: { action: string }) => x.action === "notify_customer")).toHaveLength(1);
+  });
+
   it("stays open until its outcome is known", async () => {
     expect((await body(await call(priya, "GET", `/v1/cases/${caseId}`))).grade).toEqual({ status: "open" });
   });

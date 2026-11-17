@@ -1,14 +1,17 @@
 "use client";
 
-import { Bot, CircleSlash, History, Lock, Users } from "lucide-react";
+import { Bot, ChevronDown, ChevronUp, CircleSlash, History, Lock, Users } from "lucide-react";
 import Link from "next/link";
-import { Badge, Banner, InlineState } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { Badge, Banner, IconButton, InlineState, Tooltip, VDivider } from "@/components/ui";
+import { isTyping, overlayOpen } from "@/lib/keyboard";
 import { DetailHeader, PageHeader, PageLoading } from "@/components/shell/page-header";
 import { cn } from "@/lib/cn";
 import { formatLongDate } from "@/lib/format";
 import { stepLabel, type CaseView, type GradeField, type Step, type TaskView } from "@/lib/tasks";
 import { SideBadge } from "./verdict-bits";
-import { useCase } from "./use-tasks";
+import { useCase, useTask } from "./use-tasks";
 
 type Value = string | number | boolean;
 
@@ -82,9 +85,33 @@ export function CaseDetail({ id }: { id: string }) {
   return <CaseBody c={c} task={task} />;
 }
 
+/** K and J step to the newer and older case of the same task, in the order the task's page lists them. */
+function useNeighbours(c: CaseView) {
+  const router = useRouter();
+  const list = useTask(c.taskId).data?.cases ?? [];
+  const i = list.findIndex((x) => x.id === c.id);
+  const newer = i > 0 ? list[i - 1] : undefined;
+  const older = i >= 0 ? list[i + 1] : undefined;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || overlayOpen()) return;
+      const k = e.key.toLowerCase();
+      const to = k === "j" ? older : k === "k" ? newer : undefined;
+      if (to) {
+        e.preventDefault();
+        router.push(`/cases/${to.id}`);
+      } else if (e.key === "Escape") router.push(`/tasks/${c.taskId}`);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [newer, older, router, c.taskId]);
+  return { newer, older, go: (x: CaseView) => router.push(`/cases/${x.id}`) };
+}
+
 function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
   const g = c.grade;
   const right = c.outcome?.fields;
+  const n = useNeighbours(c);
   return (
     <>
       <DetailHeader
@@ -97,16 +124,26 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
             <span>{task.name}</span>
             {c.title && (
               <>
-                <span aria-hidden>·</span>
+                <VDivider />
                 <span>{c.title}</span>
               </>
             )}
             {c.openedAt && (
               <>
-                <span aria-hidden>·</span>
+                <VDivider />
                 <span>Opened {formatLongDate(c.openedAt)}</span>
               </>
             )}
+          </>
+        }
+        actions={
+          <>
+            <Tooltip content="Newer case" shortcut="K">
+              <IconButton label="Newer case" variant="outline" disabled={!n.newer} onClick={() => n.newer && n.go(n.newer)}><ChevronUp /></IconButton>
+            </Tooltip>
+            <Tooltip content="Older case" shortcut="J">
+              <IconButton label="Older case" variant="outline" disabled={!n.older} onClick={() => n.older && n.go(n.older)}><ChevronDown /></IconButton>
+            </Tooltip>
           </>
         }
       />

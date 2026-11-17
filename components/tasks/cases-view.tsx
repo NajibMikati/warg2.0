@@ -1,13 +1,15 @@
 "use client";
 
+import { ListChecks, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { Button, InlineState, Tabs, TabsList, TabsTrigger } from "@/components/ui";
+import { useCallback, useMemo, useState } from "react";
+import { Button, FilterPill, InlineState, Menu, MenuContent, MenuRadioGroup, MenuRadioItem, MenuTrigger, Tabs, TabsList, TabsTrigger } from "@/components/ui";
 import { PageHeader, PageLoading, Toolbar } from "@/components/shell/page-header";
 import { formatCount } from "@/lib/format";
-import type { CaseView } from "@/lib/tasks";
+import { stepLabel, type CaseView } from "@/lib/tasks";
 import { CaseRows } from "./task-detail";
 import { useCases } from "./use-tasks";
+import { useRowKeys } from "./use-row-keys";
 
 const PAGE = 100;
 
@@ -28,6 +30,8 @@ export function CasesView() {
   const [shown, setShown] = useState(PAGE);
   const filter = (params.get("show") as Filter) in FILTERS ? (params.get("show") as Filter) : "all";
   const task = params.get("task") ?? "all";
+  // Set by "Where the AI fails" on a task's page: only the cases where the AI first went wrong at this step.
+  const where = params.get("where");
   const set = (k: string, v: string) => {
     const next = new URLSearchParams(params);
     if (v === "all") next.delete(k);
@@ -35,10 +39,17 @@ export function CasesView() {
     setShown(PAGE);
     router.replace(`/cases${next.size ? `?${next}` : ""}`, { scroll: false });
   };
+  const matching = useMemo(
+    () => (cases ?? []).filter((c) => (task === "all" || c.taskId === task) && FILTERS[filter].test(c) && (!where || (c.grade.status === "graded" && c.grade.ai === "wrong" && c.grade.where === where))),
+    [cases, task, filter, where],
+  );
+  const visible = useMemo(() => matching.slice(0, shown), [matching, shown]);
+  const open = useCallback((c: CaseView) => router.push(`/cases/${c.id}`), [router]);
+  const keys = useMemo(() => ({ rowId: (c: CaseView) => c.id }), []);
+  const { selected } = useRowKeys(visible, open, keys);
   if (error) return <><PageHeader title="Cases" /><InlineState className="px-4 py-12" title="Cases did not load." description="Check your connection and reload the page." /></>;
   if (!cases || !tasks) return <PageLoading title="Cases" />;
   const name = (id: string) => tasks.find((t) => t.id === id)?.name ?? id;
-  const matching = cases.filter((c) => (task === "all" || c.taskId === task) && FILTERS[filter].test(c));
   return (
     <>
       <PageHeader title="Cases" count={formatCount(matching.length)} />
@@ -51,20 +62,31 @@ export function CasesView() {
           </TabsList>
         </Tabs>
         <div className="flex-1" />
-        <label className="flex items-center gap-2 text-small text-ink-secondary">
-          Task
-          <select value={task} onChange={(e) => set("task", e.target.value)} className="focus-ring h-8 rounded-control border border-border-strong bg-panel px-2 text-body text-ink">
-            <option value="all">Every task</option>
-            {tasks.map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-          </select>
-        </label>
+        {where && (
+          <FilterPill pressed icon={<X />} onClick={() => set("where", "all")} aria-label={`Stop showing only cases that failed at ${stepLabel(where).toLowerCase()}`}>
+            Failed at {stepLabel(where).toLowerCase()}
+          </FilterPill>
+        )}
+        <Menu>
+          <MenuTrigger asChild>
+            <FilterPill dropdown icon={<ListChecks />} pressed={task !== "all"}>
+              {task === "all" ? "Task" : name(task)}
+            </FilterPill>
+          </MenuTrigger>
+          <MenuContent align="end" width={220}>
+            <MenuRadioGroup value={task} onValueChange={(v) => set("task", v)}>
+              <MenuRadioItem value="all">Every task</MenuRadioItem>
+              {tasks.map((t) => (
+                <MenuRadioItem key={t.id} value={t.id}>{t.name}</MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+          </MenuContent>
+        </Menu>
       </Toolbar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {matching.length ? (
           <>
-            <CaseRows cases={matching.slice(0, shown)} showTask={task === "all" ? name : undefined} />
+            <CaseRows cases={visible} selected={selected} showTask={task === "all" ? name : undefined} />
             {matching.length > shown && (
               <div className="flex justify-center py-6">
                 <Button onClick={() => setShown((n) => n + PAGE)}>Show {formatCount(Math.min(PAGE, matching.length - shown))} more</Button>

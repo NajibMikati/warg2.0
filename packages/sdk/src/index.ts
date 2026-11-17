@@ -58,6 +58,37 @@ export type RecordEventItem = { object: "record_event"; workspace_id: string; mo
 export type Page<T> = { object: "list"; data: T[]; has_more: boolean; next_cursor: string | null };
 export type PageParams = { limit?: number; cursor?: string };
 
+
+/* ------------------------------------------------------------------------------ Warg 3.0: tasks, cases, verdicts */
+
+export type FieldValue = string | number | boolean;
+export type Step = { action: string; fields?: Record<string, FieldValue> };
+export type GradeField = { name: string; kind: "exact" } | { name: string; kind: "amount"; tolerance: number };
+export type Verdict = {
+  verdict: "go" | "not_yet";
+  graded: number;
+  open: number;
+  aiRight: number;
+  teamRight: number;
+  /** How often the AI was right, and the lowest rate the evidence supports, valid however often it is read. */
+  rate: number;
+  lower: number;
+  teamRate: number;
+  bar: number;
+  /** For not yet: more cases at this rate, or null when more cases alone will not get there. */
+  needed: number | null;
+  failures: { where: string; cases: number }[];
+  aiCaughtTeam: number;
+};
+export type Task = { id: string; name: string; bar: number; fields: GradeField[]; created_by: string; created_at: string; verdict: Verdict };
+export type Grade = { status: "open" } | { status: "graded"; ai: "right" | "wrong"; team: "right" | "wrong"; aiMisses: string[]; teamMisses: string[]; where?: string };
+export type CaseRecord = { id: string; task_id: string; external_id: string; source: "past" | "live"; opened_at: string | null; closed_at: string | null; team: Step[]; ai: Step[]; outcome: { fields: Record<string, FieldValue>; changed?: string } | null; grade: Grade };
+export type NewCase = { id: string; opened_at?: string; closed_at?: string; team?: Step[]; ai?: Step[]; outcome?: { fields: Record<string, FieldValue>; changed?: string } };
+export type Captured = { case_id: string; step: number; captured: true; sent: false; replayed?: boolean; reply: Record<string, unknown> & { id: string; status: string } };
+
+/** One import holds up to this many cases; `tasks.importCases` splits longer lists for you. */
+export const MAX_IMPORT_CASES = 5000;
+
 /** The API answered with an error. */
 export class WargError extends Error {
   constructor(
@@ -188,6 +219,65 @@ export class Warg {
     update: (id: string, changes: { limits?: Record<string, number>; watch_only?: boolean; status?: "active" | "paused" }) => this.request<Agent>("PATCH", `/v1/agents/${encodeURIComponent(id)}`, changes),
   };
 
+
+  readonly tasks = {
+    /** A task to test, with the bar the AI must be proven to reach (0.98 for 98%) and the fields each case is graded on. Needs a signed-in person's session. */
+    create: (task: { name: string; bar: number; fields: GradeField[] }) => this.request<Task>("POST", "/v1/tasks", task),
+    list: () => this.request<{ data: Task[] }>("GET", "/v1/tasks"),
+    /** The task, its verdict, and its most recent cases. */
+    retrieve: (id: string) => this.request<Task & { cases: CaseRecord[] }>("GET", `/v1/tasks/${encodeURIComponent(id)}`),
+    /**
+     * Imports cases, past or live, splitting any number into requests of MAX_IMPORT_CASES. A case already imported,
+     * by its id, is skipped. Returns the counts and the verdict after the last part.
+     */
+    importCases: async (taskId: string, cases: NewCase[], options: { source?: "past" | "live" } = {}) => {
+      let imported = 0;
+      let skipped = 0;
+      let verdict: Verdict | undefined;
+      for (let i = 0; i < cases.length; i += MAX_IMPORT_CASES) {
+        const part = await this.request<{ imported: number; skipped: number; verdict: Verdict }>("POST", `/v1/tasks/${encodeURIComponent(taskId)}/cases`, { source: options.source ?? "past", cases: cases.slice(i, i + MAX_IMPORT_CASES) });
+        imported += part.imported;
+        skipped += part.skipped;
+        verdict = part.verdict;
+      }
+      return { imported, skipped, verdict };
+    },
+  };
+
+  readonly cases = {
+    retrieve: (id: string) => this.request<CaseRecord>("GET", `/v1/cases/${encodeURIComponent(id)}`),
+    /**
+     * Records one action the AI tried on a case and returns the reply the real system would give. Nothing is sent. Safe
+     * to retry: the same `key`, made once per call here, records the step once.
+     */
+    capture: (caseId: string, step: Step, options: { key?: string } = {}) => this.request<Captured>("POST", `/v1/cases/${encodeURIComponent(caseId)}/actions`, { action: step.action, fields: step.fields ?? {}, key: options.key ?? crypto.randomUUID() }),
+    /** What really happened once the case closed. A later outcome replaces an earlier one, and the grade follows. */
+    setOutcome: (caseId: string, outcome: { fields: Record<string, FieldValue>; changed?: string }) => this.request<CaseRecord>("POST", `/v1/cases/${encodeURIComponent(caseId)}/outcome`, outcome),
+  };
+
+  /**
+   * Your agent's own tools, in shadow on one case. Tools named in `writes` are captured by Warg and answered as the real
+   * system would, and never run. Every other tool runs as it does today, so reads see current data. Wrap the tools you
+   * already give your agent, whatever framework runs it:
+   *
+   *   const tools = warg.shadow("cas_...", { lookupOrder, issueRefund }, { writes: ["issueRefund"] });
+   *   await tools.issueRefund({ order: "ord_48213", amount: 4200 }); // captured, never sent
+   *
+   * A write's argument object becomes the step's fields. Its action is the tool's name, or `actions[name]` when given.
+   */
+  shadow<T extends Record<string, (...args: never[]) => unknown>>(caseId: string, tools: T, options: { writes: (keyof T & string)[]; actions?: Partial<Record<keyof T & string, string>> }): T {
+    const writes = new Set<string>(options.writes);
+    const unknown = options.writes.filter((w) => typeof tools[w] !== "function");
+    if (unknown.length) throw new Error(`Not a tool: ${unknown.join(", ")}.`);
+    const out: Record<string, unknown> = {};
+    for (const [name, tool] of Object.entries(tools)) {
+      out[name] = writes.has(name)
+        ? async (args?: unknown) => (await this.cases.capture(caseId, { action: options.actions?.[name] ?? name, fields: fieldsOf(args) })).reply
+        : tool;
+    }
+    return out as T;
+  }
+
   readonly record = {
     /** Recomputes every hash on the record and reports the first that does not add up. */
     verify: () => this.request<RecordVerification>("GET", "/v1/record/verify"),
@@ -238,6 +328,22 @@ class RetryAfter {
     readonly ms: number,
     readonly error: WargError,
   ) {}
+}
+
+
+/** A tool's argument as step fields: its plain values, and nested objects flattened as `a.b`. */
+function fieldsOf(args: unknown, prefix = ""): Record<string, FieldValue> {
+  const out: Record<string, FieldValue> = {};
+  if (args === null || typeof args !== "object") {
+    if (typeof args === "string" || typeof args === "number" || typeof args === "boolean") out[prefix || "value"] = args;
+    return out;
+  }
+  for (const [k, v] of Object.entries(args as Record<string, unknown>)) {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") out[key] = v;
+    else if (v && typeof v === "object" && !Array.isArray(v)) Object.assign(out, fieldsOf(v, key));
+  }
+  return out;
 }
 
 function query(params: Record<string, string | number | undefined>) {

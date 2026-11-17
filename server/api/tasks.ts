@@ -24,6 +24,8 @@ type IdCtx = { params: Promise<{ id: string }> };
 const value = z.union([z.string().max(500), z.number().finite(), z.boolean()]);
 const fieldMap = z.record(z.string().min(1).max(64), value).refine((m) => Object.keys(m).length <= 40, "A step sets up to 40 fields.");
 const step = z.strictObject({ action: z.string().min(1).max(64), fields: fieldMap.default({}) });
+/** A captured step may carry the caller's key for it, so a retry after a timeout is recorded once. */
+const capturedStep = step.extend({ key: z.string().min(1).max(128).optional() });
 const track = z.array(step).max(MAX_STEPS, `A track holds up to ${MAX_STEPS} steps.`);
 const outcome = z.strictObject({ fields: fieldMap, changed: z.string().min(1).max(200).optional() });
 
@@ -217,9 +219,12 @@ export function capturedReply(caseId: string, n: number, s: Step) {
 export const captureAction = endpoint(async (req: Request, ctx: IdCtx) => {
   const { db, caller } = await authenticate(req, ["checks:write", PERSON_SCOPE], "checks");
   const { id } = await ctx.params;
-  const s = parse(step, await readJson(req));
+  const s = parse(capturedStep, await readJson(req));
   const out = await asCaller(db, caller, async (tx) => {
     const row = await loadCase(tx, id);
+    // A retry of a step already captured gets the same answer, and the track does not grow.
+    const seen = s.key ? (row.ai as (Step & { key?: string })[]).findIndex((x) => x.key === s.key) : -1;
+    if (seen >= 0) return { case_id: id, step: seen + 1, captured: true, sent: false, replayed: true, reply: capturedReply(id, seen + 1, row.ai[seen]!) };
     if (row.ai.length >= MAX_STEPS) throw new ApiError("invalid_request", `A track holds up to ${MAX_STEPS} steps.`);
     const n = row.ai.length + 1;
     const task = await loadTask(tx, row.task_id);

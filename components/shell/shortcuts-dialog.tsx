@@ -4,6 +4,8 @@ import { Dialog, DialogBody, DialogContent, DialogHeader, Kbd } from "@/componen
 
 const groups: { title: string; items: [string, string[]][] }[] = [
   { title: "Everywhere", items: [["Search", ["⌘", "K"]], ["Keyboard shortcuts", ["?"]], ["Go to Tasks", ["G", "T"]], ["Go to Cases", ["G", "C"]], ["Go to Past cases", ["G", "P"]], ["Go to Report", ["G", "R"]], ["Go to Agents", ["G", "G"]]] },
+  { title: "Tasks and cases", items: [["Next and previous", ["J", "K"]], ["Open", ["Enter"]], ["Find", ["/"]]] },
+  { title: "A case", items: [["Older and newer case", ["J", "K"]], ["Back to its task", ["Esc"]]] },
 ];
 
 export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
