@@ -30,6 +30,8 @@ async function addActivity(db: Db, w: string, mode: string) {
   await db.query(`INSERT INTO idempotency_keys (workspace_id, mode, key, request_hash) VALUES ($1, $2, 'seeded', 'seeded')`, [w, mode]);
   await db.query(`INSERT INTO replay_runs (workspace_id, mode, id, source, created_by, actions, skipped, policies) VALUES ($1, $2, 'rpl_seed', 'file', 'usr_maya', 1, 0, '[]'::jsonb)`, [w, mode]);
   await db.query(`INSERT INTO replay_items (workspace_id, mode, run_id, seq, occurred_at, agent_id, action, outcome, reason, why) VALUES ($1, $2, 'rpl_seed', 1, $3, 'agt_support', 'refund', 'approve', 'seeded', '[]'::jsonb)`, [w, mode, at]);
+  await db.query(`INSERT INTO tasks (workspace_id, mode, id, name, bar, fields, created_by) VALUES ($1, $2, 'tsk_seed', 'seeded', 0.9, '[]'::jsonb, 'usr_maya')`, [w, mode]);
+  await db.query(`INSERT INTO cases (workspace_id, mode, id, task_id, external_id, source) VALUES ($1, $2, 'cas_seed', 'tsk_seed', 'seeded', 'past')`, [w, mode]);
   await db.query(`INSERT INTO payment_connections (workspace_id, mode, id, system, secret_sealed, hint, created_by) VALUES ($1, $2, $3, 'stripe', 'sealed', 'whsec_…seed', 'usr_maya')`, [w, mode, `con_${w}_${mode}`]);
   await db.query(`INSERT INTO payment_events (workspace_id, mode, id, connection_id, external_id, type, ref, amount, currency, status, occurred_at) VALUES ($1, $2, 'pev_seed', $3, 'evt_seed', 'refund.created', 're_seed', 100, 'usd', 'succeeded', $4)`, [w, mode, `con_${w}_${mode}`, at]);
   await db.query(`INSERT INTO money_explanations (workspace_id, mode, id, check_id, note, explained_by, explained_at) VALUES ($1, $2, 'mex_seed', 'stripe:re_seed', 'seeded', 'usr_maya', $3)`, [w, mode, at]);
@@ -130,7 +132,7 @@ describe("the logins production uses", () => {
     // payment_connections' sealed secret is out of the request's reach, so its rows are read without it.
     const columns = (table: string) => (table === "payment_connections" ? "workspace_id, mode, id" : "*");
     const sees = (table: string, mode: "test" | "live" = "test") => asA(async (tx) => (await tx.query<{ workspace_id: string; mode?: string }>(`SELECT ${columns(table)} FROM ${table}`)).rows, mode);
-    const SEEN_PER_MODE = ["actions", "decisions", "decision_undos", "questions", "record_events", "idempotency_keys", "replay_runs", "replay_items", "payment_connections", "payment_events", "money_explanations"];
+    const SEEN_PER_MODE = ["actions", "decisions", "decision_undos", "questions", "record_events", "idempotency_keys", "replay_runs", "replay_items", "payment_connections", "payment_events", "money_explanations", "tasks", "cases"];
     const SEEN_BY_WORKSPACE = ["agents", "authority", "people", "policies", "policy_versions", "workspace_settings"];
     const NO_ACCESS = ["api_keys", "sessions"];
 
