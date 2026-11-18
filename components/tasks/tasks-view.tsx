@@ -10,6 +10,8 @@ import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
 import { stepLabel, type TaskView } from "@/lib/tasks";
 import { LinkButton } from "./verdict-bits";
+import { levelWords } from "./ladder";
+import { useAutonomy } from "./use-ladder";
 import { GroupHeader, MiniMeter, ProvenLine, Stats, StatusGlyph } from "./bits";
 import { useTasks } from "./use-tasks";
 import { useRowKeys } from "./use-row-keys";
@@ -25,11 +27,12 @@ export function nextStep(t: TaskView) {
 
 function TaskRow({ t, selected }: { t: TaskView; selected?: boolean }) {
   const v = t.verdict;
+  const autonomy = useAutonomy(t);
   return (
     <li
       data-row={t.id}
       data-selected={selected || undefined}
-      className={cn("relative grid h-12 grid-cols-[14px_minmax(0,1fr)_8rem_7rem_6rem_12rem] items-center gap-4 border-b border-border px-8 hover:bg-hover max-lg:grid-cols-[14px_minmax(0,1fr)_7rem] max-md:px-4", selected && "bg-selected hover:bg-selected")}
+      className={cn("relative grid h-12 grid-cols-[14px_minmax(0,1fr)_8rem_7rem_7.5rem_6rem_11rem] items-center gap-4 border-b border-border px-8 hover:bg-hover max-lg:grid-cols-[14px_minmax(0,1fr)_7rem] max-md:px-4", selected && "bg-selected hover:bg-selected")}
     >
       <StatusGlyph verdict={v} />
       <div className="flex min-w-0 items-baseline gap-3">
@@ -40,6 +43,7 @@ function TaskRow({ t, selected }: { t: TaskView; selected?: boolean }) {
       </div>
       <MiniMeter verdict={v} className="max-lg:hidden" />
       <span className="text-right text-small max-lg:hidden"><ProvenLine verdict={v} /></span>
+      <span className={cn("truncate text-small max-lg:hidden", autonomy.level === "shadow" ? "text-ink-tertiary" : "text-ink")}>{levelWords(autonomy, t.fields)}</span>
       <span className="tabular text-right text-small text-ink-secondary">{formatCount(v.graded)} cases</span>
       <span className="truncate text-right text-small text-ink-secondary max-lg:hidden">{nextStep(t)}</span>
     </li>
@@ -137,7 +141,7 @@ export function TasksView() {
           )}
         </section>
         <p className="flex flex-wrap items-center gap-2 px-8 py-4 text-small text-ink-tertiary max-md:px-4">
-          Agent actions are captured and answered, never sent.
+          Warg never sends an action itself. In shadow, agent actions are captured and answered.
           <span className="flex-1" />
           <span className="flex items-center gap-1.5 max-md:hidden"><Kbd>J</Kbd><Kbd>K</Kbd> to move, <Kbd>Enter</Kbd> to open</span>
         </p>

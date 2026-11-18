@@ -5,8 +5,10 @@
  */
 import { demoCases, demoTasks, type DemoCase } from "./mock/tasks";
 import { gradeCase, lowerBound, verdictFor, type Case, type Grade, type GradeField, type Step, type Verdict } from "@/server/core/grade";
+import { answer, earned, underLimit, type Ladder, type Level, type Limit } from "@/server/core/ladder";
 
-export type { Grade, GradeField, Step, Verdict };
+export type { Grade, GradeField, Step, Verdict, Ladder, Level, Limit };
+export { LEVEL_NAMES, LEVELS } from "@/server/core/ladder";
 export { MAX_IMPORT_CASES } from "@/server/core/grade";
 
 export type TaskView = {
@@ -21,7 +23,14 @@ export type TaskView = {
   agent?: string;
   /** Demo only: the agent the task tests. */
   agentId?: string;
+  /** Where the workflow is on the autonomy ladder, as the API sends it. */
+  autonomy: Autonomy;
 };
+
+export type Autonomy = { level: Level; limit: Limit | null; changed_at: string | null; changed_by: string | null; under_limit: Verdict | null };
+
+/** A write held for a person, as the API sends it, with the case's words added for the screen. */
+export type HoldView = { id: string; task_id: string; case_id: string; step: number; action: string; fields: Step["fields"]; status: "pending" | "approved" | "rejected"; reason: string | null; decided_by: string | null; decided_at: string | null; created_at: string; ref?: string; title?: string };
 
 export type CaseView = {
   id: string;
@@ -40,7 +49,44 @@ export type CaseView = {
 const byTask = new Map<string, DemoCase[]>();
 for (const c of demoCases) byTask.set(c.taskId, [...(byTask.get(c.taskId) ?? []), c]);
 
-const taskViews: TaskView[] = demoTasks.map((t) => ({ ...t, verdict: verdictFor(t, byTask.get(t.id) ?? []) }));
+/**
+ * Where Fieldstone's workflows stand on the ladder: refunds under $200 on their own, because the cases under it are
+ * proven; IT access with a person approving each grant; the other two still in shadow.
+ */
+const DEMO_LADDER: Record<string, Ladder & { changed_at: string; changed_by: string }> = {
+  tsk_refunds: { level: "limit", limit: { field: "amount", max: 20_000 }, changed_at: "2026-10-12T14:20:00Z", changed_by: "usr_maya" },
+  tsk_access: { level: "approve", limit: null, changed_at: "2026-10-09T10:05:00Z", changed_by: "usr_tom" },
+};
+
+/** A workflow's ladder with the verdict under its limit, computed by the engine from the demo's cases. */
+export function demoAutonomy(taskId: string, ladder: Ladder, changed: { at: string | null; by: string | null }): Autonomy {
+  const task = demoTasks.find((t) => t.id === taskId)!;
+  const limit = ladder.limit ?? null;
+  const under = limit ? verdictFor(task, (byTask.get(taskId) ?? []).filter((c) => underLimit(limit, c.outcome))) : null;
+  return { level: ladder.level, limit, changed_at: changed.at, changed_by: changed.by, under_limit: under };
+}
+
+/** Whether the demo's evidence supports a level, with the same rule the API applies. */
+export function demoEarned(taskId: string, level: Level, limit: Limit | null) {
+  const task = demoTasks.find((t) => t.id === taskId)!;
+  const cases = byTask.get(taskId) ?? [];
+  return earned(level, verdictFor(task, cases), limit ? verdictFor(task, cases.filter((c) => underLimit(limit, c.outcome))) : null);
+}
+
+/** The demo's held writes: each open live case's latest agent step that the workflow's level would hold for a person. */
+export function demoHolds(taskId: string, ladder: Ladder): HoldView[] {
+  return (byTask.get(taskId) ?? [])
+    .filter((c) => c.source === "live" && !c.outcome && c.ai.length)
+    .map((c) => ({ c, step: c.ai[c.ai.length - 1]! }))
+    .filter(({ step }) => answer(ladder, step) === "held")
+    .sort((a, b) => a.c.openedAt.localeCompare(b.c.openedAt))
+    .map(({ c, step }) => ({ id: `hld_${c.id.slice(4)}`, task_id: taskId, case_id: c.id, step: c.ai.length, action: step.action, fields: step.fields, status: "pending" as const, reason: null, decided_by: null, decided_at: null, created_at: c.openedAt, ref: c.ref, title: c.title }));
+}
+
+const taskViews: TaskView[] = demoTasks.map((t) => {
+  const l = DEMO_LADDER[t.id];
+  return { ...t, verdict: verdictFor(t, byTask.get(t.id) ?? []), autonomy: demoAutonomy(t.id, l ?? { level: "shadow" }, { at: l?.changed_at ?? null, by: l?.changed_by ?? null }) };
+});
 
 const caseView = (c: DemoCase): CaseView => {
   const task = demoTasks.find((t) => t.id === c.taskId)!;

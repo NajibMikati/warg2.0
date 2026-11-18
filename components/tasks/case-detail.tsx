@@ -67,7 +67,7 @@ function Compare({ c, task }: { c: CaseView; task: TaskView }) {
       <div role="row" className="grid grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] border-b border-border bg-section text-small max-md:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)]">
         <span role="columnheader" className="px-4 py-2.5 text-ink-tertiary">Step</span>
         <span role="columnheader" className="flex items-center gap-2 border-l border-border px-4 py-2.5"><Users className="size-3.5 text-ink-tertiary" aria-hidden /><span className="font-medium text-ink">Team</span><span className="text-ink-tertiary max-md:hidden">ran as usual</span></span>
-        <span role="columnheader" className="flex items-center gap-2 border-l border-border px-4 py-2.5"><Bot className="size-3.5 text-ink-tertiary" aria-hidden /><span className="font-medium text-ink">Agent</span><span className="text-ink-tertiary max-md:hidden">captured, never sent</span></span>
+        <span role="columnheader" className="flex items-center gap-2 border-l border-border px-4 py-2.5"><Bot className="size-3.5 text-ink-tertiary" aria-hidden /><span className="font-medium text-ink">Agent</span><span className="text-ink-tertiary max-md:hidden">{c.ai.some((x) => (x as { answer?: string }).answer && (x as { answer?: string }).answer !== "captured") ? "acted at its autonomy level" : "captured, never sent"}</span></span>
       </div>
       {order.map((a, i) => {
         const t = find(c.team, a);
@@ -182,7 +182,7 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
           )}
           <div className="mt-8"><Compare c={c} task={task} /></div>
           <p className="mt-4 flex items-center gap-2 text-small text-ink-tertiary">
-            <Lock className="size-3.5" aria-hidden /> The agent&apos;s actions on this case were captured and never reached a customer or a live system.
+            <Lock className="size-3.5" aria-hidden /> Warg sends nothing itself. Every step the agent tried on this case is on the record, with how it was answered.
           </p>
         </div>
         <PropertiesPanel>

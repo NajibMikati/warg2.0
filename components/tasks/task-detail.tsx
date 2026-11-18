@@ -12,6 +12,7 @@ import { formatCount, formatShortDate } from "@/lib/format";
 import { demoTrend, pct, stepLabel, verdictSentence, type CaseView } from "@/lib/tasks";
 import { Crumbs, GroupHeader, PropertiesPanel, Property, PropertyGroup, QuietLink, ResultGlyph, SectionTitle, Stats, StatusGlyph, statusWord } from "./bits";
 import { exportVerdictPdf } from "./verdict-pdf";
+import { HoldsSection, LadderPanel } from "./ladder";
 import { useTask } from "./use-tasks";
 
 /** Cases as a dense list, shared by a workflow's page and the Cases page. Results are glyphs, not pills. */
@@ -99,6 +100,7 @@ export function TaskDetail({ id }: { id: string }) {
               ]}
             />
           </div>
+          <HoldsSection task={t} />
           <section className="border-t border-border px-8 py-6 max-md:px-4">
             <SectionTitle aside="The first step where a scored field went wrong">Where the agent fails</SectionTitle>
             {v.failures.length ? (
@@ -148,6 +150,7 @@ export function TaskDetail({ id }: { id: string }) {
           </section>
         </div>
         <PropertiesPanel>
+          <LadderPanel task={t} />
           <PropertyGroup title="Properties">
             <Property label="Status"><StatusGlyph verdict={v} /><span>{statusWord(v)}</span></Property>
             <Property label="Target"><span className="tabular">{pct(v.bar, 0)} proven</span></Property>
@@ -162,7 +165,6 @@ export function TaskDetail({ id }: { id: string }) {
             <Property label="Open"><span className="tabular">{formatCount(v.open)}</span></Property>
             <Property label="Still needed"><span className="tabular">{v.verdict === "go" ? "None" : v.needed == null ? "Fix the failures first" : `About ${formatCount(v.needed)} cases`}</span></Property>
           </PropertyGroup>
-          <p className="text-small text-ink-tertiary">Agent actions are captured and answered as the real system would, and never sent.</p>
         </PropertiesPanel>
       </div>
     </>
