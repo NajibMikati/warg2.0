@@ -4,7 +4,7 @@ import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";
-import { AgentAvatar, Badge, InlineMetric, InlineState, Kbd, VDivider } from "@/components/ui";
+import { AgentAvatar, Badge, InlineState, Kbd, VDivider } from "@/components/ui";
 import { DetailHeader, PageHeader, PageLoading } from "@/components/shell/page-header";
 import { useLive } from "@/components/live/live-provider";
 import { cn } from "@/lib/cn";
@@ -15,6 +15,7 @@ import { pct, verdictSentence, type TaskView } from "@/lib/tasks";
 import type { Agent } from "@/lib/types";
 import { nextStep } from "./tasks-view";
 import { RateMeter, VerdictBadge } from "./verdict-bits";
+import { GroupHeader, StatusGlyph } from "./bits";
 import { useRowKeys } from "./use-row-keys";
 import { useTasks } from "./use-tasks";
 
@@ -29,41 +30,30 @@ const tasksOf = (tasks: TaskView[], agentId: string) => tasks.filter((t) => t.ag
 function AgentRow({ agent, tasks, selected }: { agent: Agent; tasks: TaskView[]; selected?: boolean }) {
   const vendor = getVendor(agent.vendorId)?.name;
   const owner = getUser(agent.ownerId)?.name;
-  const go = tasks.filter((t) => t.verdict.verdict === "go").length;
   const graded = tasks.reduce((n, t) => n + t.verdict.graded, 0);
   return (
-    <li data-row={agent.id} className={cn("relative flex min-h-19 items-center gap-6 rounded-card border bg-panel px-4 py-3 hover:border-border-strong max-md:flex-wrap", selected ? "border-accent" : "border-border")}>
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <AgentAvatar id={agent.id} name={agent.name} size={32} vendor={vendor} />
-        <div className="min-w-0">
-          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <Link href={`/agents/${agent.id}`} className="focus-ring truncate rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">{agent.name}</Link>
-            {vendor && <Badge>{vendor}</Badge>}
-          </div>
-          <div className="mt-0.5 flex items-center gap-2.5 text-small text-ink-secondary">
-            {owner && <span className="truncate">Owner {owner}</span>}
-            {owner && agent.modelVersion && <VDivider className="max-sm:hidden" />}
-            {agent.modelVersion && <span className="whitespace-nowrap max-sm:hidden">Model {agent.modelVersion}</span>}
-          </div>
-        </div>
+    <li
+      data-row={agent.id}
+      className={cn("relative grid h-13 grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.4fr)_7rem] items-center gap-4 border-b border-border px-8 hover:bg-hover max-lg:grid-cols-[1.5rem_minmax(0,1fr)_7rem] max-md:px-4", selected && "bg-selected hover:bg-selected")}
+    >
+      <AgentAvatar id={agent.id} name={agent.name} size={24} vendor={vendor} />
+      <div className="flex min-w-0 items-baseline gap-3">
+        <Link href={`/agents/${agent.id}`} className="focus-ring truncate rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">{agent.name}</Link>
+        <span className="truncate text-small text-ink-tertiary max-md:hidden">{[vendor, owner].filter(Boolean).join(", ")}</span>
       </div>
-      {tasks.length ? (
-        <div className="flex shrink-0 items-center gap-5">
-          <div className="flex flex-wrap justify-end gap-1.5">
-            {tasks.map((t) => (
-              <span key={t.id} className="flex items-center gap-1.5 text-small text-ink-secondary">
-                {t.name} <VerdictBadge verdict={t.verdict} />
-              </span>
-            ))}
-          </div>
-          <VDivider className="h-10 max-lg:hidden" />
-          <InlineMetric className="max-lg:hidden" value={`${go} of ${tasks.length}`} label="Workflows ready" />
-          <VDivider className="h-10 max-lg:hidden" />
-          <InlineMetric className="max-lg:hidden" value={formatCount(graded)} label="Cases scored" />
-        </div>
-      ) : (
-        <span className="shrink-0 text-small text-ink-secondary">Not tested yet</span>
-      )}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 max-lg:hidden">
+        {tasks.length ? (
+          tasks.map((t) => (
+            <span key={t.id} className="flex items-center gap-1.5 text-small text-ink-secondary">
+              <StatusGlyph verdict={t.verdict} size={12} />
+              {t.name}
+            </span>
+          ))
+        ) : (
+          <span className="text-small text-ink-tertiary">Not tested yet</span>
+        )}
+      </div>
+      <span className="tabular text-right text-small text-ink-secondary">{tasks.length ? `${formatCount(graded)} cases` : ""}</span>
     </li>
   );
 }
@@ -87,14 +77,21 @@ export function AgentsView() {
   return (
     <>
       <PageHeader title="Agents" count={agents.length} />
-      <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6 max-md:px-4">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {agents.length ? (
           <>
-            <p className="mb-4 text-body text-ink-secondary">
-              {live ? "The AI your workspace has connected." : `${tested} of ${agents.length} agents are being tested.`} Each runs in shadow mode on real cases and is scored against real outcomes.
+            <p className="px-8 py-4 text-small text-ink-tertiary max-md:px-4">
+              {live ? "The agents your workspace has connected." : `${tested} of ${agents.length} agents are being tested.`} Each runs in shadow on real cases and is scored against real outcomes.
             </p>
-            <ul className="flex flex-col gap-2">{rows.map((a) => <AgentRow key={a.id} agent={a} tasks={tasksOf(tasks, a.id)} selected={selected === a.id} />)}</ul>
-            <p className="mt-4 flex items-center gap-1.5 text-small text-ink-secondary max-md:hidden"><Kbd>J</Kbd><Kbd>K</Kbd> to move, <Kbd>Enter</Kbd> to open</p>
+            {[{ label: "Tested", rows: rows.filter((a) => tasksOf(tasks, a.id).length) }, { label: "Not tested yet", rows: rows.filter((a) => !tasksOf(tasks, a.id).length) }]
+              .filter((g) => g.rows.length)
+              .map((g) => (
+                <div key={g.label}>
+                  <GroupHeader label={g.label} count={g.rows.length} />
+                  <ul>{g.rows.map((a) => <AgentRow key={a.id} agent={a} tasks={tasksOf(tasks, a.id)} selected={selected === a.id} />)}</ul>
+                </div>
+              ))}
+            <p className="flex items-center gap-1.5 px-8 py-4 text-small text-ink-tertiary max-md:hidden"><Kbd>J</Kbd><Kbd>K</Kbd> to move, <Kbd>Enter</Kbd> to open</p>
           </>
         ) : (
           <InlineState

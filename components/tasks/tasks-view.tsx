@@ -1,15 +1,16 @@
 "use client";
 
-import { CheckCircle2, CircleCheck, Clock3, FileText, History, Search, ShieldCheck, Upload } from "lucide-react";
+import { CheckCircle2, Clock3, FileText, Search, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Badge, EmptyState, FilterPill, InlineState, Input, Kbd, MetricCard, PreviewRows, VDivider } from "@/components/ui";
+import { Badge, EmptyState, FilterPill, InlineState, Input, Kbd, PreviewRows } from "@/components/ui";
 import { PageHeader, PageLoading, Toolbar } from "@/components/shell/page-header";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
-import { pct, stepLabel, type TaskView } from "@/lib/tasks";
-import { LinkButton, RateMeter, VerdictBadge } from "./verdict-bits";
+import { stepLabel, type TaskView } from "@/lib/tasks";
+import { LinkButton } from "./verdict-bits";
+import { GroupHeader, MiniMeter, ProvenLine, Stats, StatusGlyph } from "./bits";
 import { useTasks } from "./use-tasks";
 import { useRowKeys } from "./use-row-keys";
 
@@ -25,42 +26,31 @@ export function nextStep(t: TaskView) {
 function TaskRow({ t, selected }: { t: TaskView; selected?: boolean }) {
   const v = t.verdict;
   return (
-    <li data-row={t.id} data-selected={selected || undefined} className={cn("group/card relative grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto] items-center gap-6 rounded-card border bg-panel px-5 py-4 hover:border-border-strong max-lg:grid-cols-1 max-lg:gap-3", selected ? "border-accent" : "border-border")}>
-      <div className="min-w-0">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Link href={`/tasks/${t.id}`} className="focus-ring truncate rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">
-            {t.name}
-          </Link>
-          <VerdictBadge verdict={v} />
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-small text-ink-secondary">
-          {t.agent && <span>{t.agent}</span>}
-          {t.reads && (
-            <>
-              <VDivider />
-              <span>
-                Cases from {t.reads.cases}, outcomes from {t.reads.outcomes}
-              </span>
-            </>
-          )}
-        </div>
+    <li
+      data-row={t.id}
+      data-selected={selected || undefined}
+      className={cn("relative grid h-12 grid-cols-[14px_minmax(0,1fr)_8rem_7rem_6rem_12rem] items-center gap-4 border-b border-border px-8 hover:bg-hover max-lg:grid-cols-[14px_minmax(0,1fr)_7rem] max-md:px-4", selected && "bg-selected hover:bg-selected")}
+    >
+      <StatusGlyph verdict={v} />
+      <div className="flex min-w-0 items-baseline gap-3">
+        <Link href={`/tasks/${t.id}`} className="focus-ring truncate rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">
+          {t.name}
+        </Link>
+        {t.agent && <span className="truncate text-small text-ink-tertiary max-md:hidden">{t.agent}</span>}
       </div>
-      <div className="min-w-0">
-        <RateMeter verdict={v} compact />
-        <div className="mt-1 flex justify-between gap-3 text-small text-ink-secondary">
-          <span className="tabular">
-            <b className="font-medium text-ink">{v.graded ? pct(v.rate) : "None"}</b> accuracy, {v.graded ? pct(v.lower) : "0%"} proven
-          </span>
-          <span className="tabular">target {pct(v.bar, 0)}</span>
-        </div>
-      </div>
-      <div className="flex min-w-44 flex-col items-end gap-0.5 text-right max-lg:items-start max-lg:text-left">
-        <span className="tabular text-body text-ink">{formatCount(v.graded)} cases</span>
-        <span className="text-small text-ink-secondary">{nextStep(t)}</span>
-      </div>
+      <MiniMeter verdict={v} className="max-lg:hidden" />
+      <span className="text-right text-small max-lg:hidden"><ProvenLine verdict={v} /></span>
+      <span className="tabular text-right text-small text-ink-secondary">{formatCount(v.graded)} cases</span>
+      <span className="truncate text-right text-small text-ink-secondary max-lg:hidden">{nextStep(t)}</span>
     </li>
   );
 }
+
+const GROUPS = [
+  { key: "go", label: "Ready", test: (t: TaskView) => t.verdict.graded > 0 && t.verdict.verdict === "go" },
+  { key: "not_yet", label: "Not ready", test: (t: TaskView) => t.verdict.graded > 0 && t.verdict.verdict !== "go" },
+  { key: "none", label: "No cases yet", test: (t: TaskView) => !t.verdict.graded },
+] as const;
 
 /**
  * Warg 3.0's home: every recurring task being tested, and whether AI can take it over. One question per task, answered
@@ -72,7 +62,11 @@ export function TasksView() {
   const [q, setQ] = useState("");
   const [show, setShow] = useState<"all" | "go" | "not_yet">("all");
   const search = useRef<HTMLInputElement>(null);
-  const shown = useMemo(() => (tasks ?? []).filter((t) => t.name.toLowerCase().includes(q.trim().toLowerCase()) && (show === "all" || t.verdict.verdict === show)), [tasks, q, show]);
+  // In the order the groups show them, so J and K walk the list as it reads.
+  const shown = useMemo(() => {
+    const match = (tasks ?? []).filter((t) => t.name.toLowerCase().includes(q.trim().toLowerCase()) && (show === "all" || t.verdict.verdict === show));
+    return GROUPS.flatMap((g) => match.filter(g.test));
+  }, [tasks, q, show]);
   const open = useCallback((t: TaskView) => router.push(`/tasks/${t.id}`), [router]);
   const keys = useMemo(() => ({ search, rowId: (t: TaskView) => t.id }), []);
   const { selected } = useRowKeys(shown, open, keys);
@@ -109,35 +103,44 @@ export function TasksView() {
         />
       </>
     );
+  const groups = GROUPS.map((g) => ({ ...g, rows: shown.filter(g.test) })).filter((g) => g.rows.length);
   return (
     <>
       <PageHeader title="Workflows" count={tasks.length} actions={actions} />
       <Toolbar>
         <FilterPill pressed={show === "all"} onClick={() => setShow("all")}>All</FilterPill>
-        <FilterPill icon={<CheckCircle2 />} pressed={show === "go"} onClick={() => setShow(show === "go" ? "all" : "go")} count={go}>Ready</FilterPill>
-        <FilterPill icon={<Clock3 />} pressed={show === "not_yet"} onClick={() => setShow(show === "not_yet" ? "all" : "not_yet")} count={tasks.length - go}>Not ready</FilterPill>
+        <FilterPill pressed={show === "go"} onClick={() => setShow(show === "go" ? "all" : "go")} count={go}>Ready</FilterPill>
+        <FilterPill pressed={show === "not_yet"} onClick={() => setShow(show === "not_yet" ? "all" : "not_yet")} count={tasks.length - go}>Not ready</FilterPill>
         <div className="flex-1" />
         <Input ref={search} size="sm" icon={<Search />} aria-label="Find a workflow" placeholder="Find a workflow" className="w-60" value={q} onChange={(e) => setQ(e.target.value)} end={<Kbd>/</Kbd>} />
       </Toolbar>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-4 gap-4 bg-sunken px-8 py-6 max-xl:grid-cols-2 max-md:grid-cols-1 max-md:px-4">
-          <MetricCard label="Ready to automate" icon={<CircleCheck />} value={go} detail={<>of <b>{tasks.length}</b> workflows meet their target</>} help="Ready means proven accuracy, the lowest rate the evidence supports, meets the target you set. The observed average alone is not enough." />
-          <MetricCard label="Cases scored" icon={<ShieldCheck />} value={graded} detail="against real outcomes" />
-          <MetricCard label="Team errors found" icon={<History />} value={caught} detail="where the agent was right" help="Cases where the team's decision was later reversed or reopened and the agent's was correct. Reports describe cases and teams, never individuals." />
-          <MetricCard label="Open cases" icon={<Search />} value={open_} detail="awaiting an outcome" />
-        </div>
-        <section className="px-8 py-6 max-md:px-4" aria-label="Every workflow">
-          {shown.length ? (
-            <ul className="flex flex-col gap-2">{shown.map((t) => <TaskRow key={t.id} t={t} selected={selected === t.id} />)}</ul>
+        <Stats
+          className="border-b border-border px-8 py-5 max-md:px-4"
+          items={[
+            { label: "Ready to automate", value: <>{go}<span className="text-ink-tertiary"> / {tasks.length}</span></>, hint: "Ready means proven accuracy, the lowest rate the evidence supports, meets the target you set. The observed average alone is not enough." },
+            { label: "Cases scored", value: formatCount(graded) },
+            { label: "Team errors found", value: formatCount(caught), hint: "Cases where the team's decision was later reversed or reopened and the agent's was correct. Reports describe cases and teams, never individuals." },
+            { label: "Awaiting an outcome", value: formatCount(open_) },
+          ]}
+        />
+        <section aria-label="Every workflow">
+          {groups.length ? (
+            groups.map((g) => (
+              <div key={g.key}>
+                <GroupHeader icon={<StatusGlyph verdict={g.rows[0]!.verdict} size={12} />} label={g.label} count={g.rows.length} />
+                <ul>{g.rows.map((t) => <TaskRow key={t.id} t={t} selected={selected === t.id} />)}</ul>
+              </div>
+            ))
           ) : (
             <InlineState className="py-10" title="No workflow matches." description="Try another name or filter." />
           )}
-          <p className="mt-4 flex flex-wrap items-center gap-2 text-small text-ink-secondary">
-            <Badge>Never sent</Badge> Agent actions are captured and simulated. Nothing reaches a customer or a live system.
-            <span className="flex-1" />
-            <span className="flex items-center gap-1.5 max-md:hidden"><Kbd>J</Kbd><Kbd>K</Kbd> to move, <Kbd>Enter</Kbd> to open</span>
-          </p>
         </section>
+        <p className="flex flex-wrap items-center gap-2 px-8 py-4 text-small text-ink-tertiary max-md:px-4">
+          Agent actions are captured and answered, never sent.
+          <span className="flex-1" />
+          <span className="flex items-center gap-1.5 max-md:hidden"><Kbd>J</Kbd><Kbd>K</Kbd> to move, <Kbd>Enter</Kbd> to open</span>
+        </p>
       </div>
     </>
   );

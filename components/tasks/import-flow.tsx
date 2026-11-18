@@ -144,15 +144,18 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
           const f = e.dataTransfer.files?.[0];
           if (f) void load(f);
         }}
-        className={cn("flex flex-col items-start gap-3 rounded-card border border-dashed p-6", drag ? "border-accent bg-accent-soft" : "border-border-strong bg-panel")}
+        className={cn("flex flex-col items-start gap-3 rounded-card border border-dashed p-6 transition-colors", drag ? "border-accent bg-accent-soft" : "border-border-strong bg-panel")}
       >
         {pick}
-        <h2 className="text-heading font-semibold text-ink">Import last month&apos;s closed cases</h2>
+        <div className="flex items-center gap-2">
+          <FileUp className="size-4 text-ink-secondary" aria-hidden />
+          <h2 className="text-heading font-semibold text-ink">From a file</h2>
+        </div>
         <p className="max-w-2xl text-body text-ink-secondary">
-          Drop a CSV or JSON file, one case per row: the team&apos;s answer, the AI&apos;s answer, and what really happened. Warg works out what each case is graded on from the columns, and shows the verdict before anything is imported.
+          A CSV or JSON file, one case per row: the team&apos;s answer, the agent&apos;s answer, and what really happened. Warg reads the columns and shows the verdict before anything is imported.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" icon={<FileUp />} onClick={() => input.current?.click()}>Choose a file</Button>
+          <Button variant="primary" onClick={() => input.current?.click()}>Choose a file</Button>
           <Button asChild variant="ghost">
             <a href={sampleHref()} download="warg-sample-cases.csv">
               <Download />

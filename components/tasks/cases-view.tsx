@@ -22,6 +22,13 @@ const FILTERS = {
 } as const;
 type Filter = keyof typeof FILTERS;
 
+const GROUPS = [
+  { key: "ai_wrong", label: "Agent wrong", test: (c: CaseView) => c.grade.status === "graded" && c.grade.ai === "wrong" },
+  { key: "team_wrong", label: "Team wrong, agent right", test: (c: CaseView) => c.grade.status === "graded" && c.grade.team === "wrong" },
+  { key: "right", label: "Both right", test: (c: CaseView) => c.grade.status === "graded" },
+  { key: "open", label: "Open", test: () => true },
+] as const;
+
 /** Every case, with the team's track and the AI's side by side. Built from 2.0's Decisions page. */
 export function CasesView() {
   const params = useSearchParams();
@@ -43,7 +50,17 @@ export function CasesView() {
     () => (cases ?? []).filter((c) => (task === "all" || c.taskId === task) && FILTERS[filter].test(c) && (!where || (c.grade.status === "graded" && c.grade.ai === "wrong" && c.grade.where === where))),
     [cases, task, filter, where],
   );
-  const visible = useMemo(() => matching.slice(0, shown), [matching, shown]);
+  // Grouped by result, the way Linear groups by status: what needs a look first, open cases last.
+  const grouped = useMemo(() => {
+    const rank = (c: CaseView) => GROUPS.findIndex((g) => g.test(c));
+    return [...matching].sort((a, b) => rank(a) - rank(b));
+  }, [matching]);
+  const counts = useMemo(() => new Map(GROUPS.map((g) => [g.key, matching.filter(g.test).length])), [matching]);
+  const groupOf = useCallback((c: CaseView) => {
+    const g = GROUPS.find((x) => x.test(c))!;
+    return { key: g.key, label: g.label, count: counts.get(g.key) ?? 0 };
+  }, [counts]);
+  const visible = useMemo(() => grouped.slice(0, shown), [grouped, shown]);
   const open = useCallback((c: CaseView) => router.push(`/cases/${c.id}`), [router]);
   const keys = useMemo(() => ({ rowId: (c: CaseView) => c.id }), []);
   const { selected } = useRowKeys(visible, open, keys);
@@ -84,7 +101,7 @@ export function CasesView() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         {matching.length ? (
           <>
-            <CaseRows cases={visible} selected={selected} showTask={task === "all" ? name : undefined} />
+            <CaseRows cases={visible} selected={selected} showTask={task === "all" ? name : undefined} group={groupOf} />
             {matching.length > shown && (
               <div className="flex justify-center py-6">
                 <Button onClick={() => setShown((n) => n + PAGE)}>Show {formatCount(Math.min(PAGE, matching.length - shown))} more</Button>
