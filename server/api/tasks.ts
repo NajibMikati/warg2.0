@@ -65,7 +65,7 @@ type TaskRow = {
   autonomy_changed_at: unknown;
   autonomy_changed_by: string | null;
 };
-type CaseRow = { id: string; task_id: string; external_id: string; source: string; opened_at: unknown; closed_at: unknown; team: Step[]; ai: Step[]; outcome: Case["outcome"] | null; updated_at: unknown };
+export type CaseRow = { id: string; task_id: string; external_id: string; source: string; opened_at: unknown; closed_at: unknown; team: Step[]; ai: Step[]; outcome: Case["outcome"] | null; updated_at: unknown };
 
 const taskOf = (r: TaskRow) => ({
   id: r.id,
@@ -83,7 +83,7 @@ const taskOf = (r: TaskRow) => ({
 });
 type TaskOut = ReturnType<typeof taskOf>;
 const ladderOf = (t: TaskOut): Ladder => ({ level: t.autonomy.level, limit: t.autonomy.limit });
-const asCase = (r: CaseRow): Case => ({ id: r.id, team: r.team, ai: r.ai, outcome: r.outcome ?? undefined });
+export const asCase = (r: CaseRow): Case => ({ id: r.id, team: r.team, ai: r.ai, outcome: r.outcome ?? undefined });
 
 async function readBody(req: Request) {
   const text = await req.text();
@@ -268,7 +268,7 @@ export function capturedReply(caseId: string, n: number, s: Step) {
   return { id: `${s.action}_${ref}`, status: "succeeded", ...s.fields };
 }
 
-type StoredStep = Step & { key?: string; answer?: "captured" | "allowed" | "held"; hold?: string };
+type StoredStep = Step & { key?: string; answer?: "captured" | "allowed" | "held"; hold?: string; at?: string };
 type HoldRow = { id: string; task_id: string; case_id: string; step_no: number; step: Step; status: "pending" | "approved" | "rejected"; reason: string | null; decided_by: string | null; decided_at: unknown; created_at: unknown };
 const holdOut = (h: HoldRow) => ({ id: h.id, task_id: h.task_id, case_id: h.case_id, step: h.step_no, action: h.step.action, fields: h.step.fields, status: h.status, reason: h.reason, decided_by: h.decided_by, decided_at: h.decided_at, created_at: h.created_at });
 
@@ -310,7 +310,7 @@ export async function recordStep(tx: Tx, caller: Caller, caseId: string, s: Step
   const n = track.length + 1;
   const task = await loadTask(tx, row.task_id);
   const given = ladderAnswer(ladderOf(task), s);
-  const stored: StoredStep = { ...s, answer: given };
+  const stored: StoredStep = { ...s, answer: given, at: new Date().toISOString() };
   if (given === "held") {
     stored.hold = newId("hld");
     await tx.query("INSERT INTO holds (workspace_id, mode, id, task_id, case_id, step_no, step) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)", [caller.workspaceId, caller.mode, stored.hold, task.id, caseId, n, JSON.stringify({ action: s.action, fields: s.fields })]);

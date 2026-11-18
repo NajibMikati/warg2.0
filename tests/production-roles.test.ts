@@ -33,6 +33,7 @@ async function addActivity(db: Db, w: string, mode: string) {
   await db.query(`INSERT INTO tasks (workspace_id, mode, id, name, bar, fields, created_by) VALUES ($1, $2, 'tsk_seed', 'seeded', 0.9, '[]'::jsonb, 'usr_maya')`, [w, mode]);
   await db.query(`INSERT INTO cases (workspace_id, mode, id, task_id, external_id, source) VALUES ($1, $2, 'cas_seed', 'tsk_seed', 'seeded', 'past')`, [w, mode]);
   await db.query(`INSERT INTO holds (workspace_id, mode, id, task_id, case_id, step_no, step) VALUES ($1, $2, 'hld_seed', 'tsk_seed', 'cas_seed', 1, '{}'::jsonb)`, [w, mode]);
+  await db.query(`INSERT INTO shadow_runs (workspace_id, mode, id, task_id, name, starts_at, ends_at, created_by) VALUES ($1, $2, 'run_seed', 'tsk_seed', 'seeded', now(), now() + interval '3 days', 'usr_maya')`, [w, mode]);
   await db.query(`INSERT INTO mcp_proxies (workspace_id, mode, task_id, upstream_url, updated_by) VALUES ($1, $2, 'tsk_seed', 'https://mcp.example.com', 'usr_maya')`, [w, mode]);
   await db.query(`INSERT INTO payment_connections (workspace_id, mode, id, system, secret_sealed, hint, created_by) VALUES ($1, $2, $3, 'stripe', 'sealed', 'whsec_…seed', 'usr_maya')`, [w, mode, `con_${w}_${mode}`]);
   await db.query(`INSERT INTO payment_events (workspace_id, mode, id, connection_id, external_id, type, ref, amount, currency, status, occurred_at) VALUES ($1, $2, 'pev_seed', $3, 'evt_seed', 'refund.created', 're_seed', 100, 'usd', 'succeeded', $4)`, [w, mode, `con_${w}_${mode}`, at]);
@@ -134,7 +135,7 @@ describe("the logins production uses", () => {
     // payment_connections' sealed secret is out of the request's reach, so its rows are read without it.
     const columns = (table: string) => (table === "payment_connections" ? "workspace_id, mode, id" : "*");
     const sees = (table: string, mode: "test" | "live" = "test") => asA(async (tx) => (await tx.query<{ workspace_id: string; mode?: string }>(`SELECT ${columns(table)} FROM ${table}`)).rows, mode);
-    const SEEN_PER_MODE = ["actions", "decisions", "decision_undos", "questions", "record_events", "idempotency_keys", "replay_runs", "replay_items", "payment_connections", "payment_events", "money_explanations", "tasks", "cases", "holds", "mcp_proxies"];
+    const SEEN_PER_MODE = ["actions", "decisions", "decision_undos", "questions", "record_events", "idempotency_keys", "replay_runs", "replay_items", "payment_connections", "payment_events", "money_explanations", "tasks", "cases", "holds", "mcp_proxies", "shadow_runs"];
     const SEEN_BY_WORKSPACE = ["agents", "authority", "people", "policies", "policy_versions", "workspace_settings"];
     const NO_ACCESS = ["api_keys", "sessions"];
 
