@@ -446,3 +446,34 @@ export const setOutcome = endpoint(async (req: Request, ctx: IdCtx) => {
   });
   return json(out);
 });
+
+const teamBody = z.strictObject({
+  fields: fieldMap,
+  action: z.string().min(1).max(64).optional(),
+  note: z.string().trim().min(1).max(1000).optional(),
+});
+
+/**
+ * A person logs what they did on a case, in Warg: the decision, in the workflow's own fields. It becomes the case's team
+ * track, step by step, with who and when, so the agent is compared with the work people really do. Only a signed-in
+ * person can log work: an API key speaks for a system, not for someone on the team.
+ */
+export const logTeamWork = endpoint(async (req: Request, ctx: IdCtx) => {
+  const { db, caller } = await authenticate(req, PERSON_SCOPE, "other");
+  const { id } = await ctx.params;
+  const input = parse(teamBody, await readJson(req));
+  const out = await asCaller(db, caller, async (tx) => {
+    const row = await loadCase(tx, id);
+    const task = await loadTask(tx, row.task_id);
+    if (row.team.length >= MAX_STEPS) throw new ApiError("invalid_request", `A track holds up to ${MAX_STEPS} steps.`);
+    const unknown = Object.keys(input.fields).filter((k) => !task.fields.some((f) => f.name === k));
+    if (unknown.length) throw new ApiError("invalid_request", `${unknown[0]} is not a field this workflow is scored on.`, "fields");
+    const s = { action: input.action ?? "decide", fields: input.fields, by: caller.person!.id, at: new Date().toISOString(), ...(input.note ? { note: input.note } : {}) };
+    const g = graded(task, { ...asCase(row), team: [...row.team, s] });
+    const updated = (await tx.query<CaseRow>("UPDATE cases SET team = team || $2::jsonb, graded = $3, ai_right = $4, team_right = $5, ai_where = $6, updated_at = now() WHERE id = $1 RETURNING *", [id, JSON.stringify([s]), g.graded, g.ai_right, g.team_right, g.ai_where])).rows[0]!;
+    await appendEvent(tx, caller, { type: "case.team_logged", subject: id, occurredAt: new Date(), payload: { by: caller.person!.id, action: s.action, fields: input.fields, note: input.note ?? null } });
+    if (g.graded) await holdTheLadder(tx, caller, task.id);
+    return caseOut(task, updated);
+  });
+  return json(out, 201);
+});

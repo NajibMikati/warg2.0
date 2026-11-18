@@ -18,6 +18,7 @@ export const APP_HOME = "/overview";
  */
 export const mainNav: NavItem[] = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard, shortcut: "G O" },
+  { href: "/queue", label: "Queue", icon: Inbox, shortcut: "G Q" },
   { href: "/tasks", label: "Workflows", icon: ListChecks, shortcut: "G T" },
   { href: "/cases", label: "Cases", icon: ScrollText, shortcut: "G C" },
   { href: "/past-cases", label: "Past cases", icon: History, shortcut: "G P" },

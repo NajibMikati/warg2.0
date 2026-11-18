@@ -50,6 +50,7 @@ export const rewrites: Record<string, Rewrite> = {
         ["`GET /v1/cases/{id}`", "One case: both tracks, the outcome, and its grade."],
         ["`POST /v1/cases/{id}/actions`", "One step the agent tried, answered by the workflow's autonomy level: captured with the reply the real system would give, held for a person, or allowed."],
         ["`POST /v1/cases/{id}/outcome`", "What really happened. A later outcome replaces an earlier one."],
+        ["`POST /v1/cases/{id}/team`", "What a person on the team decided, logged from the Queue when it is not read from a system. Regrades the case. A signed-in person only."],
         ["`POST /v1/tasks/{id}/autonomy`", "Move a workflow on the autonomy ladder. Up is refused with `not_earned` unless the evidence supports it. A signed-in person only."],
         ["`GET /v1/tasks/{id}/holds`", "Actions waiting for a person, oldest first, then the latest decided."],
         ["`GET /v1/holds/{id}`", "One held action and its decision. The agent reads this while it waits."],

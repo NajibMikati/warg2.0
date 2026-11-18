@@ -232,7 +232,8 @@ function build(p: Plan): DemoCase[] {
     const aiStep = aiWrongAt.get(i);
     const teamWrong = teamWrongAt.has(i) || bothWrongAt.has(i);
     const ai = aiStep ? m.track(m.wrong(aiStep, m.right)) : bothWrongAt.has(i) ? m.track(m.teamMistake(m.right)) : m.track(m.right);
-    const team = teamWrong ? m.track(m.teamMistake(m.right)) : m.track(m.right);
+    // Every other open case still waits for the team: nobody has logged what they did on it yet.
+    const team = open && (total - i) % 2 === 0 ? [] : teamWrong ? m.track(m.teamMistake(m.right)) : m.track(m.right);
     out.push({
       id: `cas_${p.task.pack}_${String(i + 1).padStart(4, "0")}`,
       taskId: p.task.id,

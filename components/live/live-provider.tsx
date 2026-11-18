@@ -229,7 +229,7 @@ const Ctx = createContext<LiveApi | null>(null);
 export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
-const WIRED = ["/overview", "/runs", "/tasks", "/cases", "/past-cases", "/reports", "/approvals", "/decisions", "/agents", "/policies", "/settings"];
+const WIRED = ["/overview", "/queue", "/runs", "/tasks", "/cases", "/past-cases", "/reports", "/approvals", "/decisions", "/agents", "/policies", "/settings"];
 // Audits itself is wired: its money checks. A month's report and sign-off are not yet, so its pages below stay out.
 export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
