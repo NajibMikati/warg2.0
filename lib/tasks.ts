@@ -210,3 +210,22 @@ export function demoLearned(taskId: string): LearnedView {
 }
 
 export const demoDataset = (taskId: string, kind: "team" | "corrections") => dataset(demoTaskOf(taskId), byTask.get(taskId) ?? [], kind);
+
+/* ------------------------------------------------------------------------------------------------ Traces */
+
+/** One span of the agent's work on a case, as recorded: a model call, a read, or an action. */
+export type TraceSpan = Step & {
+  kind?: "llm" | "read" | "write";
+  input?: unknown;
+  output?: unknown;
+  ms?: number;
+  model?: string;
+  tokens?: { in: number; out: number };
+  cost?: number;
+  text?: string;
+  at?: string;
+  answer?: "captured" | "held" | "allowed";
+};
+export const spansOf = (steps: Step[]) => steps as TraceSpan[];
+/** The steps that are actions: what is compared with the team and graded. Reads and model calls are trace only. */
+export const actionsOf = (steps: Step[]) => spansOf(steps).filter((s) => s.kind !== "llm" && s.kind !== "read");

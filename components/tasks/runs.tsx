@@ -137,7 +137,7 @@ const ANSWER: Record<string, string> = { captured: "captured", held: "held for a
 function FeedRow({ e }: { e: FeedEvent }) {
   const text =
     e.kind === "opened" ? <>Case opened</>
-    : e.kind === "agent_step" ? <><span className="text-ink">Agent</span> {stepLabel(e.action ?? "").toLowerCase()}, {ANSWER[e.answer ?? "captured"]}</>
+    : e.kind === "agent_step" ? <><span className="text-ink">Agent</span> {e.read ? `read ${stepLabel(e.action ?? "").toLowerCase().replace(/^read |^look up /, "")}` : <>{stepLabel(e.action ?? "").toLowerCase()}, {ANSWER[e.answer ?? "captured"]}</>}</>
     : <><span className="text-ink">Outcome</span>{e.grade && e.grade.status === "graded" ? (e.grade.ai === "wrong" ? `, the agent was wrong at ${stepLabel(e.grade.where ?? "").toLowerCase()}` : e.grade.team === "wrong" ? ", the team was wrong and the agent right" : ", both right") : ""}</>;
   const kind = e.kind === "outcome" && e.grade ? resultOf(e.grade) : null;
   return (

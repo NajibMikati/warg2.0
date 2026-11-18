@@ -216,6 +216,12 @@ async function caseFor(tx: Tx, caller: Caller, taskId: string, external: string)
   return (await tx.query<{ id: string }>("SELECT id FROM cases WHERE task_id = $1 AND external_id = $2", [taskId, external])).rows[0]!.id;
 }
 
+/** A value as JSON for a trace, cut to a size the record keeps. */
+const clip = (v: unknown) => {
+  const text = JSON.stringify(v ?? null);
+  return text.length <= 16_000 ? v : { truncated: true, preview: text.slice(0, 2000) };
+};
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const mcpPost = endpoint(async (req: Request, ctx: IdCtx) => {
@@ -254,9 +260,18 @@ export const mcpPost = endpoint(async (req: Request, ctx: IdCtx) => {
       const listed = (await upstream(proxy, "tools/list", {})) as { tools?: Tool[] };
       read = listed.tools?.find((t) => t.name === name)?.annotations?.readOnlyHint === true;
     }
-    if (read) return reply(msg.id, await upstream(proxy, "tools/call", { name, arguments: args }));
-
     const external = req.headers.get("warg-case") ?? req.headers.get("mcp-session-id");
+    if (read) {
+      // A read runs on the real server, and joins the case's trace with what went in and came out, when the case is known.
+      const began = Date.now();
+      const result = await upstream(proxy, "tools/call", { name, arguments: args });
+      if (external) {
+        const ms = Date.now() - began;
+        await asCaller(db, caller, async (tx) => recordStep(tx, caller, await caseFor(tx, caller, taskId, external.slice(0, 128)), { action: name.slice(0, 64), fields: {}, kind: "read", input: clip(args), output: clip(result), ms }));
+      }
+      return reply(msg.id, result);
+    }
+
     if (!external) return reply(msg.id, toolText("Warg needs to know which case this is: send a Warg-Case header, or keep one MCP session per case.", true));
     const fields = fieldsOf(args);
     // The same call on the same case, retried, is one step. Named by what was called, so a retry needs no key.

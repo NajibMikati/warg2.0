@@ -2,15 +2,16 @@
 
 import { Bot, ChevronDown, ChevronUp, History, Lock, Users } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { IconButton, InlineState, Kbd, Tooltip } from "@/components/ui";
 import { isTyping, overlayOpen } from "@/lib/keyboard";
 import { PageHeader, PageLoading } from "@/components/shell/page-header";
 import { cn } from "@/lib/cn";
 import { formatLongDate, formatShortDate } from "@/lib/format";
-import { stepLabel, type CaseView, type GradeField, type Step, type TaskView } from "@/lib/tasks";
-import { Crumbs, PropertiesPanel, Property, PropertyGroup, QuietLink, SideResult } from "./bits";
+import { spansOf, stepLabel, type CaseView, type GradeField, type Step, type TaskView } from "@/lib/tasks";
+import { Crumbs, PropertiesPanel, Property, PropertyGroup, QuietLink, SideResult, ViewTab } from "./bits";
+import { TraceView } from "./trace";
 import { useCase, useTask } from "./use-tasks";
 
 type Value = string | number | boolean;
@@ -58,7 +59,9 @@ function Fields({ step, task, right }: { step?: Step; task: TaskView; right?: Re
 function Compare({ c, task }: { c: CaseView; task: TaskView }) {
   const right = c.outcome?.fields;
   const order: string[] = [];
-  for (const s of [...c.team, ...c.ai]) if (!order.includes(s.action)) order.push(s.action);
+  // Model calls are trace, not steps: the comparison lines up what each side did.
+  const ai = spansOf(c.ai).filter((s) => s.kind !== "llm");
+  for (const s of [...c.team, ...ai]) if (!order.includes(s.action)) order.push(s.action);
   const find = (steps: Step[], a: string) => steps.find((s) => s.action === a);
   const graded = new Map(task.fields.map((f) => [f.name, f]));
   const wrong = (s?: Step) => !!s && Object.entries(s.fields).some(([k, v]) => differs(graded.get(k), v, right));
@@ -71,7 +74,7 @@ function Compare({ c, task }: { c: CaseView; task: TaskView }) {
       </div>
       {order.map((a, i) => {
         const t = find(c.team, a);
-        const x = find(c.ai, a);
+        const x = find(ai, a);
         const first = c.grade.status === "graded" && c.grade.where === a;
         return (
           <div role="row" key={a} className="grid grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)] border-b border-border last:border-b-0 max-md:grid-cols-[5.5rem_minmax(0,1fr)_minmax(0,1fr)]">
@@ -115,9 +118,14 @@ const ANSWER_WORDS: Record<string, string> = { captured: "captured and answered,
 function activity(c: CaseView) {
   const out: { text: React.ReactNode; at?: string; tone?: "good" | "bad" }[] = [];
   out.push({ text: <>Opened, {c.source === "live" ? "live, with the agent in shadow" : "imported as a past case"}</>, at: c.openedAt });
-  for (const s of c.ai) {
-    const answer = (s as { answer?: string }).answer ?? (c.source === "live" ? "captured" : undefined);
-    out.push({ text: <><b className="font-medium text-ink">Agent</b> tried {stepLabel(s.action).toLowerCase()}{answer ? `, ${ANSWER_WORDS[answer] ?? answer}` : ""}</> });
+  for (const s of spansOf(c.ai)) {
+    if (s.kind === "llm") continue;
+    if (s.kind === "read") {
+      out.push({ text: <><b className="font-medium text-ink">Agent</b> read {stepLabel(s.action).toLowerCase().replace(/^read |^look up /, "")}</>, at: s.at });
+      continue;
+    }
+    const answer = s.answer ?? (c.source === "live" ? "captured" : undefined);
+    out.push({ text: <><b className="font-medium text-ink">Agent</b> tried {stepLabel(s.action).toLowerCase()}{answer ? `, ${ANSWER_WORDS[answer] ?? answer}` : ""}</>, at: s.at });
   }
   if (c.outcome) {
     const g = c.grade;
@@ -162,9 +170,21 @@ function useNeighbours(c: CaseView) {
 function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
   const g = c.grade;
   const n = useNeighbours(c);
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
+  const view = (["compare", "activity"].includes(params.get("view") ?? "") ? params.get("view") : "trace") as "trace" | "compare" | "activity";
+  const go = (v: string) => router.replace(v === "trace" ? path : `${path}?view=${v}`, { scroll: false });
   return (
     <>
       <Crumbs
+        views={
+          <>
+            <ViewTab active={view === "trace"} onClick={() => go("trace")}>Trace</ViewTab>
+            <ViewTab active={view === "compare"} onClick={() => go("compare")}>Compare</ViewTab>
+            <ViewTab active={view === "activity"} onClick={() => go("activity")}>Activity</ViewTab>
+          </>
+        }
         trail={[{ label: "Workflows", href: "/tasks" }, { label: task.name, href: `/tasks/${task.id}` }, { label: c.ref }]}
         actions={
           <>
@@ -177,6 +197,30 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
           </>
         }
       />
+      {view === "trace" ? (
+        <>
+          <div className="border-b border-border px-5 pb-4 pt-5 max-md:px-4">
+          <p className="tabular text-small text-ink-tertiary">{c.ref}</p>
+          <h1 className="mt-0.5 text-[22px] font-semibold leading-8 tracking-[-0.02em] text-ink">{c.title ?? c.ref}</h1>
+          <p className="mt-1 max-w-3xl text-body text-ink-secondary">
+            {g.status === "open"
+              ? "Still open. Both runs are recorded and are scored when the outcome arrives."
+              : g.where
+                ? <>The agent first left the right path at <b className="font-medium text-ink">{stepLabel(g.where).toLowerCase()}</b>, on {g.aiMisses.join(" and ")}.{g.team === "wrong" ? " The team was wrong too." : ""}</>
+                : g.team === "wrong"
+                  ? "The agent was right and the team was not. This case counts as a team error the agent would have caught."
+                  : "The agent and the team both matched the outcome."}
+          </p>
+          {c.outcome?.changed && (
+            <p className="mt-4 flex items-start gap-2 rounded-control bg-reversed-tint px-3 py-2 text-small text-ink">
+              <History className="mt-0.5 size-3.5 shrink-0 text-ink-secondary" aria-hidden />
+              <span><b className="font-medium">Changed after closing.</b> {c.outcome.changed}. Both sides are scored against the final outcome.</span>
+            </p>
+          )}
+          </div>
+          <TraceView c={c} task={task} />
+        </>
+      ) : (
       <div className="flex min-h-0 flex-1 max-xl:flex-col max-xl:overflow-y-auto">
         <div className="min-w-0 flex-1 overflow-y-auto max-xl:overflow-visible"><div className="mx-auto max-w-[880px] px-8 pb-12 pt-8 max-md:px-4">
           <p className="tabular text-small text-ink-tertiary">{c.ref}</p>
@@ -196,8 +240,8 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
               <span><b className="font-medium">Changed after closing.</b> {c.outcome.changed}. Both sides are scored against the final outcome.</span>
             </p>
           )}
-          <div className="mt-6" data-tour="compare"><Compare c={c} task={task} /></div>
-          <section className="mt-10">
+          {view === "compare" ? <div className="mt-6" data-tour="compare"><Compare c={c} task={task} /></div> : (
+          <section className="mt-6">
             <h2 className="mb-2 flex h-7 items-center text-body font-medium text-ink">Activity</h2>
             <ol className="relative flex flex-col before:absolute before:bottom-3 before:left-[3px] before:top-3 before:w-px before:bg-border">
               {activity(c).map((e, i) => (
@@ -212,6 +256,7 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
               <Lock className="size-3.5" aria-hidden /> Warg sends nothing itself. Every step the agent tried is on the record, with how it was answered.
             </p>
           </section>
+          )}
         </div></div>
         <PropertiesPanel>
           <PropertyGroup title="Result">
@@ -229,6 +274,7 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
           <p className="flex items-center gap-1.5 text-small text-ink-tertiary"><Kbd>J</Kbd><Kbd>K</Kbd> next and previous case, <Kbd>Esc</Kbd> back</p>
         </PropertiesPanel>
       </div>
+      )}
     </>
   );
 }
