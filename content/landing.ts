@@ -30,7 +30,7 @@ export const NAV: NavItem[] = [
       { label: "Changelog", href: "/changelog" },
       { label: "Blog", href: "/blog" },
       { label: "Integrations", href: "/integrations" },
-      { label: "Templates", href: "/templates" },
+      { label: "Task packs", href: "/templates" },
     ],
   },
 ];
@@ -127,7 +127,7 @@ export const footer = {
         { label: "Changelog", href: "/changelog" },
         { label: "Blog", href: "/blog" },
           { label: "Integrations", href: "/integrations" },
-        { label: "Templates", href: "/templates" },
+        { label: "Task packs", href: "/templates" },
       ],
     },
     {
@@ -145,7 +145,7 @@ export const footer = {
 export const labels = {
   hero: "The Warg app, live: four tasks with their verdicts, the refund task clearing its bar on graded cases, then one case with the team and the AI side by side. You can use it.",
   lastMonth: "Warg's past cases: last month's closed cases imported for four tasks, each with a first verdict, then the refund task at go.",
-  beside: "One motor claim handled twice: the team's steps and the AI's captured steps side by side, with the reserve the AI set differing from what really happened.",
+  beside: "One damage claim handled twice: the team's steps and the AI's captured steps side by side, with the reserve the AI set differing from what really happened.",
   graded: "Cases changed after closing: a refund the team issued was reversed, so the team's answer is graded wrong and the AI's right.",
   verdict: "Warg's report: which tasks are ready to hand over, which are not yet and what each would take, and the export a risk team signs.",
   approvals: "Warg suggesting a higher refund limit for the support agent, with its evidence, and Maya Chen raising it in two clicks.",

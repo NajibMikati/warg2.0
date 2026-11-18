@@ -45,7 +45,7 @@ export const productPages: ProductPage[] = [
     name: "Shadow",
     title: "Your AI on real cases, beside your team",
     sub: "Its actions are captured and answered, and never sent.",
-    window: { src: `/cases/${SHOWCASE.aiWrong}`, tour: "beside", tone: "sage", label: "One motor claim handled twice: the team's steps and the AI's captured steps side by side, against what really happened.", person: "maya" },
+    window: { src: `/cases/${SHOWCASE.aiWrong}`, tour: "beside", tone: "sage", label: "One damage claim handled twice: the team's steps and the AI's captured steps side by side, against what really happened.", person: "maya" },
     faq: [
       { q: "Can the AI's actions reach a customer?", a: "No. Every action the AI tries is recorded on its case and answered the way the real system would answer, and Warg sends it nowhere." },
       { q: "Do we have to connect a live system to start?", a: "No. Start with last month's closed cases, whose outcomes are already known. Live shadowing on new cases comes after." },
@@ -61,7 +61,7 @@ export const productPages: ProductPage[] = [
     name: "Grading",
     title: "Graded by what happened",
     sub: "Not by a test set, and not by the team's opinion.",
-    window: { src: "/tasks/tsk_claims", tour: "failures", tone: "clay", label: "Claims intake, not yet: the AI below its bar, and the steps where it fails, with one claim opened to the step that differs.", person: "leah" },
+    window: { src: "/tasks/tsk_claims", tour: "failures", tone: "clay", label: "Damage claims, not yet: the AI below its bar, and the steps where it fails, with one claim opened to the step that differs.", person: "leah" },
     faq: [
       { q: "What counts as the right answer?", a: "What the business ended up with once the case closed: the refund that stood, the access that was kept, the claim as finally paid. Both the team and the AI are graded against it." },
       { q: "What if the team was wrong?", a: "Then the team's answer is graded wrong, and if the AI's matched the outcome it is graded right. These cases are often the most useful finding. Reports describe cases and teams, never individual people." },

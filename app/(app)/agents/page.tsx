@@ -1,13 +1,8 @@
-import { Suspense } from "react";
-import { PageLoading } from "@/components/shell/page-header";
-import { AgentsList } from "@/components/agents/agents-list";
+import { AgentsView } from "@/components/tasks/agents-view";
 
 export const metadata = { title: "Agents" };
 
+/** Warg 3.0's agents: the AI under test, and its tasks. 2.0's list (components/agents/agents-list) is set aside. */
 export default function Page() {
-  return (
-    <Suspense fallback={<PageLoading title="Agents" />}>
-      <AgentsList />
-    </Suspense>
-  );
+  return <AgentsView />;
 }

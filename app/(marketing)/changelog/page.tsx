@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AutoVideo } from "@/components/landing/auto-video";
 import { Panel } from "@/components/landing/motion/panel";
 import { Prose } from "@/components/landing/prose";
 import { longDate } from "@/lib/dates";
 import { Footer } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { changelog } from "@/content/changelog";
+import { ReleaseMedia } from "@/components/landing/release-media";
 import { breadcrumbs, jsonLd, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata({ title: "Changelog", description: "What shipped in Warg, and when, with a recording of every change: approvals, policies, agents, money checks and reports.", path: "/changelog" });
+export const metadata: Metadata = pageMetadata({ title: "Changelog", description: "What shipped in Warg, and when: tasks, cases, verdicts and the evidence behind them.", path: "/changelog" });
 
 export default function ChangelogPage() {
   return (
@@ -23,7 +23,7 @@ export default function ChangelogPage() {
           </h1>
           <p className="journal-sub">What shipped in Warg, and when. Every change, recorded in the product.</p>
           <ol className="changelog-list">
-            {changelog.map((c) => (
+            {changelog.filter((c) => !c.era).map((c) => (
               <li key={c.slug} id={c.slug} className="changelog-item">
                 <div className="changelog-item__side">
                   <time dateTime={c.date} className="changelog-item__date">
@@ -35,7 +35,7 @@ export default function ChangelogPage() {
                     <Link href={`/changelog/${c.slug}`}>{c.title}</Link>
                   </h2>
                   <Panel tone={c.tone} className="changelog-item__stage">
-                    <AutoVideo src={`/changelog/${c.slug}.mp4`} poster={`/changelog/${c.slug}.jpg`} label={`${c.title}: a recording of the change in Warg.`} className="changelog-item__video" />
+                    <ReleaseMedia c={c} />
                   </Panel>
                   <p className="changelog-item__summary">{c.summary}</p>
                   <Prose blocks={c.blocks} />
@@ -43,6 +43,18 @@ export default function ChangelogPage() {
               </li>
             ))}
           </ol>
+          <section aria-labelledby="archive-title" className="mt-24">
+            <h2 id="archive-title" className="changelog-item__title">Warg 2.0, archived</h2>
+            <p className="journal-sub">Releases of Warg 2.0, the control product for agents already live. It is set aside, not gone: its control returns once a task&apos;s verdict is go.</p>
+            <ul className="mt-6 flex flex-col gap-3">
+              {changelog.filter((c) => c.era).map((c) => (
+                <li key={c.slug} className="flex flex-wrap items-baseline gap-x-4 text-[15px]">
+                  <time dateTime={c.date} className="w-36 shrink-0 text-ink-secondary">{longDate(c.date)}</time>
+                  <Link href={`/changelog/${c.slug}`} className="text-ink hover:underline">{c.title}</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         </section>
       </main>
       <Footer />

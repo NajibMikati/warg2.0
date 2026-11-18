@@ -19,6 +19,8 @@ export type TaskView = {
   noun?: string;
   reads?: { cases: string; outcomes: string };
   agent?: string;
+  /** Demo only: the agent the task tests. */
+  agentId?: string;
 };
 
 export type CaseView = {

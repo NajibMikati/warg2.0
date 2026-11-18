@@ -16,9 +16,41 @@ export type BlogPost = {
   tone: PanelTone;
   crop: string;
   blocks: Block[];
+  /** A post about Warg 2.0, the control product. Its address keeps working, with a note; it is off the index and the sitemap. */
+  archived?: true;
 };
 
 export const blog: BlogPost[] = [
+  {
+    slug: "why-99-percent-on-300-cases-is-not-99-percent",
+    date: "2026-11-18",
+    category: "Product",
+    title: "Why 99% on 300 cases is not 99%",
+    summary: "A success rate is only as good as the evidence under it, and a verdict read every day needs a different kind of evidence than one read once.",
+    author: "The Warg team",
+    minutes: 6,
+    tone: "stone",
+    crop: "tasks",
+    blocks: [
+      { p: "Ask a team how often its AI gets a task right and you usually hear one number: 99%, say. That number hides two questions a risk team cares about more. How much evidence is it based on? And how many times was it looked at before someone decided it was good enough?" },
+      { h2: "The same rate, different claims" },
+      { p: "Right on 298 of 300 cases and right on 29,820 of 30,000 are both about 99.4%. They are not the same claim. With 300 cases, the evidence is consistent with a true rate a few points lower. With 30,000, it is not. So Warg never says go on the rate it has seen. It says go on the lowest rate the evidence supports, and only when that clears the bar the company set." },
+      { h2: "The problem with looking every day" },
+      { p: "Warg grades cases as they close, so a task's verdict is read again and again. That matters more than it sounds. A standard confidence interval promises to be wrong 5% of the time when it is read once, at a sample size chosen in advance. Read after every new case, each reading is another chance for a lucky streak to cross the bar." },
+      { p: "We measured it. We simulated an AI whose true success rate sits exactly at a 97% bar, so the right verdict is never go, and read a standard interval after every case for 3,000 cases. It said go in about 30% of runs, not 5%." },
+      { note: "Online experiments have the same problem, often called peeking. The fix there is the same as here." },
+      { h2: "What Warg does instead" },
+      { p: "Warg's lowest supported rate is a confidence sequence: a bound designed to hold at every moment it is read, not just once. It comes from work on testing by betting (Waudby-Smith and Ramdas, published in the Journal of the Royal Statistical Society in 2024), and its guarantee rests on Ville's inequality. In the same simulation it said go wrongly in under 5% of runs, and that check runs in Warg's tests on every change." },
+      { p: "The cost is a little caution early on. A task needs somewhat more cases to reach go than a once-read interval would suggest. On large samples the difference almost disappears. We think that is the right trade for a number a risk team signs." },
+      { h2: "What you see in Warg" },
+      { list: [
+        "Go only when the lowest supported rate clears your bar.",
+        "Not yet, with how many more cases at the current rate would clear it.",
+        "Or not yet, with the plain statement that more cases will not help, because the rate seen is below the bar, and the steps where the AI fails.",
+      ] },
+      { p: "[See it on four tasks](/tasks), or read [the quickstart](/docs/first-verdict)." },
+    ],
+  },
   {
     slug: "know-which-work-ai-can-take-over",
     date: "2026-11-17",
@@ -51,6 +83,7 @@ export const blog: BlogPost[] = [
   },
   {
     slug: "what-an-auditor-will-ask",
+    archived: true,
     date: "2026-10-23",
     category: "Guides",
     title: "What an auditor will ask about your AI agents",
@@ -87,6 +120,7 @@ export const blog: BlogPost[] = [
   },
   {
     slug: "reconciling-money-your-agents-move",
+    archived: true,
     date: "2026-10-22",
     category: "Product",
     title: "Reconciling the money your agents move",
@@ -115,6 +149,7 @@ export const blog: BlogPost[] = [
   },
   {
     slug: "writing-policies-people-can-read",
+    archived: true,
     date: "2026-10-21",
     category: "Guides",
     title: "Writing policies people can read",
@@ -143,6 +178,7 @@ export const blog: BlogPost[] = [
   },
   {
     slug: "try-it-on-last-month-first",
+    archived: true,
     date: "2026-10-20",
     category: "Guides",
     title: "Try your policies on last month first",
@@ -169,6 +205,7 @@ export const blog: BlogPost[] = [
   },
   {
     slug: "every-agent-needs-a-limit",
+    archived: true,
     date: "2026-10-20",
     category: "Product",
     title: "Every AI agent needs a limit",
@@ -195,6 +232,7 @@ export const blog: BlogPost[] = [
   },
   {
     slug: "introducing-warg",
+    archived: true,
     date: "2026-10-19",
     category: "Company",
     title: "Introducing Warg",
@@ -221,3 +259,5 @@ export const blog: BlogPost[] = [
 ];
 
 export const blogBySlug = (slug: string) => blog.find((b) => b.slug === slug);
+/** The posts about Warg as it is: the index, the landing page and the sitemap list only these. */
+export const currentPosts = blog.filter((b) => !b.archived);

@@ -39,6 +39,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </p>
           <h1 className="journal-post__title">{b.title}</h1>
           <p className="journal-post__lead">{b.summary}</p>
+          {b.archived && <p className="journal-post__lead">This post is about Warg 2.0, which is archived. <Link href="/blog/know-which-work-ai-can-take-over" className="text-accent">Read what Warg does now</Link>.</p>}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/og/blog/${b.slug}`} alt="" width={1200} height={630} className="journal-post__cover" />
           <Prose blocks={b.blocks} />

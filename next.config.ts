@@ -70,6 +70,10 @@ const nextConfig: NextConfig = {
       { source: "/product/customers", destination: "/product/grading", permanent: true },
       { source: "/product/money", destination: "/product/grading", permanent: true },
       { source: "/product/slack", destination: "/product/shadow", permanent: true },
+      // Policy templates became task packs, on one page.
+      { source: "/templates/:slug", destination: "/templates", permanent: true },
+      // Warg 2.0's integration pages described approvals and money checks; 3.0 lists its connections on one page.
+      { source: "/integrations/:slug", destination: "/integrations", permanent: true },
     ];
   },
 };

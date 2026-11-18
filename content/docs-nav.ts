@@ -24,10 +24,13 @@ export type DocEntry = {
   planned?: boolean;
   /** Works in the demo, and is not connected for a real workspace yet. The page says so at the top. */
   demoOnly?: boolean;
+  /** A Warg 2.0 page inside a current group: it answers at its address, and the sidebar and search leave it out. */
+  hidden?: true;
   /** For API pages: the method and path the page documents. */
   endpoint?: { method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string };
 };
-export type DocGroup = { title: string; pages: DocEntry[] };
+/** `hidden`: Warg 2.0's guides, set aside. Their pages still build and answer at their addresses, with a note, but the sidebar and search leave them out. */
+export type DocGroup = { title: string; pages: DocEntry[]; hidden?: true };
 export type DocTab = { id: string; label: string; groups: DocGroup[] };
 
 const w = (slug: string): DocEntry => {
@@ -123,14 +126,73 @@ await warg.cases.setOutcome(caseId, { fields: { decision: "refund", amount: 4200
   { note: "Grades and verdicts are computed from the cases, never stored. The lowest supported rate comes from a 95% confidence sequence (a beta-binomial mixture), so it stays valid however often the verdict is read. A fixed-sample interval read after every case would say go wrongly far more often than it claims." },
 ]);
 
+/** How a case is graded and how a verdict is reached, in the words a risk team reads. */
+const gradingDoc: DocEntry = page("grading", "How grading works", "Each case is graded against what really happened. A task's verdict is the lowest rate the evidence supports against the bar you set.", [
+  { p: "Warg answers one question per task: can AI take it over? The answer rests on three things: real cases, graded by their outcome, and a rate that is honest about how much evidence there is." },
+  { h2: "Two tracks, one outcome" },
+  { p: "Every case has two tracks: the steps the team took, and the steps the AI took on the same case. The AI's steps were captured and answered, and never sent. Neither track is the right answer. The outcome is: what the business ended up with once the case closed." },
+  { p: "A task is graded on fields you choose, such as the decision and the amount. A side is right when each graded field matches the outcome; an amount matches within its tolerance. A refund later reversed, or a claim reopened, changes the outcome, so it counts against whichever side got it wrong. Cases where the team was wrong and the AI right are counted on their own: they are often the most useful finding." },
+  { h2: "Where the AI fails" },
+  { p: "When the AI is wrong, Warg records the first of its steps that set a graded field to a wrong value, or the field it never set. The task's page lists these steps, most common first, and each opens the cases that failed there. This is what goes back to the team that built the AI." },
+  { h2: "The lowest supported rate" },
+  { p: "The same rate on 300 cases and on 30,000 is a different claim, so a verdict never rests on the rate seen. It rests on the lowest rate the evidence supports." },
+  { p: "A verdict is read again every time a case closes. A fixed-sample confidence interval read that way says go wrongly far more often than it claims: simulated at a true rate exactly at the bar and read after every case, a standard interval said go in about 30% of runs. Warg uses a 95% confidence sequence instead, a beta-binomial mixture whose prior is centred on the task's bar, which holds however often it is read. The same simulation says go wrongly in under 5% of runs, and it runs in Warg's tests." },
+  { h2: "The verdict" },
+  { list: [
+    "Go: the lowest supported rate is at or above the bar.",
+    "Not yet, with about how many more cases at the current rate would clear the bar.",
+    "Not yet, when the rate seen is below the bar: more cases will not help, and the steps where the AI fails say what to fix.",
+  ] },
+  { note: "Grades are computed when a case's tracks or outcome change and kept with the case, so a verdict is one count however many cases a task has. Verdicts themselves are never stored." },
+]);
+
+/** The live half: shadowing an agent on new cases, beside the team. */
+const shadowDoc: DocEntry = page("shadow", "Shadowing live cases", "Run the AI on new cases beside the team. Reads pass through; writes are captured, answered as the real system would, and never sent.", [
+  { p: "After a first verdict on past cases, the AI works new cases as they arrive, alongside the people who do the work today. Nothing it does reaches a customer or a live system." },
+  { h2: "Reads pass through, writes stop at Warg" },
+  { p: "Your agent keeps its code and its model. Its reads, such as looking up an order, run as they do today, against current data. Its writes, such as issuing a refund, go to Warg instead: Warg records the step on the case's AI track and answers it the way the real system would, so the agent carries on as it would live." },
+  { code: `import { Warg } from "@trywarg/sdk";
+
+const warg = new Warg();
+const tools = warg.shadow(caseId, { lookupOrder, issueRefund }, {
+  writes: ["issueRefund"],
+});
+await tools.issueRefund({ order: "ord_48213", amount: 4200 }); // captured, never sent`, title: "Shadow a case" },
+  { h2: "Retries count once" },
+  { p: "A naive shadow copy of an agent can issue the same refund twice when a request times out and is retried. Each captured step carries a key, the same on every retry, and a step already captured is answered again without being recorded twice. The SDK sends one key per call for you." },
+  { h2: "Outcomes" },
+  { p: "When a case closes, send what really happened. A later outcome replaces an earlier one, so a reversal changes the grade at once, and both stay on the record." },
+  { code: `await warg.cases.setOutcome(caseId, {
+  fields: { decision: "deny" },
+  changed: "Refund reversed: the order was never returned",
+});`, title: "Send an outcome" },
+  { h2: "On the record" },
+  { p: "Creating a task, importing cases, each captured step and each outcome is an event on Warg's tamper-evident record, so the evidence behind every grade can be checked later." },
+]);
+
+/** The 3.0 endpoints, at the top of the API reference. */
+const tasksApi: DocEntry[] = [
+  page("api/tasks", "Tasks", "Create a task with its bar and graded fields, list tasks with their verdicts, and read one task with its recent cases.", [
+    { p: "POST /v1/tasks creates a task: a name, a bar between 0 and 1, and the fields each case is graded on. It needs a signed-in person. GET /v1/tasks lists every task with its verdict. GET /v1/tasks/{id} returns one task, its verdict and its most recent cases." },
+    { code: `POST /v1/tasks
+{ "name": "Refund requests", "bar": 0.98,
+  "fields": [{ "name": "decision", "kind": "exact" }, { "name": "amount", "kind": "amount", "tolerance": 0 }] }`, title: "Create a task" },
+  ]),
+  page("api/cases", "Cases", "Import cases into a task, read a case and its grade, capture the AI's actions, and send outcomes.", [
+    { p: "POST /v1/tasks/{id}/cases imports up to 5,000 cases, past or live; a case already imported, by its id, is skipped. GET /v1/cases/{id} returns a case with both tracks and its grade. POST /v1/cases/{id}/actions captures one AI step and returns a reply marked captured and never sent; send a key to make retries safe. POST /v1/cases/{id}/outcome records what really happened." },
+  ]),
+];
+
 export const docTabs: DocTab[] = [
   {
     id: "guides",
     label: "Guides",
     groups: [
-      { title: "Get started", pages: [w(""), firstVerdict, w("quickstart"), w("how-warg-works"), draft("concepts", "Core concepts", "Actions, decisions, limits, approval authority, policies and the record, and how they fit together.", ["Actions", "Decisions", "Limits", "Approval authority", "Policies", "The record"])] },
+      { title: "Get started", pages: [w(""), firstVerdict, gradingDoc, shadowDoc] },
+      { title: "Warg 2.0", hidden: true, pages: [w("quickstart"), w("how-warg-works"), draft("concepts", "Core concepts", "Actions, decisions, limits, approval authority, policies and the record, and how they fit together.", ["Actions", "Decisions", "Limits", "Approval authority", "Policies", "The record"])] },
       {
         title: "Agents",
+        hidden: true,
         pages: [
           draft("agents/connect", "Connect an agent", "Connect an agent from any vendor, or one you built, and choose what Warg decides for it.", ["Choose where it runs", "Authorize Warg", "Choose actions", "Set limits", "Review and connect"]),
           w("agents-and-limits"),
@@ -142,6 +204,7 @@ export const docTabs: DocTab[] = [
       },
       {
         title: "Approvals",
+        hidden: true,
         pages: [
           w("approvals"),
           w("approval-authority"),
@@ -153,6 +216,7 @@ export const docTabs: DocTab[] = [
       },
       {
         title: "Policies",
+        hidden: true,
         pages: [
           w("policies"),
           draft("policies/steps", "Steps and outcomes", "Conditions, outcomes and order: how a policy decides.", ["Conditions", "Outcomes", "Order and tiers", "Warnings"]),
@@ -164,6 +228,7 @@ export const docTabs: DocTab[] = [
       },
       {
         title: "Money",
+        hidden: true,
         pages: [
           w("money-checks"),
           draft("money/exceptions", "Exceptions", "Assign, explain and close a payment that did not match.", ["Assigning", "Explaining", "On the report"]),
@@ -173,6 +238,7 @@ export const docTabs: DocTab[] = [
       },
       {
         title: "Customers",
+        hidden: true,
         pages: [
           w("customers"),
           draft("customers/promises", "Promises", "Commitments agents make to customers, tracked until kept.", ["How promises are recorded", "Overdue promises"]),
@@ -181,6 +247,7 @@ export const docTabs: DocTab[] = [
       },
       {
         title: "Audits",
+        hidden: true,
         pages: [
           w("reports"),
           draft("audits/auditor-links", "Auditor links", "Read-only access to one month for an auditor.", ["Creating a link", "The view log", "Revoking"]),
@@ -198,13 +265,15 @@ export const docTabs: DocTab[] = [
           draft("admin/billing", "Billing", "Plans, usage and invoices.", ["Plans", "Invoices"]),
         ],
       },
-      { title: "Reference", pages: [w("glossary"), w("faq")] },
+      { title: "Reference", hidden: true, pages: [w("glossary"), w("faq")] },
     ],
   },
   {
     id: "architecture",
     label: "Architecture",
     groups: ["Overview", "Core", "Operating it", "Security", "Reference"].map((title) => ({
+      // The architecture describes Warg 2.0's decision engine; set aside until it is rewritten for 3.0.
+      hidden: true as const,
       title,
       pages: engineeringPages.filter((p) => p.group === title).map(({ slug, title: t, description, blocks }) => ({ slug, title: t, description, blocks })),
     })),
@@ -216,7 +285,7 @@ export const docTabs: DocTab[] = [
       {
         title: "Overview",
         pages: [
-          page("api", "API reference", "Warg's HTTP API: check actions before agents take them, and read the record.", [
+          page("api", "API reference", "Warg's HTTP API: tasks, cases, captured actions and outcomes, and the record behind every grade.", [
             { p: "The API accepts and returns JSON over HTTPS, uses standard verbs and status codes, and authenticates with a workspace key. Its center is one call, [`POST /v1/checks`](/docs/api/checks): your agent asks before it acts, and acts only on the answer." },
             { note: "The API is in preview and not yet hosted at the address below. Keys are issued by the Warg team while the dashboard is connected to it. Everything marked **Soon** in this section is planned and not built.", tone: "warning" },
             { h2: "Base URL" },
@@ -321,9 +390,11 @@ export const docTabs: DocTab[] = [
           ]),
         ],
       },
-      { title: "Resources", pages: resources.map((r) => ({ slug: r.slug === "checks" ? "api/checks" : `api/${r.slug}`, title: r.title, description: r.description, blocks: resourceBlocks(r), planned: !r.built, endpoint: { method: r.endpoints[0]!.method, path: r.endpoints[0]!.path } })) },
+      { title: "Tasks and cases", pages: tasksApi },
+      { title: "Resources", hidden: true, pages: resources.map((r) => ({ slug: r.slug === "checks" ? "api/checks" : `api/${r.slug}`, title: r.title, description: r.description, blocks: resourceBlocks(r), planned: !r.built, endpoint: { method: r.endpoints[0]!.method, path: r.endpoints[0]!.path } })) },
       {
         title: "Webhooks",
+        hidden: true,
         pages: [
           planned("api/webhooks", "Webhooks", "Hear about decisions and exceptions as they happen.", [
             { p: "Add an endpoint in **Settings**, **Webhooks**. Warg sends a `POST` with a JSON event for each event type you choose." },
@@ -390,7 +461,7 @@ export const docTabs: DocTab[] = [
     label: "Integrations",
     groups: [
       {
-        title: "Overview",
+        title: "Overview", hidden: true,
         pages: [
           {
             slug: "integrations",
@@ -400,7 +471,7 @@ export const docTabs: DocTab[] = [
           },
         ],
       },
-      ...categories.map((c) => ({ title: c, pages: integrationPages.filter((p) => integrations.find((i) => `integrations/${i.slug}` === p.slug)?.category === c) })).filter((g) => g.pages.length),
+      ...categories.map((c) => ({ title: c, hidden: true as const, pages: integrationPages.filter((p) => integrations.find((i) => `integrations/${i.slug}` === p.slug)?.category === c) })).filter((g) => g.pages.length),
     ],
   },
 ];
@@ -443,6 +514,10 @@ for (const tab of docTabs) {
 /** Screens that still run on the demo's data. A reader must be able to tell this from what a real workspace does. */
 const demoOnly = new Set(["agents/limit-suggestions", "agents/model-changes", "approvals/similar", "policies/customer-checks", "money-checks", "money/exceptions", "money/evidence-packs", "money/systems", "customers/promises", "customers/privacy", "reports", "audits/auditor-links", "audits/controls", "notifications-and-slack", "admin/billing"]);
 for (const tab of docTabs) for (const group of tab.groups) for (const p of group.pages) if (demoOnly.has(p.slug)) p.demoOnly = true;
+
+/** Warg 2.0 pages that sit inside groups still current in 3.0. */
+const HIDDEN_PAGES = new Set(["api/approvals", "sdks/python", "sdks/go", "sdks/cli"]);
+for (const t of docTabs) for (const g of t.groups) for (const p of g.pages) if (HIDDEN_PAGES.has(p.slug)) p.hidden = true;
 
 export const allDocs = docTabs.flatMap((t) => t.groups.flatMap((g) => g.pages.map((p) => ({ ...p, tab: t.id, group: g.title }))));
 export const findDoc = (slug: string) => allDocs.find((d) => d.slug === slug);

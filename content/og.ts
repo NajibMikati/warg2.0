@@ -58,10 +58,10 @@ export const cards = {
     alt: "Warg share card: Blog, beside a decision approved in Warg.",
   },
   templates: {
-    title: "Policy templates",
-    line: "Ready policies for AI agents, step by step",
-    crop: "policies",
-    alt: "Warg share card: Policy templates, beside Warg's policy editor.",
+    title: "Task packs",
+    line: "Where to start testing AI on real work",
+    crop: "tasks",
+    alt: "Warg share card: Task packs, beside Warg's tasks.",
   },
 } satisfies Record<string, OgCard>;
 

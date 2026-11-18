@@ -223,7 +223,8 @@ export function Sidebar({
       </ul>
 
       {/* Watching */}
-      {!collapsed && watched.length > 0 && (
+      {/* Watching starred agents served 2.0's approvals; set aside with them. */}
+      {SETUP_SHOWN && !collapsed && watched.length > 0 && (
         <div className="mt-6 min-h-0 shrink overflow-hidden">
           <p className="px-2 pb-1.5 text-label text-ink-secondary">Watching</p>
           <ul className="flex flex-col gap-1">

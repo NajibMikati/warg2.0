@@ -98,7 +98,7 @@ export function TasksView() {
           action={<LinkButton href="/past-cases" variant="primary" icon={<Upload />}>Import past cases</LinkButton>}
           preview={
             <PreviewRows>
-              {["Refund requests", "IT access requests", "Invoice matching", "Claims intake"].map((name, i) => (
+              {["Refund requests", "IT access requests", "Invoice matching", "Damage claims"].map((name, i) => (
                 <div key={name} className="flex h-16 items-center gap-3 px-4">
                   <span className="text-body text-ink">{name}</span>
                   {i ? <Badge tone="waiting" icon={<Clock3 aria-hidden />}>Not yet</Badge> : <Badge tone="approved" icon={<CheckCircle2 aria-hidden />}>Go</Badge>}

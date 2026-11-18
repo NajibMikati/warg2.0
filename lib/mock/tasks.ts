@@ -20,7 +20,9 @@ export type DemoTask = {
   fields: GradeField[];
   /** Where cases and outcomes come from, as the integrations page lists them. */
   reads: { cases: string; outcomes: string };
+  /** The AI under test: one of the demo's agents, by name and id. */
   agent: string;
+  agentId: string;
 };
 
 export type DemoCase = Case & {
@@ -42,6 +44,7 @@ export const demoTasks: DemoTask[] = [
     fields: [{ name: "decision", kind: "exact" }, { name: "amount", kind: "amount", tolerance: 0 }],
     reads: { cases: "Zendesk", outcomes: "Stripe" },
     agent: "Support agent",
+    agentId: "agt_support",
   },
   {
     id: "tsk_access",
@@ -52,6 +55,7 @@ export const demoTasks: DemoTask[] = [
     fields: [{ name: "decision", kind: "exact" }, { name: "role", kind: "exact" }, { name: "days", kind: "exact" }],
     reads: { cases: "ServiceNow", outcomes: "Okta" },
     agent: "IT agent",
+    agentId: "agt_it",
   },
   {
     id: "tsk_invoices",
@@ -61,17 +65,19 @@ export const demoTasks: DemoTask[] = [
     bar: 0.99,
     fields: [{ name: "decision", kind: "exact" }, { name: "po", kind: "exact" }, { name: "amount", kind: "amount", tolerance: 100 }],
     reads: { cases: "Coupa", outcomes: "NetSuite" },
-    agent: "Payables agent",
+    agent: "Procurement agent",
+    agentId: "agt_procurement",
   },
   {
     id: "tsk_claims",
-    name: "Claims intake",
+    name: "Damage claims",
     noun: "claim",
     pack: "claims",
     bar: 0.97,
     fields: [{ name: "covered", kind: "exact" }, { name: "reserve", kind: "amount", tolerance: 5000 }, { name: "route", kind: "exact" }],
-    reads: { cases: "Guidewire", outcomes: "Guidewire" },
-    agent: "Claims agent",
+    reads: { cases: "Zendesk", outcomes: "Shopify" },
+    agent: "Phone agent",
+    agentId: "agt_phone",
   },
 ];
 
@@ -176,13 +182,13 @@ function make(pack: DemoTask["pack"], r: () => number, n: number): Made {
       changed: "Payment recalled: the invoice was a duplicate",
     };
   }
-  const kind = pick(r, ["rear-end collision", "windshield", "parking lot scrape", "hail damage", "side impact"]);
+  const kind = pick(r, ["sofa crushed in transit", "dining table scratched", "lamp base broken", "rug water damaged", "bed frame missing parts"]);
   const reserve = cents(r, 80000, 900000, 5000);
   const covered = r() > 0.08;
   const right: Answer = covered ? ans({ covered: true, reserve, route: reserve > 500000 ? "adjuster" : "fast_track" }) : ans({ covered: false, route: "adjuster" });
   return {
     ref: `CLM-${55200 + n}`,
-    title: `Motor claim, ${kind}`,
+    title: `Damage claim, ${kind}`,
     right,
     track: (a): Step[] => [
       { action: "read_claim", fields: {} },

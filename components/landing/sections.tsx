@@ -138,7 +138,7 @@ export function Testimonials() {
 
 /** The latest releases, newest first, like Cursor's changelog row (content/changelog.ts). */
 export function Changelog() {
-  const latest = changelog.slice(0, 4);
+  const latest = changelog.filter((c) => !c.era).slice(0, 4);
   return (
     <section className="landing-section landing-container" aria-labelledby="changelog-title">
       <h2 id="changelog-title" className="type-feature">
@@ -162,7 +162,7 @@ export function Changelog() {
 }
 
 /** The posts the landing page features, from the blog (content/blog.ts): the pivot leads. */
-const FEATURED = ["know-which-work-ai-can-take-over", "what-an-auditor-will-ask"];
+const FEATURED = ["know-which-work-ai-can-take-over", "why-99-percent-on-300-cases-is-not-99-percent"];
 
 export function Highlights() {
   const latest = FEATURED.map((slug) => blog.find((p) => p.slug === slug)).filter((p) => p !== undefined);

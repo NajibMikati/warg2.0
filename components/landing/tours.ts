@@ -393,7 +393,7 @@ const badge = (d: Document, text: RegExp) => smallest(d, "#main span", text);
  */
 const tasksHeroTour: TourStep[] = [
   { find: (d) => taskRow(d, /^Refund requests/), act: "hover", wait: 1100 },
-  { find: (d) => taskRow(d, /^Claims intake/), act: "hover", wait: 1100 },
+  { find: (d) => taskRow(d, /^Damage claims/), act: "hover", wait: 1100 },
   { find: (d) => byText(d, "#main a", /^Refund requests$/), act: "click", wait: 1200 },
   { find: (d) => smallest(d, "#main div", /^Go\. The AI was right/), act: "hover", wait: 1600 },
   { find: (d) => smallest(d, "#main span", /cleared the/), act: "hover", wait: 1300 },
@@ -410,7 +410,7 @@ const tasksHeroTour: TourStep[] = [
 const pastCasesTour: TourStep[] = [
   { find: (d) => smallest(d, "#main h2", /^Imports$/), act: "hover", scroll: true, wait: 700 },
   { find: (d) => byText(d, "#main li", /^Refund requests/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Refund requests/) }, wait: 1500 },
-  { find: (d) => byText(d, "#main li", /^Claims intake/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Claims intake/) }, wait: 1500 },
+  { find: (d) => byText(d, "#main li", /^Damage claims/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Damage claims/) }, wait: 1500 },
   { find: (d) => byText(d, "#main a", /^Refund requests$/), act: "click", shot: "wide", wait: 1200 },
   { find: (d) => smallest(d, "#main div", /^Go\. The AI was right/), act: "hover", wait: 1600 },
 ];
