@@ -7,10 +7,10 @@
  * (publish the post first, so the link never leads nowhere).
  */
 export const announcement = {
-  id: "introducing-warg",
+  id: "know-which-work-ai-can-take-over",
   enabled: true,
-  text: "Introducing Warg: financial control for AI agents",
-  link: { label: "Read the post", href: "/blog/introducing-warg" },
+  text: "Warg now shows which work AI can take over",
+  link: { label: "Read why", href: "/blog/know-which-work-ai-can-take-over" },
 };
 
 /** Runs before the first paint: shows the bar unless this announcement was dismissed, so nothing shifts. */

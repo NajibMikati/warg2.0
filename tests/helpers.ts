@@ -4,6 +4,7 @@ import { createCheck } from "@/server/api/checks";
 import { createPolicy, publishVersion } from "@/server/api/policies";
 import { connectPayments, disconnectPayments, explainMoneyCheck, listConnections, listMoneyChecks, receiveStripeEvent } from "@/server/api/money";
 import { createReplay, getReplay, listReplays } from "@/server/api/replays";
+import { captureAction, createTask, getCase, getTask, importCases, listTasks, setOutcome } from "@/server/api/tasks";
 import { getSettings, setAuthority, updateWorkspace, finishSetup } from "@/server/api/settings";
 import { getHistory } from "@/server/api/history";
 import { getQueue } from "@/server/api/queue";
@@ -69,6 +70,13 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "POST" && (hit = /^\/v1\/connections\/([^/]+)\/events$/.exec(path))) return receiveStripeEvent(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/money") return listMoneyChecks(req, undefined);
   if (m === "POST" && (hit = /^\/v1\/money\/([^/]+)\/explain$/.exec(path))) return explainMoneyCheck(req, withId(decodeURIComponent(hit[1]!)));
+  if (m === "POST" && path === "/v1/tasks") return createTask(req, undefined);
+  if (m === "GET" && path === "/v1/tasks") return listTasks(req, undefined);
+  if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)$/.exec(path))) return getTask(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/cases$/.exec(path))) return importCases(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/cases\/([^/]+)$/.exec(path))) return getCase(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/cases\/([^/]+)\/actions$/.exec(path))) return captureAction(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/cases\/([^/]+)\/outcome$/.exec(path))) return setOutcome(req, withId(hit[1]!));
   return new Response("no route", { status: 404 });
 }
 

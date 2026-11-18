@@ -159,7 +159,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
 
           <div className="site-header__actions">
             {signedIn ? (
-              <Link href="/approvals" className="site-header__signin">
+              <Link href="/tasks" className="site-header__signin">
                 {header.open}
               </Link>
             ) : (
@@ -170,7 +170,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
             <Link href="/contact" className="pill pill--outline">
               {header.contact}
             </Link>
-            <Link href="/approvals" className="pill pill--filled" aria-label={header.run}>
+            <Link href="/tasks" className="pill pill--filled" aria-label={header.run}>
               <span className="site-header__run-long">{header.run}</span>
               <span className="site-header__run-short">{header.runShort}</span>
             </Link>
@@ -222,7 +222,7 @@ export function SiteHeader({ signedIn = false }: { signedIn?: boolean }) {
           )}
         </nav>
         <div className="mobile-sheet__ctas">
-          <Link href="/approvals" className="pill pill--filled">
+          <Link href="/tasks" className="pill pill--filled">
             {header.run}
           </Link>
           <Link href="/contact" className="pill pill--outline">

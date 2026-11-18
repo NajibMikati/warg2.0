@@ -107,6 +107,8 @@ export const rlsTable: { table: string; sees: "workspace" | "workspace and mode"
   { table: "payment_connections", sees: "workspace and mode", canDo: "Read every column but the sealed secret. Update `last_event_at` only. Connect and disconnect through a door that checks who asks." },
   { table: "payment_events", sees: "workspace and mode", canDo: "Read, insert." },
   { table: "money_explanations", sees: "workspace and mode", canDo: "Read, insert." },
+  { table: "tasks", sees: "workspace and mode", canDo: "Read, insert." },
+  { table: "cases", sees: "workspace and mode", canDo: "Read, insert. Update to add the AI's captured steps and the outcome." },
 ];
 
 /** Tables the request role has no access to at all. A test checks it holds no privilege on them. */
@@ -137,6 +139,10 @@ export const eventTypes: [string, string, string][] = [
   ["payment.reported", "The payment system's refund id", "The payment system said what it paid. Holds the amount, currency, status, and the action and customer it named."],
   ["money.explained", "The money check's id", "A person said why an exception is all right. Holds the check, the note and who."],
   ["authority.changed", "The person's id", "What someone may approve changed. Holds who changed it, before and after."],
+  ["task.created", "The task's id", "A task was set up to be tested. Holds who, its name, the bar and the fields it is graded on."],
+  ["cases.imported", "The task's id", "Cases were imported, past or live. Holds who, how many, and how many were already there."],
+  ["case.action_captured", "The case's id", "The AI tried an action. Warg recorded it and answered it, and sent it nowhere. Holds the step and what it set."],
+  ["case.outcome", "The case's id", "What really happened arrived. Holds the outcome and the grades before and after, so a reversal shows."],
   ["workspace.updated", "The workspace's id", "The approval timeout changed. Holds who changed it, before and after."],
   ["workspace.set_up", "The workspace's id", "Its owner finished onboarding. Holds who, the workspace's name and how many people they added."],
 ];

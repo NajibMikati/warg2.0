@@ -3,35 +3,34 @@ import { Panel } from "@/components/landing/motion/panel";
 import { siteHref } from "@/lib/seo";
 
 const start = [
-  { title: "Quickstart", body: "Connect your first agent and read what Warg would have decided, in ten minutes.", href: "/docs/quickstart" },
-  { title: "How Warg works", body: "The path every action takes: policy, limit, person, record.", href: "/docs/how-warg-works" },
-  { title: "Core concepts", body: "Actions, decisions, limits, approval authority and the record.", href: "/docs/concepts" },
+  { title: "Your first verdict", body: "Import last month's closed cases and find out whether AI can take a task over. No code needed.", href: "/docs/first-verdict" },
+  { title: "How grading works", body: "Two tracks per case, graded by what really happened, and a rate honest about the evidence.", href: "/docs/grading" },
+  { title: "Shadowing live cases", body: "Run the AI beside your team. Reads pass through; writes are captured and never sent.", href: "/docs/shadow" },
 ];
 
 const areas = [
-  { title: "Money checks", body: "Every refund and credit matched against what the payment system really paid.", href: "/docs/money-checks" },
-  { title: "Approvals", body: "Refunds and payments over a limit go to someone allowed to approve that amount.", href: "/docs/approvals" },
-  { title: "Reports", body: "A month-end report finance can sign off on, closed with two signatures.", href: "/docs/reports" },
-  { title: "Policies", body: "Spending rules written as sentences, checked step by step, tested before you publish.", href: "/docs/policies" },
-  { title: "Agents and limits", body: "How much each agent may pay alone, and how limits follow the record.", href: "/docs/agents-and-limits" },
-  { title: "Customers", body: "The same rules cover customers: one history each, with promises and personal data on the record.", href: "/docs/customers" },
+  { title: "Tasks and verdicts", body: "Each recurring task, its success rate, the lowest rate the evidence supports, and go or not yet.", href: "/docs/grading" },
+  { title: "Cases", body: "The team's steps and the AI's side by side, against the outcome, with where they differ.", href: "/docs/grading" },
+  { title: "Past cases", body: "A CSV or JSON of closed cases, graded in your browser before it is imported.", href: "/docs/first-verdict" },
+  { title: "The SDK", body: "shadow() wraps your agent's tools; tasks and cases from code.", href: "/docs/shadow" },
 ];
 
 /** The docs home: what Warg is, the product at work, where to start, and every area of the docs. */
 export function DocsHome() {
   const build = [
-    { title: "Architecture", body: "The decision engine, the hash chain, tenant isolation and every failure mode, in depth.", href: "/docs/architecture" },
-    { title: "API reference", body: "Check actions before agents take them, and read the record over HTTP.", href: "/docs/api" },
-    { title: "SDKs", body: "TypeScript, Python and Go libraries, a CLI and an MCP server.", href: "/docs/sdks" },
-    { title: "Integrations", body: "Stripe, NetSuite, Shopify, Decagon, Sierra, Intercom Fin, Slack and more.", href: "/docs/integrations" },
+    { title: "API reference", body: "Tasks, cases, captured actions and outcomes over HTTP.", href: "/docs/api/tasks" },
+    { title: "SDKs", body: "The TypeScript SDK today, with shadow() for live cases.", href: "/docs/sdks" },
   ];
   return (
     <div className="docs-home">
       <p className="docs-home__lead">
-        Warg controls the money your AI agents move. It approves, checks and records every refund, credit and payment they make, and the rest of what they do, across Decagon, Sierra, Intercom Fin and the agents you build.
+        Warg shows which work AI can take over. It runs your AI on real cases beside your team, grades every answer by what really happened, and gives each task a verdict: go, or not yet. Nothing the AI does reaches a customer or a live system.
       </p>
       <Panel tone="petrol" className="docs-home__hero">
-        <video className="docs-home__video" src="/changelog/warg-1.mp4" poster="/changelog/warg-1.jpg" autoPlay muted loop playsInline preload="metadata" aria-label="The Warg approvals queue: a refund over its limit, why it needs a person, and the decision." />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="docs-home__video dark:hidden" src="/landing/screens/tasksHero-light.webp" alt="Warg's Tasks page: four tasks, each with its rate, the lowest rate the evidence supports, and its verdict." />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="docs-home__video hidden dark:block" src="/landing/screens/tasksHero-dark.webp" alt="" aria-hidden />
       </Panel>
 
       <h2 id="start-here">Start here</h2>
@@ -67,9 +66,9 @@ export function DocsHome() {
       <h2 id="more-resources">More resources</h2>
       <ul className="docs-links">
         {[
-          ["Changelog", "/changelog", "What shipped, with a video of each change."],
-          ["Templates", "/templates", "Policies Warg already runs, ready to start from."],
-          ["Blog", "/blog", "Notes on running AI agents with control."],
+          ["Changelog", "/changelog", "What shipped, and when."],
+          ["Task packs", "/templates", "Where to start: refunds, IT access, invoices and damage claims."],
+          ["Blog", "/blog", "Notes on proving which work AI can take over."],
         ].map(([t, h, b]) => (
           <li key={h}>
             <Link href={siteHref(h!)}>

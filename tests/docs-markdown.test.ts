@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { llmsIndex, pageMarkdown } from "@/content/docs-markdown";
-import { allDocs } from "@/content/docs-nav";
+import { allDocs, docTabs } from "@/content/docs-nav";
 import { outline } from "@/components/landing/prose";
 
 describe("docs as Markdown", () => {
@@ -16,11 +16,14 @@ describe("docs as Markdown", () => {
     const page = allDocs.find((d) => d.slug === "architecture/decision-engine") ?? allDocs.find((d) => d.blocks.some((b) => "decisionTable" in b))!;
     expect(pageMarkdown(page)).toContain("One cent over");
   });
-  it("lists written pages only, each at its Markdown address", () => {
+  it("lists current written pages only, each at its Markdown address, and leaves archived 2.0 pages out", () => {
     const index = llmsIndex();
+    const archived = new Set(docTabs.flatMap((t) => t.groups.flatMap((g) => g.pages.filter((p) => g.hidden || p.hidden).map((p) => p.slug))));
+    expect(archived.size).toBeGreaterThan(0);
     for (const page of allDocs) {
-      if (page.slug && page.draft) expect(index).not.toContain(`/${page.slug}.md)`);
-      if (page.slug && !page.draft) expect(index, page.slug).toContain(`/${page.slug}.md)`);
+      if (!page.slug) continue;
+      const listed = index.includes(`/${page.slug}.md)`);
+      expect(listed, page.slug).toBe(!page.draft && !archived.has(page.slug));
     }
   });
 });

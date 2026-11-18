@@ -40,7 +40,6 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // The embedded Postgres ships its own WebAssembly files, which must load from node_modules as they are.
   serverExternalPackages: ["@electric-sql/pglite"],
-  // Shadow mode and Slack folded into the agents and approvals pages.
   // These apply to everything the server sends. A later match replaces an earlier one's header of the same name.
   async headers() {
     return [
@@ -63,8 +62,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/product/shadow", destination: "/product/agents#watch", permanent: true },
-      { source: "/product/slack", destination: "/product/approvals#where", permanent: true },
+      // Warg 3.0: six product pages became four. Each old address goes to the nearest new page, so links and search
+      // rankings carry over. /product/shadow is a page again, so its old redirect to /product/agents is gone.
+      { source: "/product/agents", destination: "/product/shadow", permanent: true },
+      { source: "/product/approvals", destination: "/product/verdicts", permanent: true },
+      { source: "/product/policies", destination: "/product/verdicts", permanent: true },
+      { source: "/product/customers", destination: "/product/grading", permanent: true },
+      { source: "/product/money", destination: "/product/grading", permanent: true },
+      { source: "/product/slack", destination: "/product/shadow", permanent: true },
+      // Policy templates became task packs, on one page.
+      { source: "/templates/:slug", destination: "/templates", permanent: true },
+      // Warg 2.0's integration pages described approvals and money checks; 3.0 lists its connections on one page.
+      { source: "/integrations/:slug", destination: "/integrations", permanent: true },
     ];
   },
 };

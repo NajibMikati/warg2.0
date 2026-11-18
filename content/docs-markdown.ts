@@ -54,10 +54,11 @@ export function llmsIndex(): string {
   const written = new Set(allDocs.filter((d) => !d.draft).map((d) => d.slug));
   const url = (slug: string) => `${docUrl(slug) .replace(/\/$/, "")}.md`;
   const sections = docTabs.flatMap((t) =>
-    t.groups.map((g) => {
-      const pages = g.pages.filter((p) => written.has(p.slug));
+    // Warg 2.0's pages are archived: they answer at their addresses, and the index leaves them out.
+    t.groups.filter((g) => !g.hidden).map((g) => {
+      const pages = g.pages.filter((p) => written.has(p.slug) && !p.hidden);
       return pages.length ? `## ${t.label}: ${g.title}\n\n${pages.map((p) => `- [${p.slug ? p.title : "Welcome"}](${url(p.slug)}): ${p.description}`).join("\n")}` : "";
     }),
   );
-  return ["# Warg documentation", "> Warg controls the money AI agents move. It checks each refund, credit and other action against your limits and policies, then approves it, sends it to a person, or blocks it, and keeps a record that can be verified.", ...sections.filter(Boolean)].join("\n\n") + "\n";
+  return ["# Warg documentation", "> Warg shows which work AI can take over. It runs AI on a company's real cases beside the team, grades every answer against what really happened, and gives each recurring task a verdict: go, or not yet. The AI's actions are captured and never sent.", ...sections.filter(Boolean)].join("\n\n") + "\n";
 }

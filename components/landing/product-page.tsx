@@ -4,22 +4,13 @@ import { productCta, type ProductPage, type ProductSlug } from "@/content/produc
 import { docsHref } from "@/lib/seo";
 import { LiveWindow } from "./live-window";
 import { Panel } from "./motion/panel";
-import { AgentsSections } from "./product/agents";
-import { ApprovalsSections } from "./product/approvals";
-import { CustomersSections } from "./product/customers";
-import { MoneySections } from "./product/money";
-import { PoliciesSections } from "./product/policies";
-import { ReportsSections } from "./product/reports";
 
-/** Each product's own story below the opening, built from the app's real data. */
-const SECTIONS: Record<ProductSlug, () => React.ReactNode> = {
-  approvals: ApprovalsSections,
-  agents: AgentsSections,
-  policies: PoliciesSections,
-  customers: CustomersSections,
-  money: MoneySections,
-  reports: ReportsSections,
-};
+/**
+ * Each product's own story below the opening, built from the app's real data. Warg 2.0's six stories (components/
+ * landing/product) are kept for when control returns; 3.0's pages open on the real app and its answers for now.
+ */
+const SECTIONS: Partial<Record<ProductSlug, () => React.ReactNode>> = {};
+const NoSections = () => null;
 
 const docUrlFor = (slug: string) => `${docsHref}/${slug}`;
 
@@ -84,7 +75,7 @@ function LearnMore({ slugs }: { slugs: string[] }) {
  * Each page has its own next step or none, and opens with the window above or beside its text.
  */
 export function ProductPageView({ page }: { page: ProductPage }) {
-  const Sections = SECTIONS[page.slug];
+  const Sections = SECTIONS[page.slug] ?? NoSections;
   const end = page.cta ?? productCta;
   return (
     <>

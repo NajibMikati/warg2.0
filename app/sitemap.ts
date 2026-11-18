@@ -2,9 +2,7 @@ import type { MetadataRoute } from "next";
 import { blog } from "@/content/blog";
 import { changelog } from "@/content/changelog";
 import { allDocs } from "@/content/docs-nav";
-import { integrations } from "@/content/integrations";
 import { productPages } from "@/content/product";
-import { templates } from "@/content/templates";
 import { CONTENT_UPDATED, docUrl, SITE_URL } from "@/lib/seo";
 
 /** Every public page that returns 200, and nothing else: no app routes, no sign-in, no drafts. */
@@ -13,13 +11,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/",
     ...productPages.map((p) => `/product/${p.slug}`),
     "/integrations",
-    ...integrations.map((i) => `/integrations/${i.slug}`),
     "/templates",
-    ...templates.map((t) => `/templates/${t.slug}`),
     "/changelog",
-    ...changelog.map((c) => `/changelog/${c.slug}`),
+    ...changelog.filter((c) => !c.era).map((c) => `/changelog/${c.slug}`),
     "/blog",
-    ...blog.map((b) => `/blog/${b.slug}`),
+    ...blog.filter((b) => !b.archived).map((b) => `/blog/${b.slug}`),
     "/pricing",
     "/contact",
   ];

@@ -1,0 +1,43 @@
+# Integrations
+
+The agent platforms, payment systems and tools Warg works with, and what it reads from each.
+
+- [Decagon](https://trywarg.com/docs/integrations/decagon): Refund approvals and audit for Decagon agents
+- [Sierra](https://trywarg.com/docs/integrations/sierra): Refund approvals and audit for Sierra agents
+- [Intercom Fin](https://trywarg.com/docs/integrations/intercom-fin): Refund approvals and audit for Intercom Fin agents
+- [Zendesk](https://trywarg.com/docs/integrations/zendesk): Refund approvals and audit for Zendesk AI agents
+- [Salesforce](https://trywarg.com/docs/integrations/salesforce): Discount approvals for Salesforce Agentforce agents
+- [Stripe](https://trywarg.com/docs/integrations/stripe): Stripe reconciliation for AI agent refunds
+- [NetSuite](https://trywarg.com/docs/integrations/netsuite): NetSuite reconciliation for AI agent purchase orders
+- [Shopify](https://trywarg.com/docs/integrations/shopify): Shopify reconciliation for AI agent store credit
+- [Slack](https://trywarg.com/docs/integrations/slack): Approve AI agent actions in Slack
+- [Your own agents (SDK)](https://trywarg.com/docs/integrations/sdk): Approvals and audit for the AI agents you build
+- [Ada](https://trywarg.com/docs/integrations/ada): Refund approvals and audit for Ada agents
+- [Kustomer](https://trywarg.com/docs/integrations/kustomer): Refund approvals and audit for Kustomer agents
+- [Gorgias](https://trywarg.com/docs/integrations/gorgias): Refund approvals and audit for Gorgias agents
+- [Freshdesk](https://trywarg.com/docs/integrations/freshdesk): Refund approvals and audit for Freshdesk agents
+- [Adyen](https://trywarg.com/docs/integrations/adyen): Adyen reconciliation for AI agent actions
+- [PayPal](https://trywarg.com/docs/integrations/paypal): PayPal reconciliation for AI agent actions
+- [Square](https://trywarg.com/docs/integrations/square): Square reconciliation for AI agent actions
+- [Klarna](https://trywarg.com/docs/integrations/klarna): Klarna reconciliation for AI agent actions
+- [Afterpay](https://trywarg.com/docs/integrations/afterpay): Afterpay reconciliation for AI agent actions
+- [Plaid](https://trywarg.com/docs/integrations/plaid): Plaid reconciliation for AI agent actions
+- [Brex](https://trywarg.com/docs/integrations/brex): Brex reconciliation for AI agent actions
+- [Ramp](https://trywarg.com/docs/integrations/ramp): Ramp reconciliation for AI agent actions
+- [QuickBooks](https://trywarg.com/docs/integrations/quickbooks): QuickBooks reconciliation for AI agent actions
+- [Xero](https://trywarg.com/docs/integrations/xero): Xero reconciliation for AI agent actions
+- [Microsoft Teams](https://trywarg.com/docs/integrations/microsoft-teams): Approve AI agent actions in Microsoft Teams
+- [PagerDuty](https://trywarg.com/docs/integrations/pagerduty): Approve AI agent actions in PagerDuty
+- [HubSpot](https://trywarg.com/docs/integrations/hubspot): Check AI agent campaigns and messages in HubSpot
+- [Klaviyo](https://trywarg.com/docs/integrations/klaviyo): Check AI agent campaigns and messages in Klaviyo
+- [Braze](https://trywarg.com/docs/integrations/braze): Check AI agent campaigns and messages in Braze
+- [Mailchimp](https://trywarg.com/docs/integrations/mailchimp): Check AI agent campaigns and messages in Mailchimp
+- [Twilio](https://trywarg.com/docs/integrations/twilio): Check AI agent campaigns and messages in Twilio
+- [Aircall](https://trywarg.com/docs/integrations/aircall): Check AI agent campaigns and messages in Aircall
+- [Okta](https://trywarg.com/docs/integrations/okta): Approvals for AI agent access requests in Okta
+- [Rippling](https://trywarg.com/docs/integrations/rippling): Approvals for AI agent access requests in Rippling
+- [Gusto](https://trywarg.com/docs/integrations/gusto): Approvals for AI agent access requests in Gusto
+- [Jira](https://trywarg.com/docs/integrations/jira): Approvals for AI agent access requests in Jira
+- [Snowflake](https://trywarg.com/docs/integrations/snowflake): Send AI agent decisions to Snowflake
+- [Segment](https://trywarg.com/docs/integrations/segment): Send AI agent decisions to Segment
+- [Datadog](https://trywarg.com/docs/integrations/datadog): Send AI agent decisions to Datadog

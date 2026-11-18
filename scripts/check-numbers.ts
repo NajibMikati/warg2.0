@@ -13,6 +13,8 @@ import { commitments, conversations, customerChecks, customers, dataAccess, reco
 import { agents } from "../lib/mock/agents";
 import { policies } from "../lib/mock/policies";
 import { defaultAuthority } from "../lib/mock/authority";
+import { demoCases } from "../lib/mock/tasks";
+import { listDemoTasks } from "../lib/tasks";
 
 const failures: string[] = [];
 let passed = 0;
@@ -149,6 +151,33 @@ const rich = customers.filter((c) => {
   return rows >= 4 && c.agentIds.length >= 2 && conversations.some((v) => v.customerId === c.id) && commitments.some((k) => k.customerId === c.id);
 });
 ensure("About 10% of customers have rich, varied histories", rich.length / customers.length >= 0.1, `${rich.length} of ${customers.length}`);
+
+// ---------------------------------------------------------------- Warg 3.0: tasks, cases and verdicts
+// Recounted straight from the raw cases, without the engine: the last value each track set for a field, compared with
+// the outcome by hand. The screens' figures come from server/core/grade.ts through lib/tasks, so a mistake in either shows.
+{
+  const tasks3 = listDemoTasks();
+  for (const t of tasks3) {
+    const mine = demoCases.filter((c) => c.taskId === t.id);
+    const closed = mine.filter((c) => c.outcome);
+    const last = (steps: { fields: Record<string, unknown> }[], f: string) => steps.reduce<unknown>((v, st) => (f in st.fields ? st.fields[f] : v), undefined);
+    const right = (steps: { fields: Record<string, unknown> }[], outcome: Record<string, unknown>) =>
+      t.fields.every((f) => {
+        const got = last(steps, f.name);
+        const want = outcome[f.name];
+        if (want === undefined) return got === undefined;
+        return f.kind === "amount" ? typeof got === "number" && typeof want === "number" && Math.abs(got - want) <= f.tolerance : got === want;
+      });
+    expect(`${t.name}: cases graded`, t.verdict.graded, closed.length);
+    expect(`${t.name}: cases open`, t.verdict.open, mine.length - closed.length);
+    expect(`${t.name}: AI right`, t.verdict.aiRight, closed.filter((c) => right(c.ai, c.outcome!.fields)).length);
+    expect(`${t.name}: team right`, t.verdict.teamRight, closed.filter((c) => right(c.team, c.outcome!.fields)).length);
+    expect(`${t.name}: team mistakes the AI got right`, t.verdict.aiCaughtTeam, closed.filter((c) => right(c.ai, c.outcome!.fields) && !right(c.team, c.outcome!.fields)).length);
+    expect(`${t.name}: failures add up to the AI's mistakes`, t.verdict.failures.reduce((n, f) => n + f.cases, 0), t.verdict.graded - t.verdict.aiRight);
+    ensure(`${t.name}: go only when the lowest supported rate clears the bar`, (t.verdict.verdict === "go") === (t.verdict.lower >= t.bar));
+    ensure(`${t.name}: the lowest supported rate is below the rate seen`, t.verdict.lower <= t.verdict.rate);
+  }
+}
 
 // ---------------------------------------------------------------- Screens never type numbers into their copy (A1.2)
 const typed = /(?:\$\d[\d,]*(?:\.\d+)?|\b\d{1,3}(?:,\d{3})+\b)/;

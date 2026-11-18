@@ -32,7 +32,7 @@ export function HealthCard({ row: r, onReconnect }: { row: HealthRow; onReconnec
           </div>
         </dl>
         {r.status === "off" && (
-          <Link href="/settings/notifications" className="focus-ring rounded-tiny text-small text-ink underline decoration-1 underline-offset-3">
+          <Link href="/settings/integrations" className="focus-ring rounded-tiny text-small text-ink underline decoration-1 underline-offset-3">
             Connect
           </Link>
         )}

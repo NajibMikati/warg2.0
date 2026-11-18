@@ -1,6 +1,4 @@
-import { Suspense } from "react";
-import { PageLoading } from "@/components/shell/page-header";
-import { AgentDetail } from "@/components/agents/agent-detail";
+import { AgentView } from "@/components/tasks/agents-view";
 import { getAgent, listAgents } from "@/lib/data";
 
 export function generateStaticParams() {
@@ -14,9 +12,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return (
-    <Suspense fallback={<PageLoading title="Agents" />}>
-      <AgentDetail id={id} />
-    </Suspense>
-  );
+  // Warg 2.0's agent page (components/agents/agent-detail: limits, autonomy, pause) is set aside until control returns.
+  return <AgentView id={id} />;
 }

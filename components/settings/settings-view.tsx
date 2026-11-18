@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, Bot, Building2, Clock, Globe, MapPin, Plug, Search, Trash2, UserRound, UserRoundCheck, Users, Briefcase, ChevronRight, ShieldCheck, Activity, Scale, History } from "lucide-react";
+import { BookOpen, Bot, Building2, Clock, Globe, MapPin, Plug, Search, Trash2, UserRound, Users, Briefcase, ChevronRight, Activity } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -49,9 +49,14 @@ import { liveData } from "@/lib/live";
 import { useAppState, useIdentity } from "@/lib/store";
 import type { Role } from "@/lib/types";
 
+/** Warg 2.0's control settings show only when control returns. */
+const CONTROL = false;
+
 const nav = [
-  { group: "Personal", items: [["profile", "Profile", UserRound], ["notifications", "Notifications", Bell], ["delegation", "Delegation", UserRoundCheck]] },
-  { group: "Workspace", items: [["general", "General", Building2], ["team", "Team", Users], ["authority", "Approval authority", Scale], ["controls", "Controls", ShieldCheck], ["activity", "Activity", History]] },
+  // Notifications, Delegation, Approval authority, Controls and the Activity log served Warg 2.0's approvals and policies. They are set aside: kept
+  // in the code and reachable by address, hidden here, and brought back when control returns.
+  { group: "Personal", items: [["profile", "Profile", UserRound]] },
+  { group: "Workspace", items: [["general", "General", Building2], ["team", "Team", Users]] },
   { group: "Connections", items: [["agents", "Agents", Bot], ["integrations", "Integrations", Plug], ["health", "Health", Activity]] },
 ] as const;
 
@@ -417,15 +422,15 @@ function General() {
       >
         <Field label="Workspace name">{(f) => <Input id={f.id} value={name} disabled={!!live} onChange={(e) => setName(e.target.value)} />}</Field>
         {!live && (
-          <Field label="Company website" help="Shown on audit reports.">
+          <Field label="Company website" help="Shown on reports.">
             {(f) => <Input id={f.id} defaultValue={ws.website} icon={<Globe />} aria-describedby={f.describedBy} />}
           </Field>
         )}
         <div className="grid grid-cols-2 gap-4">
           {!live && <Field label="Currency">{(f) => <Select id={f.id} defaultValue="USD" options={[{ value: "USD", label: "US dollar" }, { value: "EUR", label: "Euro" }, { value: "GBP", label: "British pound" }]} />}</Field>}
-          <Field label="Approval timeout" help="An action nobody decides in time goes once to the next person, then is rejected and the agent is told.">
+          {CONTROL && <Field label="Approval timeout" help="An action nobody decides in time goes once to the next person, then is rejected and the agent is told.">
             {(f) => <Select id={f.id} aria-describedby={f.describedBy} value={timeout} onValueChange={setTimeoutHours} options={[["1", "1 hour"], ["4", "4 hours"], ["24", "24 hours"]].map(([v, l]) => ({ value: v!, label: l! }))} />}
-          </Field>
+          </Field>}
         </div>
         <div>
           <Button type="submit" variant="primary">
@@ -433,7 +438,7 @@ function General() {
           </Button>
         </div>
       </form>
-      {!live && <section aria-label="Watch only" className="mt-12 flex items-start gap-4 border-t border-border pt-8">
+      {CONTROL && !live && <section aria-label="Watch only" className="mt-12 flex items-start gap-4 border-t border-border pt-8">
         <div className="flex-1">
           <h2 className="text-heading font-semibold text-ink">Watch only</h2>
           <p className="mt-1 text-small text-ink-secondary">
@@ -453,7 +458,7 @@ function General() {
           }}
         />
       </section>}
-      {!live && <ValueReport />}
+      {CONTROL && !live && <ValueReport />}
     </>
   );
 }
@@ -462,7 +467,7 @@ function General() {
 
 const roleOptions = [
   { value: "admin", label: "Admin" },
-  { value: "approver", label: "Approver" },
+  { value: "approver", label: "Reviewer" },
   { value: "auditor", label: "Auditor" },
 ];
 
@@ -632,7 +637,7 @@ function InviteDialog({ open, onOpenChange, onSend }: { open: boolean; onOpenCha
           <Field label="Role">
             {(f) => <Select id={f.id} value={role} onValueChange={(v) => setRole(v as Role)} options={roleOptions} />}
           </Field>
-          <p className="text-small text-ink-secondary">Approvers decide actions. Auditors can read and export the record but cannot decide. Admins manage agents, policies, and the team.</p>
+          <p className="text-small text-ink-secondary">Reviewers read every case and mark differences. Auditors read and export reports and change nothing. Admins manage tasks, agents and the team.</p>
         </DialogBody>
         <DialogFooter>
           <Button size="footer" onClick={() => onOpenChange(false)}>
@@ -658,80 +663,49 @@ function InviteDialog({ open, onOpenChange, onSend }: { open: boolean; onOpenCha
 
 /* ------------------------------------------------------------------ Integrations */
 
+/**
+ * The three connections in Warg 3.0, each read-only toward the work as it runs today: where the AI under test runs,
+ * where cases come from, and where outcomes are read once a case closes.
+ */
 const integrations = [
   {
-    group: "Agent sources",
+    group: "The AI being tested",
     items: [
-      ["Decagon", "Route Decagon support agents through Warg.", true],
-      ["Sierra", "Route Sierra voice and chat agents through Warg.", true],
-      ["Intercom", "Route Intercom Fin agents through Warg.", false],
-      ["Ada", "Route Ada help center agents through Warg.", false],
-      ["Zendesk", "Route Zendesk AI agents and read tickets for customer audits.", true],
-      ["Salesforce", "Route Agentforce agents and read accounts and opportunities.", false],
-      ["Kustomer", "Route Kustomer AI agents through Warg.", false],
-      ["Gorgias", "Route Gorgias automations for commerce support.", false],
-      ["Freshdesk", "Route Freddy AI agents and read tickets.", false],
-      ["Custom API", "Connect any in-house agent with the Warg API.", true],
+      ["Decagon", "Shadow Decagon agents on real cases. Their actions are captured, never sent.", true],
+      ["Sierra", "Shadow Sierra voice and chat agents on real cases.", true],
+      ["Intercom", "Shadow Intercom Fin on real conversations.", false],
+      ["Ada", "Shadow Ada agents on real conversations.", false],
+      ["Custom API", "Shadow any in-house agent with the SDK or the API.", true],
+    ],
+  },
+  {
+    group: "Where cases come from",
+    items: [
+      ["Zendesk", "Read new and closed tickets as cases.", true],
+      ["Salesforce", "Read cases and their history.", false],
+      ["Freshdesk", "Read tickets as cases.", false],
+      ["Gorgias", "Read commerce support tickets as cases.", false],
+      ["Kustomer", "Read conversations as cases.", false],
+    ],
+  },
+  {
+    group: "Where outcomes come from",
+    items: [
+      ["Stripe", "Read what was really refunded, and whether it was reversed.", true],
+      ["Shopify", "Read orders, returns and credits as they stood at close.", true],
+      ["NetSuite", "Read what was really paid against each invoice.", true],
+      ["Okta", "Read the access that was granted, and whether it was revoked.", false],
+      ["Snowflake", "Read final outcomes from a warehouse table.", false],
+      ["Adyen", "Read refunds and payouts as they settled.", false],
+      ["PayPal", "Read refunds and disputes as they settled.", false],
+      ["Xero", "Read what was posted to the ledger.", false],
     ],
   },
   {
     group: "Notifications",
     items: [
-      ["Slack", "Get approvals and alerts in Slack, and decide from there.", false],
-      ["Microsoft Teams", "Get approvals and alerts in Teams channels.", false],
-      ["Gmail", "Email digests and approval links.", true],
-      ["PagerDuty", "Page the on-call approver when something is about to time out.", false],
-    ],
-  },
-  {
-    group: "Payments and money",
-    items: [
-      ["Stripe", "Match refunds and payments for money audits.", true],
-      ["Adyen", "Match refunds and payouts across regions.", false],
-      ["PayPal", "Match PayPal refunds and disputes.", false],
-      ["Square", "Match in-store refunds and credits.", false],
-      ["Klarna", "Match buy-now-pay-later refunds.", false],
-      ["Afterpay", "Match buy-now-pay-later refunds.", false],
-      ["Bank, through Plaid", "Match payouts against your bank feed.", false],
-      ["Brex", "Match card spend for purchase orders.", false],
-      ["Ramp", "Match card spend for purchase orders.", false],
-    ],
-  },
-  {
-    group: "Commerce, finance, and ERP",
-    items: [
-      ["Shopify", "Match orders, credits, and discounts.", true],
-      ["NetSuite", "Match purchase orders and payouts.", true],
-      ["QuickBooks", "Post approved refunds and credits to the ledger.", false],
-      ["Xero", "Post approved refunds and credits to the ledger.", false],
-    ],
-  },
-  {
-    group: "CRM and marketing",
-    items: [
-      ["HubSpot", "Read contacts and deals for sales agents.", false],
-      ["Klaviyo", "Check email campaigns before they send.", false],
-      ["Braze", "Check campaigns and journeys before they send.", false],
-      ["Mailchimp", "Check campaigns before they send.", false],
-      ["Twilio", "Check texts and calls agents send to customers.", false],
-      ["Aircall", "Read call records for customer audits.", false],
-    ],
-  },
-  {
-    group: "People and IT",
-    items: [
-      ["Okta", "Grant and remove access the IT agent proposes.", true],
-      ["Rippling", "Read roles and managers for access requests.", false],
-      ["Gusto", "Check payroll access and changes.", false],
-      ["Jira", "Link access requests and incidents.", true],
-    ],
-  },
-  {
-    group: "Data",
-    items: [
-      ["Snowflake", "Send the full decision record to your warehouse.", false],
-      ["Segment", "Stream decisions as events.", false],
-      ["Datadog", "Send Warg health and latency metrics.", false],
+      ["Slack", "A message when a task's verdict changes.", false],
+      ["Microsoft Teams", "A message when a task's verdict changes.", false],
     ],
   },
 ] as const;
@@ -759,7 +733,7 @@ function Integrations() {
                     <p className="text-small text-ink-secondary">{desc}</p>
                   </div>
                   {connected[name] ? (
-                    <button type="button" onClick={() => g.group === "Agent sources" && router.push("/agents")} className="focus-ring flex items-center gap-1.5 rounded-control p-1 hover:bg-hover">
+                    <button type="button" onClick={() => g.group === "The AI being tested" && router.push("/agents")} className="focus-ring flex items-center gap-1.5 rounded-control p-1 hover:bg-hover">
                       <ConnectedChip />
                       <ChevronRight className="size-4 text-ink-secondary" aria-hidden />
                     </button>
@@ -767,7 +741,7 @@ function Integrations() {
                     <Button
                       onClick={() => {
                         setConnected({ ...connected, [name]: true });
-                        toast(`${name} connected.`, { body: g.group === "Agent sources" ? `Connect a ${name} agent from Agents.` : "Warg starts checking against it now." });
+                        toast(`${name} connected.`, { body: g.group === "The AI being tested" ? `Connect a ${name} agent from Agents.` : g.group === "Where outcomes come from" ? "Warg reads outcomes from it as cases close. It is never written to." : g.group === "Where cases come from" ? "Warg reads cases from it. It is never written to." : "Messages start with the next verdict change." });
                       }}
                     >
                       Connect

@@ -16,11 +16,53 @@ export type ChangelogEntry = {
   crop: string;
   still: string;
   blocks: Block[];
+  /** A release of Warg 2.0, the control product: kept as history, listed under the archive, off the landing page. */
+  era?: "2.0";
+  /** Shown as a still of the app (public/landing/screens) instead of a recording. */
+  video?: false;
 };
 
 export const changelog: ChangelogEntry[] = [
   {
+    slug: "verdicts-that-stay-honest",
+    date: "2026-11-18",
+    title: "Verdicts that stay honest, a file in, and shadow() in code",
+    summary: "The lowest supported rate is now valid however often a verdict is read. Drop a CSV of past cases for a verdict in the browser, or wrap your agent's tools with shadow().",
+    tone: "petrol",
+    crop: "tasks",
+    still: "pastCases",
+    video: false,
+    blocks: [
+      { list: [
+        "A verdict is read again every time a case closes. The lowest supported rate is now a confidence sequence, which stays valid under that kind of repeated reading. A fixed-sample interval read after every case says go wrongly far more often than it claims.",
+        "Past cases takes a CSV or JSON file. Warg works out what each case is graded on from the team, AI and outcome columns, and shows the verdict before anything is imported.",
+        "The SDK's shadow() wraps the tools your agent already has: writes are captured and answered, never run, and a retry is recorded once.",
+        "Agents shows the tasks each one is tested on, with their verdicts.",
+      ] },
+    ],
+  },
+  {
+    slug: "warg-3",
+    date: "2026-11-17",
+    title: "Warg 3.0: know which work AI can take over",
+    summary: "Warg runs AI on your real cases beside your team, grades every answer by what really happened, and gives each task a verdict: go, or not yet.",
+    tone: "ink",
+    crop: "tasks",
+    still: "tasksHero",
+    video: false,
+    blocks: [
+      { list: [
+        "Tasks: each recurring task with its success rate, the lowest rate the evidence supports, and the bar you set.",
+        "Cases: the team's steps and the AI's side by side, graded against the outcome. A reversed refund counts against whichever side got it wrong.",
+        "Past cases: start with last month's closed cases, with no live system touched.",
+        "Report: the verdict a risk team signs, as a PDF.",
+      ] },
+      { p: "Warg 2.0's control screens (approvals, policies, limits and month-end reports) are set aside, kept in the code for when a task goes live. [Read why](/blog/know-which-work-ai-can-take-over)." },
+    ],
+  },
+  {
     slug: "branded-pdf-exports",
+    era: "2.0",
     date: "2026-10-23",
     title: "Branded PDF exports",
     summary: "Audit reports, evidence packs, customer histories, shadow reports and the value report now download as proper documents.",
@@ -34,6 +76,7 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     slug: "rules-placed-where-they-can-run",
+    era: "2.0",
     date: "2026-10-22",
     title: "Rules are placed where they can run",
     summary: "A rule written as a sentence now goes above the step that would otherwise catch it, and ordinary tiers no longer warn.",
@@ -47,6 +90,7 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     slug: "write-a-rule-in-plain-words",
+    era: "2.0",
     date: "2026-10-20",
     title: "Write a rule in plain words",
     summary: "Type a rule as a sentence and Warg drafts its steps, listing anything it could not read.",
@@ -59,6 +103,7 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     slug: "shadow-mode-and-approval-authority",
+    era: "2.0",
     date: "2026-10-20",
     title: "Watch only, approval authority and the activity log",
     summary: "Try Warg on your real actions without holding any, decide who may approve how much, and see every change people make to Warg.",
@@ -76,6 +121,7 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     slug: "auditor-links-and-evidence-packs",
+    era: "2.0",
     date: "2026-10-20",
     title: "Auditor links, evidence packs and two-person sign-off",
     summary: "Share a month with an auditor, hand over one PDF per exception, and close each month with two signatures.",
@@ -88,6 +134,7 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     slug: "policy-impact-and-rule-warnings",
+    era: "2.0",
     date: "2026-10-20",
     title: "Policy impact, a test box and rule warnings",
     summary: "See what a draft would have done over the last 30 days, test it on a real action, and catch steps that can never run.",
@@ -100,6 +147,7 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     slug: "model-change-protection",
+    era: "2.0",
     date: "2026-10-20",
     title: "Weekly autonomy and model change protection",
     summary: "Each agent's autonomy by week, with limit changes marked, and tighter limits the moment a vendor changes its model.",
@@ -112,6 +160,7 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     slug: "ask-the-agent",
+    era: "2.0",
     date: "2026-10-20",
     title: "Ask the agent, and similar past decisions",
     summary: "Ask an agent a question from the approval, and see how the same kind of case was decided before.",
@@ -124,6 +173,7 @@ export const changelog: ChangelogEntry[] = [
   },
   {
     slug: "warg-1",
+    era: "2.0",
     date: "2026-10-19",
     title: "Warg 1.0",
     summary: "Approvals, the decisions record, agents and limits, policies, customers, audits and sign-off, in one app.",
