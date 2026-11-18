@@ -10,6 +10,11 @@ limits, customers, month-end audits) exactly as it stood on `main` before the pi
 - Unmerged 2.0 work stays on its own branches on GitHub and is not deleted: `claude/first-workspace`,
   `claude/neon-setup`, `claude/silly-albattani-fa6909`, `claude/sweep-schedule`, and the dependabot branches.
 
+## The documentation
+
+`docs/archive/warg-2.0-docs/` holds every page of 2.0's docs as Markdown (116 pages, `README.md` is the index),
+exported by the docs' own renderer from this branch. Running 2.0 (below) also serves them at `/docs`.
+
 ## Run 2.0 on a laptop
 
 ```bash
