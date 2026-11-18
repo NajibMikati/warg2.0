@@ -51,11 +51,21 @@ never edits `001` to `017`, so this code also runs against the 3.0 database.
 | `WORKOS_REDIRECT_URI` | Optional. |
 | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_DOCS_URL`, `WARG_CANONICAL_REDIRECT` | Optional. |
 
-## Archive steps still to do by hand
+## Where 2.0 is kept
 
-These need accounts this repository cannot reach from code:
+| What | Where |
+| --- | --- |
+| The code, exactly as it shipped | Tag `v2.0-final` on commit `4f8e3b7`, and this branch |
+| A download of the source | GitHub release "Warg 2.0, final", on that tag |
+| The documentation | `docs/archive/warg-2.0-docs/` on this branch |
+| The live site | `https://warg2-archive.vercel.app`, pinned to deployment `dpl_4cGpfouWc1SnhNmci8EKujtwX9tY`, which stays 2.0 when production moves on. Behind Vercel login; use Share on that deployment to show it to someone outside the team. |
+| The database | Neon branch `archive-warg-2` (`br-dry-star-bblje5wp`) in project `sparkling-wave-48712591`, copied from production on Nov 18, 2026 |
 
-- [ ] Protect `archive/warg-2.0` on GitHub against deletion and force pushes (Settings → Branches / Rules).
-- [ ] Publish a GitHub release on `v2.0-final`, attaching the October v1 zip, `review/` screenshots and landing captures.
-- [ ] Give the last 2.0 Vercel deployment a permanent alias, such as `warg2-archive.vercel.app`.
-- [ ] Create the Neon branch `archive-warg-2` from production at cutover, and keep a schema dump of migrations 001–017.
+Not done: protecting this branch against deletion and force pushes. GitHub does not enforce branch rules on a private
+repository on the free plan. The tag and the release keep 2.0 even if this branch were lost.
+
+## Going back to 2.0
+
+1. Deploy this branch, or promote the pinned deployment above, in Vercel.
+2. Point `DATABASE_URL` at the Neon branch `archive-warg-2`, as `warg_api`, pooled.
+3. Never edit migrations `001` to `017`; 3.0's own tables start at `018` and 2.0's code ignores them.
