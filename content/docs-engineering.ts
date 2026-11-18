@@ -107,8 +107,9 @@ export const rlsTable: { table: string; sees: "workspace" | "workspace and mode"
   { table: "payment_connections", sees: "workspace and mode", canDo: "Read every column but the sealed secret. Update `last_event_at` only. Connect and disconnect through a door that checks who asks." },
   { table: "payment_events", sees: "workspace and mode", canDo: "Read, insert." },
   { table: "money_explanations", sees: "workspace and mode", canDo: "Read, insert." },
-  { table: "tasks", sees: "workspace and mode", canDo: "Read, insert." },
+  { table: "tasks", sees: "workspace and mode", canDo: "Read, insert. Update the autonomy level and its limit only." },
   { table: "cases", sees: "workspace and mode", canDo: "Read, insert. Update to add the AI's captured steps and the outcome." },
+  { table: "holds", sees: "workspace and mode", canDo: "Read, insert. Update the decision columns only, once." },
 ];
 
 /** Tables the request role has no access to at all. A test checks it holds no privilege on them. */
@@ -136,7 +137,10 @@ export const eventTypes: [string, string, string][] = [
   ["authority.changed", "The person's id", "What someone may approve changed. Holds who changed it, before and after."],
   ["task.created", "The task's id", "A task was set up to be tested. Holds who, its name, the bar and the fields it is graded on."],
   ["cases.imported", "The task's id", "Cases were imported, past or live. Holds who, how many, and how many were already there."],
-  ["case.action_captured", "The case's id", "The AI tried an action. Warg recorded it and answered it, and sent it nowhere. Holds the step and what it set."],
+  ["case.action_captured", "The case's id", "The agent tried an action. Warg recorded it and answered it by the workflow's level: captured, held for a person, or allowed. Warg sends nothing itself. Holds the step, what it set and the answer."],
+  ["autonomy.changed", "The workflow's id", "A person moved the workflow on the autonomy ladder. Holds who, from and to which level, the limit, and the proven accuracy that allowed it."],
+  ["autonomy.stepped_down", "The workflow's id", "The evidence stopped supporting the level, and Warg moved the workflow to Approve each. Holds from, to, the limit and why."],
+  ["hold.decided", "The hold's id", "A person approved or rejected an action the agent was holding for. Holds who, the case, the step and the reason."],
   ["case.outcome", "The case's id", "What really happened arrived. Holds the outcome and the grades before and after, so a reversal shows."],
   ["workspace.updated", "The workspace's id", "The approval timeout changed. Holds who changed it, before and after."],
   ["workspace.set_up", "The workspace's id", "Its owner finished onboarding. Holds who, the workspace's name and how many people they added."],

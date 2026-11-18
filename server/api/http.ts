@@ -12,6 +12,7 @@ export const ERROR_STATUS = {
   undo_expired: 409,
   key_ended: 409,
   agent_exists: 409,
+  not_earned: 409,
   rate_limited: 429,
   server_error: 500,
   service_unavailable: 503,

@@ -2,7 +2,7 @@ import { createApiKey } from "@/server/admin";
 import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQuestions, setDelegation, undoDecision } from "@/server/api/approvals";
 import { createCheck } from "@/server/api/checks";
 import { createPolicy, publishVersion } from "@/server/api/policies";
-import { captureAction, createTask, getCase, getTask, importCases, listTasks, setOutcome } from "@/server/api/tasks";
+import { captureAction, createTask, decideHold, getCase, getHold, getTask, importCases, listHolds, listTasks, setAutonomy, setOutcome } from "@/server/api/tasks";
 import { getSettings, setAuthority, updateWorkspace, finishSetup } from "@/server/api/settings";
 import { getHistory } from "@/server/api/history";
 import { getQueue } from "@/server/api/queue";
@@ -66,6 +66,10 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "GET" && (hit = /^\/v1\/cases\/([^/]+)$/.exec(path))) return getCase(req, withId(hit[1]!));
   if (m === "POST" && (hit = /^\/v1\/cases\/([^/]+)\/actions$/.exec(path))) return captureAction(req, withId(hit[1]!));
   if (m === "POST" && (hit = /^\/v1\/cases\/([^/]+)\/outcome$/.exec(path))) return setOutcome(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/autonomy$/.exec(path))) return setAutonomy(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/holds$/.exec(path))) return listHolds(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/holds\/([^/]+)$/.exec(path))) return getHold(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/holds\/([^/]+)\/decide$/.exec(path))) return decideHold(req, withId(hit[1]!));
   return new Response("no route", { status: 404 });
 }
 
