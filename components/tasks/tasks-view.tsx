@@ -128,7 +128,7 @@ export function TasksView() {
             { label: "Awaiting an outcome", value: formatCount(open_) },
           ]}
         />
-        <section aria-label="Every workflow">
+        <section aria-label="Every workflow" data-tour="workflows">
           {groups.length ? (
             groups.map((g) => (
               <div key={g.key}>

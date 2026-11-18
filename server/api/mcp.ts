@@ -28,6 +28,7 @@ import { loadTask, recordStep } from "./tasks";
 const PROTOCOL = "2025-06-18";
 const UPSTREAM_TIMEOUT_MS = 20_000;
 const MAX_FIELD = 500;
+const MAX_UPSTREAM_BYTES = 4 * 1024 * 1024;
 
 /** Seams for tests: the network, and how long a held write waits for a person inside one call. */
 export const mcpRuntime = { fetch: (input: string, init: RequestInit) => fetch(input, init), holdWaitMs: 20_000, pollMs: 1000 };
@@ -150,6 +151,7 @@ class UpstreamError extends Error {}
 async function readAnswer(res: Response, id: number) {
   const type = res.headers.get("content-type") ?? "";
   const text = await res.text();
+  if (text.length > MAX_UPSTREAM_BYTES) throw new UpstreamError("The MCP server's answer is too large to pass on.");
   const messages: { id?: unknown; result?: unknown; error?: { message?: string } }[] = [];
   if (type.includes("text/event-stream")) {
     for (const line of text.split(/\r?\n/)) if (line.startsWith("data:")) messages.push(JSON.parse(line.slice(5).trim() || "{}"));

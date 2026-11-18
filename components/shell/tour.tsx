@@ -1,14 +1,15 @@
 "use client";
 
 import { Dialog as D } from "radix-ui";
-import { Check, CircleCheck, Inbox, ShieldCheck, Users } from "lucide-react";
+import { Check, CircleCheck, ListChecks, Scale, ScrollText } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { WargMark } from "@/components/brand/warg-mark";
-import { Button, Dialog, DialogContent, Kbd } from "@/components/ui";
+import { Button, Dialog, DialogContent } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { useAppState, useIdentity } from "@/lib/store";
+import { SHOWCASE } from "@/lib/tasks";
 
 type Step = {
   chapter: (typeof chapters)[number];
@@ -23,42 +24,45 @@ type Step = {
 
 const steps: Step[] = [
   {
-    chapter: "Approvals",
-    page: "/approvals",
-    target: "queue",
-    side: "right",
-    title: "Everything waiting for you",
-    body: "Actions your agents want to take, from every vendor, oldest first. Warg already ran everything inside policy; these are the ones that need a person.",
-  },
-  {
-    chapter: "Approvals",
-    page: "/approvals",
-    target: "review",
-    side: "inside",
-    title: "The agent makes its case",
-    body: "What it wants to do, its own reasoning, why it needs you, this customer's history across agents, and the evidence it used.",
-  },
-  {
-    chapter: "Approvals",
-    page: "/approvals",
-    target: "decide",
+    chapter: "Workflows",
+    page: "/tasks",
+    target: "workflows",
     side: "top",
-    waitFor: "decision",
-    title: "Try it: decide in two keys",
-    body: (
-      <>
-        Press <Kbd>A</Kbd>, then <Kbd>Enter</Kbd>. The reason is filled in for you, and the next action opens on its own. <Kbd>R</Kbd> rejects and <Kbd>E</Kbd> approves a safer version.
-      </>
-    ),
+    title: "Every workflow, ready or not",
+    body: "Each is scored against what really happened. The ring fills as the evidence grows, and a check means proven at the target you set.",
+  },
+  {
+    chapter: "The ladder",
+    page: "/tasks/tsk_refunds",
+    target: "ladder",
+    side: "left",
+    title: "How far the agent may act",
+    body: "Small refunds run on their own, because the cases under the limit proved it. Higher rungs stay locked until the evidence supports them, and Warg steps a workflow down if it stops holding.",
+  },
+  {
+    chapter: "The ladder",
+    page: "/tasks/tsk_refunds",
+    target: "holds",
+    side: "top",
+    title: "What waits for a person",
+    body: "Larger refunds, and anything Warg cannot size, wait here. Approve or reject, and the agent carries on.",
+  },
+  {
+    chapter: "Cases",
+    page: `/cases/${SHOWCASE.aiWrong}`,
+    target: "compare",
+    side: "top",
+    title: "Where the agent went wrong",
+    body: "The team's steps and the agent's, side by side, against what really happened. The first wrong step is marked.",
   },
 ];
 
-const chapters = ["Approvals"] as const;
+const chapters = ["Workflows", "The ladder", "Cases"] as const;
 const PAD = 8;
 const W = 340;
 
 /**
- * The product tour: a welcome, seven steps in three chapters across three pages, one hands-on step,
+ * The product tour: a welcome, four steps in three chapters across three pages,
  * and a closing screen. It highlights the real interface and never loops any motion.
  */
 export function Tour() {
@@ -179,9 +183,9 @@ export function Tour() {
             </p>
             <ul className="mt-6 flex flex-col gap-3">
               {[
-                { icon: Inbox, t: "Approve what needs a person", d: "In two keys, with the agent's case in front of you." },
-                { icon: Users, t: "See one story per customer", d: "Every agent and vendor, every promise and payment." },
-                { icon: ShieldCheck, t: "Close the month with proof", d: "Audits run on their own. You review the exceptions." },
+                { icon: ListChecks, t: "See which workflows are ready", d: "Scored against real outcomes, with a rate honest about the evidence." },
+                { icon: Scale, t: "Let agents act one rung at a time", d: "Shadow, approve each, under a limit, on its own." },
+                { icon: ScrollText, t: "Check any case against the outcome", d: "The team and the agent, step by step." },
               ].map((r) => (
                 <li key={r.t} className="flex items-start gap-3">
                   <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full [&_svg]:size-3.5", done ? "bg-approved-solid text-on-solid" : "border border-border text-ink-secondary")}>

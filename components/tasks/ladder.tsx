@@ -80,6 +80,7 @@ export function LadderPanel({ task }: { task: TaskView }) {
   };
   const by = autonomy.changed_by === "warg" ? "Warg" : autonomy.changed_by ? (getUser(autonomy.changed_by)?.name ?? "a person") : null;
   return (
+    <div data-tour="ladder">
     <PropertyGroup title="Autonomy">
       <div role="radiogroup" aria-label="Autonomy level" className="flex flex-col gap-1">
         {LEVELS.map((l, i) => {
@@ -144,6 +145,7 @@ export function LadderPanel({ task }: { task: TaskView }) {
         </p>
       )}
     </PropertyGroup>
+    </div>
   );
 }
 
@@ -158,7 +160,7 @@ export function HoldsSection({ task }: { task: TaskView }) {
     toast(r.ok ? (d === "approve" ? `Approved. The agent runs ${stepLabel(h.action).toLowerCase()}.` : "Rejected. The agent is told it may not.") : r.reason);
   };
   return (
-    <section className="border-t border-border px-8 py-6 max-md:px-4" aria-label="Waiting for a person">
+    <section className="border-t border-border px-8 py-6 max-md:px-4" aria-label="Waiting for a person" data-tour="holds">
       <SectionTitle aside={decided.length ? `${decided.length} decided` : undefined}>Waiting for a person</SectionTitle>
       {waiting.length ? (
         <ul className="flex flex-col">

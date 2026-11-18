@@ -180,7 +180,7 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
               <span><b className="font-medium">Changed after closing.</b> {c.outcome.changed}. Both sides are scored against the final outcome.</span>
             </p>
           )}
-          <div className="mt-8"><Compare c={c} task={task} /></div>
+          <div className="mt-8" data-tour="compare"><Compare c={c} task={task} /></div>
           <p className="mt-4 flex items-center gap-2 text-small text-ink-tertiary">
             <Lock className="size-3.5" aria-hidden /> Warg sends nothing itself. Every step the agent tried on this case is on the record, with how it was answered.
           </p>
