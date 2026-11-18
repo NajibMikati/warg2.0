@@ -200,12 +200,6 @@ export function ReviewCard({
               </li>
             ))}
           </ul>
-          <Link
-            href={`/customers/${action.customerId}`}
-            className="focus-ring mt-3 inline-block rounded-tiny text-small text-ink underline decoration-1 underline-offset-3 hover:decoration-accent"
-          >
-            Open customer
-          </Link>
         </Section>
       )}
 

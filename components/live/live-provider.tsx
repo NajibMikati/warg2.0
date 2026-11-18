@@ -229,9 +229,9 @@ const Ctx = createContext<LiveApi | null>(null);
 export const useLive = () => useContext(Ctx);
 
 /** Screens that read real data. The rest say so, rather than show the demo's records beside real ones. */
-const WIRED = ["/tasks", "/cases", "/past-cases", "/reports", "/approvals", "/decisions", "/agents", "/policies", "/settings", "/customers", "/shadow"];
+const WIRED = ["/tasks", "/cases", "/past-cases", "/reports", "/approvals", "/decisions", "/agents", "/policies", "/settings"];
 // Audits itself is wired: its money checks. A month's report and sign-off are not yet, so its pages below stay out.
-export const wiredToLive = (path: string) => path === "/audits" || WIRED.some((p) => path === p || path.startsWith(`${p}/`));
+export const wiredToLive = (path: string) => WIRED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const subscribeNever = () => () => {};
 const wantsLive = () => document.documentElement.dataset.live !== undefined;
@@ -248,7 +248,7 @@ export function LiveProvider({ children }: { children: React.ReactNode }) {
 
 function Live({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const showsRecord = path === "/audits" || ["/decisions", "/agents", "/policies", "/customers", "/shadow"].some((p) => path === p || path.startsWith(`${p}/`));
+  const showsRecord = ["/decisions", "/agents", "/policies"].some((p) => path === p || path.startsWith(`${p}/`));
   const showsSettings = path === "/settings" || path.startsWith("/settings/");
   const [queue, setQueue] = useState<Queue | null>(null);
   const [settings, setSettings] = useState<ServerSettings | null>(null);

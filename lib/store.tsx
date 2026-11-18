@@ -328,7 +328,8 @@ export function useIdentity() {
 
 /** Every agent: the seeded ones plus any connected in this demo. */
 export function useAgents() {
-  if (liveData()) return listAgents();
-  const { connectedAgents } = useAppState();
-  return useMemo(() => [...listAgents(), ...connectedAgents], [connectedAgents]);
+  // A signed-in workspace lists its own agents; the demo adds any connected in this browser. Hooks run either way.
+  const connected = useMaybeAppState()?.connectedAgents;
+  const live = Boolean(liveData());
+  return useMemo(() => (live || !connected ? listAgents() : [...listAgents(), ...connected]), [live, connected]);
 }

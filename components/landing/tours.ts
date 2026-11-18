@@ -28,26 +28,11 @@ export const smallest = (doc: ParentNode, selector: string, text: RegExp) =>
   [...doc.querySelectorAll(selector)].filter((e) => text.test((e.textContent ?? "").replace(/\s+/g, " ")) && (e as HTMLElement).getClientRects().length > 0).sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0];
 
 
-import { ASK_QUESTION, AUDITOR_EMAIL, MONEY_REASON, POLICY_RULE, SPEND_RULE, STORE_CREDIT_LIMIT } from "@/lib/mock/landing";
+import { ASK_QUESTION, AUDITOR_EMAIL, MONEY_REASON, POLICY_RULE, STORE_CREDIT_LIMIT } from "@/lib/mock/landing";
 
 const firstIn = (d: Document, sel: string, n = 0) => [...d.querySelectorAll(sel)].filter((e) => (e as HTMLElement).getClientRects().length)[n];
 const navLink = (d: Document, href: string) => d.querySelector(`a[href="${href}"]`);
 const button = (d: Document, text: RegExp) => byText(d, "button", text);
-
-/** Hero, looping, no camera: approve a refund with its reason, then walk Decisions, a customer, Agents. */
-const heroTour: TourStep[] = [
-  { find: (d) => byText(d, "li", /^Refund to Omar/), act: "click", wait: 800 },
-  { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", wait: 1100 },
-  { find: (d) => smallest(d, "h2, h3, p, div", /^If approved$/), act: "hover", wait: 900 },
-  { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
-  { find: (d) => button(d, /^Confirm/), act: "click", wait: 1300 },
-  { find: (d) => navLink(d, "/customers"), act: "click", wait: 900 },
-  { find: (d) => firstIn(d, "#main tbody tr"), act: "click", wait: 1200 },
-  { find: (d) => smallest(d, "div", /promise to this customer is overdue/), act: "hover", wait: 1200 },
-  { find: (d) => navLink(d, "/agents"), act: "click", wait: 900 },
-  { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 1100 },
-  { find: (d) => navLink(d, "/approvals"), act: "click", wait: 1200 },
-];
 
 /**
  * The card or row around an element, so the camera frames a whole thing a person would read, not a word. Climbs
@@ -103,21 +88,6 @@ const moneyTour: TourStep[] = [
   { find: (d) => inDialogButton(d, /^Mark as explained$/), act: "click", wait: 900 },
   { find: (d) => dialog(d) && smallest(dialog(d)!, "span, div", /^Explained$/), act: "hover", wait: 1600 },
   { find: (d) => dialog(d) && smallest(dialog(d)!, "div, p", /^Explained by/), act: "hover", shot: "wide", wait: 1200 },
-];
-
-/**
- * Every customer, every promise. Problem: a promise to Dana slipped, and a goodwill payment waits. Action:
- * open it from her page and approve it. Result: the payment is sent, on the record.
- */
-const customersTour: TourStep[] = [
-  { find: (d) => smallest(d, "div, p", /promise to this customer is overdue/), act: "hover", shot: { zoom: 1.5 }, wait: 1500 },
-  { find: (d) => smallest(d, "li, div", /^Ship replacement was due/), act: "hover", shot: "wide", wait: 1300 },
-  { find: (d) => button(d, /^Decide$/), act: "click", wait: 1300 },
-  { find: (d) => smallest(d, "h2, h3, p, div", /^Why this needs you$/), act: "hover", shot: { zoom: 1.35, find: (d) => region(smallest(d, "h2, h3, p, div", /^Why this needs you$/)) }, wait: 1400 },
-  { find: (d) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 700 },
-  { find: (d) => button(d, /^Confirm/), act: "click", shot: { zoom: 1.4, find: (d) => region(button(d, /^Confirm/)) }, wait: 600 },
-  { find: toast, act: "hover", shot: toastShot, wait: 1800 },
-  { find: (d) => smallest(d, "span, div, h1", /^Approvals$/), act: "hover", shot: "wide", wait: 900 },
 ];
 
 /**
@@ -200,14 +170,6 @@ const authorityTour: TourStep[] = [
   { find: (d) => smallest(d, "h1, h2, div", /^Approval authority$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-/** Agents: the list with its limit suggestion, narrowed to the agents being watched. */
-const agentsListTour: TourStep[] = [
-  { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", shot: "wide", wait: 1400 },
-  { find: (d) => button(d, /^Watching$/), act: "click", shot: "wide", wait: 1200 },
-  { find: (d) => firstIn(d, "#main a[href^='/agents/agt_']"), act: "hover", shot: "wide", wait: 1300 },
-  { find: (d) => button(d, /^Watching$/), act: "click", shot: "wide", wait: 900 },
-];
-
 /** A model change: the banner, then the limit tightening and coming back on the autonomy chart. */
 const modelTour: TourStep[] = [
   { find: (d) => smallest(d, "div, p, span", /^Model changed/), act: "hover", shot: { zoom: 1.45, find: (d) => region(smallest(d, "div, p, span", /^Model changed/)) }, wait: 1600 },
@@ -241,14 +203,6 @@ const policyStepsTour: TourStep[] = [
   { find: (d) => tab(d, /^Editor$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-/** Policies: every policy with what it decided on its own, narrowed to the action policies. */
-const policiesListTour: TourStep[] = [
-  { find: (d) => smallest(d, "div, span", /^Decided automatically$/), act: "hover", shot: "wide", wait: 1500 },
-  { find: (d) => button(d, /^Customer checks$/), act: "click", shot: "wide", wait: 1300 },
-  { find: (d) => button(d, /^Action policies$/), act: "click", wait: 1300 },
-  { find: (d) => button(d, /^All$/), act: "click", wait: 800 },
-];
-
 /** Versions: every published version of the refund policy, who published it and what changed. */
 const versionsTour: TourStep[] = [
   { find: (d) => tab(d, /^Versions$/), act: "click", wait: 1000 },
@@ -263,33 +217,6 @@ const historyTour: TourStep[] = [
   { find: (d) => byText(d, "button[aria-pressed]", /^Money$/), act: "click", scroll: true, wait: 1200 },
   { find: (d) => byText(d, "button[aria-pressed]", /^Commitments$/), act: "click", scroll: true, wait: 1300 },
   { find: (d) => byText(d, "button[aria-pressed]", /^All$/), act: "click", scroll: true, shot: "wide", wait: 900 },
-];
-
-/** A refund paid at a different amount than approved: opened, the two amounts read, and given to someone to fix. */
-const assignTour: TourStep[] = [
-  { find: (d) => openRow(d, /Amount differs/), act: "click", shot: "wide", wait: 1000 },
-  // The amount the payment system paid: the last cell of the Amount row.
-  { find: (d) => (dialog(d) && smallest(dialog(d)!, "td, div, span", /^Amount$/))?.parentElement?.lastElementChild, act: "hover", shot: { zoom: 1.45, find: dialog }, wait: 1700 },
-  { find: (d) => inDialogButton(d, /Choose a person/), act: "click", wait: 700 },
-  { find: (d) => [...d.querySelectorAll("[role=option]")].find((o) => /Daniel Okafor/.test(o.textContent ?? "")), act: "click", wait: 1000 },
-  { find: toast, act: "hover", shot: toastShot, wait: 1700 },
-  { find: (d) => inDialogButton(d, /Download evidence pack/), act: "hover", shot: "wide", wait: 800 },
-];
-
-/** September's signed report: the totals, then the sign-off and its lock. */
-const reportSignedTour: TourStep[] = [
-  { find: (d) => smallest(d, "tr, div", /^Money moved by agents/), act: "hover", shot: "wide", wait: 1500 },
-  { find: (d) => smallest(d, "p, div", /^Signed off by/), act: "hover", scroll: true, shot: { zoom: 1.4, find: (d) => region(smallest(d, "p, div", /^Signed off by/)) }, wait: 1800 },
-  { find: (d) => d.querySelector('[aria-label="Locked"]'), act: "hover", wait: 1200 },
-  { find: (d) => button(d, /Download PDF/), act: "hover", shot: "wide", wait: 800 },
-];
-
-/** Every month: the open one, then September opened from the list. */
-const reportsTabTour: TourStep[] = [
-  { find: (d) => tab(d, /^Reports$/), act: "click", wait: 1000 },
-  { find: (d) => smallest(d, "tr", /^October 2026/), act: "hover", shot: "wide", wait: 1500 },
-  { find: (d) => smallest(d, "tr", /^September 2026/), act: "click", wait: 1300 },
-  { find: (d) => smallest(d, "h1, h2, div", /^Audit report, September 2026$/), act: "hover", shot: "wide", wait: 1300 },
 ];
 
 /* -------------------------------------------------- Product page heroes: their own stories, not the landing's */
@@ -316,16 +243,6 @@ const limitEditTour: TourStep[] = [
   { find: (d) => tab(d, /^Limits$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
-/** Policies: a spend rule written as a sentence into Spend over limit, its steps added, and published. */
-const spendTour: TourStep[] = [
-  { find: (d) => d.querySelector("textarea"), act: { type: SPEND_RULE }, shot: { zoom: 1.4 }, wait: 900 },
-  { find: (d) => button(d, /^Add \d+ steps?$/), act: "click", wait: 1300 },
-  { find: (d) => button(d, /^Publish$/), act: "click", shot: "wide", wait: 800 },
-  { find: (d) => inDialogButton(d, /^Publish$/), act: "click", wait: 700 },
-  { find: toast, act: "hover", shot: toastShot, wait: 1900 },
-  { find: (d) => tab(d, /^Editor$/), act: "hover", shot: "wide", wait: 800 },
-];
-
 /** Customers: a privacy request answered with one export of everything Warg holds about Dana. */
 const dataRequestTour: TourStep[] = [
   { find: (d) => d.querySelector('button[aria-label^="More actions for Dana"]'), act: "click", wait: 700 },
@@ -345,31 +262,6 @@ const evidenceTour: TourStep[] = [
   { find: filePage, act: "hover", shot: "wide", wait: 2200 },
   { find: closeFile, act: "click", wait: 700 },
   { find: (d) => inDialogButton(d, /Choose a person/), act: "hover", wait: 800 },
-];
-
-/** Money checks: every connection reporting, and the one that broke, in plain words, with the way to fix it. */
-const healthTour: TourStep[] = [
-  { find: (d) => smallest(d, "div, span", /^Stripe$/), act: "hover", wait: 1300 },
-  { find: (d) => smallest(d, "p, div, span", /401 Unauthorized\. NetSuite rejected/), act: "hover", scroll: true, shot: { zoom: 1.3 }, wait: 1900 },
-  { find: (d) => button(d, /^Reconnect NetSuite$/), act: "hover", scroll: true, wait: 1500 },
-  { find: (d) => smallest(d, "h1, h2, div", /^Integration health$/), act: "hover", scroll: true, shot: "wide", wait: 900 },
-];
-
-/** Customers: any customer found in a moment, with what agents last did for them. */
-const customersListTour: TourStep[] = [
-  { find: (d) => d.querySelector('input[aria-label="Search customers"]'), act: { type: "Whitfield" }, wait: 900 },
-  { find: (d) => smallest(d, "tr", /Dana Whitfield/), act: "hover", shot: "wide", wait: 1600 },
-  { find: (d) => smallest(d, "th, div, span", /^Money to customer/), act: "hover", wait: 1200 },
-];
-
-/** Shadow: the report run again over this month instead of the last thirty days. */
-const shadowPeriodTour: TourStep[] = [
-  { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.4 }, wait: 1400 },
-  { find: (d) => byText(d, "button", /to Oct 18, 2026$/), act: "click", shot: "wide", wait: 800 },
-  { find: (d) => [...d.querySelectorAll("button")].find((b) => /^This month$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length), act: "click", wait: 1300 },
-  { find: (d) => smallest(d, "div", /^Would decide automatically/), act: "hover", shot: { zoom: 1.4 }, wait: 1600 },
-  { find: (d) => smallest(d, "tr", /Support agent/), act: "hover", shot: { zoom: 1.4 }, wait: 1300 },
-  { find: (d) => smallest(d, "h1, h2", /^Shadow report$/), act: "hover", shot: "wide", wait: 800 },
 ];
 
 /** Slack: connected from notification settings, then approvals assigned to you sent there. */
@@ -464,34 +356,23 @@ const neededTour: TourStep[] = [
 ];
 
 export const tours = {
-  hero: heroTour,
   approvals: approvalsTour,
   queue: queueTour,
   agents: agentsTour,
   money: moneyTour,
-  customers: customersTour,
   policies: policiesTour,
   shadow: shadowTour,
   report: reportTour,
   authority: authorityTour,
-  agentsList: agentsListTour,
   model: modelTour,
   watchOnly: watchOnlyTour,
   policySteps: policyStepsTour,
-  policiesList: policiesListTour,
   versions: versionsTour,
   history: historyTour,
-  assign: assignTour,
-  reportSigned: reportSignedTour,
-  reportsTab: reportsTabTour,
   ask: askTour,
   limitEdit: limitEditTour,
-  spend: spendTour,
   dataRequest: dataRequestTour,
   evidence: evidenceTour,
-  shadowPeriod: shadowPeriodTour,
-  health: healthTour,
-  customersList: customersListTour,
   slackSettings: slackSettingsTour,
   tasksHero: tasksHeroTour,
   pastCases: pastCasesTour,
@@ -510,23 +391,10 @@ export type TourName = keyof typeof tours;
 const queueItem = (d: Document, name: RegExp) => byText(d, "li", name);
 const approveButton = (d: Document) => [...d.querySelectorAll("button")].filter((b) => /^Approve\s*A?$/.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop();
 const why = (d: Document) => smallest(d, "h2, h3, p, div", /^Why this needs you$/);
-const ifApproved = (d: Document) => smallest(d, "h2, h3, p, div", /^If approved$/);
 const confirm = (d: Document) => button(d, /^Confirm/);
 const lastButton = (d: Document, text: RegExp) => [...d.querySelectorAll("button")].filter((b) => text.test(b.textContent?.trim() ?? "") && (b as HTMLElement).getClientRects().length).pop();
 
 export const phoneTours: Partial<Record<TourName, TourStep[]>> = {
-  /** The one window with the navbar: it opens a case, then walks the product through the navbar, back to where it began. */
-  hero: [
-    { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 1000 },
-    { find: why, act: "hover", wait: 1300 },
-    { find: ifApproved, act: "hover", wait: 1200 },
-    { find: (d) => navLink(d, "/customers"), act: "click", wait: 1000 },
-    { find: (d) => smallest(d, "#main tr", /Dana Whitfield/), act: "click", wait: 1200 },
-    { find: (d) => smallest(d, "div", /promise to this customer is overdue/), act: "hover", wait: 1200 },
-    { find: (d) => navLink(d, "/agents"), act: "click", wait: 1000 },
-    { find: (d) => smallest(d, "span, div", /^Limit suggestion$/), act: "hover", wait: 1100 },
-    { find: (d) => navLink(d, "/approvals"), act: "click", wait: 1500 },
-  ],
   queue: [
     { find: (d) => queueItem(d, /^Refund to Omar/), act: "click", wait: 1000 },
     { find: why, act: "hover", wait: 1500 },
@@ -547,17 +415,7 @@ export const phoneTours: Partial<Record<TourName, TourStep[]>> = {
     { find: (d) => [...(dialog(d)?.querySelectorAll("button") ?? [])].filter((b) => /^Raise limit$/.test(b.textContent?.trim() ?? "")).pop(), act: "click", wait: 1500 },
     { find: (d) => smallest(d, "span, div, p", /per refund$/), act: "hover", wait: 1800 },
   ],
-  customers: [
-    { find: (d) => smallest(d, "div, p", /promise to this customer is overdue/), act: "hover", wait: 1500 },
-    { find: (d) => smallest(d, "li, div", /^Ship replacement was due/), act: "hover", wait: 1300 },
-    { find: (d) => button(d, /^Decide$/), act: "click", wait: 1500 },
-    { find: why, act: "hover", wait: 1400 },
-    { find: approveButton, act: "click", wait: 800 },
-    { find: confirm, act: "click", wait: 600 },
-    { find: toast, act: "hover", wait: 2000 },
-  ],
   policies: policiesTour.slice(0, 5),
-  spend: spendTour.slice(0, 5),
   shadow: shadowTour.slice(0, 6),
   report: reportTour.slice(0, 5),
   authority: authorityTour.slice(0, 4),
@@ -565,12 +423,9 @@ export const phoneTours: Partial<Record<TourName, TourStep[]>> = {
   agents: agentsTour.slice(0, 9),
   dataRequest: dataRequestTour.slice(0, 6),
   evidence: evidenceTour.slice(0, 4),
-  assign: assignTour.slice(0, 5),
   slackSettings: slackSettingsTour.slice(0, 5),
-  shadowPeriod: shadowPeriodTour.slice(0, 5),
   limitEdit: limitEditTour.slice(0, 7),
   policySteps: policyStepsTour.slice(0, 4),
-  policiesList: policiesListTour.slice(1),
 };
 
 /**

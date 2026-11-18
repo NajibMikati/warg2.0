@@ -11,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { useAppState, useIdentity } from "@/lib/store";
 
 type Step = {
-  chapter: "Approvals" | "Customers" | "Audits";
+  chapter: (typeof chapters)[number];
   page: string;
   target: string;
   title: string;
@@ -51,41 +51,9 @@ const steps: Step[] = [
       </>
     ),
   },
-  {
-    chapter: "Customers",
-    page: "/customers/cus_7HX2Q",
-    target: "customer-metrics",
-    side: "bottom",
-    title: "One customer, every agent",
-    body: "Dana talked to a Decagon agent and a Sierra agent. The money, the promises, and the flags sit in one place, and the broken promise is called out.",
-  },
-  {
-    chapter: "Customers",
-    page: "/customers/cus_7HX2Q",
-    target: "customer-timeline",
-    side: "inside",
-    title: "The whole story, in order",
-    body: "Messages, decisions, payments confirmed by Stripe, and data the agents read. Open any message to see exactly what the agent said.",
-  },
-  {
-    chapter: "Audits",
-    page: "/audits",
-    target: "audit-status",
-    side: "bottom",
-    title: "Know in five seconds if the month can close",
-    body: "Warg matches every payment against Stripe, Shopify, and NetSuite and checks every customer conversation. This line says what still blocks sign-off.",
-  },
-  {
-    chapter: "Audits",
-    page: "/audits",
-    target: "audit-tabs",
-    side: "bottom",
-    title: "Review only the exceptions",
-    body: "Explain each exception with a note, then sign off. The report locks with your name and a hash, ready for finance and compliance.",
-  },
 ];
 
-const chapters = ["Approvals", "Customers", "Audits"] as const;
+const chapters = ["Approvals"] as const;
 const PAD = 8;
 const W = 340;
 

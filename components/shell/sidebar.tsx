@@ -26,7 +26,6 @@ import { getNavCounts, getUser, listWaitingActions } from "@/lib/data";
 import { formatWeekday } from "@/lib/format";
 import { useAgents, useAppState, useIdentity } from "@/lib/store";
 import { useLive } from "@/components/live/live-provider";
-import { openAuditItems } from "@/lib/audit-status";
 import { AvatarMenu } from "./avatar-menu";
 import { footerIcons, mainNav } from "./nav-config";
 
@@ -106,7 +105,7 @@ export function Sidebar({
   const id = useIdentity();
   const workspace = { name: id.company };
   const me = { name: id.name, title: id.title };
-  const { watching, delegation, setShortcutsOpen, decisions, resolutions, setupDone, setSetupOpen, setTourOpen } = useAppState();
+  const { watching, delegation, setShortcutsOpen, decisions, setupDone, setSetupOpen, setTourOpen } = useAppState();
   const inbox = useInbox();
   const { incident } = useAppState();
   const [pauseOpen, setPauseOpen] = useState(false);
@@ -116,7 +115,7 @@ export function Sidebar({
   const { workspaceMode } = useAppState();
   const fresh = workspaceMode === "new";
   const live = useLive();
-  const counts = live ? { ...baseCounts, approvals: live.actions.filter((a) => !live.decisions[a.id]).length } : { ...baseCounts, approvals: fresh ? 0 : stillWaiting.length, audits: fresh ? 0 : openAuditItems(resolutions).total, notifications: inbox.unread };
+  const counts = live ? { ...baseCounts, approvals: live.actions.filter((a) => !live.decisions[a.id]).length } : { ...baseCounts, approvals: fresh ? 0 : stillWaiting.length, notifications: inbox.unread };
   const waitingByAgent = new Set(fresh ? [] : stillWaiting.map((a) => a.agentId));
   const watched = allAgents.filter((a) => watching.has(a.id) && (!fresh || a.id === "agt_support")).slice(0, 5);
   const delegate = delegation && !live ? getUser(delegation.userId) : undefined;
@@ -215,7 +214,7 @@ export function Sidebar({
                 collapsedBadge={chip}
                 onClick={onNavigate}
                 aria-label={chip ? `${item.label}, ${count} ${item.count?.key === "approvals" ? "waiting" : "need review"}` : undefined}
-                data-tour={item.href === "/customers" ? "nav-customers" : item.href === "/audits" ? "nav-audits" : undefined}
+                
               />
             </li>
           );
