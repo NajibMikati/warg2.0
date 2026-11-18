@@ -8,6 +8,7 @@ import { written, type DocPage as WrittenPage } from "./docs";
 import { agentQuestionEndpoints, errorCodes, peopleEndpoints, personSample, RATE_LIMITS_DOC, recordEndpoints, resourceBlocks, resources, samples, webhookEvents } from "./api-spec";
 import type { TourName } from "@/components/landing/tours";
 import { deepen } from "./docs-deep";
+import { rewrites } from "./docs-3";
 import { engineeringPages } from "./docs-engineering";
 import { guides } from "./docs-guides";
 import { categories, integrations } from "./integrations";
@@ -518,6 +519,34 @@ for (const tab of docTabs) for (const group of tab.groups) for (const p of group
 /** Warg 2.0 pages that sit inside groups still current in 3.0. */
 const HIDDEN_PAGES = new Set(["api/approvals", "sdks/python", "sdks/go", "sdks/cli"]);
 for (const t of docTabs) for (const g of t.groups) for (const p of g.pages) if (HIDDEN_PAGES.has(p.slug)) p.hidden = true;
+
+/**
+ * Warg 3.0's text for the pages that stay current from 2.0 (content/docs-3.ts). It replaces 2.0's whole, including the
+ * detail docs-deep adds; 2.0's words are kept in their sources and in docs/archive/warg-2.0-docs.
+ */
+for (const t of docTabs)
+  for (const g of t.groups)
+    for (const p of g.pages) {
+      const r = rewrites[p.slug];
+      if (!r) continue;
+      Object.assign(p, { title: r.title, description: r.description, blocks: r.blocks });
+      delete p.draft;
+      delete p.planned;
+      delete p.demoOnly;
+    }
+// Archived 2.0 pages link to sections the 3.0 text no longer has: they point at the page instead. Their original links
+// are in docs/archive/warg-2.0-docs.
+const GONE_SECTIONS = ["/docs/api/authentication#a-key-cannot-approve", "/docs/api/errors#when-warg-is-unreachable"];
+for (const t of docTabs)
+  for (const g of t.groups)
+    for (const p of g.pages) {
+      if (!(g.hidden || p.hidden || HIDDEN_PAGES.has(p.slug))) continue;
+      let text = JSON.stringify(p.blocks);
+      for (const s of GONE_SECTIONS) text = text.split(s).join(s.split("#")[0]!);
+      p.blocks = JSON.parse(text);
+    }
+// The MCP server is still planned, and says so.
+for (const t of docTabs) for (const g of t.groups) for (const p of g.pages) if (p.slug === "sdks/mcp") p.planned = true;
 
 export const allDocs = docTabs.flatMap((t) => t.groups.flatMap((g) => g.pages.map((p) => ({ ...p, tab: t.id, group: g.title }))));
 export const findDoc = (slug: string) => allDocs.find((d) => d.slug === slug);
