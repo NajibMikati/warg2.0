@@ -1,6 +1,7 @@
 "use client";
 
-import { Activity, AlertTriangle, Clock, Coins, LayoutDashboard, ListChecks, ShieldCheck, Workflow } from "lucide-react";
+import { Activity, AlertTriangle, Clock, Coins, LayoutDashboard, ListChecks, ShieldCheck, Users, Workflow } from "lucide-react";
+import { AgreementGrid } from "./agreement";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { InlineState } from "@/components/ui";
@@ -69,10 +70,22 @@ export function Overview() {
   const casesBy: Series[] = tasks.map((w) => ({ key: w.id, label: w.name, color: color(w.id), values: m.days.map((d) => d.byWorkflow[w.id]?.opened ?? 0) }));
   const accuracy: Series[] = tasks.map((w) => ({ key: w.id, label: w.name, color: color(w.id), values: rolling(m, w.id) }));
   const accVals = accuracy.flatMap((s) => s.values.filter((v): v is number => v != null));
-  const results: Series[] = [
-    { key: "right", label: "Agent right", color: "var(--approved-solid)", values: m.days.map((d) => d.aiRight) },
-    { key: "wrong", label: "Agent wrong", color: "var(--rejected-solid)", values: m.days.map((d) => d.aiWrong) },
+  // Agent and team on the same scored cases, rolled over a week so a quiet day does not swing the line.
+  const roll = (pick: (d: Metrics["days"][number]) => number) =>
+    m.days.map((_, i) => {
+      let n = 0;
+      let k = 0;
+      for (let j = Math.max(0, i - 6); j <= i; j++) {
+        n += pick(m.days[j]!);
+        k += m.days[j]!.scored;
+      }
+      return k >= 5 ? n / k : null;
+    });
+  const sideBySide: Series[] = [
+    { key: "agent", label: "Agent", color: "var(--series-1)", values: roll((d) => d.aiRight) },
+    { key: "team", label: "Team", color: "var(--series-2)", values: roll((d) => d.teamRight) },
   ];
+  const sideVals = sideBySide.flatMap((s) => s.values.filter((v): v is number => v != null));
   const actions: Series[] = [
     { key: "captured", label: "Captured in shadow", color: "var(--series-1)", values: m.days.map((d) => d.captured) },
     { key: "held", label: "Held for a person", color: "var(--series-4)", values: m.days.map((d) => d.held) },
@@ -102,18 +115,30 @@ export function Overview() {
               { label: "Time per case", value: <>{secs(t.p50)}<span className="text-small text-ink-tertiary"> p95 {secs(t.p95)}</span></>, hint: "From the agent's first step on a case to its last. Median, and 95th percentile." },
             ]}
           />
+          <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4 max-xl:grid-cols-1">
+            <section className="flex flex-col rounded-card border border-border bg-panel">
+              <header className="flex h-10 items-center gap-2 px-4 text-body font-medium text-ink"><Users className="size-4 text-ink-secondary" aria-hidden />Your team beside the agent<span className="ml-auto text-small font-normal text-ink-tertiary">{formatCount(m.agreement.scored)} scored cases</span></header>
+              <div className="px-4 pb-4">
+                <AgreementGrid a={m.agreement} />
+                <p className="mt-3 text-small text-ink-tertiary">Both sides worked the same cases and are scored against the same outcome, from the system of record or a person who reviewed it.</p>
+              </div>
+            </section>
+            <ChartCard title="Agent and team accuracy" icon={<ShieldCheck />} aside="7-day rolling" legend={[{ label: "Agent", color: "var(--series-1)", value: t.accuracy == null ? "None" : pct(t.accuracy) }, { label: "Team", color: "var(--series-2)", value: t.teamAccuracy == null ? "None" : pct(t.teamAccuracy) }]}>
+              <Lines label="Agent and team accuracy, seven-day rolling" labels={labels} series={sideBySide} min={sideVals.length ? Math.min(0.94, Math.floor(Math.min(...sideVals) * 50) / 50) : 0.9} max={1} format={(v) => pct(v, 0)} />
+            </ChartCard>
+          </div>
           <div className="grid grid-cols-3 gap-4 max-xl:grid-cols-2 max-md:grid-cols-1">
             <ChartCard title="Cases" icon={<Workflow />} legend={[...casesBy.map((s) => ({ label: s.label, color: s.color, value: formatCount(sum(s)) })), { label: "Total", value: formatCount(t.cases) }]}>
               <StackedBars label="Cases opened per day, by workflow" labels={labels} series={casesBy} />
             </ChartCard>
-            <ChartCard title="Agent accuracy" icon={<ShieldCheck />} aside="7-day rolling" legend={accuracy.map((s) => {
+            <ChartCard title="Agent accuracy by workflow" icon={<Activity />} aside="7-day rolling" legend={accuracy.map((s) => {
               const w = m.workflows.find((x) => x.id === s.key);
               return { label: s.label, color: s.color, value: w?.accuracy == null ? "None" : pct(w.accuracy) };
             })}>
               <Lines label="Agent accuracy by workflow, seven-day rolling" labels={labels} series={accuracy} min={accVals.length ? Math.min(0.9, Math.floor(Math.min(...accVals) * 50) / 50) : 0.9} max={1} format={(v) => pct(v, 0)} />
             </ChartCard>
-            <ChartCard title="Results" icon={<Activity />} legend={[...results.map((s) => ({ label: s.label, color: s.color, value: formatCount(sum(s)) })), { label: "Team wrong", value: formatCount(m.days.reduce((n, d) => n + d.teamWrong, 0)) }]}>
-              <StackedBars label="Scored cases per day: agent right and agent wrong" labels={labels} series={results} />
+            <ChartCard title="Agent actions" icon={<ListChecks />} legend={actions.map((s) => ({ label: s.label, color: s.color, value: formatCount(sum(s)) }))}>
+              <StackedBars label="Agent actions per day, by how Warg answered them" labels={labels} series={actions} />
             </ChartCard>
             <ChartCard title="Time per case" icon={<Clock />} legend={[{ label: "P50", color: "var(--series-1)", value: secs(t.p50) }, { label: "P95", color: "var(--series-2)", value: secs(t.p95) }]}>
               <Lines label="Time per case, median and 95th percentile, per day" labels={labels} series={[{ key: "p50", label: "P50", color: "var(--series-1)", values: m.days.map((d) => d.p50) }, { key: "p95", label: "P95", color: "var(--series-2)", values: m.days.map((d) => d.p95) }]} format={(v) => secs(v)} />
@@ -121,12 +146,6 @@ export function Overview() {
             <ChartCard title="Model cost" icon={<Coins />} legend={[{ label: "Total", value: usd(t.cost) }, { label: "Tokens", value: formatCount(t.tokens) }, { label: "Model calls", value: formatCount(t.modelCalls) }]}>
               <StackedBars label="Model cost per day" labels={labels} series={[{ key: "cost", label: "Cost", color: "var(--series-1)", values: m.days.map((d) => d.cost) }]} format={(v) => usd(v)} />
             </ChartCard>
-            <ChartCard title="Agent actions" icon={<ListChecks />} legend={actions.map((s) => ({ label: s.label, color: s.color, value: formatCount(sum(s)) }))}>
-              <StackedBars label="Agent actions per day, by how Warg answered them" labels={labels} series={actions} />
-            </ChartCard>
-          </div>
-          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-4 max-xl:grid-cols-1">
-            <WorkflowTable tasks={tasks} m={m} color={color} />
             <section className="rounded-card border border-border bg-panel">
               <header className="flex h-10 items-center gap-2 px-4 text-body font-medium text-ink"><AlertTriangle className="size-4 text-ink-secondary" aria-hidden />Where agents fail</header>
               {m.failures.length ? (
@@ -147,6 +166,7 @@ export function Overview() {
               )}
             </section>
           </div>
+          <WorkflowTable tasks={tasks} m={m} color={color} />
         </div>
       </div>
     </>

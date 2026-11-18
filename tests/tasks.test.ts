@@ -127,3 +127,17 @@ describe("stored grades", () => {
     expect(ms).toBeLessThan(1500);
   }, 60_000);
 });
+
+describe("the team's own work, logged in Warg", () => {
+  it("records a person's decision as the team track, regrades, and refuses keys and unknown fields", async () => {
+    await call(s.liveKey, "POST", `/v1/tasks/${taskId}/cases`, { source: "live", cases: [{ id: "ord_logged", ai: [{ action: "issue_refund", fields: { decision: "refund", amount: 3000 } }] }] });
+    const caseId = (await body(await call(priya, "GET", `/v1/tasks/${taskId}`))).cases.find((c: { external_id: string }) => c.external_id === "ord_logged").id;
+    expect((await call(s.liveKey, "POST", `/v1/cases/${caseId}/team`, { fields: { decision: "refund" } })).status).toBe(403);
+    expect((await call(priya, "POST", `/v1/cases/${caseId}/team`, { fields: { colour: "red" } })).status).toBe(400);
+    const logged = await body(await call(priya, "POST", `/v1/cases/${caseId}/team`, { fields: { decision: "refund", amount: 2500 }, note: "Partial refund: item kept." }));
+    expect(logged.team).toEqual([expect.objectContaining({ action: "decide", fields: { decision: "refund", amount: 2500 }, by: "usr_priya", note: "Partial refund: item kept." })]);
+    // A person reviews the outcome: the team was right, the agent was not.
+    const graded = await body(await call(priya, "POST", `/v1/cases/${caseId}/outcome`, { fields: { decision: "refund", amount: 2500 } }));
+    expect(graded.grade).toMatchObject({ status: "graded", team: "right", ai: "wrong" });
+  });
+});

@@ -58,7 +58,7 @@ export function decisionOf(steps: Step[]): Record<string, Value> {
   return out;
 }
 
-function matches(field: GradeField, got: Value | undefined, right: Value | undefined) {
+export function matches(field: GradeField, got: Value | undefined, right: Value | undefined) {
   if (right === undefined) return got === undefined;
   if (got === undefined) return false;
   if (field.kind === "amount") return isNumber(got) && isNumber(right) && Math.abs(got - right) <= field.tolerance;

@@ -15,6 +15,7 @@ import { exportVerdictPdf } from "./verdict-pdf";
 import { AutonomyProperty, HoldsList } from "./ladder";
 import { ConnectPanel } from "./connect";
 import { LatestRun, LearnedView, RunsList } from "./runs";
+import { AgreementGrid, agreementOf } from "./agreement";
 import { useLadder } from "./use-ladder";
 import { ColumnHeads, Crumbs, GroupHeader, KeyFigures, PropertiesPanel, Property, PropertyGroup, QuietLink, ResultDot, resultOf, RESULT_WORDS, SectionTitle, StatusGlyph, statusWord, ViewTab, type ResultKind } from "./bits";
 import { useTask } from "./use-tasks";
@@ -143,6 +144,10 @@ function Workflow({ task: t, cases }: { task: NonNullable<ReturnType<typeof useT
                   { label: "Team errors found", value: formatCount(v.aiCaughtTeam) },
                 ]}
               />
+              <section>
+                <SectionTitle aside="On the same scored cases, against the same outcome">Your team beside the agent</SectionTitle>
+                <AgreementGrid a={agreementOf(v)} taskId={t.id} />
+              </section>
               <LatestRun task={t} onOpen={() => {}} />
               {waiting > 0 && (
                 <button type="button" onClick={() => go("waiting")} className="focus-ring -my-2 flex h-10 items-center gap-3 rounded-card border border-border px-4 text-left text-body hover:bg-hover">

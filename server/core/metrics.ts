@@ -17,6 +17,7 @@ export type Day = {
   aiRight: number;
   aiWrong: number;
   teamWrong: number;
+  teamRight: number;
   captured: number;
   held: number;
   allowed: number;
@@ -28,6 +29,8 @@ export type Day = {
 export type WorkflowMetrics = { id: string; name: string; cases: number; scored: number; accuracy: number | null; teamAccuracy: number | null; costPerCase: number | null; p50: number | null; modelCalls: number };
 export type Metrics = {
   days: Day[];
+  /** Team beside agent on the same scored cases: the four ways a case comes out. */
+  agreement: { bothRight: number; agentCaught: number; agentMissed: number; bothWrong: number; scored: number };
   totals: { cases: number; scored: number; accuracy: number | null; teamAccuracy: number | null; teamErrorsFound: number; modelCalls: number; reads: number; actions: number; tokens: number; cost: number; costPerCase: number | null; p50: number | null; p95: number | null };
   workflows: WorkflowMetrics[];
   failures: { taskId: string; step: string; cases: number }[];
@@ -56,10 +59,11 @@ export function metrics(tasks: MetricTask[], cases: MetricCase[], now: Date, day
   const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + DAY;
   const start = end - days * DAY;
   const byId = new Map(tasks.map((t) => [t.id, t]));
-  const out: Day[] = Array.from({ length: days }, (_, i) => ({ date: new Date(start + i * DAY).toISOString().slice(0, 10), byWorkflow: {}, scored: 0, aiRight: 0, aiWrong: 0, teamWrong: 0, captured: 0, held: 0, allowed: 0, p50: null, p95: null, tokens: 0, cost: 0 }));
+  const out: Day[] = Array.from({ length: days }, (_, i) => ({ date: new Date(start + i * DAY).toISOString().slice(0, 10), byWorkflow: {}, scored: 0, aiRight: 0, aiWrong: 0, teamWrong: 0, teamRight: 0, captured: 0, held: 0, allowed: 0, p50: null, p95: null, tokens: 0, cost: 0 }));
   const dayDur: number[][] = out.map(() => []);
   const wf = new Map(tasks.map((t) => [t.id, { cases: 0, scored: 0, right: 0, teamRight: 0, cost: 0, durs: [] as number[], llm: 0 }]));
   const fails = new Map<string, number>();
+  const agree = { bothRight: 0, agentCaught: 0, agentMissed: 0, bothWrong: 0, scored: 0 };
   const all: number[] = [];
   const totals = { cases: 0, scored: 0, right: 0, teamRight: 0, teamErrorsFound: 0, modelCalls: 0, reads: 0, actions: 0, tokens: 0, cost: 0 };
   for (const c of cases) {
@@ -115,6 +119,12 @@ export function metrics(tasks: MetricTask[], cases: MetricCase[], now: Date, day
       day.aiWrong++;
       if (g.where) fails.set(`${task.id}\u0000${g.where}`, (fails.get(`${task.id}\u0000${g.where}`) ?? 0) + 1);
     }
+    agree.scored++;
+    if (g.ai === "right" && g.team === "right") agree.bothRight++;
+    else if (g.ai === "right") agree.agentCaught++;
+    else if (g.team === "right") agree.agentMissed++;
+    else agree.bothWrong++;
+    if (g.team === "right") day.teamRight++;
     if (g.team === "wrong") {
       day.teamWrong++;
       if (g.ai === "right") totals.teamErrorsFound++;
@@ -130,6 +140,7 @@ export function metrics(tasks: MetricTask[], cases: MetricCase[], now: Date, day
   });
   return {
     days: out,
+    agreement: agree,
     totals: {
       cases: totals.cases,
       scored: totals.scored,

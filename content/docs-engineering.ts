@@ -145,6 +145,7 @@ export const eventTypes: [string, string, string][] = [
   ["mcp.connected", "The workflow's id", "A person pointed the workflow's MCP proxy at the agent's real server. Holds who, the address, the tools named as reads and writes, and each header's last characters. Never a header's value."],
   ["run.started", "The run's id", "A person started a shadow run on a workflow. Holds who, the workflow, its window and the workflow's level when it began."],
   ["dataset.exported", "The workflow's id", "Someone exported outcome-checked cases from a workflow. Holds who, which dataset and how many rows."],
+  ["case.team_logged", "The case's id", "A person logged what they did on a case in Warg: the decision in the workflow's fields, and any note. Holds who."],
   ["hold.decided", "The hold's id", "A person approved or rejected an action the agent was holding for. Holds who, the case, the step and the reason."],
   ["case.outcome", "The case's id", "What really happened arrived. Holds the outcome and the grades before and after, so a reversal shows."],
   ["workspace.updated", "The workspace's id", "The approval timeout changed. Holds who changed it, before and after."],
