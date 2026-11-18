@@ -6,6 +6,9 @@
 import { demoCases, demoTasks, type DemoCase } from "./mock/tasks";
 import { gradeCase, lowerBound, verdictFor, type Case, type Grade, type GradeField, type Step, type Verdict } from "@/server/core/grade";
 import { answer, earned, underLimit, type Ladder, type Level, type Limit } from "@/server/core/ladder";
+import { builderNote, dataset, learn, sentence, type Difference, type Learned } from "@/server/core/learn";
+import { runReport, type RunReport } from "@/server/core/run";
+import { NOW } from "./clock";
 
 export type { Grade, GradeField, Step, Verdict, Ladder, Level, Limit };
 export { LEVEL_NAMES, LEVELS } from "@/server/core/ladder";
@@ -173,3 +176,37 @@ export const SHOWCASE = (() => {
   const reversed = refunds.find((c) => c.outcome?.changed && c.grade.status === "graded" && c.grade.ai === "right" && c.grade.team === "wrong");
   return { aiWrong: aiWrong!.id, reversed: reversed!.id };
 })();
+
+/* ------------------------------------------------------------------------------------------------ Shadow runs, Learned */
+
+export type RunView = { id: string; task_id: string; name: string; starts_at: string; ends_at: string; created_by: string; created_at: string; report: RunReport };
+export type LearnedView = Omit<Learned, "differences"> & { differences: (Difference & { sentence: string })[]; note: string };
+
+/** Fieldstone's runs: a three-day run on each workflow this week, and the first one on refunds, done. */
+const DEMO_RUNS: Omit<RunView, "report">[] = [
+  { id: "run_refunds_2", task_id: "tsk_refunds", name: "3-day shadow run", starts_at: "2026-10-15T22:00:00Z", ends_at: "2026-10-18T22:00:00Z", created_by: "usr_maya", created_at: "2026-10-15T21:58:00Z" },
+  { id: "run_refunds_1", task_id: "tsk_refunds", name: "First 3-day run", starts_at: "2026-10-02T13:00:00Z", ends_at: "2026-10-05T13:00:00Z", created_by: "usr_maya", created_at: "2026-10-02T12:55:00Z" },
+  { id: "run_access_1", task_id: "tsk_access", name: "3-day shadow run", starts_at: "2026-10-13T13:00:00Z", ends_at: "2026-10-16T13:00:00Z", created_by: "usr_tom", created_at: "2026-10-13T12:40:00Z" },
+  { id: "run_invoices_1", task_id: "tsk_invoices", name: "Week of Oct 5", starts_at: "2026-10-05T13:00:00Z", ends_at: "2026-10-12T13:00:00Z", created_by: "usr_priya", created_at: "2026-10-05T12:30:00Z" },
+  { id: "run_claims_1", task_id: "tsk_claims", name: "3-day shadow run", starts_at: "2026-10-15T22:00:00Z", ends_at: "2026-10-18T22:00:00Z", created_by: "usr_maya", created_at: "2026-10-15T21:50:00Z" },
+];
+
+const demoTaskOf = (id: string) => demoTasks.find((t) => t.id === id)!;
+
+/** A run's report, from the engine, on the demo's cases, at the demo's time. */
+export function demoRunReport(run: Omit<RunView, "report">): RunView {
+  return { ...run, report: runReport(demoTaskOf(run.task_id), { startsAt: run.starts_at, endsAt: run.ends_at }, byTask.get(run.task_id) ?? [], NOW) };
+}
+export const listDemoRuns = (taskId: string) => DEMO_RUNS.filter((r) => r.task_id === taskId).map(demoRunReport);
+export const getDemoRun = (id: string) => {
+  const r = DEMO_RUNS.find((x) => x.id === id);
+  return r ? demoRunReport(r) : undefined;
+};
+
+export function demoLearned(taskId: string): LearnedView {
+  const t = demoTaskOf(taskId);
+  const l = learn(t, byTask.get(taskId) ?? []);
+  return { ...l, differences: l.differences.map((d) => ({ ...d, sentence: sentence(d, t.fields) })), note: builderNote(t.name, l, t.fields) };
+}
+
+export const demoDataset = (taskId: string, kind: "team" | "corrections") => dataset(demoTaskOf(taskId), byTask.get(taskId) ?? [], kind);

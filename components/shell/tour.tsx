@@ -48,6 +48,14 @@ const steps: Step[] = [
     body: "Larger refunds, and anything Warg cannot size, wait here. Approve or reject, and the agent carries on.",
   },
   {
+    chapter: "Runs",
+    page: "/runs/run_refunds_2",
+    target: "run-days",
+    side: "top",
+    title: "Three days of real work",
+    body: "The agent handles every new refund beside the team, and each day's results arrive as outcomes do. Learned turns what the team does better into a note and datasets you own.",
+  },
+  {
     chapter: "Cases",
     page: `/cases/${SHOWCASE.aiWrong}`,
     target: "compare",
@@ -57,12 +65,12 @@ const steps: Step[] = [
   },
 ];
 
-const chapters = ["Workflows", "The ladder", "Cases"] as const;
+const chapters = ["Workflows", "The ladder", "Runs", "Cases"] as const;
 const PAD = 8;
 const W = 340;
 
 /**
- * The product tour: a welcome, four steps in three chapters across three pages,
+ * The product tour: a welcome, five steps in four chapters,
  * and a closing screen. It highlights the real interface and never loops any motion.
  */
 export function Tour() {

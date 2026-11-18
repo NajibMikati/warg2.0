@@ -51,7 +51,7 @@ describe("what Warg learned", () => {
   it("says how the agent differs from the team, with a note for its builder", async () => {
     const l = await body(await call(priya, "GET", `/v1/tasks/${taskId}/learned`));
     expect(l).toMatchObject({ teachable: 1, datasets: { team: 2, corrections: 1 } });
-    expect(l.differences[0].sentence).toBe("Amount at issue refund: the agent's is higher than your team's by $1 on average (1 case).");
+    expect(l.differences[0].sentence).toBe("At issue refund, the agent's amount is higher than your team's by $1 on average (1 case).");
     expect(l.note).toMatch(/Examples: /);
   });
 
@@ -63,5 +63,20 @@ describe("what Warg learned", () => {
     expect((await call(s.liveKey, "GET", `/v1/tasks/${taskId}/dataset?kind=all`)).status).toBe(400);
     const events = await body(await call(s.liveKey, "GET", "/v1/record/events?limit=100"));
     expect(events.data.some((e: { type: string }) => e.type === "dataset.exported")).toBe(true);
+  });
+});
+
+describe("from the SDK", () => {
+  it("starts and reads runs, reads what was learned, and downloads a dataset", async () => {
+    const { Warg } = await import("@/packages/sdk/src");
+    const { dispatch } = await import("./helpers");
+    const api: typeof fetch = (input, init) => dispatch(new Request(input as string, init));
+    const person = new Warg({ apiKey: priya, baseUrl: "http://warg.test", fetch: api });
+    const agent = new Warg({ apiKey: s.liveKey, baseUrl: "http://warg.test", fetch: api });
+    const run = await person.runs.create(taskId, { days: 7, name: "A week" });
+    expect(run).toMatchObject({ name: "A week", report: { days: 7, status: "running" } });
+    expect((await agent.runs.retrieve(run.id)).id).toBe(run.id);
+    expect((await agent.learned.retrieve(taskId)).teachable).toBe(1);
+    expect(await agent.learned.dataset(taskId, "team")).toHaveLength(2);
   });
 });

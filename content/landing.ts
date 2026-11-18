@@ -68,8 +68,8 @@ export const features: Feature[] = [
   },
   {
     id: "beside",
-    title: "Shadow mode on live work",
-    body: "Your agent works new cases alongside your team. Every action is captured and never executed, so customers and live systems are never affected.",
+    title: "Shadow runs on live work",
+    body: "Your agent works every new case beside your team for as long as you choose, from a day to two weeks, with each day's results as outcomes arrive. Connect it over MCP with no code changes. Nothing reaches a customer.",
     link: "Learn about shadow mode",
     href: "/product/shadow",
   },
@@ -82,8 +82,8 @@ export const features: Feature[] = [
   },
   {
     id: "verdict",
-    title: "Audit-ready reports",
-    body: "Accuracy by workflow, a statistically sound confidence bound, and a clear go-live recommendation for your risk and compliance teams.",
+    title: "Autonomy, earned with evidence",
+    body: "Agents move from shadow to approval to acting under a limit as the evidence proves them, and step back on their own if accuracy drops. Every step comes with a report your risk team can sign.",
     link: "Learn about reports",
     href: "/product/reports",
   },
@@ -196,18 +196,6 @@ export const contact = {
   other: [
     { title: "Try the demo", line: "Four workflows scored on a sample company's data. Nothing to install.", link: "Open the demo", href: "/tasks" },
     { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Ask our team", href: "/contact?source=security" },
-  ],
-};
-
-/** "Fits how you work", the four-card section after the features (in the shape of Cursor's "Powerful, yet flexible"). */
-export const flexible: { title: string; line: string; cards: { id: string; title: string; line: string; link?: string; doc?: string }[] } = {
-  title: "Set it up once.",
-  line: "Then let Warg run the way your team already works.",
-  cards: [
-    { id: "setup", title: "Four steps to running", line: "Each one ticks itself off when you do it.", link: "Quickstart", doc: "quickstart" },
-    { id: "health", title: "Know when a connection breaks", line: "What failed, in plain words, and how to fix it.", link: "Connections", doc: "money/systems" },
-    { id: "command", title: "Press ⌘K to find anything", line: "From any screen, ⌘K opens search across actions, customers, agents and policies. Ctrl K on Windows." },
-    { id: "pause", title: "Stop everything at once", line: "Every agent or one action type, with the reason on record.", link: "Pausing", doc: "agents/pause" },
   ],
 };
 

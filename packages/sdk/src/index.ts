@@ -84,6 +84,9 @@ export type Verdict = {
 export type AutonomyLevel = "shadow" | "approve" | "limit" | "auto";
 export type Autonomy = { level: AutonomyLevel; limit: { field: string; max: number } | null; changed_at: string | null; changed_by: string | null; under_limit: Verdict | null };
 export type Task = { id: string; name: string; bar: number; fields: GradeField[]; created_by: string; created_at: string; verdict: Verdict; autonomy: Autonomy };
+export type RunReport = { status: "scheduled" | "running" | "done"; progress: number; day: number; days: number; cases: number; verdict: Verdict; byDay: { date: string; opened: number; graded: number; aiRight: number; aiWrong: number; teamWrong: number }[]; disagreements: string[]; feed: { at: string; caseId: string; ref?: string; kind: "opened" | "agent_step" | "outcome"; action?: string; answer?: string; grade?: Grade }[] };
+export type Run = { id: string; task_id: string; name: string; starts_at: string; ends_at: string; created_by: string; created_at: string; report: RunReport };
+export type Learned = { teachable: number; teamCaught: number; differences: { step: string; field: string; cases: number; sentence: string; examples: string[] }[]; note: string; datasets: { team: number; corrections: number } };
 export type Hold = { id: string; task_id: string; case_id: string; step: number; action: string; fields: Record<string, FieldValue>; status: "pending" | "approved" | "rejected"; reason: string | null; decided_by: string | null; decided_at: string | null; created_at: string };
 export type Grade = { status: "open" } | { status: "graded"; ai: "right" | "wrong"; team: "right" | "wrong"; aiMisses: string[]; teamMisses: string[]; where?: string };
 export type CaseRecord = { id: string; task_id: string; external_id: string; source: "past" | "live"; opened_at: string | null; closed_at: string | null; team: Step[]; ai: Step[]; outcome: { fields: Record<string, FieldValue>; changed?: string } | null; grade: Grade };
@@ -306,6 +309,25 @@ export class Warg {
     }
     return out as T;
   }
+
+  readonly runs = {
+    /** Starts a shadow run on a workflow, now or at `starts_at`, for 1 to 14 days (3 unless set). Needs a signed-in person. */
+    create: (taskId: string, run: { name?: string; days?: number; starts_at?: string } = {}) => this.request<Run>("POST", `/v1/tasks/${encodeURIComponent(taskId)}/runs`, run),
+    list: (taskId: string) => this.request<{ data: Run[] }>("GET", `/v1/tasks/${encodeURIComponent(taskId)}/runs`),
+    /** The run's report, computed when read: status, verdict on its own cases, each day, and its feed. */
+    retrieve: (id: string) => this.request<Run>("GET", `/v1/runs/${encodeURIComponent(id)}`),
+  };
+
+  readonly learned = {
+    /** How the agent differs from the team on cases the outcome shows the team got right, with a note for its builder. */
+    retrieve: (taskId: string) => this.request<Learned>("GET", `/v1/tasks/${encodeURIComponent(taskId)}/learned`),
+    /** Outcome-checked cases, one object per case: the team's correct work, or the agent's errors beside the team's fix. */
+    dataset: async (taskId: string, kind: "team" | "corrections" = "team") => {
+      const res = await this.doFetch(`${this.baseUrl}/v1/tasks/${encodeURIComponent(taskId)}/dataset?kind=${kind}`, { headers: { Authorization: `Bearer ${this.apiKey}` }, signal: AbortSignal.timeout(this.timeoutMs) });
+      if (!res.ok) throw await toError(res);
+      return (await res.text()).split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+    },
+  };
 
   readonly holds = {
     retrieve: (id: string) => this.request<Hold>("GET", `/v1/holds/${encodeURIComponent(id)}`),

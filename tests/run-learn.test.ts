@@ -55,9 +55,9 @@ describe("what Warg learns", () => {
   it("states how the agent differs, in words a person reads", () => {
     const amount = l.differences.find((d) => d.field === "amount" && d.step === "issue_refund")!;
     expect(amount).toMatchObject({ cases: 2, higher: 2, lower: 0, meanGap: 55 });
-    expect(sentence(amount, task.fields)).toBe("Amount at issue refund: the agent's is higher than your team's by $1 on average (2 cases).");
+    expect(sentence(amount, task.fields)).toBe("At issue refund, the agent's amount is higher than your team's by $1 on average (2 cases).");
     const decision = l.differences.find((d) => d.field === "decision")!;
-    expect(sentence(decision, task.fields)).toBe("Decision at deny refund: where your team chose refund, the agent chose deny (1 case).");
+    expect(sentence(decision, task.fields)).toBe("At deny refund, the agent set decision to deny where your team set refund (1 case).");
     expect(builderNote("Refunds", l, task.fields)).toMatch(/^Refunds: what the agent does differently from the team, on 3 scored cases/);
   });
 

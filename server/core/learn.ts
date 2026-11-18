@@ -89,19 +89,21 @@ const value = (v: Value | null) => (v === null ? "nothing" : typeof v === "boole
 
 /** One difference in a sentence, for a person: what the agent does that the team does not. */
 export function sentence(d: Difference, fields: Pick<Task, "fields">["fields"]): string {
-  const f = fields.find((x) => x.name === d.field);
-  const at = d.step === "never set" ? "" : ` at ${words(d.step)}`;
+  const amount = fields.find((x) => x.name === d.field)?.kind === "amount";
+  const show = (v: Value | null) => (amount && typeof v === "number" ? money(v) : value(v));
+  const at = d.step === "never set" ? "" : `At ${words(d.step)}, `;
   const n = `${d.cases} ${d.cases === 1 ? "case" : "cases"}`;
-  if (d.missing === d.cases) return `The agent never set ${words(d.field)} where your team did (${n}).`;
+  const field = words(d.field);
+  if (d.missing === d.cases) return `The agent never set ${field} where your team did (${n}).`;
+  const lead = (s: string) => (at ? at + s : s.charAt(0).toUpperCase() + s.slice(1));
   if (d.kind === "amount" && d.meanGap != null) {
     const dir = (d.higher ?? 0) >= (d.lower ?? 0) ? "higher" : "lower";
-    const amount = f?.kind === "amount" ? money(d.meanGap) : d.meanGap.toLocaleString("en-US");
-    return `${words(d.field).replace(/^./, (c) => c.toUpperCase())}${at}: the agent's is ${dir} than your team's by ${amount} on average (${n}).`;
+    return lead(`the agent's ${field} is ${dir} than your team's by ${amount ? money(d.meanGap) : d.meanGap.toLocaleString("en-US")} on average (${n}).`);
   }
   const top = d.swaps?.[0];
-  if (top && top.expected === null) return `${words(d.field).replace(/^./, (c) => c.toUpperCase())}${at}: the agent set it to ${value(top.got)} where your team left it unset (${n}).`;
-  if (top) return `${words(d.field).replace(/^./, (c) => c.toUpperCase())}${at}: where your team chose ${value(top.expected)}, the agent chose ${value(top.got)} (${n}).`;
-  return `${words(d.field).replace(/^./, (c) => c.toUpperCase())}${at} differs from your team's (${n}).`;
+  if (top && top.expected === null) return lead(`the agent set ${field} to ${show(top.got)} where your team left it unset (${n}).`);
+  if (top) return lead(`the agent set ${field} to ${show(top.got)} where your team set ${show(top.expected)} (${n}).`);
+  return lead(`the agent's ${field} differs from your team's (${n}).`);
 }
 
 /** A note for whoever builds the agent: each difference, and the cases that show it. Plain text, to paste anywhere. */

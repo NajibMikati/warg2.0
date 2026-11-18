@@ -14,6 +14,7 @@ import { demoTrend, pct, stepLabel, verdictSentence, type CaseView } from "@/lib
 import { exportVerdictPdf } from "./verdict-pdf";
 import { AutonomyProperty, HoldsList } from "./ladder";
 import { ConnectPanel } from "./connect";
+import { LatestRun, LearnedView, RunsList } from "./runs";
 import { useLadder } from "./use-ladder";
 import { ColumnHeads, Crumbs, GroupHeader, KeyFigures, PropertiesPanel, Property, PropertyGroup, QuietLink, ResultDot, resultOf, RESULT_WORDS, SectionTitle, StatusGlyph, statusWord, ViewTab, type ResultKind } from "./bits";
 import { useTask } from "./use-tasks";
@@ -76,7 +77,7 @@ const CaseRow = memo(function CaseRow({ c, cols, task, selected }: { c: CaseView
   );
 });
 
-type View = "overview" | "cases" | "waiting";
+type View = "overview" | "runs" | "cases" | "waiting" | "learned";
 
 /**
  * One workflow, laid out like a Linear project: views in the top bar, the verdict and its evidence in the main column,
@@ -95,7 +96,7 @@ function Workflow({ task: t, cases }: { task: NonNullable<ReturnType<typeof useT
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
-  const view = (["cases", "waiting"].includes(params.get("view") ?? "") ? params.get("view") : "overview") as View;
+  const view = (["runs", "cases", "waiting", "learned"].includes(params.get("view") ?? "") ? params.get("view") : "overview") as View;
   const go = (v: View) => router.replace(v === "overview" ? path : `${path}?view=${v}`, { scroll: false });
   const waiting = useLadder(t).holds.filter((h) => h.status === "pending").length;
   const v = t.verdict;
@@ -110,8 +111,10 @@ function Workflow({ task: t, cases }: { task: NonNullable<ReturnType<typeof useT
         views={
           <>
             <ViewTab active={view === "overview"} onClick={() => go("overview")}>Overview</ViewTab>
+            <ViewTab active={view === "runs"} onClick={() => go("runs")}>Runs</ViewTab>
             <ViewTab active={view === "cases"} onClick={() => go("cases")} count={cases.length}>Cases</ViewTab>
             <ViewTab active={view === "waiting"} onClick={() => go("waiting")} count={waiting}>Waiting</ViewTab>
+            <ViewTab active={view === "learned"} onClick={() => go("learned")}>Learned</ViewTab>
           </>
         }
         actions={
@@ -124,6 +127,8 @@ function Workflow({ task: t, cases }: { task: NonNullable<ReturnType<typeof useT
         <div className="min-w-0 flex-1 overflow-y-auto max-xl:overflow-visible">
           {view === "cases" && <CaseRows cases={sorted} grouped />}
           {view === "waiting" && <HoldsList task={t} />}
+          {view === "runs" && <RunsList task={t} />}
+          {view === "learned" && <LearnedView task={t} />}
           {view === "overview" && (
             <div className="mx-auto flex max-w-[880px] flex-col gap-8 px-8 pb-12 pt-8 max-md:px-4">
               <header>
@@ -138,6 +143,7 @@ function Workflow({ task: t, cases }: { task: NonNullable<ReturnType<typeof useT
                   { label: "Team errors found", value: formatCount(v.aiCaughtTeam) },
                 ]}
               />
+              <LatestRun task={t} onOpen={() => {}} />
               {waiting > 0 && (
                 <button type="button" onClick={() => go("waiting")} className="focus-ring -my-2 flex h-10 items-center gap-3 rounded-card border border-border px-4 text-left text-body hover:bg-hover">
                   <span className="size-2 rounded-full bg-waiting-solid" aria-hidden />

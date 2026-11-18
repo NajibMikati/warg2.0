@@ -225,7 +225,8 @@ function build(p: Plan): DemoCase[] {
   for (let i = 0; i < total; i++) {
     const m = make(p.task.pack, r, i);
     const past = i < p.past;
-    const opened = past ? SEPT + (i / p.past) * 29 * DAY : OCT + ((i - p.past) / p.live) * (NOW.getTime() - OCT - 2 * DAY);
+    // Live cases arrive until a few hours before now, so this week's runs have every day's work in them.
+    const opened = past ? SEPT + (i / p.past) * 29 * DAY : OCT + ((i - p.past) / p.live) * (NOW.getTime() - OCT - 4 * 3_600_000);
     const open = i >= total - p.open;
     const aiStep = aiWrongAt.get(i);
     const teamWrong = teamWrongAt.has(i) || bothWrongAt.has(i);
@@ -238,7 +239,8 @@ function build(p: Plan): DemoCase[] {
       title: m.title,
       source: past ? "past" : "live",
       openedAt: new Date(opened).toISOString(),
-      closedAt: open ? undefined : new Date(opened + (1 + r() * 3) * DAY).toISOString(),
+      // A case closes one to four days after it opens, and never after now: no outcome arrives from the future.
+      closedAt: open ? undefined : new Date(Math.min(opened + (1 + r() * 3) * DAY, opened + (NOW.getTime() - opened) * 0.8)).toISOString(),
       team,
       ai,
       outcome: open ? undefined : { fields: m.right, ...(teamWrong ? { changed: m.changed } : {}) },

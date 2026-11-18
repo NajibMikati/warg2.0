@@ -171,6 +171,23 @@ await tools.issueRefund({ order: "ord_48213", amount: 4200 }); // captured, neve
   { p: "Creating a task, importing cases, each captured step and each outcome is an event on Warg's tamper-evident record, so the evidence behind every grade can be checked later." },
 ]);
 
+/** Shadow runs: days of real work, and what Warg learns from them. */
+const runsDoc: DocEntry = page("runs", "Shadow runs and what Warg learns", "Let the agent work real cases beside your team for days, read what happened as it happens, and take away what your team does better.", [
+  { p: "A verdict on last month's cases says whether the agent could have done the work. A shadow run shows it doing the work: for a window you choose, usually three days, the agent handles every new case beside the people who handle it today. Nothing changes for your customers or your team." },
+  { h2: "Start a run" },
+  { p: "On a workflow's **Runs** view, choose **New run**, pick how long, and start. Every case opened in the window is part of the run. Outcomes that arrive after it ends still count, so a case that closes on day five is still graded." },
+  { code: `const run = await warg.runs.create(taskId, { days: 3 });`, title: "Or from code" },
+  { h2: "Read it as it happens" },
+  { list: ["**Each day**: cases opened, scored, and how many the agent and the team got wrong, day by day.", "**Activity**: every case opened, every step the agent tried and how Warg answered it, and every outcome, newest first. A running run's page refreshes on its own.", "**Read these first**: the run's cases where either side was wrong.", "**On this run's cases**: proven accuracy on the run alone, against your target."] },
+  { h2: "What Warg learns" },
+  { p: "The **Learned** view reads every scored case where the outcome shows your team was right and the agent was not, and says how the agent's work differs, in sentences: which step, which field, which way and by how much, with the cases that show it. It also counts the cases where the agent was right and your team was not." },
+  { p: "Warg trains no model. What it learns is yours: a note to give whoever builds the agent, and two datasets of outcome-checked cases to tune it with." },
+  { table: { head: ["Dataset", "One line per", "Use it for"], rows: [["`team`", "Case the outcome shows your team got right: its steps and the outcome", "Examples, evaluations, fine-tuning"], ["`corrections`", "Case only your team got right: the agent's steps beside your team's", "The most useful rows for tuning: each is a mistake and its fix"]] } },
+  { code: `const fixes = await warg.learned.dataset(taskId, "corrections");
+// [{ kind: "correction", case: "CLM-55453", agent: [...], corrected: [...], outcome: {...}, first_error: "set_reserve" }]`, title: "Download a dataset" },
+  { p: "Each export goes on the record as `dataset.exported`. Cases where your team was wrong are never in a dataset: the outcome decides what counts as right, not the team." },
+]);
+
 /** Shadow with no code: Warg as an MCP server in front of the agent's own. */
 const mcpProxyDoc: DocEntry = page("mcp-proxy", "Shadow with no code, over MCP", "Point your agent's MCP client at Warg instead of at your MCP server. Reads pass through; writes follow the workflow's autonomy level. No code changes.", [
   { p: "Most agents reach the systems they work in through MCP servers. Warg can sit in front of one: the agent connects to Warg's address for a workflow, Warg connects to your real server, and every tool call passes through Warg on its way." },
@@ -237,7 +254,7 @@ export const docTabs: DocTab[] = [
     id: "guides",
     label: "Guides",
     groups: [
-      { title: "Get started", pages: [w(""), firstVerdict, gradingDoc, shadowDoc, mcpProxyDoc, autonomyDoc] },
+      { title: "Get started", pages: [w(""), firstVerdict, gradingDoc, shadowDoc, mcpProxyDoc, runsDoc, autonomyDoc] },
       { title: "Warg 2.0", hidden: true, pages: [w("quickstart"), w("how-warg-works"), draft("concepts", "Core concepts", "Actions, decisions, limits, approval authority, policies and the record, and how they fit together.", ["Actions", "Decisions", "Limits", "Approval authority", "Policies", "The record"])] },
       {
         title: "Agents",
