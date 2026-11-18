@@ -4,9 +4,8 @@
  */
 import { liveData } from "./live";
 import { NOW } from "./clock";
-import { actionTypeById, actionTypes, vendorById, vendors } from "./mock/registry";
-import { agentById, agents } from "./mock/agents";
-import { CURRENT_USER_ID, userById, users, workspace } from "./mock/people";
+import { vendorById } from "./mock/registry";
+import { agentById } from "./mock/agents";
 import { agentReplies, defaultAgentReply, waitingActions } from "./mock/actions";
 import { policies, policyById } from "./mock/policies";
 import { notifications } from "./mock/notifications";
@@ -21,59 +20,12 @@ import { decisionRows, LIMIT_RAISED_AT, MODEL_CHANGE, movedMoney, RECORD_MONTHS,
 import { agentStatsFrom, limitEvidenceFrom, periodOf, policyStatsFrom, summarizeAudit, typeRecordsFrom, withinDays, type AuditSummary } from "./metrics";
 
 export type { DecisionRow };
-import type { ActionTypeId, Agent, AuditPeriod, Customer, CustomerCheck, Policy, PolicyNode, User, VendorId } from "./types";
+import type { AuditPeriod, Customer, CustomerCheck, Policy, PolicyNode } from "./types";
 import { evaluate, impactOf, type Facts } from "./policy-eval";
 import { connectionErrors } from "./mock/connection-errors";
 
-export function getWorkspace() {
-  const l = liveData();
-  if (l) return { ...workspace, id: "live", name: l.workspaceName };
-  return workspace;
-}
-
-export function getCurrentUser(): User {
-  const l = liveData();
-  if (l) return l.me;
-  return userById[CURRENT_USER_ID]!;
-}
-
-export function listUsers() {
-  return liveData()?.people ?? users;
-}
-
-export function getUser(id: string): User | undefined {
-  const l = liveData();
-  return l ? l.people.find((p) => p.id === id) : userById[id];
-}
-
-export function listAgents() {
-  return liveData()?.agents ?? agents;
-}
-
-export function getAgent(id: string): Agent | undefined {
-  const l = liveData();
-  return l ? l.agents.find((a) => a.id === id) : agentById[id];
-}
-
-export function listVendors() {
-  return vendors;
-}
-
-export function getVendor(id: VendorId) {
-  return vendorById[id] ?? (liveData() ? { id, name: id === "in_house" ? "In-house" : id.charAt(0).toUpperCase() + id.slice(1), kind: "vendor" as const } : undefined);
-}
-
-export function listActionTypes() {
-  return actionTypes;
-}
-
-export function getActionType(id: ActionTypeId) {
-  return actionTypeById[id];
-}
-
-export function listWaitingActions() {
-  return liveData()?.actions ?? waitingActions;
-}
+import { getAgent, getUser } from "./workspace";
+export { getActionType, getAgent, getCurrentUser, getUser, getVendor, getWorkspace, listActionTypes, listAgents, listNotifications, listUsers, listVendors, listWaitingActions } from "./workspace";
 
 /** Customer check policies and the rule each one checks. */
 const ruleOfPolicy: Record<string, CustomerCheck["rule"]> = { pol_return_terms: "required_disclosure", pol_delivery_dates: "forbidden_statement" };
@@ -111,10 +63,6 @@ export function getPolicy(id: string) {
 /** Kept for call sites that only need the name and version. */
 export function getPolicyHeader(id: string) {
   return getPolicy(id);
-}
-
-export function listNotifications() {
-  return notifications;
 }
 
 /** Counts shown in the sidebar. Audits: items that block sign-off (money exceptions, customer flags, overdue commitments). */

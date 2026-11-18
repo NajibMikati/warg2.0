@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 /**
@@ -11,12 +11,17 @@ import { cn } from "@/lib/cn";
 
 export type Series = { key: string; label: string; color: string; values: (number | null)[] };
 
+/**
+ * The width a chart has to draw in. Null until measured, so a chart never draws at a guessed width and spills out of its
+ * card while the page loads; the space is held at the chart's height meanwhile.
+ */
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const [w, setW] = useState(480);
-  useEffect(() => {
+  const [w, setW] = useState<number | null>(null);
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    setW(Math.max(200, Math.round(el.clientWidth)));
     const ro = new ResizeObserver(([e]) => e && setW(Math.max(200, Math.round(e.contentRect.width))));
     ro.observe(el);
     return () => ro.disconnect();
@@ -83,7 +88,8 @@ function Grid({ ys, y, w, format }: { ys: number[]; y: (v: number) => number; w:
 
 /** Stacked columns, one per day. */
 export function StackedBars({ labels, series, height = 168, format = (v) => v.toLocaleString("en-US"), label }: { labels: string[]; series: Series[]; height?: number; format?: (v: number) => string; label: string }) {
-  const [ref, w] = useWidth<HTMLDivElement>();
+  const [ref, measured] = useWidth<HTMLDivElement>();
+  const w = measured ?? 0;
   const [hover, setHover] = useState<number | null>(null);
   const totals = labels.map((_, i) => series.reduce((n, s) => n + (s.values[i] ?? 0), 0));
   const ys = ticks(Math.max(1, ...totals));
@@ -94,8 +100,8 @@ export function StackedBars({ labels, series, height = 168, format = (v) => v.to
   const bw = Math.min(24, Math.max(2, band - 3));
   const x = (i: number) => PAD.l + band * i + band / 2;
   return (
-    <div ref={ref} className="relative">
-      <svg width={w} height={H} role="img" aria-label={label} onMouseLeave={() => setHover(null)} className="block">
+    <div ref={ref} className="relative" style={{ height: H }}>
+      {measured != null && <svg width={w} height={H} role="img" aria-label={label} onMouseLeave={() => setHover(null)} className="block">
         <Grid ys={ys} y={y} w={w} format={format} />
         {labels.map((_, i) => {
           let base = 0;
@@ -116,7 +122,7 @@ export function StackedBars({ labels, series, height = 168, format = (v) => v.to
           );
         })}
         <XLabels labels={labels} x={x} h={H} />
-      </svg>
+      </svg>}
       {hover !== null && <Tooltip x={x(hover)} w={w} title={labels[hover]!} rows={[...series.map((s) => ({ label: s.label, color: s.color, value: format(s.values[hover] ?? 0) })), ...(series.length > 1 ? [{ label: "Total", value: format(totals[hover]!) }] : [])]} />}
     </div>
   );
@@ -124,7 +130,8 @@ export function StackedBars({ labels, series, height = 168, format = (v) => v.to
 
 /** Lines over days, one axis, with a crosshair on hover. Gaps where a day has no value. */
 export function Lines({ labels, series, height = 168, format = (v) => v.toLocaleString("en-US"), min, max, label }: { labels: string[]; series: Series[]; height?: number; format?: (v: number) => string; min?: number; max?: number; label: string }) {
-  const [ref, w] = useWidth<HTMLDivElement>();
+  const [ref, measured] = useWidth<HTMLDivElement>();
+  const w = measured ?? 0;
   const [hover, setHover] = useState<number | null>(null);
   const vals = series.flatMap((s) => s.values.filter((v): v is number => v != null));
   const lo = min ?? Math.min(0, ...vals);
@@ -145,8 +152,8 @@ export function Lines({ labels, series, height = 168, format = (v) => v.toLocale
     return d;
   };
   return (
-    <div ref={ref} className="relative">
-      <svg
+    <div ref={ref} className="relative" style={{ height: H }}>
+      {measured != null && <svg
         width={w}
         height={H}
         role="img"
@@ -168,7 +175,7 @@ export function Lines({ labels, series, height = 168, format = (v) => v.toLocale
           </g>
         ))}
         <XLabels labels={labels} x={x} h={H} />
-      </svg>
+      </svg>}
       {hover !== null && <Tooltip x={x(hover)} w={w} title={labels[hover]!} rows={series.map((s) => ({ label: s.label, color: s.color, value: s.values[hover] == null ? "None" : format(s.values[hover]!) }))} />}
     </div>
   );

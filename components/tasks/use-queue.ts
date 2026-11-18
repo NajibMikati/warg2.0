@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useLive } from "@/components/live/live-provider";
-import { getCurrentUser } from "@/lib/data";
+import { getCurrentUser } from "@/lib/workspace";
 import { NOW } from "@/lib/clock";
 import { gradeCase, type Value } from "@/server/core/grade";
 import { actionsOf, type CaseView, type TaskView } from "@/lib/tasks";

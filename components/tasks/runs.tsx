@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, InlineState, Input, SegmentedControl, toast } from "@/components/ui";
 import { PageHeader, PageLoading } from "@/components/shell/page-header";
 import { useLive } from "@/components/live/live-provider";
-import { getUser } from "@/lib/data";
+import { getUser } from "@/lib/workspace";
 import { cn } from "@/lib/cn";
 import { formatCount, formatShortDate } from "@/lib/format";
 import { demoDataset, pct, stepLabel, type RunView, type TaskView } from "@/lib/tasks";

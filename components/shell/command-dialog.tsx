@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AgentAvatar, Dialog, DialogContent, Kbd } from "@/components/ui";
 import { useTasks } from "@/components/tasks/use-tasks";
-import { getVendor } from "@/lib/data";
+import { getVendor } from "@/lib/workspace";
 import { useAgents } from "@/lib/store";
 import { groupCls, itemCls } from "./command-styles";
 import { mainNav } from "./nav-config";

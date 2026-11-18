@@ -7,7 +7,7 @@ import { Fragment, memo } from "react";
 import { IconButton, InlineState, LineChart, Tooltip } from "@/components/ui";
 import { PageHeader, PageLoading } from "@/components/shell/page-header";
 import { useLive } from "@/components/live/live-provider";
-import { getWorkspace } from "@/lib/data";
+import { getWorkspace } from "@/lib/workspace";
 import { cn } from "@/lib/cn";
 import { formatCount, formatShortDate } from "@/lib/format";
 import { demoTrend, pct, stepLabel, verdictSentence, type CaseView } from "@/lib/tasks";

@@ -1,7 +1,7 @@
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { WargMark } from "@/components/brand/warg-mark";
 import { AgentAvatar } from "@/components/ui";
-import { getAgent, getVendor } from "@/lib/data";
+import { getAgent, getVendor } from "@/lib/workspace";
 import type { Action } from "@/lib/types";
 
 /** How an approval reads in Slack: the agent, the action, why it waits, Approve and Reject, and a reason (ADDENDUM-02 B5.36). Static. */

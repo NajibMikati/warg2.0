@@ -3,7 +3,7 @@
 import { liveData } from "./live";
 import { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
 import { NOW } from "./clock";
-import { getCurrentUser, getWorkspace, listAgents, listUsers } from "./data";
+import { getCurrentUser, getWorkspace, listAgents, listUsers } from "./workspace";
 import type { Agent, Policy, Role } from "./types";
 
 /**

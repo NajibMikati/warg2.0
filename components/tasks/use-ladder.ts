@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useLive } from "@/components/live/live-provider";
-import { getCurrentUser } from "@/lib/data";
+import { getCurrentUser } from "@/lib/workspace";
 import { NOW } from "@/lib/clock";
 import { demoAutonomy, demoEarned, demoHolds, type Autonomy, type HoldView, type Level, type Limit, type TaskView } from "@/lib/tasks";
 

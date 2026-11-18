@@ -1,5 +1,5 @@
 import { AgentView } from "@/components/tasks/agents-view";
-import { getAgent, listAgents } from "@/lib/data";
+import { getAgent, listAgents } from "@/lib/workspace";
 
 export function generateStaticParams() {
   return listAgents().map((a) => ({ id: a.id }));
