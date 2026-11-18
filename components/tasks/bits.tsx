@@ -142,9 +142,9 @@ export function SummaryLine({ items }: { items: { value: React.ReactNode; label:
 }
 
 /** The key figures at the top of a detail page: small label, the number, nothing around them. */
-export function KeyFigures({ items, className }: { items: { label: string; value: React.ReactNode; hint?: string }[]; className?: string }) {
+export function KeyFigures({ items, className, ...rest }: { items: { label: string; value: React.ReactNode; hint?: string }[]; className?: string; "data-tour"?: string }) {
   return (
-    <dl className={cn("grid grid-cols-4 gap-px overflow-hidden rounded-card border border-border bg-border max-md:grid-cols-2", className)}>
+    <dl {...rest} className={cn("grid grid-cols-4 gap-px overflow-hidden rounded-card border border-border bg-border max-md:grid-cols-2", className)}>
       {items.map((s) => (
         <div key={s.label} className="flex flex-col gap-1 bg-panel px-4 py-3">
           <dt className="text-small text-ink-secondary">{s.hint ? <Tooltip content={s.hint}><span className="cursor-help underline decoration-dotted decoration-ink-tertiary underline-offset-4">{s.label}</span></Tooltip> : s.label}</dt>

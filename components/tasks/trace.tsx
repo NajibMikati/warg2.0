@@ -13,7 +13,9 @@ import { spansOf, stepLabel, type CaseView, type GradeField, type TaskView, type
  */
 
 const ms = (n?: number) => (n == null ? "" : n < 1000 ? `${Math.round(n)}ms` : `${(n / 1000).toFixed(n < 10_000 ? 2 : 1)}s`);
-const usd = (n?: number) => (n == null ? "" : n < 0.001 ? "<$0.001" : `$${n.toFixed(n < 0.1 ? 4 : 2)}`);
+/** Below a tenth of a cent, a cost reads as under the smallest step shown. */
+const TINY = 0.001;
+const usd = (n?: number) => (n == null ? "" : n < TINY ? `under $${TINY}` : `$${n.toFixed(n < 0.1 ? 4 : 2)}`);
 const KIND = {
   llm: { icon: Sparkles, word: "Model call", tone: "bg-[#6250d6]" },
   read: { icon: Database, word: "Read", tone: "bg-ink-tertiary" },

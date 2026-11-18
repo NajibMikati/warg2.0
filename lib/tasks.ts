@@ -3,11 +3,12 @@
  * reads Fieldstone's cases; a signed-in workspace reads its own through /v1/tasks (components/tasks/use-tasks). Either way
  * every grade and verdict comes from the same engine, server/core/grade.ts.
  */
-import { demoCases, demoTasks, type DemoCase } from "./mock/tasks";
+import { DEMO_LADDER, demoCases, demoTasks, type DemoCase } from "./mock/tasks";
 import { gradeCase, lowerBound, verdictFor, type Case, type Grade, type GradeField, type Step, type Verdict } from "@/server/core/grade";
 import { answer, earned, underLimit, type Ladder, type Level, type Limit } from "@/server/core/ladder";
 import { builderNote, dataset, learn, sentence, type Difference, type Learned } from "@/server/core/learn";
 import { runReport, type RunReport } from "@/server/core/run";
+import { metrics, type Metrics } from "@/server/core/metrics";
 import { NOW } from "./clock";
 
 export type { Grade, GradeField, Step, Verdict, Ladder, Level, Limit };
@@ -56,10 +57,7 @@ for (const c of demoCases) byTask.set(c.taskId, [...(byTask.get(c.taskId) ?? [])
  * Where Fieldstone's workflows stand on the ladder: refunds under $200 on their own, because the cases under it are
  * proven; IT access with a person approving each grant; the other two still in shadow.
  */
-const DEMO_LADDER: Record<string, Ladder & { changed_at: string; changed_by: string }> = {
-  tsk_refunds: { level: "limit", limit: { field: "amount", max: 20_000 }, changed_at: "2026-10-12T14:20:00Z", changed_by: "usr_maya" },
-  tsk_access: { level: "approve", limit: null, changed_at: "2026-10-09T10:05:00Z", changed_by: "usr_tom" },
-};
+
 
 /** A workflow's ladder with the verdict under its limit, computed by the engine from the demo's cases. */
 export function demoAutonomy(taskId: string, ladder: Ladder, changed: { at: string | null; by: string | null }): Autonomy {
@@ -229,3 +227,7 @@ export type TraceSpan = Step & {
 export const spansOf = (steps: Step[]) => steps as TraceSpan[];
 /** The steps that are actions: what is compared with the team and graded. Reads and model calls are trace only. */
 export const actionsOf = (steps: Step[]) => spansOf(steps).filter((s) => s.kind !== "llm" && s.kind !== "read");
+
+export type { Metrics };
+/** Monitoring across the demo's workflows, from the same engine as the API. */
+export const demoMetrics = (days: number) => metrics(demoTasks, demoCases, NOW, days);

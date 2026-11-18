@@ -80,3 +80,15 @@ describe("from the SDK", () => {
     expect(await agent.learned.dataset(taskId, "team")).toHaveLength(2);
   });
 });
+
+describe("monitoring", () => {
+  it("counts cases, accuracy, model calls, cost and latency by day, across workflows", async () => {
+    const id = (await body(await call(priya, "GET", `/v1/tasks/${taskId}`))).cases.find((c: { external_id: string }) => c.external_id === "new_1").id;
+    await call(s.liveKey, "POST", `/v1/cases/${id}/actions`, { action: "decide", kind: "llm", model: "m", tokens: { in: 100, out: 20 }, cost: 0.002, ms: 900 });
+    const m = await body(await call(s.liveKey, "GET", "/v1/metrics?days=7"));
+    expect(m.days).toHaveLength(7);
+    expect(m.totals).toMatchObject({ cases: 1, modelCalls: 1, tokens: 120, cost: 0.002 });
+    expect(m.workflows[0]).toMatchObject({ id: taskId, cases: 1 });
+    expect((await call(s.liveKey, "GET", "/v1/metrics?days=500")).status).toBe(400);
+  });
+});

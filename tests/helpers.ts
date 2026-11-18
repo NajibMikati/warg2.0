@@ -2,7 +2,7 @@ import { createApiKey } from "@/server/admin";
 import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQuestions, setDelegation, undoDecision } from "@/server/api/approvals";
 import { createCheck } from "@/server/api/checks";
 import { createPolicy, publishVersion } from "@/server/api/policies";
-import { createRun, getDataset, getLearned, getRun, listRuns } from "@/server/api/runs";
+import { createRun, getDataset, getLearned, getMetrics, getRun, listRuns } from "@/server/api/runs";
 import { getProxy, mcpDelete, mcpGet, mcpPost, setProxy } from "@/server/api/mcp";
 import { captureAction, createTask, decideHold, getCase, getHold, getTask, importCases, listHolds, listTasks, setAutonomy, setOutcome } from "@/server/api/tasks";
 import { getSettings, setAuthority, updateWorkspace, finishSetup } from "@/server/api/settings";
@@ -74,6 +74,7 @@ export async function dispatch(req: Request): Promise<Response> {
   if ((hit = /^\/v1\/mcp\/([^/]+)$/.exec(path))) return (m === "POST" ? mcpPost : m === "DELETE" ? mcpDelete : mcpGet)(req, withId(hit[1]!));
   if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/mcp$/.exec(path))) return setProxy(req, withId(hit[1]!));
   if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/runs$/.exec(path))) return createRun(req, withId(hit[1]!));
+  if (m === "GET" && path === "/v1/metrics") return getMetrics(req, undefined);
   if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/runs$/.exec(path))) return listRuns(req, withId(hit[1]!));
   if (m === "GET" && (hit = /^\/v1\/runs\/([^/]+)$/.exec(path))) return getRun(req, withId(hit[1]!));
   if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/learned$/.exec(path))) return getLearned(req, withId(hit[1]!));

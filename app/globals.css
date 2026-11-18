@@ -10,6 +10,11 @@
 
 :root,
 [data-theme="light"] {
+  /* Chart series, in fixed order, validated for color-blind separation on this surface (dataviz validator). */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
   color-scheme: light;
 
   --bg-app: #f2f1ee;
@@ -153,6 +158,10 @@
 /* -------------------------------------------------------------------------- */
 
 [data-theme="dark"] {
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
   color-scheme: dark;
 
   --bg-app: #121110;

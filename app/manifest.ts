@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: SITE_NAME,
     short_name: SITE_NAME,
     description: HOME_DESCRIPTION,
-    start_url: "/tasks",
+    start_url: "/overview",
     display: "standalone",
     background_color: "#f2f1ee",
     theme_color: "#f2f1ee",

@@ -1,4 +1,5 @@
 import { NOW } from "../clock";
+import { answer as ladderAnswer, type Ladder } from "@/server/core/ladder";
 import type { Case, GradeField, Step } from "@/server/core/grade";
 
 /**
@@ -270,6 +271,15 @@ const READS: Record<string, (c: DemoCase) => unknown> = {
 const words = (a: string) => a.replace(/_/g, " ");
 
 /**
+ * When each demo workflow moved up the ladder, and to what. Cases opened after that are answered at that level, so the
+ * demo's held and allowed actions are the ones the ladder would really have produced. lib/tasks reads the same table.
+ */
+export const DEMO_LADDER: Record<string, Ladder & { changed_at: string; changed_by: string }> = {
+  tsk_refunds: { level: "limit", limit: { field: "amount", max: 20_000 }, changed_at: "2026-10-12T14:20:00Z", changed_by: "usr_maya" },
+  tsk_access: { level: "approve", limit: null, changed_at: "2026-10-09T10:05:00Z", changed_by: "usr_tom" },
+};
+
+/**
  * The agent's work on a case as a trace: before each action, the model call that chose it; each read with what it
  * returned; each action with what went in and the reply it was given. Timings, tokens and cost are drawn per case.
  * Fields are untouched, so grades are exactly as before.
@@ -296,7 +306,9 @@ function traced(c: DemoCase): DemoCase {
     const llm = Math.round(700 + r() * 2400);
     spans.push({ action: "choose_next_step", fields: {}, kind: "llm", model, tokens: { in: tin, out: tout }, cost: Math.round((tin * 3 + tout * 15) / 10) / 100_000, ms: llm, input: { case: c.ref, step: words(s.action) }, output: { tool: s.action, arguments: s.fields }, text: `Next: ${words(s.action)}.`, at: at(llm) } as Step);
     const ms = Math.round(40 + r() * 160);
-    spans.push({ ...s, kind: "write", input: s.fields, output: { id: `${s.action}_${c.ref}`, status: "succeeded", ...s.fields }, answer: c.source === "live" ? "captured" : undefined, ms, at: at(ms) } as Step);
+    const l = DEMO_LADDER[c.taskId];
+    const answered = c.source !== "live" ? undefined : l && c.openedAt >= l.changed_at ? ladderAnswer(l, s) : "captured";
+    spans.push({ ...s, kind: "write", input: s.fields, ...(answered === "captured" ? { output: { id: `${s.action}_${c.ref}`, status: "succeeded", ...s.fields } } : {}), answer: answered, ms, at: at(ms) } as Step);
   }
   return { ...c, ai: spans };
 }

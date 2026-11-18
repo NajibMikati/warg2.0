@@ -145,7 +145,7 @@ async function startSession(who: Identity, intent: Intent): Promise<{ token: str
   }
   if (outcome !== "ok") return { problem: outcome };
   const state = await setupOf(hash);
-  return { token, next: state?.needsSetup ? "/welcome" : "/tasks" };
+  return { token, next: state?.needsSetup ? "/welcome" : "/overview" };
 }
 
 async function setupOf(hash: string) {
@@ -244,7 +244,7 @@ export async function devSignIn(req: Request) {
   const mode = q.get("mode") === "live" ? "live" : "test";
   const db = await getDb();
   const { token } = await createSession(db, q.get("workspace") ?? "wsp_fieldstone", q.get("person") ?? "usr_maya", mode, HOURS);
-  return new Response(null, { status: 303, headers: signedInHeaders(token, new URL("/tasks", req.url).pathname) });
+  return new Response(null, { status: 303, headers: signedInHeaders(token, new URL("/overview", req.url).pathname) });
 }
 
 /**
