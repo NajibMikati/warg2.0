@@ -1,31 +1,5 @@
-import { Bot, Headphones, KeyRound, Megaphone, Package, Phone, RotateCcw, Tag, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { BrandLogo } from "@/components/brand/brand-logo";
-
-const glyphs: Record<string, LucideIcon> = { phone: Phone, support: Headphones, sales: Tag, procurement: Package, it: KeyRound, marketing: Megaphone, returns: RotateCcw, bot: Bot };
-
-/** Which glyph an agent wears, from what it does. No letters: agents read like app icons. */
-function agentGlyphKey(name: string) {
-  const n = name.toLowerCase();
-  if (n.includes("phone") || n.includes("voice") || n.includes("call")) return "phone";
-  if (n.includes("support") || n.includes("service") || n.includes("help")) return "support";
-  if (n.includes("sales") || n.includes("discount") || n.includes("deal")) return "sales";
-  if (n.includes("procure") || n.includes("purchas") || n.includes("supply")) return "procurement";
-  if (n.startsWith("it ") || n.includes("access") || n.includes("security")) return "it";
-  if (n.includes("market") || n.includes("email") || n.includes("campaign")) return "marketing";
-  if (n.includes("return") || n.includes("refund")) return "returns";
-  return "bot";
-}
-
-function AgentGlyph({ name, size }: { name: string; size: number }) {
-  const Icon = glyphs[agentGlyphKey(name)]!;
-  const px = glyphPx[size] ?? Math.round(size * 0.42);
-  // Sized inline: a parent that sizes its icons (the sidebar, menus) must never stretch the glyph to fill the tile.
-  return <Icon aria-hidden strokeWidth={size >= 32 ? 1.75 : 2} style={{ width: px, height: px, flex: "none" }} />;
-}
-
-/** About 42% of the tile, so the glyph sits inside it like an app icon instead of filling it. */
-const glyphPx: Record<number, number> = { 16: 8, 20: 9, 24: 10, 28: 12, 32: 13, 40: 16, 56: 22 };
 
 const sizes = {
   16: "size-4 text-avatar",
@@ -69,9 +43,12 @@ export function Avatar({ name, src, size = 28, className, pending }: { name: str
 }
 
 /** Every agent wears the same calm tile; its glyph, not a color, says what it does. */
+/** Each agent keeps one color, chosen from its id, the way Linear colors a team. */
+const AGENT_HUES = ["bg-agent-1", "bg-agent-2", "bg-agent-3", "bg-agent-4", "bg-agent-5", "bg-agent-6"] as const;
 export function agentHue(id: string) {
-  void id;
-  return "avatar-agent";
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return AGENT_HUES[h % AGENT_HUES.length]!;
 }
 
 const agentRadius: Record<AvatarSize, string> = {
@@ -105,9 +82,9 @@ export function AgentAvatar({
       <span
         role="img"
         aria-label={vendor ? `${name}, ${vendor}` : name}
-        className={cn("inline-flex select-none items-center justify-center font-semibold text-ink-secondary", agentHue(id), sizes[size], agentRadius[size])}
+        className={cn("inline-flex select-none items-center justify-center font-semibold leading-none text-white", agentHue(id), sizes[size], agentRadius[size])}
       >
-        <AgentGlyph name={name} size={size} />
+        {name.trim().charAt(0).toUpperCase()}
       </span>
       {showBadge && <BrandLogo name={vendor} size={16} className="absolute -bottom-1 -right-1 ring-2 ring-panel" />}
     </span>

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpRight, BookOpen, Bot, Check, ChevronDown, Database, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, ChevronDown, Database, MessageSquareText, X } from "lucide-react";
+import { AgentAvatar } from "@/components/ui";
 import { Fragment, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { formatCount } from "@/lib/format";
@@ -17,7 +18,7 @@ const ms = (n?: number) => (n == null ? "" : n < 1000 ? `${Math.round(n)}ms` : `
 const TINY = 0.001;
 const usd = (n?: number) => (n == null ? "" : n < TINY ? `under $${TINY}` : `$${n.toFixed(n < 0.1 ? 4 : 2)}`);
 const KIND = {
-  llm: { icon: Sparkles, word: "Model call", tone: "bg-[#6250d6]" },
+  llm: { icon: MessageSquareText, word: "Model call", tone: "bg-[#6250d6]" },
   read: { icon: Database, word: "Read", tone: "bg-ink-tertiary" },
   write: { icon: ArrowUpRight, word: "Action", tone: "bg-accent" },
 } as const;
@@ -104,7 +105,7 @@ export function TraceView({ c, task }: { c: CaseView; task: TaskView }) {
         <ul role="tree" aria-label="Trace" className="py-1">
           <li role="treeitem" aria-selected={picked === "root"}>
             <button type="button" onClick={() => setPicked("root")} className={cn("focus-ring grid w-full grid-cols-[20px_minmax(0,1fr)_96px] items-center gap-2.5 px-3 py-1.5 text-left", picked === "root" ? "bg-selected" : "hover:bg-hover")}>
-              <span className="flex size-5 items-center justify-center rounded-tiny bg-ink text-on-solid"><Bot className="size-3" aria-hidden /></span>
+              <AgentAvatar id={task.agentId ?? task.id} name={task.agent ?? task.name} size={20} />
               <span className="min-w-0">
                 <span className="block truncate text-body font-medium text-ink">{c.ref}</span>
                 <span className="block truncate text-small text-ink-tertiary">{[ms(total.ms), total.tokens ? `${formatCount(total.tokens)} tok` : "", total.cost ? usd(total.cost) : ""].filter(Boolean).join(", ")}</span>
@@ -169,7 +170,7 @@ function RootDetail({ c, task, total }: { c: CaseView; task: TaskView; total: { 
   return (
     <div>
       <header className="flex items-center gap-2 px-4 py-3">
-        <span className="flex size-5 items-center justify-center rounded-tiny bg-ink text-on-solid"><Bot className="size-3" aria-hidden /></span>
+        <AgentAvatar id={task.agentId ?? task.id} name={task.agent ?? task.name} size={20} />
         <h3 className="text-body font-medium text-ink">{task.agent ?? "The agent"} on {c.ref}</h3>
       </header>
       <Section title="Metrics">

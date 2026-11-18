@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bot } from "lucide-react";
+import { BookOpen, Gauge } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";
@@ -72,12 +72,12 @@ export function AgentsView() {
   const open = useCallback((a: Agent) => router.push(`/agents/${a.id}`), [router]);
   const keys = useMemo(() => ({ rowId: (a: Agent) => a.id }), []);
   const { selected } = useRowKeys(rows, open, keys);
-  if (error) return <><PageHeader title="Agents" icon={<Bot aria-hidden strokeWidth={1.75} />} /><InlineState className="px-4 py-12" title="Agents did not load." description="Check your connection and reload the page." /></>;
+  if (error) return <><PageHeader title="Agents" icon={<Gauge aria-hidden strokeWidth={1.75} />} /><InlineState className="px-4 py-12" title="Agents did not load." description="Check your connection and reload the page." /></>;
   if (!tasks) return <PageLoading title="Agents" />;
   const tested = rows.filter((a) => tasksOf(tasks, a.id).length).length;
   return (
     <>
-      <PageHeader title="Agents" icon={<Bot aria-hidden strokeWidth={1.75} />} count={agents.length} />
+      <PageHeader title="Agents" icon={<Gauge aria-hidden strokeWidth={1.75} />} count={agents.length} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {agents.length ? (
           <>

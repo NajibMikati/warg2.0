@@ -21,7 +21,15 @@ const VIEWS = {
   changed: { label: "Changed after closing", test: (c: CaseView) => Boolean(c.outcome?.changed) },
   open: { label: "Open", test: (c: CaseView) => c.grade.status === "open" },
 } as const;
-type ViewKey = keyof typeof VIEWS;
+/** The four cells of the team-against-agent grid, opened from it. Not shown as tabs; named in the bar when chosen. */
+const CELLS = {
+  both_right: { label: "Both right", test: (c: CaseView) => c.grade.status === "graded" && c.grade.ai === "right" && c.grade.team === "right" },
+  agent_caught: { label: "Agent caught the team", test: (c: CaseView) => c.grade.status === "graded" && c.grade.ai === "right" && c.grade.team === "wrong" },
+  agent_missed: { label: "Agent missed", test: (c: CaseView) => c.grade.status === "graded" && c.grade.ai === "wrong" && c.grade.team === "right" },
+  both_wrong: { label: "Both wrong", test: (c: CaseView) => c.grade.status === "graded" && c.grade.ai === "wrong" && c.grade.team === "wrong" },
+} as const;
+const ALL = { ...VIEWS, ...CELLS };
+type ViewKey = keyof typeof ALL;
 
 /** Every case, grouped by result with the agent's errors first. Views in the bar; the workflow filter on the right. */
 export function CasesView() {
@@ -29,7 +37,7 @@ export function CasesView() {
   const router = useRouter();
   const { data: cases, tasks, error } = useCases();
   const [shown, setShown] = useState(PAGE);
-  const view = (params.get("show") as ViewKey) in VIEWS ? (params.get("show") as ViewKey) : "all";
+  const view = (params.get("show") as ViewKey) in ALL ? (params.get("show") as ViewKey) : "all";
   const task = params.get("task") ?? "all";
   // Set by "Where the agent fails" on a workflow's page: only the cases where the agent first went wrong at this step.
   const where = params.get("where");
@@ -42,7 +50,7 @@ export function CasesView() {
   };
   const inScope = useMemo(() => (cases ?? []).filter((c) => (task === "all" || c.taskId === task) && (!where || (c.grade.status === "graded" && c.grade.ai === "wrong" && c.grade.where === where))), [cases, task, where]);
   const matching = useMemo(() => {
-    const m = inScope.filter(VIEWS[view].test);
+    const m = inScope.filter(ALL[view].test);
     return [...m].sort((a, b) => ORDER.indexOf(resultOf(a.grade)) - ORDER.indexOf(resultOf(b.grade)));
   }, [inScope, view]);
   const totals = useMemo(() => {
@@ -63,9 +71,14 @@ export function CasesView() {
       <PageHeader
         title="Cases"
         icon={icon}
-        views={(Object.entries(VIEWS) as [ViewKey, (typeof VIEWS)[ViewKey]][]).map(([k, f]) => (
-          <ViewTab key={k} active={view === k} onClick={() => set("show", k)} count={inScope.filter(f.test).length}>{f.label}</ViewTab>
-        ))}
+        views={
+          <>
+            {(Object.entries(VIEWS) as [keyof typeof VIEWS, (typeof VIEWS)[keyof typeof VIEWS]][]).map(([k, f]) => (
+              <ViewTab key={k} active={view === k} onClick={() => set("show", k)} count={inScope.filter(f.test).length}>{f.label}</ViewTab>
+            ))}
+            {view in CELLS && <ViewTab active onClick={() => set("show", "all")} count={matching.length}>{ALL[view].label}</ViewTab>}
+          </>
+        }
         actions={
           <>
             {where && (

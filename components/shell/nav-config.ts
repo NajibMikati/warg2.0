@@ -1,4 +1,4 @@
-import { Bell, Bot, CircleHelp, FileText, History, Inbox, LayoutDashboard, ListChecks, Scale, ScrollText, Settings } from "lucide-react";
+import { Bell, CircleHelp, FileText, History, Inbox, LayoutDashboard, ListChecks, Scale, ScrollText, Settings, Gauge } from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -22,7 +22,7 @@ export const mainNav: NavItem[] = [
   { href: "/cases", label: "Cases", icon: ScrollText, shortcut: "G C" },
   { href: "/past-cases", label: "Past cases", icon: History, shortcut: "G P" },
   { href: "/reports", label: "Report", icon: FileText, shortcut: "G R" },
-  { href: "/agents", label: "Agents", icon: Bot, shortcut: "G G" },
+  { href: "/agents", label: "Agents", icon: Gauge, shortcut: "G G" },
 ];
 
 /**
