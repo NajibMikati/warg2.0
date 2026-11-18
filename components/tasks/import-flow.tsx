@@ -10,7 +10,7 @@ import { readCaseFile, SAMPLE_CSV, toApiCases, type CaseFile } from "@/lib/case-
 import { formatCount } from "@/lib/format";
 import { MAX_IMPORT_CASES, pct, verdictSentence } from "@/lib/tasks";
 import { tallyOf, verdictFromTally, type GradeField } from "@/server/core/grade";
-import { RateMeter, VerdictBadge } from "./verdict-bits";
+import { KeyFigures, StatusGlyph, statusWord } from "./bits";
 
 /** Files over this are read but not previewed in full: a browser tab should never stall on a drop. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -144,12 +144,12 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
           const f = e.dataTransfer.files?.[0];
           if (f) void load(f);
         }}
-        className={cn("flex flex-col items-start gap-3 rounded-card border border-dashed p-6 transition-colors", drag ? "border-accent bg-accent-soft" : "border-border-strong bg-panel")}
+        className={cn("flex flex-col items-start gap-3 rounded-card border border-dashed p-5 transition-colors", drag ? "border-accent bg-accent-soft" : "border-border-strong bg-panel")}
       >
         {pick}
         <div className="flex items-center gap-2">
           <FileUp className="size-4 text-ink-secondary" aria-hidden />
-          <h2 className="text-heading font-semibold text-ink">From a file</h2>
+          <h2 className="text-body font-medium text-ink">From a file</h2>
         </div>
         <p className="max-w-2xl text-body text-ink-secondary">
           A CSV or JSON file, one case per row: the team&apos;s answer, the agent&apos;s answer, and what really happened. Warg reads the columns and shows the verdict before anything is imported.
@@ -230,12 +230,12 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
           <div className="flex flex-col gap-3 rounded-card bg-sunken p-4">
             <div className="flex items-center gap-2">
               <span className="text-body font-medium text-ink">Projected result</span>
-              {preview && <VerdictBadge verdict={preview} />}
+              {preview && <span className="flex items-center gap-1.5 text-body text-ink-secondary"><StatusGlyph verdict={preview} />{statusWord(preview)}</span>}
             </div>
             {preview && graded > 0 ? (
               <>
                 <p className="text-body text-ink">{verdictSentence({ verdict: preview, noun: "case", name })}</p>
-                <RateMeter verdict={preview} />
+                <KeyFigures className="grid-cols-2 max-md:grid-cols-2" items={[{ label: "Proven accuracy", value: <>{pct(preview.lower)}<span className="text-ink-tertiary"> / {pct(preview.bar, 0)}</span></> }, { label: "Accuracy", value: pct(preview.rate) }]} />
                 <p className="mt-4 text-small text-ink-secondary">
                   The team was right on {pct(preview.teamRate)} by the same outcomes. {preview.open ? `${formatCount(preview.open)} cases have no outcome yet and wait.` : ""}
                 </p>

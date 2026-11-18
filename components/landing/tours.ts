@@ -280,8 +280,10 @@ const taskRow = (d: Document, name: RegExp) => byText(d, "#main li", name);
 
 const verdictLine = (d: Document) => smallest(d, "#main p", /^The agent was right on/);
 /** The first case row where the agent was wrong, found by its result glyph. */
-const agentWrongRow = (d: Document) => [...d.querySelectorAll("#main [role=row]")].find((r) => r.querySelector("a") && r.querySelector('[aria-label="Agent wrong"]'));
-const firstCaseLink = (d: Document) => d.querySelector("#main [role=row] a");
+/** The first case row where the agent was wrong: its result reads as a failed step or "Agent wrong", with a red dot. */
+const agentWrongRow = (d: Document) => [...d.querySelectorAll("#main [role=row][data-row]")].find((r) => r.querySelector('[data-result="ai_wrong"]'));
+const firstCaseLink = (d: Document) => d.querySelector("#main [role=row][data-row] a");
+const view = (d: Document, text: RegExp) => [...d.querySelectorAll("button[aria-pressed]")].find((b) => text.test((b.textContent ?? "").replace(/\d[\d,]*/g, "").trim()));
 const firstError = (d: Document) => smallest(d, "#main span", /^First error$/);
 
 /**
@@ -305,7 +307,7 @@ const tasksHeroTour: TourStep[] = [
 
 /** Start with last month: closed cases imported, each with a first verdict. Camera on the imports, then a workflow. */
 const pastCasesTour: TourStep[] = [
-  { find: (d) => smallest(d, "#main span", /^Imports$/), act: "hover", scroll: true, wait: 700 },
+  { find: (d) => smallest(d, "#main h2", /^Imports/), act: "hover", scroll: true, wait: 700 },
   { find: (d) => byText(d, "#main li", /^Refund requests/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Refund requests/) }, wait: 1500 },
   { find: (d) => byText(d, "#main li", /^Damage claims/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Damage claims/) }, wait: 1500 },
   { find: (d) => byText(d, "#main a", /^Refund requests$/), act: "click", shot: "wide", wait: 1200 },
@@ -323,10 +325,10 @@ const besideTour: TourStep[] = [
 
 /** Graded by what happened: cases changed after closing, one opened, and the reversal that flipped the team's grade. */
 const gradedTour: TourStep[] = [
-  { find: (d) => tab(d, /^Changed after closing$/), act: "click", wait: 1000 },
+  { find: (d) => view(d, /^Changed after closing$/), act: "click", wait: 1000 },
   { find: (d) => firstCaseLink(d)?.closest("[role=row]"), act: "hover", shot: { zoom: 1.3, find: (d) => firstCaseLink(d)?.closest("[role=row]") }, wait: 1500 },
   { find: firstCaseLink, act: "click", shot: "wide", wait: 1200 },
-  { find: (d) => smallest(d, "#main p", /^Changed after closing\./), act: "hover", shot: { zoom: 1.3 }, wait: 1800 },
+  { find: (d) => smallest(d, "#main p", /Changed after closing\./), act: "hover", shot: { zoom: 1.3 }, wait: 1800 },
   { find: (d) => smallest(d, "#main span", /^Team$/), act: "hover", shot: "wide", wait: 1400 },
 ];
 
@@ -342,17 +344,17 @@ const verdictTour: TourStep[] = [
 const failuresTour: TourStep[] = [
   { find: verdictLine, act: "hover", wait: 1400 },
   { find: (d) => smallest(d, "#main h2", /^Where the agent fails$/), act: "hover", scroll: true, shot: { zoom: 1.3, find: (d) => region(smallest(d, "#main li", /^Set reserve/)) }, wait: 1800 },
-  { find: (d) => smallest(d, "#main h2", /^Cases$/), act: "hover", scroll: true, shot: "wide", wait: 1200 },
-  { find: firstCaseLink, act: "click", wait: 1200 },
+  { find: (d) => view(d, /^Cases$/), act: "click", shot: "wide", wait: 1200 },
+  { find: (d) => agentWrongRow(d)?.querySelector("a"), act: "click", wait: 1200 },
   { find: firstError, act: "hover", wait: 1500 },
 ];
 
 /** Verdicts, for its product page: a workflow that needs more cases, and how many. */
 const neededTour: TourStep[] = [
   { find: verdictLine, act: "hover", shot: { zoom: 1.25 }, wait: 1800 },
-  { find: (d) => smallest(d, "#main dd", /^About .* cases$/), act: "hover", shot: "wide", wait: 1200 },
+  { find: (d) => smallest(d, "#main dd", /^[\d,]+ cases$/), act: "hover", shot: "wide", wait: 1200 },
   { find: (d) => smallest(d, "#main h2", /^Proven accuracy by week$/), act: "hover", scroll: true, wait: 1600 },
-  { find: (d) => button(d, /^Export report$/), act: "hover", wait: 1200 },
+  { find: (d) => d.querySelector('#main button[aria-label="Export the report"]'), act: "hover", wait: 1200 },
 ];
 
 export const tours = {

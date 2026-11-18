@@ -1,21 +1,21 @@
 "use client";
 
-import { BookOpen } from "lucide-react";
+import { BookOpen, Bot } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";
-import { AgentAvatar, Badge, InlineState, Kbd, VDivider } from "@/components/ui";
-import { DetailHeader, PageHeader, PageLoading } from "@/components/shell/page-header";
+import { AgentAvatar, InlineState, Kbd } from "@/components/ui";
+import { PageHeader, PageLoading } from "@/components/shell/page-header";
 import { useLive } from "@/components/live/live-provider";
 import { cn } from "@/lib/cn";
 import { getAgent, getUser, getVendor, listAgents } from "@/lib/data";
 import { formatCount, formatLongDate } from "@/lib/format";
 import { docsHref } from "@/lib/seo";
-import { pct, verdictSentence, type TaskView } from "@/lib/tasks";
+import type { TaskView } from "@/lib/tasks";
 import type { Agent } from "@/lib/types";
 import { nextStep } from "./tasks-view";
-import { RateMeter, VerdictBadge } from "./verdict-bits";
-import { GroupHeader, StatusGlyph } from "./bits";
+import { ColumnHeads, Crumbs, GroupHeader, PropertiesPanel, Property, PropertyGroup, ProvenLine, SectionTitle, StatusGlyph, SummaryLine } from "./bits";
+import { levelWords } from "./ladder";
 import { useRowKeys } from "./use-row-keys";
 import { useTasks } from "./use-tasks";
 
@@ -27,6 +27,8 @@ import { useTasks } from "./use-tasks";
 /** The demo's tasks name the agent they test. A signed-in workspace's tasks do not yet, so its agents list none. */
 const tasksOf = (tasks: TaskView[], agentId: string) => tasks.filter((t) => t.agentId === agentId);
 
+const AGENT_COLS = "grid-cols-[20px_minmax(0,220px)_120px_140px_minmax(0,1fr)_80px] max-lg:grid-cols-[20px_minmax(0,1fr)_80px]";
+
 function AgentRow({ agent, tasks, selected }: { agent: Agent; tasks: TaskView[]; selected?: boolean }) {
   const vendor = getVendor(agent.vendorId)?.name;
   const owner = getUser(agent.ownerId)?.name;
@@ -34,26 +36,25 @@ function AgentRow({ agent, tasks, selected }: { agent: Agent; tasks: TaskView[];
   return (
     <li
       data-row={agent.id}
-      className={cn("relative grid h-13 grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1.4fr)_7rem] items-center gap-4 border-b border-border px-8 hover:bg-hover max-lg:grid-cols-[1.5rem_minmax(0,1fr)_7rem] max-md:px-4", selected && "bg-selected hover:bg-selected")}
+      className={cn("relative grid h-10 items-center gap-4 border-b border-border px-5 text-body hover:bg-hover max-md:px-4", AGENT_COLS, selected && "bg-selected hover:bg-selected")}
     >
-      <AgentAvatar id={agent.id} name={agent.name} size={24} vendor={vendor} />
-      <div className="flex min-w-0 items-baseline gap-3">
-        <Link href={`/agents/${agent.id}`} className="focus-ring truncate rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">{agent.name}</Link>
-        <span className="truncate text-small text-ink-tertiary max-md:hidden">{[vendor, owner].filter(Boolean).join(", ")}</span>
-      </div>
+      <AgentAvatar id={agent.id} name={agent.name} size={20} vendor={vendor} />
+      <Link href={`/agents/${agent.id}`} className="focus-ring truncate rounded-tiny font-medium text-ink after:absolute after:inset-0">{agent.name}</Link>
+      <span className="truncate text-ink-secondary max-lg:hidden">{vendor ?? ""}</span>
+      <span className="truncate text-ink-secondary max-lg:hidden">{owner ?? ""}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 max-lg:hidden">
         {tasks.length ? (
           tasks.map((t) => (
-            <span key={t.id} className="flex items-center gap-1.5 text-small text-ink-secondary">
-              <StatusGlyph verdict={t.verdict} size={12} />
+            <span key={t.id} className="flex items-center gap-1.5 text-ink-secondary">
+              <StatusGlyph verdict={t.verdict} />
               {t.name}
             </span>
           ))
         ) : (
-          <span className="text-small text-ink-tertiary">Not tested yet</span>
+          <span className="text-ink-tertiary">Not tested yet</span>
         )}
       </div>
-      <span className="tabular text-right text-small text-ink-secondary">{tasks.length ? `${formatCount(graded)} cases` : ""}</span>
+      <span className="tabular text-right text-ink-secondary">{tasks.length ? formatCount(graded) : ""}</span>
     </li>
   );
 }
@@ -71,18 +72,24 @@ export function AgentsView() {
   const open = useCallback((a: Agent) => router.push(`/agents/${a.id}`), [router]);
   const keys = useMemo(() => ({ rowId: (a: Agent) => a.id }), []);
   const { selected } = useRowKeys(rows, open, keys);
-  if (error) return <><PageHeader title="Agents" /><InlineState className="px-4 py-12" title="Agents did not load." description="Check your connection and reload the page." /></>;
+  if (error) return <><PageHeader title="Agents" icon={<Bot aria-hidden strokeWidth={1.75} />} /><InlineState className="px-4 py-12" title="Agents did not load." description="Check your connection and reload the page." /></>;
   if (!tasks) return <PageLoading title="Agents" />;
   const tested = rows.filter((a) => tasksOf(tasks, a.id).length).length;
   return (
     <>
-      <PageHeader title="Agents" count={agents.length} />
+      <PageHeader title="Agents" icon={<Bot aria-hidden strokeWidth={1.75} />} count={agents.length} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {agents.length ? (
           <>
-            <p className="px-8 py-4 text-small text-ink-tertiary max-md:px-4">
-              {live ? "The agents your workspace has connected." : `${tested} of ${agents.length} agents are being tested.`} Each runs in shadow on real cases and is scored against real outcomes.
-            </p>
+            <SummaryLine items={[{ value: live ? agents.length : `${tested} of ${agents.length}`, label: live ? "agents connected" : "agents being tested" }, { value: formatCount(tasks.reduce((n, t) => n + t.verdict.graded, 0)), label: "cases scored" }]} />
+            <ColumnHeads cols={AGENT_COLS}>
+              <span />
+              <span>Agent</span>
+              <span className="max-lg:hidden">Vendor</span>
+              <span className="max-lg:hidden">Owner</span>
+              <span className="max-lg:hidden">Workflows</span>
+              <span className="text-right">Cases</span>
+            </ColumnHeads>
             {[{ label: "Tested", rows: rows.filter((a) => tasksOf(tasks, a.id).length) }, { label: "Not tested yet", rows: rows.filter((a) => !tasksOf(tasks, a.id).length) }]
               .filter((g) => g.rows.length)
               .map((g) => (
@@ -91,7 +98,7 @@ export function AgentsView() {
                   <ul>{g.rows.map((a) => <AgentRow key={a.id} agent={a} tasks={tasksOf(tasks, a.id)} selected={selected === a.id} />)}</ul>
                 </div>
               ))}
-            <p className="flex items-center gap-1.5 px-8 py-4 text-small text-ink-tertiary max-md:hidden"><Kbd>J</Kbd><Kbd>K</Kbd> to move, <Kbd>Enter</Kbd> to open</p>
+            <p className="flex items-center gap-1.5 px-5 py-3 text-small text-ink-tertiary max-md:hidden"><Kbd>J</Kbd><Kbd>K</Kbd> to move, <Kbd>Enter</Kbd> to open</p>
           </>
         ) : (
           <InlineState
@@ -120,53 +127,56 @@ export function AgentView({ id }: { id: string }) {
   const owner = getUser(agent.ownerId)?.name;
   return (
     <>
-      <DetailHeader
-        backHref="/agents"
-        backLabel="Every agent"
-        leading={<AgentAvatar id={agent.id} name={agent.name} size={40} vendor={vendor} />}
-        title={agent.name}
-        chips={vendor ? <Badge>{vendor}</Badge> : undefined}
-        meta={
-          <>
-            {agent.modelVersion && <span>Model {agent.modelVersion}</span>}
-            {owner && <><VDivider /><span>Owner {owner}</span></>}
-            {agent.connectedAt && <><VDivider /><span>Connected {formatLongDate(agent.connectedAt)}</span></>}
-          </>
-        }
-      />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <section className="px-8 py-6 max-md:px-4">
-          <h2 className="mb-3 text-heading font-semibold text-ink">Workflows it is tested on</h2>
-          {mine.length ? (
-            <ul className="flex flex-col gap-3">
-              {mine.map((t) => (
-                <li key={t.id} className="relative rounded-card border border-border bg-panel px-5 py-4 hover:border-border-strong">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/tasks/${t.id}`} className="focus-ring rounded-tiny text-body font-medium text-ink after:absolute after:inset-0">{t.name}</Link>
-                    <VerdictBadge verdict={t.verdict} />
-                    <span className="flex-1" />
-                    <span className="text-small text-ink-secondary">{nextStep(t)}</span>
-                  </div>
-                  <p className="mt-2 text-body text-ink-secondary">{verdictSentence(t)}</p>
-                  <RateMeter verdict={t.verdict} className="mt-2" />
-                  <p className="mt-6 text-small text-ink-secondary">
-                    Team accuracy {pct(t.verdict.teamRate)}, {formatCount(t.verdict.open)} cases awaiting an outcome.
-                  </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <InlineState className="rounded-card border border-border py-10" title={`${agent.name} is not tested on a workflow yet.`} description="Import last month's cases with its answers, or shadow it on live cases from your code." />
+      <Crumbs trail={[{ label: "Agents", href: "/agents" }, { label: agent.name, icon: <AgentAvatar id={agent.id} name={agent.name} size={16} vendor={vendor} /> }]} />
+      <div className="flex min-h-0 flex-1 max-xl:flex-col max-xl:overflow-y-auto">
+        <div className="min-w-0 flex-1 overflow-y-auto max-xl:overflow-visible">
+          <div className="mx-auto flex max-w-[880px] flex-col gap-8 px-8 pb-12 pt-8 max-md:px-4">
+            <header>
+              <h1 className="text-[22px] font-semibold leading-8 tracking-[-0.02em] text-ink">{agent.name}</h1>
+              <p className="mt-1.5 text-body text-ink-secondary">{mine.length ? `Tested on ${mine.length} ${mine.length === 1 ? "workflow" : "workflows"}, scored against real outcomes.` : "Not tested on a workflow yet."}</p>
+            </header>
+            <section>
+              <SectionTitle>Workflows</SectionTitle>
+              {mine.length ? (
+                <ul className="overflow-hidden rounded-card border border-border">
+                  {mine.map((t) => (
+                    <li key={t.id} className="relative grid h-10 grid-cols-[16px_minmax(0,1fr)_120px_96px_120px] items-center gap-4 border-b border-border px-4 text-body last:border-b-0 hover:bg-hover max-md:grid-cols-[16px_minmax(0,1fr)_96px]">
+                      <StatusGlyph verdict={t.verdict} />
+                      <Link href={`/tasks/${t.id}`} className="focus-ring truncate rounded-tiny font-medium text-ink after:absolute after:inset-0">{t.name}</Link>
+                      <span className="truncate text-ink-secondary max-md:hidden">{levelWords(t.autonomy, t.fields)}</span>
+                      <span className="text-right"><ProvenLine verdict={t.verdict} /></span>
+                      <span className="truncate text-right text-ink-tertiary max-md:hidden">{nextStep(t)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-body text-ink-tertiary">Import last month&apos;s cases with its answers, or shadow it on live cases.</p>
+              )}
+            </section>
+            <section>
+              <SectionTitle aside={<a href={`${docsHref}/mcp-proxy`} className="hover:text-ink hover:underline">Shadow with no code, over MCP</a>}>Shadow it from your code</SectionTitle>
+              <p className="mb-3 max-w-[68ch] text-body text-ink-secondary">Wrap the tools {agent.name} already uses. Writes follow the workflow&apos;s autonomy level; reads run as they do today.</p>
+              <pre className="overflow-x-auto rounded-card border border-border bg-section p-4 font-mono text-small leading-relaxed text-ink" aria-label="Code to shadow this agent">{SNIPPET}</pre>
+            </section>
+          </div>
+        </div>
+        <PropertiesPanel>
+          <PropertyGroup title="Properties">
+            {vendor && <Property label="Vendor"><span>{vendor}</span></Property>}
+            {owner && <Property label="Owner"><span>{owner}</span></Property>}
+            {agent.modelVersion && <Property label="Model"><span className="tabular">{agent.modelVersion}</span></Property>}
+            {agent.connectedAt && <Property label="Connected"><span>{formatLongDate(agent.connectedAt)}</span></Property>}
+          </PropertyGroup>
+          {mine.length > 0 && (
+            <PropertyGroup title="Evidence">
+              <Property label="Cases scored"><span className="tabular">{formatCount(mine.reduce((n, t) => n + t.verdict.graded, 0))}</span></Property>
+              <Property label="Ready"><span className="tabular">{mine.filter((t) => t.verdict.verdict === "go").length} of {mine.length}</span></Property>
+            </PropertyGroup>
           )}
-        </section>
-        <section className="px-8 pb-8 max-md:px-4">
-          <h2 className="mb-2 text-heading font-semibold text-ink">Shadow it from your code</h2>
-          <p className="mb-3 max-w-2xl text-body text-ink-secondary">Wrap the tools {agent.name} already uses. Its writes are captured and answered as the real system would, and never sent. Its reads run as they do today.</p>
-          <pre className="overflow-x-auto rounded-control bg-sunken p-4 font-mono text-small text-ink" aria-label="Code to shadow this agent">{SNIPPET}</pre>
-          <a href={`${docsHref}/first-verdict`} className="focus-ring mt-3 inline-flex items-center gap-1.5 rounded-tiny text-small text-accent hover:underline">
+          <a href={`${docsHref}/first-verdict`} className="focus-ring inline-flex items-center gap-1.5 self-start rounded-tiny px-1 text-small text-ink-secondary hover:text-ink">
             <BookOpen className="size-3.5" aria-hidden /> The quickstart
           </a>
-        </section>
+        </PropertiesPanel>
       </div>
     </>
   );
