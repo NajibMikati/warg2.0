@@ -24,6 +24,14 @@ type Step = {
 
 const steps: Step[] = [
   {
+    chapter: "Overview",
+    page: "/overview",
+    target: "overview",
+    side: "bottom",
+    title: "The whole program at a glance",
+    body: "How many cases the agents worked, how often they were right against the real outcome, what each case cost and how long it took, across every workflow.",
+  },
+  {
     chapter: "Workflows",
     page: "/tasks",
     target: "workflows",
@@ -65,12 +73,12 @@ const steps: Step[] = [
   },
 ];
 
-const chapters = ["Workflows", "The ladder", "Runs", "Cases"] as const;
+const chapters = ["Overview", "Workflows", "The ladder", "Runs", "Cases"] as const;
 const PAD = 8;
 const W = 340;
 
 /**
- * The product tour: a welcome, five steps in four chapters,
+ * The product tour: a welcome, six steps in five chapters,
  * and a closing screen. It highlights the real interface and never loops any motion.
  */
 export function Tour() {

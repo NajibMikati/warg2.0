@@ -79,6 +79,10 @@ describe("the agent, through Warg", () => {
     const out = await body(await rpc("tools/call", { name: "look_up_order", arguments: { order: "ord_1" } }));
     expect(out.result.content[0].text).toBe("look_up_order done");
     expect(ran.at(-1)).toMatchObject({ name: "look_up_order", auth: "Bearer shop_secret_123456" });
+    // With the case named, the read joins its trace, and changes nothing that is graded.
+    await rpc("tools/call", { name: "look_up_order", arguments: { order: "ord_9" } }, { "Warg-Case": "T-read" });
+    const c = (await body(await call(priya, "GET", `/v1/tasks/${taskId}`))).cases.find((x: { external_id: string }) => x.external_id === "T-read");
+    expect(c.ai).toEqual([expect.objectContaining({ action: "look_up_order", kind: "read", fields: {}, input: { order: "ord_9" }, output: { content: [{ type: "text", text: "look_up_order done" }] } })]);
   });
 
   it("captures writes in shadow: answered, recorded on a live case, never run", async () => {

@@ -161,7 +161,7 @@ export function ForgotForm({ initialEmail }: { initialEmail: string }) {
 }
 
 /** Mock rule: 123456 passes. */
-export function VerifyForm({ next = "/tasks", email = "priya@fieldstone.com" }: { next?: string; email?: string }) {
+export function VerifyForm({ next = "/overview", email = "priya@fieldstone.com" }: { next?: string; email?: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -174,7 +174,7 @@ export function VerifyForm({ next = "/tasks", email = "priya@fieldstone.com" }: 
   const submit = (v = code) => {
     if (v.length < 6) return;
     if (v !== "123456") setError("That code is not right. Check the latest email or send a new code.");
-    else router.push(next.startsWith("/") ? next : "/tasks");
+    else router.push(next.startsWith("/") ? next : "/overview");
   };
   return (
     <>

@@ -97,6 +97,9 @@ export type NewCase = { id: string; opened_at?: string; closed_at?: string; team
  */
 export type Captured = { case_id: string; step: number; answer: "captured" | "held" | "allowed"; captured: boolean; sent: false; replayed?: boolean; reply?: Record<string, unknown> & { id: string; status: string }; hold?: Hold };
 
+/** One span of an agent's work, for its trace. */
+export type Span = { name: string; kind: "llm" | "read"; input?: unknown; output?: unknown; ms?: number; model?: string; tokens?: { in: number; out: number }; cost?: number; text?: string };
+
 /** A held action a person rejected, or that waited longer than the agent was willing to. */
 export class HoldNotApproved extends Error {
   constructor(readonly hold: Hold) {
@@ -275,6 +278,11 @@ export class Warg {
      * to retry: the same `key`, made once per call here, records the step once.
      */
     capture: (caseId: string, step: Step, options: { key?: string } = {}) => this.request<Captured>("POST", `/v1/cases/${encodeURIComponent(caseId)}/actions`, { action: step.action, fields: step.fields ?? {}, key: options.key ?? crypto.randomUUID() }),
+    /**
+     * Adds a span to the case's trace: a model call or a read, with what went in and out, how long it took, and for a
+     * model, which one and how many tokens. Never graded and never held: only actions are.
+     */
+    trace: (caseId: string, span: Span) => this.request<{ recorded: true }>("POST", `/v1/cases/${encodeURIComponent(caseId)}/actions`, { action: span.name, fields: {}, kind: span.kind, input: span.input, output: span.output, ms: span.ms, model: span.model, tokens: span.tokens, cost: span.cost, text: span.text }),
     /** What really happened once the case closed. A later outcome replaces an earlier one, and the grade follows. */
     setOutcome: (caseId: string, outcome: { fields: Record<string, FieldValue>; changed?: string }) => this.request<CaseRecord>("POST", `/v1/cases/${encodeURIComponent(caseId)}/outcome`, outcome),
   };
@@ -292,7 +300,7 @@ export class Warg {
    * HoldNotApproved. When it is allowed, the real tool runs at once. A write's argument object becomes the step's fields;
    * its action is the tool's name, or `actions[name]` when given.
    */
-  shadow<T extends Record<string, (...args: never[]) => unknown>>(caseId: string, tools: T, options: { writes: (keyof T & string)[]; actions?: Partial<Record<keyof T & string, string>>; holdTimeoutMs?: number }): T {
+  shadow<T extends Record<string, (...args: never[]) => unknown>>(caseId: string, tools: T, options: { writes: (keyof T & string)[]; actions?: Partial<Record<keyof T & string, string>>; holdTimeoutMs?: number; /** Record each read in the case's trace. On unless false. */ traceReads?: boolean }): T {
     const writes = new Set<string>(options.writes);
     const unknown = options.writes.filter((w) => typeof tools[w] !== "function");
     if (unknown.length) throw new Error(`Not a tool: ${unknown.join(", ")}.`);
@@ -305,7 +313,15 @@ export class Warg {
             if (a.answer === "held") await this.holds.wait(a.hold!.id, { timeoutMs: options.holdTimeoutMs });
             return tool(...args);
           }
-        : tool;
+        : options.traceReads === false
+          ? tool
+          : async (...args: never[]) => {
+              const began = Date.now();
+              const result = await tool(...args);
+              // The trace never slows or breaks the agent: recorded in the background, and a failure is ignored.
+              void this.cases.trace(caseId, { name, kind: "read", input: args[0], output: result, ms: Date.now() - began }).catch(() => {});
+              return result;
+            };
     }
     return out as T;
   }

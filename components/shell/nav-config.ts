@@ -1,4 +1,4 @@
-import { Bell, Bot, CircleHelp, FileText, History, Inbox, ListChecks, Scale, ScrollText, Settings, } from "lucide-react";
+import { Bell, Bot, CircleHelp, FileText, History, Inbox, LayoutDashboard, ListChecks, Scale, ScrollText, Settings } from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -10,13 +10,14 @@ export type NavItem = {
 };
 
 /** Where the app opens, signed in or in the demo. */
-export const APP_HOME = "/tasks";
+export const APP_HOME = "/overview";
 
 /**
  * Warg 3.0: whether AI can take over a recurring task. Tasks holds each verdict; Cases, both tracks of every case; Past
  * cases, last month's closed cases; Report, the verdict a risk team signs. Agents stays: it is what is being tested.
  */
 export const mainNav: NavItem[] = [
+  { href: "/overview", label: "Overview", icon: LayoutDashboard, shortcut: "G O" },
   { href: "/tasks", label: "Workflows", icon: ListChecks, shortcut: "G T" },
   { href: "/cases", label: "Cases", icon: ScrollText, shortcut: "G C" },
   { href: "/past-cases", label: "Past cases", icon: History, shortcut: "G P" },

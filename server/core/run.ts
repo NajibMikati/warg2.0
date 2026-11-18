@@ -13,7 +13,7 @@ export const MAX_RUN_DAYS = 14;
 export type Run = { id: string; taskId: string; name: string; startsAt: string; endsAt: string; createdBy: string };
 /** A case as a run reads it: the engine's case, with when it opened and closed. Steps may carry when they happened. */
 export type RunCase = Case & { ref?: string; title?: string; openedAt?: string; closedAt?: string };
-type TimedStep = Step & { at?: string; answer?: "captured" | "held" | "allowed" };
+type TimedStep = Step & { at?: string; answer?: "captured" | "held" | "allowed"; kind?: "llm" | "read" | "write" };
 
 export type RunStatus = "scheduled" | "running" | "done";
 export type FeedEvent = {
@@ -25,6 +25,8 @@ export type FeedEvent = {
   /** For an agent step: what it tried, and how Warg answered it. */
   action?: string;
   answer?: "captured" | "held" | "allowed";
+  /** For an agent step: a read, or an action. Model calls are in the case's trace, not the feed. */
+  read?: boolean;
   /** For an outcome: how both sides were graded against it. */
   grade?: Grade;
 };
@@ -87,7 +89,8 @@ export function runReport(task: Pick<Task, "bar" | "fields">, run: Pick<Run, "st
     feed.push({ ...base, at: c.openedAt!, kind: "opened" });
     const times = stepTimes(c, now);
     (c.ai as TimedStep[]).forEach((s, i) => {
-      if (ms(times[i]!) <= t) feed.push({ ...base, at: times[i]!, kind: "agent_step", action: s.action, answer: s.answer ?? "captured" });
+      if (s.kind === "llm" || ms(times[i]!) > t) return;
+      feed.push({ ...base, at: times[i]!, kind: "agent_step", action: s.action, ...(s.kind === "read" ? { read: true } : { answer: s.answer ?? "captured" }) });
     });
     if (c.outcome && c.closedAt) feed.push({ ...base, at: c.closedAt, kind: "outcome", grade: g });
   }

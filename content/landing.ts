@@ -47,7 +47,7 @@ export const header = {
 export const hero = {
   title: "Prove your AI agents are ready for production",
   line: "Warg runs your agents in shadow mode alongside your team and scores every decision against real outcomes, so you automate only the workflows that are ready.",
-  primary: { label: "Try the demo", href: "/tasks" },
+  primary: { label: "Try the demo", href: "/overview" },
   secondary: { label: "Contact sales →", href: "/contact?source=demo" },
 };
 
@@ -101,7 +101,7 @@ export const changelogCopy = { title: "Changelog" };
 
 export const cta = {
   title: "See Warg on sample data",
-  button: { label: "Try the demo", href: "/tasks" },
+  button: { label: "Try the demo", href: "/overview" },
   or: "or",
   demo: { label: "book a demo →", href: "/contact?source=demo" },
 };
@@ -171,7 +171,7 @@ export const labels = {
 export const download = {
   title: "Warg for Mac is coming soon",
   line: "A native app for your workflows, cases and reports. Until then, Warg runs in your browser.",
-  open: { label: "Open Warg", href: "/tasks" },
+  open: { label: "Open Warg", href: "/overview" },
   soon: "Coming soon",
   soonMac: "Mac app coming soon",
   surfacesTitle: "Use Warg where you work",
@@ -179,7 +179,7 @@ export const download = {
   surfaces: [
     { id: "desktop", title: "Desktop", line: "Workflows, cases and reports in a native macOS app, with keyboard shortcuts throughout.", cta: "Download for macOS", soon: true, href: "" },
     { id: "mobile", title: "Mobile", line: "Readiness changes and new reports, as notifications.", cta: "Get the iPhone app", soon: true, href: "" },
-    { id: "web", title: "Web", line: "The full product in your browser today. Nothing to install.", cta: "Open Warg", soon: false, href: "/tasks" },
+    { id: "web", title: "Web", line: "The full product in your browser today. Nothing to install.", cta: "Open Warg", soon: false, href: "/overview" },
     { id: "slack", title: "Slack", line: "A message in your channel when a workflow's readiness changes.", cta: "Coming soon", soon: true, href: "" },
   ],
 };
@@ -194,7 +194,7 @@ export const contact = {
   thanks: "Thanks. We will reply within one business day.",
   notSent: "This did not go through, and nothing was sent. Please try again in a moment.",
   other: [
-    { title: "Try the demo", line: "Four workflows scored on a sample company's data. Nothing to install.", link: "Open the demo", href: "/tasks" },
+    { title: "Try the demo", line: "Four workflows scored on a sample company's data. Nothing to install.", link: "Open the demo", href: "/overview" },
     { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Ask our team", href: "/contact?source=security" },
   ],
 };
@@ -220,7 +220,7 @@ export const pricing = {
 export const downloadPage = {
   title: "Download Warg",
   line: "Coming soon for macOS, Windows and Linux. Warg runs in your browser today.",
-  open: { label: "Open Warg", href: "/tasks" },
+  open: { label: "Open Warg", href: "/overview" },
   version: "1.0",
   versionBadge: "Coming soon",
   platforms: [
@@ -229,7 +229,7 @@ export const downloadPage = {
     { id: "linux", name: "Linux", rows: ["Linux .deb (x64)", "Linux .deb (ARM64)", "Linux AppImage (x64)"] },
   ],
   soon: "Soon",
-  today: { title: "Use Warg today", items: [{ name: "Web", line: "The full product, in your browser.", href: "/tasks", cta: "Open Warg" }] },
+  today: { title: "Use Warg today", items: [{ name: "Web", line: "The full product, in your browser.", href: "/overview", cta: "Open Warg" }] },
   notes: { label: "See what's new", href: "/changelog" },
 };
 

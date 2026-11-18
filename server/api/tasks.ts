@@ -17,14 +17,32 @@ import { appendEvent } from "./ledger";
 
 export { MAX_IMPORT_CASES };
 const MAX_BODY = 8 * 1024 * 1024;
-const MAX_STEPS = 100;
+/** A track holds up to this many steps, reads and model calls included. */
+const MAX_STEPS = 500;
+/** One span's input or output, as JSON, is cut to this many characters. */
+const MAX_SPAN_JSON = 16 * 1024;
 const MAX_CASES_SHOWN = 50;
 
 type IdCtx = { params: Promise<{ id: string }> };
 
 const value = z.union([z.string().max(500), z.number().finite(), z.boolean()]);
 const fieldMap = z.record(z.string().min(1).max(64), value).refine((m) => Object.keys(m).length <= 40, "A step sets up to 40 fields.");
-const step = z.strictObject({ action: z.string().min(1).max(64), fields: fieldMap.default({}) });
+/**
+ * What the agent did around a step, so its work can be read as a trace: what kind of step it was, what went in and out,
+ * how long it took, and for a model call, which model and how many tokens. None of it is graded: only `fields` are.
+ */
+const spanJson = z.unknown().refine((v) => JSON.stringify(v ?? null).length <= MAX_SPAN_JSON, `A span's input or output is up to ${MAX_SPAN_JSON / 1024} KB of JSON.`);
+const spanExtras = {
+  kind: z.enum(["llm", "read", "write"]).optional(),
+  input: spanJson.optional(),
+  output: spanJson.optional(),
+  ms: z.number().finite().min(0).max(86_400_000).optional(),
+  model: z.string().min(1).max(80).optional(),
+  tokens: z.strictObject({ in: z.number().int().min(0), out: z.number().int().min(0) }).optional(),
+  cost: z.number().finite().min(0).max(10_000).optional(),
+  text: z.string().max(4000).optional(),
+};
+const step = z.strictObject({ action: z.string().min(1).max(64), fields: fieldMap.default({}), ...spanExtras });
 /** A captured step may carry the caller's key for it, so a retry after a timeout is recorded once. */
 const capturedStep = step.extend({ key: z.string().min(1).max(128).optional() });
 const track = z.array(step).max(MAX_STEPS, `A track holds up to ${MAX_STEPS} steps.`);
@@ -268,12 +286,12 @@ export function capturedReply(caseId: string, n: number, s: Step) {
   return { id: `${s.action}_${ref}`, status: "succeeded", ...s.fields };
 }
 
-type StoredStep = Step & { key?: string; answer?: "captured" | "allowed" | "held"; hold?: string; at?: string };
+type StoredStep = Step & { key?: string; answer?: "captured" | "allowed" | "held"; hold?: string; at?: string; kind?: "llm" | "read" | "write"; input?: unknown; output?: unknown; ms?: number; model?: string; tokens?: { in: number; out: number }; cost?: number; text?: string };
 type HoldRow = { id: string; task_id: string; case_id: string; step_no: number; step: Step; status: "pending" | "approved" | "rejected"; reason: string | null; decided_by: string | null; decided_at: unknown; created_at: unknown };
 const holdOut = (h: HoldRow) => ({ id: h.id, task_id: h.task_id, case_id: h.case_id, step: h.step_no, action: h.step.action, fields: h.step.fields, status: h.status, reason: h.reason, decided_by: h.decided_by, decided_at: h.decided_at, created_at: h.created_at });
 
 /** What the agent is told about one write, the same on a retry as the first time. */
-export type StepAnswer = { case_id: string; step: number; answer: "captured" | "allowed" | "held"; sent: false; captured: boolean; replayed?: boolean; reply?: ReturnType<typeof capturedReply>; hold?: ReturnType<typeof holdOut> | null };
+export type StepAnswer = { case_id: string; step: number; answer: "captured" | "allowed" | "held"; sent: false; captured: boolean; replayed?: boolean; recorded?: boolean; reply?: ReturnType<typeof capturedReply>; hold?: ReturnType<typeof holdOut> | null };
 async function answerOut(tx: Tx, caseId: string, n: number, s: StoredStep): Promise<StepAnswer> {
   const base = { case_id: caseId, step: n, answer: s.answer ?? "captured", sent: false as const, captured: (s.answer ?? "captured") === "captured" };
   if (base.answer === "captured") return { ...base, reply: capturedReply(caseId, n, s) };
@@ -301,16 +319,25 @@ export const captureAction = endpoint(async (req: Request, ctx: IdCtx) => {
  * One step the agent tried, recorded on the case's agent track and answered by the workflow's level. Shared by the API
  * and the MCP proxy, so both answer the same way. A step with a key already recorded gets the same answer again.
  */
-export async function recordStep(tx: Tx, caller: Caller, caseId: string, s: Step & { key?: string }): Promise<StepAnswer> {
+export async function recordStep(tx: Tx, caller: Caller, caseId: string, s: StoredStep): Promise<StepAnswer> {
   const row = await loadCase(tx, caseId);
   const track = row.ai as StoredStep[];
   const seen = s.key ? track.findIndex((x) => x.key === s.key) : -1;
   if (seen >= 0) return { ...(await answerOut(tx, caseId, seen + 1, track[seen]!)), replayed: true };
   if (track.length >= MAX_STEPS) throw new ApiError("invalid_request", `A track holds up to ${MAX_STEPS} steps.`);
   const n = track.length + 1;
+  // A read or a model call is part of the trace, not an action: recorded as it is, with nothing to grade or hold. Its
+  // fields move into its input, so a read can never change what the agent decided.
+  if (s.kind === "read" || s.kind === "llm") {
+    const span: StoredStep = { ...s, fields: {}, input: s.input ?? (Object.keys(s.fields).length ? s.fields : undefined), at: new Date().toISOString() };
+    await tx.query("UPDATE cases SET ai = ai || $2::jsonb, updated_at = now() WHERE id = $1", [caseId, JSON.stringify([span])]);
+    return { case_id: caseId, step: n, answer: "allowed", sent: false, captured: false, recorded: true };
+  }
   const task = await loadTask(tx, row.task_id);
   const given = ladderAnswer(ladderOf(task), s);
-  const stored: StoredStep = { ...s, answer: given, at: new Date().toISOString() };
+  const stored: StoredStep = { ...s, kind: "write", input: s.input ?? s.fields, answer: given, at: new Date().toISOString() };
+  // In shadow, what the agent was told is part of its trace: the reply it carried on with.
+  if (given === "captured") stored.output = capturedReply(caseId, n, s);
   if (given === "held") {
     stored.hold = newId("hld");
     await tx.query("INSERT INTO holds (workspace_id, mode, id, task_id, case_id, step_no, step) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)", [caller.workspaceId, caller.mode, stored.hold, task.id, caseId, n, JSON.stringify({ action: s.action, fields: s.fields })]);

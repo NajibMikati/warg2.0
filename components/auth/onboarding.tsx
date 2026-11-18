@@ -127,7 +127,7 @@ export function Onboarding({ real }: { real?: { name: string; company: string } 
   const ready1 = real ? !!source : connected;
 
   /** A real workspace goes on to connect the agent they chose, for real. */
-  const next = source ? `/agents?connect=1&source=${source.toLowerCase()}` : "/tasks";
+  const next = source ? `/agents?connect=1&source=${source.toLowerCase()}` : "/overview";
 
   const finishReal = async () => {
     if (skipped) return window.location.assign(next);
@@ -171,7 +171,7 @@ export function Onboarding({ real }: { real?: { name: string; company: string } 
     }
     demoActions.setSetupOpen(false);
     demoActions.setTourSeen(false);
-    router.push("/tasks");
+    router.push("/overview");
   };
 
   const commit = (raw: string) => {

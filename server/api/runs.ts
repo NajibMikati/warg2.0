@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { newId } from "@/server/core/ids";
 import { builderNote, dataset, learn, sentence } from "@/server/core/learn";
+import { metrics, type MetricTask } from "@/server/core/metrics";
 import { MAX_RUN_DAYS, runReport, type RunCase } from "@/server/core/run";
 import type { Tx } from "@/server/db/client";
 import { asCaller, authenticate, PERSON_SCOPE } from "./auth";
@@ -117,4 +118,18 @@ export const getDataset = endpoint(async (req: Request, ctx: IdCtx) => {
   return new Response(rows.map((r) => JSON.stringify(r)).join("\n") + (rows.length ? "\n" : ""), {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Content-Disposition": `attachment; filename="warg-${id}-${kind}.jsonl"` },
   });
+});
+
+/** Monitoring across every workflow, day by day, for the last 7 to 90 days (30 unless asked). */
+export const getMetrics = endpoint(async (req: Request) => {
+  const { db, caller } = await authenticate(req, ["records:read", PERSON_SCOPE], "other");
+  const raw = Number(new URL(req.url).searchParams.get("days") ?? 30);
+  if (!Number.isInteger(raw) || raw < 7 || raw > 90) throw new ApiError("invalid_request", "days must be a whole number from 7 to 90.", "days");
+  const out = await asCaller(db, caller, async (tx) => {
+    const tasks = (await tx.query<{ id: string; name: string; bar: string | number; fields: MetricTask["fields"] }>("SELECT id, name, bar, fields FROM tasks ORDER BY created_at")).rows.map((t) => ({ ...t, bar: Number(t.bar) }));
+    const since = new Date(Date.now() - (raw + 1) * 86_400_000).toISOString();
+    const rows = (await tx.query<CaseRow>(`SELECT * FROM cases WHERE opened_at >= $1 ORDER BY opened_at LIMIT ${MAX_LEARN_CASES}`, [since])).rows;
+    return metrics(tasks, rows.map((r) => ({ ...toRunCase(r), taskId: r.task_id })), new Date(), raw);
+  });
+  return json(out);
 });

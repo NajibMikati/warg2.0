@@ -1,4 +1,5 @@
 import { NOW } from "../clock";
+import { answer as ladderAnswer, type Ladder } from "@/server/core/ladder";
 import type { Case, GradeField, Step } from "@/server/core/grade";
 
 /**
@@ -249,4 +250,67 @@ function build(p: Plan): DemoCase[] {
   return out;
 }
 
-export const demoCases: DemoCase[] = plans.flatMap(build);
+/** A number from a case's id, so a trace is the same on the server and in the browser, and never draws on the cases' own seed. */
+function hash(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return () => {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    return h / 4294967296;
+  };
+}
+
+/** The model each demo agent runs on, as its vendor reports it. */
+const MODELS: Record<string, string> = { agt_support: "claude-sonnet-4.5", agt_it: "gpt-4.1", agt_procurement: "claude-haiku-4.5", agt_phone: "gemini-2.5-flash" };
+const READS: Record<string, (c: DemoCase) => unknown> = {
+  look_up_order: (c) => ({ order: c.ref, status: "delivered", summary: c.title }),
+  look_up_requester: (c) => ({ request: c.ref, requester: "employee", summary: c.title }),
+  read_invoice: (c) => ({ invoice: c.ref, vendor: c.title.split(",")[0], summary: c.title }),
+  read_claim: (c) => ({ claim: c.ref, summary: c.title }),
+};
+const words = (a: string) => a.replace(/_/g, " ");
+
+/**
+ * When each demo workflow moved up the ladder, and to what. Cases opened after that are answered at that level, so the
+ * demo's held and allowed actions are the ones the ladder would really have produced. lib/tasks reads the same table.
+ */
+export const DEMO_LADDER: Record<string, Ladder & { changed_at: string; changed_by: string }> = {
+  tsk_refunds: { level: "limit", limit: { field: "amount", max: 20_000 }, changed_at: "2026-10-12T14:20:00Z", changed_by: "usr_maya" },
+  tsk_access: { level: "approve", limit: null, changed_at: "2026-10-09T10:05:00Z", changed_by: "usr_tom" },
+};
+
+/**
+ * The agent's work on a case as a trace: before each action, the model call that chose it; each read with what it
+ * returned; each action with what went in and the reply it was given. Timings, tokens and cost are drawn per case.
+ * Fields are untouched, so grades are exactly as before.
+ */
+function traced(c: DemoCase): DemoCase {
+  const r = hash(c.id);
+  const model = MODELS[demoTasks.find((t) => t.id === c.taskId)!.agentId] ?? "model";
+  let t = Date.parse(c.openedAt) + 20_000 + r() * 60_000;
+  const at = (ms: number) => {
+    const iso = new Date(t).toISOString();
+    t += ms + 200 + r() * 900;
+    return iso;
+  };
+  const spans: Step[] = [];
+  for (const s of c.ai) {
+    const read = !Object.keys(s.fields).length && READS[s.action];
+    if (read) {
+      const ms = Math.round(120 + r() * 380);
+      spans.push({ ...s, kind: "read", input: { ref: c.ref }, output: read(c), ms, at: at(ms) } as Step);
+      continue;
+    }
+    const tin = Math.round(900 + r() * 1800);
+    const tout = Math.round(60 + r() * 220);
+    const llm = Math.round(700 + r() * 2400);
+    spans.push({ action: "choose_next_step", fields: {}, kind: "llm", model, tokens: { in: tin, out: tout }, cost: Math.round((tin * 3 + tout * 15) / 10) / 100_000, ms: llm, input: { case: c.ref, step: words(s.action) }, output: { tool: s.action, arguments: s.fields }, text: `Next: ${words(s.action)}.`, at: at(llm) } as Step);
+    const ms = Math.round(40 + r() * 160);
+    const l = DEMO_LADDER[c.taskId];
+    const answered = c.source !== "live" ? undefined : l && c.openedAt >= l.changed_at ? ladderAnswer(l, s) : "captured";
+    spans.push({ ...s, kind: "write", input: s.fields, ...(answered === "captured" ? { output: { id: `${s.action}_${c.ref}`, status: "succeeded", ...s.fields } } : {}), answer: answered, ms, at: at(ms) } as Step);
+  }
+  return { ...c, ai: spans };
+}
+
+export const demoCases: DemoCase[] = plans.flatMap(build).map(traced);

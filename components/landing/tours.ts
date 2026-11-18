@@ -284,7 +284,9 @@ const verdictLine = (d: Document) => smallest(d, "#main p", /^The agent was righ
 const agentWrongRow = (d: Document) => [...d.querySelectorAll("#main [role=row][data-row]")].find((r) => r.querySelector('[data-result="ai_wrong"]'));
 const firstCaseLink = (d: Document) => d.querySelector("#main [role=row][data-row] a");
 const view = (d: Document, text: RegExp) => [...d.querySelectorAll("button[aria-pressed]")].find((b) => text.test((b.textContent ?? "").replace(/\d[\d,]*/g, "").trim()));
-const firstError = (d: Document) => smallest(d, "#main span", /^First error$/);
+/** The trace's span where the agent first went wrong: the tree row carrying the "First error" mark. */
+const firstError = (d: Document) => d.querySelector('#main [aria-label="First error"]')?.closest("button");
+const section = (d: Document, name: RegExp) => [...d.querySelectorAll("#main button")].find((b) => name.test((b.textContent ?? "").trim()));
 
 /**
  * Hero, looping, no camera: past cases graded and a task reaching go. Workflows with their status, the refund workflow's
@@ -301,7 +303,8 @@ const tasksHeroTour: TourStep[] = [
   { find: agentWrongRow, act: "hover", wait: 600 },
   { find: (d) => agentWrongRow(d)?.querySelector("a"), act: "click", wait: 1200 },
   { find: firstError, act: "hover", wait: 1400 },
-  { find: (d) => smallest(d, "#main span", /^captured, never sent$/), act: "hover", wait: 1200 },
+  { find: firstError, act: "click", wait: 1200 },
+  { find: (d) => section(d, /^Scores/), act: "hover", wait: 1400 },
   { find: (d) => navLink(d, "/tasks"), act: "click", wait: 1300 },
 ];
 
@@ -317,10 +320,10 @@ const pastCasesTour: TourStep[] = [
 /** Beside your team: one claim, the team's steps and the agent's in line, and where the agent's reserve differs. */
 const besideTour: TourStep[] = [
   { find: (d) => smallest(d, "#main p", /first left the right path at/), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "#main p", /first left the right path at/)) }, wait: 1500 },
-  { find: (d) => smallest(d, "#main span", /^Team$/), act: "hover", shot: "wide", wait: 1000 },
-  { find: (d) => smallest(d, "#main span", /^captured, never sent$/), act: "hover", wait: 1200 },
-  { find: firstError, act: "hover", shot: { zoom: 1.35, find: (d) => firstError(d)?.closest("[role=row]") }, wait: 1800 },
-  { find: (d) => smallest(d, "#main span", /^Outcome$/), act: "hover", shot: "wide", wait: 1400 },
+  { find: (d) => d.querySelector("#main [role=tree]"), act: "hover", shot: "wide", wait: 1200 },
+  { find: firstError, act: "click", shot: { zoom: 1.3, find: (d) => firstError(d) }, wait: 1400 },
+  { find: (d) => section(d, /^Scores/), act: "hover", shot: { zoom: 1.3, find: (d) => section(d, /^Scores/)?.parentElement }, wait: 1800 },
+  { find: (d) => section(d, /^Output/), act: "hover", shot: "wide", wait: 1400 },
 ];
 
 /** Graded by what happened: cases changed after closing, one opened, and the reversal that flipped the team's grade. */
@@ -329,7 +332,7 @@ const gradedTour: TourStep[] = [
   { find: (d) => firstCaseLink(d)?.closest("[role=row]"), act: "hover", shot: { zoom: 1.3, find: (d) => firstCaseLink(d)?.closest("[role=row]") }, wait: 1500 },
   { find: firstCaseLink, act: "click", shot: "wide", wait: 1200 },
   { find: (d) => smallest(d, "#main p", /Changed after closing\./), act: "hover", shot: { zoom: 1.3 }, wait: 1800 },
-  { find: (d) => smallest(d, "#main span", /^Team$/), act: "hover", shot: "wide", wait: 1400 },
+  { find: (d) => section(d, /^Scores/), act: "hover", shot: "wide", wait: 1400 },
 ];
 
 /** A verdict you can sign: every workflow, ready or not, and the export a risk team signs. */

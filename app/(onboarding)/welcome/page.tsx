@@ -9,6 +9,6 @@ export const metadata = { title: "Set up your workspace" };
 export default async function Page() {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   const setup = token ? await setupState(token) : null;
-  if (setup && !setup.needsSetup) redirect("/tasks");
+  if (setup && !setup.needsSetup) redirect("/overview");
   return <Onboarding real={setup ?? undefined} />;
 }
