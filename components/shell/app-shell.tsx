@@ -46,11 +46,13 @@ function Shell({ children }: { children: React.ReactNode }) {
   // product page's hero always keeps it minimized. The window stays hidden until this has run.
   useEffect(() => {
     if (window.self !== window.top) {
-      if (window.name === "warg-rail") setCollapsed(true); // eslint-disable-line react-hooks/set-state-in-effect
+      // A window on the landing page names its frame; reading the name is only possible after mount.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (window.name === "warg-rail") setCollapsed(true);
       return;
     }
     try {
-      if (localStorage.getItem(COLLAPSE_KEY) === "1") setCollapsed(true); // eslint-disable-line react-hooks/set-state-in-effect
+      if (localStorage.getItem(COLLAPSE_KEY) === "1") setCollapsed(true);
     } catch {
       // Storage can be blocked. The sidebar stays expanded.
     }

@@ -24,10 +24,10 @@ export const docsHref = docsOnOwnHost ? DOCS_URL : "/docs";
 /** A main-site page, linked from the docs: absolute when the docs are on their own host. */
 export const siteHref = (path: string) => (docsOnOwnHost ? `${SITE_URL}${path}` : path);
 
-export const HOME_TITLE = "Warg: Know which work AI can take over";
+export const HOME_TITLE = "Warg: Prove your AI agents are ready for production";
 /** When the marketing copy and product screens were last changed; the sitemap's lastModified. */
 export const CONTENT_UPDATED = "2026-11-17";
-export const HOME_DESCRIPTION = "Warg runs AI on your real cases beside your team, grades every answer by what really happened, and says which tasks are ready to hand over.";
+export const HOME_DESCRIPTION = "Shadow-test AI agents on live work, score every decision against real outcomes, and get audit-ready reports before you automate.";
 
 /**
  * A marketing page's metadata: its title (run through the "%s | Warg" template unless `absolute`), a description

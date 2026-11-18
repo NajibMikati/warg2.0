@@ -305,6 +305,7 @@ export const errorCodes: [string, string, string][] = [
   ["404", "not_found", "No object with that id in this workspace."],
   ["409", "idempotency_conflict", "The same key was sent with a different body."],
   ["409", "already_decided", "Someone decided this first, or the question is already answered."],
+  ["409", "not_earned", "The evidence does not support that autonomy level yet. The message says what is missing."],
   ["409", "undo_expired", "The seconds in which this decision could be undone have passed."],
   ["409", "key_ended", "This key was already revoked or replaced, so it cannot be rotated."],
   ["409", "agent_exists", "An agent with this id is already connected in this workspace."],

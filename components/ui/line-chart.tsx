@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 /** A marked point. `when` is the event's own date when it differs from the week label. */
@@ -36,7 +39,16 @@ export function LineChart({
   const DRAW_START = 300;
   const DRAW_MS = 1100;
   const at = (i: number) => ({ "--d": `${Math.round(DRAW_START + (i / Math.max(1, values.length - 1)) * DRAW_MS * 0.85)}ms` }) as React.CSSProperties;
-  const W = 560;
+  // Drawn at the width it is shown at, so its labels stay the size of the text around it at any width.
+  const box = useRef<HTMLElement>(null);
+  const [W, setW] = useState(560);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => e && setW(Math.max(240, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const H = height;
   const pad = { l: 36, r: 12, t: 12, b: 24 };
   const x = (i: number) => pad.l + (i * (W - pad.l - pad.r)) / Math.max(1, values.length - 1);
@@ -45,7 +57,7 @@ export function LineChart({
   const path = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const last = values.length - 1;
   return (
-    <figure className={cn("w-full", className)}>
+    <figure ref={box} className={cn("w-full", className)}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}. ${labels[0]} ${format(values[0]!)}, ${labels[last]} ${format(values[last]!)}.`} className="block h-auto w-full overflow-visible">
         {ticks.map((t) => (
           <g key={t}>

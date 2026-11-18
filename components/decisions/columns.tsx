@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { AgentAvatar, Avatar, StatusChip } from "@/components/ui";
 import { getAgent, getPolicyHeader, getUser, getVendor, type DecisionRow } from "@/lib/data";
 import { formatMoney, formatTime, formatWhen, formatDuration } from "@/lib/format";
@@ -79,13 +78,7 @@ export function Cell({ id, row }: { id: ColumnId; row: DecisionRow }) {
   switch (id) {
     case "customer":
       return row.customerId ? (
-        <Link
-          href={`/customers/${row.customerId}`}
-          onClick={(e) => e.stopPropagation()}
-          className="focus-ring block truncate rounded-tiny text-ink hover:underline hover:decoration-1 hover:underline-offset-3"
-        >
-          {row.action.subject.name}
-        </Link>
+        <span className="block truncate text-ink">{row.action.subject.name}</span>
       ) : (
         <span className="block truncate text-ink-secondary">{row.action.subject.name}</span>
       );

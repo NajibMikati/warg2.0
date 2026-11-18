@@ -1,8 +1,8 @@
 "use client";
 
-import { auditSummary, currentPeriod, getAgent, getCurrentUser, listNotifications, listWaitingActions } from "@/lib/data";
+import { getAgent, getCurrentUser, listNotifications, listWaitingActions } from "@/lib/data";
 import { NOW } from "@/lib/clock";
-import { formatPeriod, minutesUntil } from "@/lib/format";
+import { minutesUntil } from "@/lib/format";
 import { AGENT_REPLY_MS, useAppState } from "@/lib/store";
 import { useNow } from "@/lib/use-now";
 import type { ActorRef } from "@/lib/types";
@@ -23,13 +23,6 @@ export function useInbox() {
   for (const [id, q] of Object.entries(state.asks)) {
     const a = listWaitingActions().find((x) => x.id === id);
     if (a && nowMs && nowMs - q.askedMs >= AGENT_REPLY_MS) items.push({ id: `rp_${id}`, at: NOW.toISOString(), actor: { kind: "agent", agentId: a.agentId }, kind: "reply", text: `${getAgent(a.agentId)?.name} answered your question about ${a.summary}.`, href: `/approvals?item=${id}` });
-  }
-  const period = currentPeriod();
-  const open = auditSummary(period).openItems;
-  if (open > 0) items.push({ id: `au_${period}_${open}`, at: NOW.toISOString(), actor: { kind: "system", name: "Warg" }, kind: "audit", text: `${open} ${open === 1 ? "item blocks" : "items block"} ${formatPeriod(period)} sign-off.`, href: "/audits" });
-  for (const v of state.auditorViews) {
-    const l = state.auditorLinks.find((x) => x.token === v.token);
-    if (l) items.push({ id: `av_${v.token}_${v.at}`, at: v.at, actor: { kind: "system", name: "Warg" }, kind: "auditor", text: `${l.email} opened the ${formatPeriod(l.period)} report.`, href: `/audits/reports/${l.period}` });
   }
   // An older notification about the same item is dropped: the live entry says the same thing with today's state.
   const live = new Set(items.map((i) => i.href));

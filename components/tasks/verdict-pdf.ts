@@ -6,9 +6,9 @@ import { pct, stepLabel, verdictSentence, type TaskView } from "@/lib/tasks";
 
 /** How the figures were reached, in words a model risk committee reads. Printed on every verdict. */
 export const METHOD = [
-  "Each case was handled twice: by the team as usual, and by the AI in the background. The AI's actions were captured and answered, and never sent to a customer or a live system.",
-  "Both sides are graded against what actually happened once the case closed, not against each other. A refund later reversed, or a claim reopened, counts against whichever side got it wrong.",
-  `The lowest supported rate comes from a ${Math.round(CONFIDENCE * 100)}% confidence sequence, which stays valid however often the verdict is read as cases arrive. Go means that rate is at or above the bar the company set, not just the average.`,
+  "Each case was handled by the team as usual and by the agent in shadow mode. The agent's actions were captured and simulated, and never reached a customer or a live system.",
+  "Team and agent decisions are both scored against the final outcome in the system of record. A refund later reversed, or a claim reopened, counts against whichever side made the error.",
+  `Proven accuracy is the lower bound of a ${Math.round(CONFIDENCE * 100)}% confidence sequence, which stays valid as results are reviewed continuously. A workflow is ready when proven accuracy meets the target the company set.`,
   "Reports describe cases and teams, never individual people.",
 ];
 
@@ -19,28 +19,28 @@ export async function exportVerdictPdf(tasks: TaskView[], workspace: string, fil
   const sections: PdfSection[] = tasks.map((t) => {
     const v = t.verdict;
     return {
-      heading: `${t.name}: ${v.verdict === "go" ? "Go" : "Not yet"}`,
+      heading: `${t.name}: ${v.verdict === "go" ? "Ready" : "Not ready"}`,
       paragraphs: [verdictSentence(t)],
       rows: [
-        { label: "Cases graded", value: `${formatCount(v.graded)}${v.open ? `, and ${formatCount(v.open)} open` : ""}` },
-        { label: "AI right", value: `${formatCount(v.aiRight)} (${pct(v.rate)})`, tone: v.verdict === "go" ? "done" : "ink" },
-        { label: "Lowest supported rate", value: pct(v.lower), tone: v.lower >= v.bar ? "done" : "open" },
-        { label: "Bar", value: pct(v.bar, 0) },
-        { label: "Team right, by the same outcomes", value: pct(v.teamRate) },
-        { label: "Team mistakes the AI got right", value: formatCount(v.aiCaughtTeam) },
-        ...(v.verdict === "go" ? [] : [{ label: "To clear the bar", value: v.needed === null ? "Improve the AI where it fails; more cases alone will not do it" : `About ${formatCount(v.needed)} more cases at this rate`, tone: "open" as const }]),
-        ...v.failures.slice(0, 5).map((f) => ({ label: `Fails at: ${stepLabel(f.where)}`, value: `${formatCount(f.cases)} ${f.cases === 1 ? "case" : "cases"}`, tone: "muted" as const })),
+        { label: "Cases scored", value: `${formatCount(v.graded)}${v.open ? `, and ${formatCount(v.open)} open` : ""}` },
+        { label: "Agent accuracy", value: `${formatCount(v.aiRight)} (${pct(v.rate)})`, tone: v.verdict === "go" ? "done" : "ink" },
+        { label: "Proven accuracy", value: pct(v.lower), tone: v.lower >= v.bar ? "done" : "open" },
+        { label: "Target", value: pct(v.bar, 0) },
+        { label: "Team accuracy", value: pct(v.teamRate) },
+        { label: "Team errors found", value: formatCount(v.aiCaughtTeam) },
+        ...(v.verdict === "go" ? [] : [{ label: "To reach target", value: v.needed === null ? "Fix the failing steps; more cases alone will not reach the target" : `About ${formatCount(v.needed)} more cases at this rate`, tone: "open" as const }]),
+        ...v.failures.slice(0, 5).map((f) => ({ label: `Failure: ${stepLabel(f.where)}`, value: `${formatCount(f.cases)} ${f.cases === 1 ? "case" : "cases"}`, tone: "muted" as const })),
       ],
     };
   });
   const saved = await savePdf(
     {
-      kind: "Verdict",
-      title: tasks.length === 1 ? `${tasks[0]!.name}: can AI take it over?` : "Which work AI can take over",
+      kind: "Readiness report",
+      title: tasks.length === 1 ? `${tasks[0]!.name}: readiness` : "Workflow readiness",
       meta: [workspace, `Generated ${new Date().toLocaleDateString("en-US", { dateStyle: "long" })}`],
       figures: [
-        { value: `${go} of ${tasks.length}`, label: "tasks at go" },
-        { value: formatCount(graded), label: "cases graded" },
+        { value: `${go} of ${tasks.length}`, label: "workflows ready" },
+        { value: formatCount(graded), label: "cases scored" },
       ],
       sections: [...sections, { heading: "How this was measured", paragraphs: METHOD }, { heading: "Sign-off", rows: [{ label: "Prepared by", value: "" }, { label: "Signed by (risk)", value: "" }, { label: "Date", value: "" }] }],
     },

@@ -40,7 +40,7 @@ function sentence(e: TimelineEvent, row: DecisionRow) {
   const noun = getActionType(a.type)?.noun ?? "action";
   const what = a.amount != null ? `${noun} of ${formatMoney(a.amount, a.currency)}` : noun;
   const subject = row.customerId ? (
-    <Link href={`/customers/${row.customerId}`}>{a.subject.name}</Link>
+    <b>{a.subject.name}</b>
   ) : (
     <b>{a.subject.name}</b>
   );
@@ -172,12 +172,7 @@ export function RecordDrawer({
                     </IconButton>
                     <StatusChip status={row.status} />
                     {row.customerId && (
-                      <Link
-                        href={`/customers/${row.customerId}`}
-                        className="focus-ring rounded-tiny text-ink underline decoration-1 underline-offset-3 hover:decoration-accent"
-                      >
-                        {row.action.subject.name}
-                      </Link>
+                      <span className="text-ink">{row.action.subject.name}</span>
                     )}
                   </div>
                 </div>

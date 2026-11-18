@@ -19,7 +19,7 @@ const structured = [
     name: SITE_NAME,
     url: SITE_URL,
     applicationCategory: "BusinessApplication",
-    applicationSubCategory: "Shadow testing for AI on real work",
+    applicationSubCategory: "Production readiness for AI agents",
     image: `${SITE_URL}/opengraph-image`,
     operatingSystem: "Web",
     description: HOME_DESCRIPTION,
@@ -43,7 +43,7 @@ export default function LandingPage() {
       extra: (
         <>
           <Link href="/blog/know-which-work-ai-can-take-over" className="learn-link feature-text__link mt-3">
-            Read: Know which work AI can take over <span className="arrow">→</span>
+            Read the announcement <span className="arrow">→</span>
           </Link>
           <InstallLine />
         </>

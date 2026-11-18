@@ -4,7 +4,6 @@ import { Pause, Play, RotateCcw, SkipForward, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader, IconButton, SegmentedControl, toast } from "@/components/ui";
-import { openAuditItems } from "@/lib/audit-status";
 import { NOW } from "@/lib/clock";
 import { getCurrentUser, listWaitingActions } from "@/lib/data";
 import { isTyping } from "@/lib/keyboard";
@@ -21,17 +20,6 @@ const story: { title: string; caption: string; seconds: number; href: string; ac
     seconds: 30,
     href: "/approvals?item=act_8NC3T",
     act: () => demoActions.decide({ actionId: "act_8NC3T", status: "approved", reason: "Damage confirmed in photos", at: NOW.toISOString(), userId: getCurrentUser().id }),
-  },
-  { title: "The customer's story", caption: "Every agent and vendor that touched Grace Liu, in one timeline, with what is still open at the top.", seconds: 35, href: "/customers/cus_3GL5Q" },
-  {
-    title: "An audit exception, resolved",
-    caption: "Stripe paid a different amount than Warg approved. A person explains it, and October is one step closer to sign-off.",
-    seconds: 40,
-    href: "/audits",
-    act: () => {
-      const first = openAuditItems({}).money[0];
-      if (first) demoActions.resolve(first.id, { note: "Carrier kept part of the shipping fee. Confirmed with finance.", by: getCurrentUser().id, at: NOW.toISOString() });
-    },
   },
   {
     title: "A limit, raised with evidence",

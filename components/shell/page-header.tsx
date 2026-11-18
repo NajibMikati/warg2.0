@@ -9,7 +9,7 @@ import { useIsPhone } from "@/lib/use-media";
 /** Below 768px, header actions collapse into one menu button (ADDENDUM-02 A5.15). */
 export function HeaderActions({ children, label = "Page actions" }: { children: React.ReactNode; label?: string }) {
   const phone = useIsPhone();
-  if (!phone) return <div className="flex items-center gap-2">{children}</div>;
+  if (!phone) return <div className="flex items-center gap-1.5">{children}</div>;
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -24,17 +24,19 @@ export function HeaderActions({ children, label = "Page actions" }: { children: 
   );
 }
 
-/** BRIEF 6: 52px, title 15/500, a 1px x 18px divider, the count in 15 secondary, actions right. */
-export function PageHeader({ title, count, actions, className }: { title: string; count?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
+/**
+ * A page's top bar, as Linear's: 44px, the page's icon and name, its views inline beside it, and its actions right. One
+ * row does the work of a header and a toolbar.
+ */
+export function PageHeader({ title, icon, count, views, actions, className }: { title: string; icon?: React.ReactNode; count?: React.ReactNode; views?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
   return (
-    <header className={cn("flex h-13 shrink-0 items-center gap-3 whitespace-nowrap border-b border-border px-8 max-md:px-4", className)}>
-      <h1 className="text-heading font-medium text-ink">{title}</h1>
-      {count != null && (
-        <>
-          <span aria-hidden className="h-4.5 w-px bg-border" />
-          <span className="tabular text-heading text-ink-secondary">{count}</span>
-        </>
-      )}
+    <header className={cn("flex h-11 shrink-0 items-center gap-3 whitespace-nowrap border-b border-border pl-5 pr-3 max-md:pl-4", className)}>
+      <h1 className="flex items-center gap-2 text-body font-medium text-ink [&_svg]:size-4 [&_svg]:text-ink-secondary">
+        {icon}
+        {title}
+        {count != null && <span className="tabular font-normal text-ink-tertiary">{count}</span>}
+      </h1>
+      {views && <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">{views}</div>}
       <div className="flex-1" />
       {actions && <HeaderActions>{actions}</HeaderActions>}
     </header>
@@ -63,7 +65,7 @@ export function PageLoading({ title }: { title: string }) {
 
 /** BRIEF 5.6: 56px toolbar row with 8px between controls. */
 export function Toolbar({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex h-14 shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-8 max-md:px-4", className)}>{children}</div>;
+  return <div className={cn("flex h-10 shrink-0 items-center gap-2 overflow-x-auto border-b border-border px-5 max-md:px-4", className)}>{children}</div>;
 }
 
 /** Detail header from Unify 201: back chevron, title 18/500, chips, meta line, actions right. */

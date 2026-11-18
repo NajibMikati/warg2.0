@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bot, Building2, Clock, Globe, MapPin, Plug, Search, Trash2, UserRound, Users, Briefcase, ChevronRight, Activity } from "lucide-react";
+import { BookOpen, Bot, Building2, Clock, Globe, MapPin, Plug, Search, Trash2, UserRound, Users, Briefcase, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -35,7 +35,6 @@ import { cn } from "@/lib/cn";
 import { ControlsSection } from "./controls-section";
 import { ValueReport } from "./value-report";
 import { SlackPreview } from "@/components/approvals/slack-preview";
-import { HealthSection } from "./health-section";
 import { NotificationTable } from "./notification-table";
 import { DelegationFields } from "./delegation-fields";
 import { AuthoritySection } from "./authority-section";
@@ -57,7 +56,7 @@ const nav = [
   // in the code and reachable by address, hidden here, and brought back when control returns.
   { group: "Personal", items: [["profile", "Profile", UserRound]] },
   { group: "Workspace", items: [["general", "General", Building2], ["team", "Team", Users]] },
-  { group: "Connections", items: [["agents", "Agents", Bot], ["integrations", "Integrations", Plug], ["health", "Health", Activity]] },
+  { group: "Connections", items: [["agents", "Agents", Bot], ["integrations", "Integrations", Plug]] },
 ] as const;
 
 export function SettingsView({ section }: { section: string }) {
@@ -107,10 +106,9 @@ export function SettingsView({ section }: { section: string }) {
           {section === "team" && <Team />}
           {section === "integrations" && (live ? <SettingNotConnected name="Integrations" /> : <Integrations />)}
           {section === "controls" && (live ? <SettingNotConnected name="Controls" /> : <ControlsSection />)}
-          {section === "health" && (live ? <SettingNotConnected name="Integration health" /> : <HealthSection />)}
           {section === "authority" && (live && !live.settingsLoaded ? null : <AuthoritySection />)}
           {section === "activity" && <ActivitySection />}
-          {!["profile", "notifications", "delegation", "general", "team", "integrations", "controls", "health", "authority", "activity"].includes(section) && <InlineState title="This settings page does not exist." />}
+          {!["profile", "notifications", "delegation", "general", "team", "integrations", "controls", "authority", "activity"].includes(section) && <InlineState title="This settings page does not exist." />}
         </div>
       </div>
     </div>
@@ -348,8 +346,8 @@ function Delegation() {
   // The demo lives on one fixed week. A real workspace starts from today.
   const today = liveData() ? new Date().toISOString().slice(0, 10) : TODAY;
   const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-  const [start, setStart] = useState(liveData() ? inDays(1) : "2026-10-19");
-  const [end, setEnd] = useState(delegation?.until.slice(0, 10) ?? (liveData() ? inDays(5) : "2026-10-23"));
+  const [start, setStart] = useState(() => (liveData() ? inDays(1) : "2026-10-19"));
+  const [end, setEnd] = useState(() => delegation?.until.slice(0, 10) ?? (liveData() ? inDays(5) : "2026-10-23"));
   const [note, setNote] = useState(delegation?.note ?? "");
   const invalid = end < start;
   return (
@@ -442,11 +440,7 @@ function General() {
         <div className="flex-1">
           <h2 className="text-heading font-semibold text-ink">Watch only</h2>
           <p className="mt-1 text-small text-ink-secondary">
-            Warg records what it would decide for every action but lets everything through. New workspaces start here, and the{" "}
-            <Link href="/shadow" className="text-ink underline decoration-1 underline-offset-3">
-              shadow report
-            </Link>{" "}
-            shows what it would have done.
+            Warg records what it would decide for every action but lets everything through. New workspaces start here.
           </p>
         </div>
         <Toggle

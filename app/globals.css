@@ -327,22 +327,22 @@
   --text-metric--letter-spacing: -0.02em;
   --text-metric--font-weight: 550;
   /* Detail title */
-  --text-title: 18px;
-  --text-title--line-height: 26px;
+  --text-title: var(--ui-title, 18px);
+  --text-title--line-height: var(--ui-title-lh, 26px);
   --text-title--letter-spacing: -0.014em;
   /* Page title in the header row, and section titles */
-  --text-heading: 15px;
-  --text-heading--line-height: 22px;
+  --text-heading: var(--ui-heading, 15px);
+  --text-heading--line-height: var(--ui-heading-lh, 22px);
   --text-heading--letter-spacing: -0.01em;
   /* Body, rows, controls */
-  --text-body: 14px;
-  --text-body--line-height: 20px;
+  --text-body: var(--ui-body, 14px);
+  --text-body--line-height: var(--ui-body-lh, 20px);
   --text-body--letter-spacing: -0.006em;
   /* Secondary */
-  --text-small: 13px;
-  --text-small--line-height: 18px;
+  --text-small: var(--ui-small, 13px);
+  --text-small--line-height: var(--ui-small-lh, 18px);
   /* Labels and table headers */
-  --text-label: 12.5px;
+  --text-label: var(--ui-label, 12.5px);
   --text-label--line-height: 16px;
   --text-label--font-weight: 450;
   /* Key caps and the smallest notes */
@@ -352,9 +352,9 @@
   --text-avatar--line-height: 12px;
 
   --radius-*: initial;
-  --radius-tiny: 5px;
-  --radius-control: 8px;
-  --radius-card: 12px;
+  --radius-tiny: var(--ui-r-tiny, 5px);
+  --radius-control: var(--ui-r-control, 8px);
+  --radius-card: var(--ui-r-card, 12px);
   --radius-dialog: 16px;
   --radius-panel: 16px;
   --radius-full: 9999px;
@@ -895,4 +895,22 @@ html[data-live="pending"] .warg-app {
   .first-action {
     animation: none;
   }
+}
+
+/* The app reads at Linear's density: 13px rows and controls, 12px secondary text, tighter radii. The marketing pages,
+   docs and sign-in keep the larger scale. The tokens above read these, so every component follows without changes. Set on
+   the root while the app is on screen, so menus, dialogs and tooltips, which render outside it, follow too. */
+html:has(.warg-app) {
+  --ui-body: 13px;
+  --ui-body-lh: 20px;
+  --ui-small: 12px;
+  --ui-small-lh: 16px;
+  --ui-label: 12px;
+  --ui-heading: 14px;
+  --ui-heading-lh: 20px;
+  --ui-title: 16px;
+  --ui-title-lh: 22px;
+  --ui-r-tiny: 4px;
+  --ui-r-control: 6px;
+  --ui-r-card: 8px;
 }

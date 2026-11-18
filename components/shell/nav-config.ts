@@ -1,4 +1,4 @@
-import { Bell, Bot, CircleHelp, FileText, History, Inbox, ListChecks, Scale, ScrollText, Settings, ShieldCheck, Users } from "lucide-react";
+import { Bell, Bot, CircleHelp, FileText, History, Inbox, ListChecks, Scale, ScrollText, Settings, } from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -17,7 +17,7 @@ export const APP_HOME = "/tasks";
  * cases, last month's closed cases; Report, the verdict a risk team signs. Agents stays: it is what is being tested.
  */
 export const mainNav: NavItem[] = [
-  { href: "/tasks", label: "Tasks", icon: ListChecks, shortcut: "G T" },
+  { href: "/tasks", label: "Workflows", icon: ListChecks, shortcut: "G T" },
   { href: "/cases", label: "Cases", icon: ScrollText, shortcut: "G C" },
   { href: "/past-cases", label: "Past cases", icon: History, shortcut: "G P" },
   { href: "/reports", label: "Report", icon: FileText, shortcut: "G R" },
@@ -31,9 +31,7 @@ export const mainNav: NavItem[] = [
 export const setAsideNav: NavItem[] = [
   { href: "/approvals", label: "Approvals", icon: Inbox, count: { key: "approvals", tone: "waiting" } },
   { href: "/decisions", label: "Decisions", icon: ScrollText },
-  { href: "/customers", label: "Customers", icon: Users },
   { href: "/policies", label: "Policies", icon: Scale },
-  { href: "/audits", label: "Audits", icon: ShieldCheck, count: { key: "audits", tone: "rejected" } },
 ];
 
 export const footerIcons = { notifications: Bell, help: CircleHelp, settings: Settings };

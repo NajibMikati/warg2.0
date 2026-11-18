@@ -12,7 +12,7 @@
  * (the step that set the answer, such as issue_refund), and `changed` (why the outcome differs from the first answer).
  * A row with no outcome is a case still open. A JSON file holds `{ "cases": [...] }` in the API's own shape.
  */
-import { parseCsv } from "./replay-file";
+import { parseCsv } from "./csv";
 import type { Case, GradeField, Step, Value } from "@/server/core/grade";
 
 export type FileCase = Case & { ref: string; openedAt?: string; closedAt?: string };

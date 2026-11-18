@@ -12,7 +12,7 @@ function encode(bytes: Uint8Array, length: number) {
  * Ids sort by the time they were made: ten characters of milliseconds, then twelve random ones. Lists can page on the
  * id alone, and two servers can make ids at once without talking to each other.
  */
-export function newId(prefix: "act" | "dec" | "evt" | "req" | "key" | "wsp" | "qst" | "ses" | "pol" | "rpl" | "con" | "pev" | "mex" | "usr" | "tsk" | "cas") {
+export function newId(prefix: "act" | "dec" | "evt" | "req" | "key" | "wsp" | "qst" | "ses" | "pol" | "rpl" | "con" | "pev" | "mex" | "usr" | "tsk" | "cas" | "hld" | "run") {
   let time = Date.now();
   let head = "";
   for (let i = 0; i < 10; i++) {

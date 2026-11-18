@@ -10,7 +10,7 @@ import { readCaseFile, SAMPLE_CSV, toApiCases, type CaseFile } from "@/lib/case-
 import { formatCount } from "@/lib/format";
 import { MAX_IMPORT_CASES, pct, verdictSentence } from "@/lib/tasks";
 import { tallyOf, verdictFromTally, type GradeField } from "@/server/core/grade";
-import { RateMeter, VerdictBadge } from "./verdict-bits";
+import { KeyFigures, StatusGlyph, statusWord } from "./bits";
 
 /** Files over this are read but not previewed in full: a browser tab should never stall on a drop. */
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -44,7 +44,7 @@ function chunks<T>(all: T[]): T[][] {
 
 const titleFrom = (file: string) => {
   const base = file.replace(/\.(csv|json)$/i, "").replace(/[_-]+/g, " ").trim();
-  return base ? base.charAt(0).toUpperCase() + base.slice(1) : "New task";
+  return base ? base.charAt(0).toUpperCase() + base.slice(1) : "New workflow";
 };
 
 function sampleHref() {
@@ -88,14 +88,14 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
   const run = async () => {
     if (!file || !preview) return;
     if (!live) {
-      toast("Your file stayed in this browser.", { body: "This is the demo, so nothing was imported. Sign up to keep the verdict and add live cases." });
+      toast("Your file stayed in this browser.", { body: "This is the demo, so nothing was imported. Sign up to save the report and add live cases." });
       return;
     }
     try {
       let id = target;
       if (target === "new") {
-        setBusy("Creating the task");
-        id = (await post("/v1/tasks", { name: name.trim() || "New task", bar: barValue, fields })).id;
+        setBusy("Creating the workflow");
+        id = (await post("/v1/tasks", { name: name.trim() || "New workflow", bar: barValue, fields })).id;
       }
       const all = toApiCases(file.read.cases);
       let imported = 0;
@@ -105,7 +105,7 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
         setBusy(`Importing ${formatCount(sent)} of ${formatCount(all.length)}`);
         imported += (await post(`/v1/tasks/${encodeURIComponent(id)}/cases`, { source: "past", cases: part })).imported;
       }
-      toast(`${formatCount(imported)} cases imported.`, { body: imported < all.length ? `${formatCount(all.length - imported)} were already there and were skipped.` : "The verdict is ready." });
+      toast(`${formatCount(imported)} cases imported.`, { body: imported < all.length ? `${formatCount(all.length - imported)} were already there and were skipped.` : "The report is ready." });
       router.push(`/tasks/${encodeURIComponent(id)}`);
     } catch (e) {
       toast((e as Error).message);
@@ -144,15 +144,18 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
           const f = e.dataTransfer.files?.[0];
           if (f) void load(f);
         }}
-        className={cn("flex flex-col items-start gap-3 rounded-card border border-dashed p-6", drag ? "border-accent bg-accent-soft" : "border-border-strong bg-panel")}
+        className={cn("flex flex-col items-start gap-3 rounded-card border border-dashed p-5 transition-colors", drag ? "border-accent bg-accent-soft" : "border-border-strong bg-panel")}
       >
         {pick}
-        <h2 className="text-heading font-semibold text-ink">Import last month&apos;s closed cases</h2>
+        <div className="flex items-center gap-2">
+          <FileUp className="size-4 text-ink-secondary" aria-hidden />
+          <h2 className="text-body font-medium text-ink">From a file</h2>
+        </div>
         <p className="max-w-2xl text-body text-ink-secondary">
-          Drop a CSV or JSON file, one case per row: the team&apos;s answer, the AI&apos;s answer, and what really happened. Warg works out what each case is graded on from the columns, and shows the verdict before anything is imported.
+          A CSV or JSON file, one case per row: the team&apos;s answer, the agent&apos;s answer, and what really happened. Warg reads the columns and shows the verdict before anything is imported.
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" icon={<FileUp />} onClick={() => input.current?.click()}>Choose a file</Button>
+          <Button variant="primary" onClick={() => input.current?.click()}>Choose a file</Button>
           <Button asChild variant="ghost">
             <a href={sampleHref()} download="warg-sample-cases.csv">
               <Download />
@@ -194,7 +197,7 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
               <label className="flex flex-col gap-1.5 text-small text-ink-secondary">
                 Import into
                 <select value={target} onChange={(e) => setTarget(e.target.value)} className="focus-ring h-9 rounded-control border border-border-strong bg-panel px-2 text-body text-ink">
-                  <option value="new">A new task</option>
+                  <option value="new">A new workflow</option>
                   {tasks.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
@@ -204,15 +207,15 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
             {target === "new" && (
               <>
                 <label className="flex flex-col gap-1.5 text-small text-ink-secondary">
-                  Task
+                  Workflow name
                   <Input value={name} onChange={(e) => setName(e.target.value)} />
                 </label>
                 <label className="flex flex-col gap-1.5 text-small text-ink-secondary">
-                  The bar, as the rate the AI must be proven to reach
+                  Accuracy target
                   <Input type="number" min={50} max={99.9} step={0.1} value={bar} onChange={(e) => setBar(e.target.value)} end={<span className="text-ink-secondary">%</span>} />
                 </label>
                 <fieldset className="flex flex-col gap-2">
-                  <legend className="mb-1.5 text-small text-ink-secondary">Graded on, from the file&apos;s outcome columns</legend>
+                  <legend className="mb-1.5 text-small text-ink-secondary">Fields to score, from the file&apos;s outcome columns</legend>
                   {read.fields.map((f) => (
                     <label key={f.name} className="flex items-center gap-2 text-body text-ink">
                       <Checkbox checked={!off.has(f.name)} onCheckedChange={(v) => setOff((s) => { const n = new Set(s); if (v) n.delete(f.name); else n.add(f.name); return n; })} />
@@ -226,19 +229,19 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
           </div>
           <div className="flex flex-col gap-3 rounded-card bg-sunken p-4">
             <div className="flex items-center gap-2">
-              <span className="text-body font-medium text-ink">If imported now</span>
-              {preview && <VerdictBadge verdict={preview} />}
+              <span className="text-body font-medium text-ink">Projected result</span>
+              {preview && <span className="flex items-center gap-1.5 text-body text-ink-secondary"><StatusGlyph verdict={preview} />{statusWord(preview)}</span>}
             </div>
             {preview && graded > 0 ? (
               <>
                 <p className="text-body text-ink">{verdictSentence({ verdict: preview, noun: "case", name })}</p>
-                <RateMeter verdict={preview} />
+                <KeyFigures className="grid-cols-2 max-md:grid-cols-2" items={[{ label: "Proven accuracy", value: <>{pct(preview.lower)}<span className="text-ink-tertiary"> / {pct(preview.bar, 0)}</span></> }, { label: "Accuracy", value: pct(preview.rate) }]} />
                 <p className="mt-4 text-small text-ink-secondary">
                   The team was right on {pct(preview.teamRate)} by the same outcomes. {preview.open ? `${formatCount(preview.open)} cases have no outcome yet and wait.` : ""}
                 </p>
               </>
             ) : (
-              <p className="text-body text-ink-secondary">{fields.length ? "No case in the file has an outcome yet, so none can be graded." : "Choose at least one field to grade on."}</p>
+              <p className="text-body text-ink-secondary">{fields.length ? "No case in the file has an outcome yet, so none can be scored." : "Choose at least one field to grade on."}</p>
             )}
           </div>
         </div>
@@ -246,7 +249,7 @@ export function ImportFlow({ tasks }: { tasks: { id: string; name: string }[] })
       <div className="flex items-center justify-end gap-2 border-t border-border pt-4">
         <span className="mr-auto text-small text-ink-secondary">{live ? "Cases already imported are skipped." : "This is the demo: your file stays in this browser."}</span>
         <Button variant="primary" icon={<FileUp />} loading={busy !== null} disabled={!preview || !read.cases.length} onClick={() => void run()}>
-          {busy ?? (live ? (target === "new" ? "Create task and import" : "Import cases") : "Import")}
+          {busy ?? (live ? (target === "new" ? "Create workflow and import" : "Import cases") : "Import")}
         </Button>
       </div>
     </section>

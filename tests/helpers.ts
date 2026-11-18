@@ -2,9 +2,9 @@ import { createApiKey } from "@/server/admin";
 import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQuestions, setDelegation, undoDecision } from "@/server/api/approvals";
 import { createCheck } from "@/server/api/checks";
 import { createPolicy, publishVersion } from "@/server/api/policies";
-import { connectPayments, disconnectPayments, explainMoneyCheck, listConnections, listMoneyChecks, receiveStripeEvent } from "@/server/api/money";
-import { createReplay, getReplay, listReplays } from "@/server/api/replays";
-import { captureAction, createTask, getCase, getTask, importCases, listTasks, setOutcome } from "@/server/api/tasks";
+import { createRun, getDataset, getLearned, getRun, listRuns } from "@/server/api/runs";
+import { getProxy, mcpDelete, mcpGet, mcpPost, setProxy } from "@/server/api/mcp";
+import { captureAction, createTask, decideHold, getCase, getHold, getTask, importCases, listHolds, listTasks, setAutonomy, setOutcome } from "@/server/api/tasks";
 import { getSettings, setAuthority, updateWorkspace, finishSetup } from "@/server/api/settings";
 import { getHistory } from "@/server/api/history";
 import { getQueue } from "@/server/api/queue";
@@ -48,9 +48,6 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "GET" && (hit = /^\/v1\/decisions\/([^/]+)$/.exec(path))) return getDecision(req, withId(hit[1]!));
   if (m === "POST" && path === "/v1/policies") return createPolicy(req, undefined);
   if (m === "POST" && (hit = /^\/v1\/policies\/([^/]+)\/versions$/.exec(path))) return publishVersion(req, withId(hit[1]!));
-  if (m === "POST" && path === "/v1/replays") return createReplay(req, undefined);
-  if (m === "GET" && path === "/v1/replays") return listReplays(req, undefined);
-  if (m === "GET" && (hit = /^\/v1\/replays\/([^/]+)$/.exec(path))) return getReplay(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/settings") return getSettings(req, undefined);
   if (m === "PATCH" && path === "/v1/settings") return updateWorkspace(req, undefined);
   if (m === "POST" && path === "/v1/setup") return finishSetup(req, undefined);
@@ -64,12 +61,6 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "POST" && (hit = /^\/v1\/keys\/([^/]+)\/revoke$/.exec(path))) return revokeKey(req, withId(hit[1]!));
   if (m === "GET" && path === "/v1/record/events") return listRecordEvents(req, undefined);
   if (m === "GET" && path === "/v1/record/verify") return verifyTheRecord(req, undefined);
-  if (m === "POST" && path === "/v1/connections") return connectPayments(req, undefined);
-  if (m === "GET" && path === "/v1/connections") return listConnections(req, undefined);
-  if (m === "DELETE" && (hit = /^\/v1\/connections\/([^/]+)$/.exec(path))) return disconnectPayments(req, withId(hit[1]!));
-  if (m === "POST" && (hit = /^\/v1\/connections\/([^/]+)\/events$/.exec(path))) return receiveStripeEvent(req, withId(hit[1]!));
-  if (m === "GET" && path === "/v1/money") return listMoneyChecks(req, undefined);
-  if (m === "POST" && (hit = /^\/v1\/money\/([^/]+)\/explain$/.exec(path))) return explainMoneyCheck(req, withId(decodeURIComponent(hit[1]!)));
   if (m === "POST" && path === "/v1/tasks") return createTask(req, undefined);
   if (m === "GET" && path === "/v1/tasks") return listTasks(req, undefined);
   if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)$/.exec(path))) return getTask(req, withId(hit[1]!));
@@ -77,6 +68,18 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "GET" && (hit = /^\/v1\/cases\/([^/]+)$/.exec(path))) return getCase(req, withId(hit[1]!));
   if (m === "POST" && (hit = /^\/v1\/cases\/([^/]+)\/actions$/.exec(path))) return captureAction(req, withId(hit[1]!));
   if (m === "POST" && (hit = /^\/v1\/cases\/([^/]+)\/outcome$/.exec(path))) return setOutcome(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/autonomy$/.exec(path))) return setAutonomy(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/holds$/.exec(path))) return listHolds(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/holds\/([^/]+)$/.exec(path))) return getHold(req, withId(hit[1]!));
+  if ((hit = /^\/v1\/mcp\/([^/]+)$/.exec(path))) return (m === "POST" ? mcpPost : m === "DELETE" ? mcpDelete : mcpGet)(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/mcp$/.exec(path))) return setProxy(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/runs$/.exec(path))) return createRun(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/runs$/.exec(path))) return listRuns(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/runs\/([^/]+)$/.exec(path))) return getRun(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/learned$/.exec(path))) return getLearned(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/tasks\/([^/?]+)\/dataset$/.exec(path))) return getDataset(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/mcp$/.exec(path))) return getProxy(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/holds\/([^/]+)\/decide$/.exec(path))) return decideHold(req, withId(hit[1]!));
   return new Response("no route", { status: 404 });
 }
 

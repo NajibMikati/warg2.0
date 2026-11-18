@@ -171,6 +171,71 @@ await tools.issueRefund({ order: "ord_48213", amount: 4200 }); // captured, neve
   { p: "Creating a task, importing cases, each captured step and each outcome is an event on Warg's tamper-evident record, so the evidence behind every grade can be checked later." },
 ]);
 
+/** Shadow runs: days of real work, and what Warg learns from them. */
+const runsDoc: DocEntry = page("runs", "Shadow runs and what Warg learns", "Let the agent work real cases beside your team for days, read what happened as it happens, and take away what your team does better.", [
+  { p: "A verdict on last month's cases says whether the agent could have done the work. A shadow run shows it doing the work: for a window you choose, usually three days, the agent handles every new case beside the people who handle it today. Nothing changes for your customers or your team." },
+  { h2: "Start a run" },
+  { p: "On a workflow's **Runs** view, choose **New run**, pick how long, and start. Every case opened in the window is part of the run. Outcomes that arrive after it ends still count, so a case that closes on day five is still graded." },
+  { code: `const run = await warg.runs.create(taskId, { days: 3 });`, title: "Or from code" },
+  { h2: "Read it as it happens" },
+  { list: ["**Each day**: cases opened, scored, and how many the agent and the team got wrong, day by day.", "**Activity**: every case opened, every step the agent tried and how Warg answered it, and every outcome, newest first. A running run's page refreshes on its own.", "**Read these first**: the run's cases where either side was wrong.", "**On this run's cases**: proven accuracy on the run alone, against your target."] },
+  { h2: "What Warg learns" },
+  { p: "The **Learned** view reads every scored case where the outcome shows your team was right and the agent was not, and says how the agent's work differs, in sentences: which step, which field, which way and by how much, with the cases that show it. It also counts the cases where the agent was right and your team was not." },
+  { p: "Warg trains no model. What it learns is yours: a note to give whoever builds the agent, and two datasets of outcome-checked cases to tune it with." },
+  { table: { head: ["Dataset", "One line per", "Use it for"], rows: [["`team`", "Case the outcome shows your team got right: its steps and the outcome", "Examples, evaluations, fine-tuning"], ["`corrections`", "Case only your team got right: the agent's steps beside your team's", "The most useful rows for tuning: each is a mistake and its fix"]] } },
+  { code: `const fixes = await warg.learned.dataset(taskId, "corrections");
+// [{ kind: "correction", case: "CLM-55453", agent: [...], corrected: [...], outcome: {...}, first_error: "set_reserve" }]`, title: "Download a dataset" },
+  { p: "Each export goes on the record as `dataset.exported`. Cases where your team was wrong are never in a dataset: the outcome decides what counts as right, not the team." },
+]);
+
+/** Shadow with no code: Warg as an MCP server in front of the agent's own. */
+const mcpProxyDoc: DocEntry = page("mcp-proxy", "Shadow with no code, over MCP", "Point your agent's MCP client at Warg instead of at your MCP server. Reads pass through; writes follow the workflow's autonomy level. No code changes.", [
+  { p: "Most agents reach the systems they work in through MCP servers. Warg can sit in front of one: the agent connects to Warg's address for a workflow, Warg connects to your real server, and every tool call passes through Warg on its way." },
+  { steps: [
+    { title: "Point the workflow at your MCP server", body: "On the workflow's page, under **Connect**, enter your MCP server's https address and the header it needs, such as `Authorization`. Warg seals the header before it is stored and shows only its last characters afterwards. Or call `POST /v1/tasks/{id}/mcp` with `upstream_url` and `headers`." },
+    { title: "Point the agent at Warg", body: "Replace your MCP server's address in the agent's configuration with the workflow's Warg address, `/v1/mcp/{id}`, and send a Warg API key as `Authorization: Bearer wk_live_...`. Nothing else changes." },
+    { title: "Name the case", body: "Send the ticket or order the agent is working on as a `Warg-Case` header, so its actions land on that case beside your team's. Without it, each MCP session is one case." },
+  ] },
+  { h2: "Which tools are writes" },
+  { p: "A tool is a read when you list it under `reads`, or when your server marks it `readOnlyHint` and you do not list it under `writes`. Every other tool is a write. When Warg cannot tell, it treats a tool as one that changes something." },
+  { table: { head: ["Level", "A read", "A write"], rows: [
+    ["Shadow", "Runs on your server", "Answered as your server would, recorded, never run"],
+    ["Approve each", "Runs on your server", "Waits for a person; runs once approved"],
+    ["Under a limit", "Runs on your server", "Runs when its amount is at or under the limit; otherwise waits for a person"],
+    ["On its own", "Runs on your server", "Runs on your server"],
+  ] } },
+  { h2: "Waiting for a person" },
+  { p: "A held write waits inside the call for a short while. If nobody has decided yet, the agent gets a tool error saying it is waiting, and calling the tool again with the same arguments continues: the same call on the same case is one step, never two. A rejected write tells the agent not to retry." },
+  { h2: "What Warg does not do" },
+  { list: ["Keep a stream open: every answer comes back on its own request.", "Reach a private address: the server must be public and https.", "Put reads on the record: only writes, and how each was answered, become steps on the case."] },
+]);
+
+/** The ladder: how far an agent may act without a person, earned by the evidence. */
+const autonomyDoc: DocEntry = page("autonomy", "The autonomy ladder", "From shadow to acting on its own, one rung at a time: each level is earned by proven accuracy on real cases, and lost when the evidence stops holding.", [
+  { p: "A verdict says whether an agent is good enough. The ladder is what you do with it: how far the agent may act without a person, set per workflow, and never further than the evidence supports." },
+  { table: { head: ["Level", "What happens to the agent's actions", "Needs"], rows: [
+    ["Shadow", "Captured and answered as the real system would. Never sent.", "Nothing. Every workflow starts here."],
+    ["Approve each", "Each waits for a person, who approves or rejects it in Warg.", "Nothing: a person sees every action first."],
+    ["Under a limit", "Actions at or under the limit run. The rest wait for a person.", "Proven accuracy at or above the target on the cases under the limit."],
+    ["On its own", "Every action runs.", "Proven accuracy at or above the target on the whole workflow."],
+  ] } },
+  { h2: "A verdict per slice" },
+  { p: "Small refunds are not large refunds. A limit is set on one scored amount, and Warg grades the cases whose real outcome falls under it on their own. A workflow can be proven under $200 long before it is proven everywhere, and the agent can take the small cases while people keep the rest." },
+  { h2: "Earned, then kept" },
+  { p: "Moving up is checked when you ask: a level the evidence does not support is refused with `409 not_earned`, and the message says what is missing. Moving down always works." },
+  { p: "The check runs again every time a grade changes: an outcome arrives, a case is reopened, a refund is reversed. When the evidence no longer supports the level, Warg moves the workflow to Approve each in the same transaction and records why. It never drops to shadow on its own, so actions already flowing keep reaching a person instead of stopping without notice." },
+  { h2: "When Warg cannot tell" },
+  { p: "An action whose amount is missing, or is not a number, is held for a person under a limit. Warg sends nothing itself at any level: an allowed or approved action is carried out by the agent's own tool." },
+  { code: `const tools = warg.shadow(caseId, { lookupOrder, issueRefund }, { writes: ["issueRefund"] });
+
+// Shadow: captured and answered. Approve each: waits for a person, then runs.
+// Under a limit: runs at once when small enough. On its own: runs at once.
+await tools.issueRefund({ order: "ord_48213", amount: 4200 });`, title: "The same code at every level" },
+  { code: `await warg.tasks.setAutonomy(taskId, "limit", { field: "amount", max: 20000 }); // $200, in cents`, title: "Move up, when the evidence allows" },
+  { h2: "After go-live" },
+  { p: "Once the agent acts, outcomes still arrive from the systems of record, so reversals, reopenings and corrections keep grading it. A drop shows on the workflow's page and in the record as `autonomy.stepped_down`." },
+]);
+
 /** The 3.0 endpoints, at the top of the API reference. */
 const tasksApi: DocEntry[] = [
   page("api/tasks", "Tasks", "Create a task with its bar and graded fields, list tasks with their verdicts, and read one task with its recent cases.", [
@@ -180,7 +245,7 @@ const tasksApi: DocEntry[] = [
   "fields": [{ "name": "decision", "kind": "exact" }, { "name": "amount", "kind": "amount", "tolerance": 0 }] }`, title: "Create a task" },
   ]),
   page("api/cases", "Cases", "Import cases into a task, read a case and its grade, capture the AI's actions, and send outcomes.", [
-    { p: "POST /v1/tasks/{id}/cases imports up to 5,000 cases, past or live; a case already imported, by its id, is skipped. GET /v1/cases/{id} returns a case with both tracks and its grade. POST /v1/cases/{id}/actions captures one AI step and returns a reply marked captured and never sent; send a key to make retries safe. POST /v1/cases/{id}/outcome records what really happened." },
+    { p: "POST /v1/tasks/{id}/cases imports up to 5,000 cases, past or live; a case already imported, by its id, is skipped. GET /v1/cases/{id} returns a case with both tracks and its grade. POST /v1/cases/{id}/actions records one step the agent tried and answers it by the workflow's autonomy level: captured with a reply, held for a person, or allowed; send a key to make retries safe. POST /v1/cases/{id}/outcome records what really happened." },
   ]),
 ];
 
@@ -189,7 +254,7 @@ export const docTabs: DocTab[] = [
     id: "guides",
     label: "Guides",
     groups: [
-      { title: "Get started", pages: [w(""), firstVerdict, gradingDoc, shadowDoc] },
+      { title: "Get started", pages: [w(""), firstVerdict, gradingDoc, shadowDoc, mcpProxyDoc, runsDoc, autonomyDoc] },
       { title: "Warg 2.0", hidden: true, pages: [w("quickstart"), w("how-warg-works"), draft("concepts", "Core concepts", "Actions, decisions, limits, approval authority, policies and the record, and how they fit together.", ["Actions", "Decisions", "Limits", "Approval authority", "Policies", "The record"])] },
       {
         title: "Agents",

@@ -80,11 +80,30 @@ export type Verdict = {
   failures: { where: string; cases: number }[];
   aiCaughtTeam: number;
 };
-export type Task = { id: string; name: string; bar: number; fields: GradeField[]; created_by: string; created_at: string; verdict: Verdict };
+/** How far the agent may act without a person: captured and never sent, held for a person, allowed under a limit, or allowed. */
+export type AutonomyLevel = "shadow" | "approve" | "limit" | "auto";
+export type Autonomy = { level: AutonomyLevel; limit: { field: string; max: number } | null; changed_at: string | null; changed_by: string | null; under_limit: Verdict | null };
+export type Task = { id: string; name: string; bar: number; fields: GradeField[]; created_by: string; created_at: string; verdict: Verdict; autonomy: Autonomy };
+export type RunReport = { status: "scheduled" | "running" | "done"; progress: number; day: number; days: number; cases: number; verdict: Verdict; byDay: { date: string; opened: number; graded: number; aiRight: number; aiWrong: number; teamWrong: number }[]; disagreements: string[]; feed: { at: string; caseId: string; ref?: string; kind: "opened" | "agent_step" | "outcome"; action?: string; answer?: string; grade?: Grade }[] };
+export type Run = { id: string; task_id: string; name: string; starts_at: string; ends_at: string; created_by: string; created_at: string; report: RunReport };
+export type Learned = { teachable: number; teamCaught: number; differences: { step: string; field: string; cases: number; sentence: string; examples: string[] }[]; note: string; datasets: { team: number; corrections: number } };
+export type Hold = { id: string; task_id: string; case_id: string; step: number; action: string; fields: Record<string, FieldValue>; status: "pending" | "approved" | "rejected"; reason: string | null; decided_by: string | null; decided_at: string | null; created_at: string };
 export type Grade = { status: "open" } | { status: "graded"; ai: "right" | "wrong"; team: "right" | "wrong"; aiMisses: string[]; teamMisses: string[]; where?: string };
 export type CaseRecord = { id: string; task_id: string; external_id: string; source: "past" | "live"; opened_at: string | null; closed_at: string | null; team: Step[]; ai: Step[]; outcome: { fields: Record<string, FieldValue>; changed?: string } | null; grade: Grade };
 export type NewCase = { id: string; opened_at?: string; closed_at?: string; team?: Step[]; ai?: Step[]; outcome?: { fields: Record<string, FieldValue>; changed?: string } };
-export type Captured = { case_id: string; step: number; captured: true; sent: false; replayed?: boolean; reply: Record<string, unknown> & { id: string; status: string } };
+/**
+ * Warg's answer to one write, by the workflow's level. `captured`: recorded and answered with `reply`, never sent.
+ * `held`: waiting for a person, see `hold`. `allowed`: go ahead and run it. Warg itself never sends anything.
+ */
+export type Captured = { case_id: string; step: number; answer: "captured" | "held" | "allowed"; captured: boolean; sent: false; replayed?: boolean; reply?: Record<string, unknown> & { id: string; status: string }; hold?: Hold };
+
+/** A held action a person rejected, or that waited longer than the agent was willing to. */
+export class HoldNotApproved extends Error {
+  constructor(readonly hold: Hold) {
+    super(hold.status === "rejected" ? `A person rejected ${hold.action}${hold.reason ? `: ${hold.reason}` : "."}` : `${hold.action} is still waiting for a person.`);
+    this.name = "HoldNotApproved";
+  }
+}
 
 /** One import holds up to this many cases; `tasks.importCases` splits longer lists for you. */
 export const MAX_IMPORT_CASES = 5000;
@@ -224,6 +243,11 @@ export class Warg {
     /** A task to test, with the bar the AI must be proven to reach (0.98 for 98%) and the fields each case is graded on. Needs a signed-in person's session. */
     create: (task: { name: string; bar: number; fields: GradeField[] }) => this.request<Task>("POST", "/v1/tasks", task),
     list: () => this.request<{ data: Task[] }>("GET", "/v1/tasks"),
+    /**
+     * Moves a workflow on the autonomy ladder. Needs a signed-in person's session. Up is refused with `not_earned` unless
+     * the evidence supports it now; down always works. `limit` is a scored field and its most, in the field's units.
+     */
+    setAutonomy: (id: string, level: AutonomyLevel, limit?: { field: string; max: number }) => this.request<Task>("POST", `/v1/tasks/${encodeURIComponent(id)}/autonomy`, { level, ...(limit ? { limit } : {}) }),
     /** The task, its verdict, and its most recent cases. */
     retrieve: (id: string) => this.request<Task & { cases: CaseRecord[] }>("GET", `/v1/tasks/${encodeURIComponent(id)}`),
     /**
@@ -256,27 +280,71 @@ export class Warg {
   };
 
   /**
-   * Your agent's own tools, in shadow on one case. Tools named in `writes` are captured by Warg and answered as the real
-   * system would, and never run. Every other tool runs as it does today, so reads see current data. Wrap the tools you
-   * already give your agent, whatever framework runs it:
+   * Your agent's own tools, on one case, behind the workflow's autonomy level. Tools named in `writes` go through Warg
+   * first; every other tool runs as it does today, so reads see current data. Wrap the tools you already give your agent,
+   * whatever framework runs it:
    *
    *   const tools = warg.shadow("cas_...", { lookupOrder, issueRefund }, { writes: ["issueRefund"] });
-   *   await tools.issueRefund({ order: "ord_48213", amount: 4200 }); // captured, never sent
+   *   await tools.issueRefund({ order: "ord_48213", amount: 4200 });
    *
-   * A write's argument object becomes the step's fields. Its action is the tool's name, or `actions[name]` when given.
+   * In shadow the write is captured and answered as the real system would, and never runs. When a person must approve
+   * it, the call waits for them (`holdTimeoutMs`, fifteen minutes unless set) and then runs the real tool, or throws
+   * HoldNotApproved. When it is allowed, the real tool runs at once. A write's argument object becomes the step's fields;
+   * its action is the tool's name, or `actions[name]` when given.
    */
-  shadow<T extends Record<string, (...args: never[]) => unknown>>(caseId: string, tools: T, options: { writes: (keyof T & string)[]; actions?: Partial<Record<keyof T & string, string>> }): T {
+  shadow<T extends Record<string, (...args: never[]) => unknown>>(caseId: string, tools: T, options: { writes: (keyof T & string)[]; actions?: Partial<Record<keyof T & string, string>>; holdTimeoutMs?: number }): T {
     const writes = new Set<string>(options.writes);
     const unknown = options.writes.filter((w) => typeof tools[w] !== "function");
     if (unknown.length) throw new Error(`Not a tool: ${unknown.join(", ")}.`);
     const out: Record<string, unknown> = {};
     for (const [name, tool] of Object.entries(tools)) {
       out[name] = writes.has(name)
-        ? async (args?: unknown) => (await this.cases.capture(caseId, { action: options.actions?.[name] ?? name, fields: fieldsOf(args) })).reply
+        ? async (...args: never[]) => {
+            const a = await this.cases.capture(caseId, { action: options.actions?.[name] ?? name, fields: fieldsOf(args[0]) });
+            if (a.answer === "captured") return a.reply;
+            if (a.answer === "held") await this.holds.wait(a.hold!.id, { timeoutMs: options.holdTimeoutMs });
+            return tool(...args);
+          }
         : tool;
     }
     return out as T;
   }
+
+  readonly runs = {
+    /** Starts a shadow run on a workflow, now or at `starts_at`, for 1 to 14 days (3 unless set). Needs a signed-in person. */
+    create: (taskId: string, run: { name?: string; days?: number; starts_at?: string } = {}) => this.request<Run>("POST", `/v1/tasks/${encodeURIComponent(taskId)}/runs`, run),
+    list: (taskId: string) => this.request<{ data: Run[] }>("GET", `/v1/tasks/${encodeURIComponent(taskId)}/runs`),
+    /** The run's report, computed when read: status, verdict on its own cases, each day, and its feed. */
+    retrieve: (id: string) => this.request<Run>("GET", `/v1/runs/${encodeURIComponent(id)}`),
+  };
+
+  readonly learned = {
+    /** How the agent differs from the team on cases the outcome shows the team got right, with a note for its builder. */
+    retrieve: (taskId: string) => this.request<Learned>("GET", `/v1/tasks/${encodeURIComponent(taskId)}/learned`),
+    /** Outcome-checked cases, one object per case: the team's correct work, or the agent's errors beside the team's fix. */
+    dataset: async (taskId: string, kind: "team" | "corrections" = "team") => {
+      const res = await this.doFetch(`${this.baseUrl}/v1/tasks/${encodeURIComponent(taskId)}/dataset?kind=${kind}`, { headers: { Authorization: `Bearer ${this.apiKey}` }, signal: AbortSignal.timeout(this.timeoutMs) });
+      if (!res.ok) throw await toError(res);
+      return (await res.text()).split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+    },
+  };
+
+  readonly holds = {
+    retrieve: (id: string) => this.request<Hold>("GET", `/v1/holds/${encodeURIComponent(id)}`),
+    list: (taskId: string) => this.request<{ data: Hold[] }>("GET", `/v1/tasks/${encodeURIComponent(taskId)}/holds`),
+    /** A person approves or rejects a held action. Needs a signed-in person's session. A decision is final. */
+    decide: (id: string, decision: "approve" | "reject", reason?: string) => this.request<Hold>("POST", `/v1/holds/${encodeURIComponent(id)}/decide`, { decision, ...(reason ? { reason } : {}) }),
+    /** Waits until a person decides, reading every `everyMs`. Returns the hold when approved; throws HoldNotApproved otherwise. */
+    wait: async (id: string, options: { timeoutMs?: number; everyMs?: number } = {}) => {
+      const until = Date.now() + (options.timeoutMs ?? 15 * 60_000);
+      for (;;) {
+        const h = await this.holds.retrieve(id);
+        if (h.status === "approved") return h;
+        if (h.status === "rejected" || Date.now() >= until) throw new HoldNotApproved(h);
+        await sleep(Math.min(options.everyMs ?? 5000, Math.max(0, until - Date.now())));
+      }
+    },
+  };
 
   readonly record = {
     /** Recomputes every hash on the record and reports the first that does not add up. */

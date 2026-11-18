@@ -67,7 +67,7 @@ export function DocsHome() {
       <ul className="docs-links">
         {[
           ["Changelog", "/changelog", "What shipped, and when."],
-          ["Task packs", "/templates", "Where to start: refunds, IT access, invoices and damage claims."],
+          ["Templates", "/templates", "Starting points for refunds, IT access, invoices and damage claims."],
           ["Blog", "/blog", "Notes on proving which work AI can take over."],
         ].map(([t, h, b]) => (
           <li key={h}>

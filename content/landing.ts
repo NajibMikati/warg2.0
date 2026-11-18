@@ -13,9 +13,9 @@ export const NAV: NavItem[] = [
     href: "/product",
     rows: 4,
     menu: [
-      { label: "Shadow", href: "/product/shadow" },
-      { label: "Grading", href: "/product/grading" },
-      { label: "Verdicts", href: "/product/verdicts" },
+      { label: "Shadow mode", href: "/product/shadow" },
+      { label: "Scoring", href: "/product/grading" },
+      { label: "Readiness", href: "/product/verdicts" },
       { label: "Reports", href: "/product/reports" },
     ],
   },
@@ -30,7 +30,7 @@ export const NAV: NavItem[] = [
       { label: "Changelog", href: "/changelog" },
       { label: "Blog", href: "/blog" },
       { label: "Integrations", href: "/integrations" },
-      { label: "Task packs", href: "/templates" },
+      { label: "Templates", href: "/templates" },
     ],
   },
 ];
@@ -39,20 +39,20 @@ export const header = {
   signIn: "Sign in",
   signUp: "Sign up",
   contact: "Contact",
-  run: "Run Warg in your browser",
-  runShort: "Run Warg",
+  run: "Try the demo",
+  runShort: "Demo",
   open: "Open Warg",
 };
 
 export const hero = {
-  title: "Know which work AI can take over.",
-  line: "Warg runs AI on your real cases, beside your team, and tells you which tasks it gets right 99% of the time.",
-  primary: { label: "Run Warg in your browser", href: "/tasks" },
-  secondary: { label: "Book a demo →", href: "/contact?source=demo" },
+  title: "Prove your AI agents are ready for production",
+  line: "Warg runs your agents in shadow mode alongside your team and scores every decision against real outcomes, so you automate only the workflows that are ready.",
+  primary: { label: "Try the demo", href: "/tasks" },
+  secondary: { label: "Contact sales →", href: "/contact?source=demo" },
 };
 
 export const integrations = {
-  label: "Reads cases and outcomes from the systems you already run",
+  label: "Works with the systems you already use",
 };
 
 /** `earlyAccess` says plainly what is not running on a real workspace yet, wherever the copy describes it. */
@@ -61,31 +61,31 @@ export type Feature = { id: string; title: string; body: string; link: string; h
 export const features: Feature[] = [
   {
     id: "lastMonth",
-    title: "Start with last month.",
-    body: "Warg runs your AI on last month's closed cases, whose outcomes are already known, and returns a first verdict in days. No live system is touched.",
-    link: "Learn about shadow testing",
+    title: "Start with historical data",
+    body: "Upload last month's closed cases and get an accuracy report within days. No access to production systems is required.",
+    link: "Learn about shadow mode",
     href: "/product/shadow",
   },
   {
     id: "beside",
-    title: "Beside your team.",
-    body: "The AI works each real case alongside the people who do it today. Its actions are captured and answered, and never sent.",
-    link: "Learn about shadow testing",
+    title: "Shadow runs on live work",
+    body: "Your agent works every new case beside your team for as long as you choose, from a day to two weeks, with each day's results as outcomes arrive. Connect it over MCP with no code changes. Nothing reaches a customer.",
+    link: "Learn about shadow mode",
     href: "/product/shadow",
   },
   {
     id: "graded",
-    title: "Graded by what happened.",
-    body: "Not by a test set or the team's opinion. A reversed refund or a reopened claim counts against whichever side got it wrong.",
-    link: "Learn about grading",
+    title: "Scored against real outcomes",
+    body: "Every decision is checked against what actually happened in your systems of record, including refunds that were reversed and claims that were reopened.",
+    link: "Learn about scoring",
     href: "/product/grading",
   },
   {
     id: "verdict",
-    title: "A verdict you can sign.",
-    body: "For each task: how often the AI was right, the lowest rate the evidence supports, and go or not yet. Your risk team signs it.",
-    link: "Learn about verdicts",
-    href: "/product/verdicts",
+    title: "Autonomy, earned with evidence",
+    body: "Agents move from shadow to approval to acting under a limit as the evidence proves them, and step back on their own if accuracy drops. Every step comes with a report your risk team can sign.",
+    link: "Learn about reports",
+    href: "/product/reports",
   },
 ];
 
@@ -94,14 +94,14 @@ export const featuresShown = ["lastMonth", "beside", "graded", "verdict"];
 
 export const installLine = "npm install @trywarg/sdk";
 
-export const pause = "Proven on your work, not on a demo.";
+export const pause = "Evidence your risk team can sign off on";
 
 
 export const changelogCopy = { title: "Changelog" };
 
 export const cta = {
-  title: "Run Warg in your browser.",
-  button: { label: "Open Warg", href: "/tasks" },
+  title: "See Warg on sample data",
+  button: { label: "Try the demo", href: "/tasks" },
   or: "or",
   demo: { label: "book a demo →", href: "/contact?source=demo" },
 };
@@ -113,9 +113,9 @@ export const footer = {
     {
       title: "Product",
       links: [
-        { label: "Shadow", href: "/product/shadow" },
-        { label: "Grading", href: "/product/grading" },
-        { label: "Verdicts", href: "/product/verdicts" },
+        { label: "Shadow mode", href: "/product/shadow" },
+        { label: "Scoring", href: "/product/grading" },
+        { label: "Readiness", href: "/product/verdicts" },
         { label: "Reports", href: "/product/reports" },
         { label: "Pricing", href: "/pricing" },
       ],
@@ -127,7 +127,7 @@ export const footer = {
         { label: "Changelog", href: "/changelog" },
         { label: "Blog", href: "/blog" },
           { label: "Integrations", href: "/integrations" },
-        { label: "Task packs", href: "/templates" },
+        { label: "Templates", href: "/templates" },
       ],
     },
     {
@@ -143,11 +143,11 @@ export const footer = {
 
 /** Accessible descriptions of each mockup (role="img"). */
 export const labels = {
-  hero: "The Warg app, live: four tasks with their verdicts, the refund task clearing its bar on graded cases, then one case with the team and the AI side by side. You can use it.",
-  lastMonth: "Warg's past cases: last month's closed cases imported for four tasks, each with a first verdict, then the refund task at go.",
-  beside: "One damage claim handled twice: the team's steps and the AI's captured steps side by side, with the reserve the AI set differing from what really happened.",
-  graded: "Cases changed after closing: a refund the team issued was reversed, so the team's answer is graded wrong and the AI's right.",
-  verdict: "Warg's report: which tasks are ready to hand over, which are not yet and what each would take, and the export a risk team signs.",
+  hero: "The Warg app, live: four workflows with their readiness, refund requests reaching its accuracy target, then one case with the team and the agent side by side. You can use it.",
+  lastMonth: "Warg importing last month's closed cases for four workflows, each with a first accuracy report, then refund requests ready to automate.",
+  beside: "One damage claim handled twice: the team's steps and the agent's captured steps side by side, with the reserve the agent set differing from the real outcome.",
+  graded: "Cases that changed after closing: a refund the team issued was reversed, so the team's decision is scored as an error and the agent's as correct.",
+  verdict: "Warg's readiness report: which workflows are ready to automate, which are not and what each needs, exported for the risk team to sign.",
   approvals: "Warg suggesting a higher refund limit for the support agent, with its evidence, and Maya Chen raising it in two clicks.",
   agents: "AI agents from different vendors in one list in Warg, under one set of rules, narrowed to the ones being watched.",
   money: "Warg flagging a refund Stripe paid twice, and Leah Novak opening it and marking it explained with a reason.",
@@ -169,45 +169,33 @@ export const labels = {
 };
 
 export const download = {
-  title: "Warg for Mac is coming soon.",
-  line: "A native app for approvals, the record and your agents. Until it ships, Warg runs in your browser and in Slack.",
-  open: { label: "Open Warg in your browser", href: "/tasks" },
+  title: "Warg for Mac is coming soon",
+  line: "A native app for your workflows, cases and reports. Until then, Warg runs in your browser.",
+  open: { label: "Open Warg", href: "/tasks" },
   soon: "Coming soon",
   soonMac: "Mac app coming soon",
-  surfacesTitle: "Use Warg everywhere you decide",
-  surfacesLine: "One record of the money your agents move, on every surface.",
+  surfacesTitle: "Use Warg where you work",
+  surfacesLine: "Readiness for every workflow, on every device.",
   surfaces: [
-    { id: "desktop", title: "Desktop", line: "The queue, the record and your agents in a native app for macOS, with keyboard shortcuts for every decision.", cta: "Download for macOS", soon: true, href: "" },
-    { id: "mobile", title: "Mobile", line: "Approve or reject from a notification, with the agent's case and the policy that held it.", cta: "Get the iPhone app", soon: true, href: "" },
-    { id: "web", title: "Web", line: "Everything Warg does, in your browser today. Nothing to install.", cta: "Open Warg", soon: false, href: "/tasks" },
-    { id: "slack", title: "Slack", line: "Decide in the thread where your team already works. Every decision lands on the record.", cta: "Connect Slack", soon: false, href: "/settings/integrations" },
+    { id: "desktop", title: "Desktop", line: "Workflows, cases and reports in a native macOS app, with keyboard shortcuts throughout.", cta: "Download for macOS", soon: true, href: "" },
+    { id: "mobile", title: "Mobile", line: "Readiness changes and new reports, as notifications.", cta: "Get the iPhone app", soon: true, href: "" },
+    { id: "web", title: "Web", line: "The full product in your browser today. Nothing to install.", cta: "Open Warg", soon: false, href: "/tasks" },
+    { id: "slack", title: "Slack", line: "A message in your channel when a workflow's readiness changes.", cta: "Coming soon", soon: true, href: "" },
   ],
 };
 
 export const contact = {
   title: "Talk to us.",
-  line: "Tell us which work you would like AI to take over. We reply within one business day.",
-  fields: { name: "Name", email: "Work email", company: "Company", agents: "Agents you run", message: "Which task would you like to test first?" },
+  line: "Tell us which workflows you are evaluating for automation. We reply within one business day.",
+  fields: { name: "Name", email: "Work email", company: "Company", agents: "Agents you run", message: "Which workflow would you like to evaluate first?" },
   agentsOptions: ["1 to 2", "3 to 10", "More than 10", "Not yet, planning"],
   submit: "Send",
   sending: "Sending",
   thanks: "Thanks. We will reply within one business day.",
   notSent: "This did not go through, and nothing was sent. Please try again in a moment.",
   other: [
-    { title: "Run Warg in your browser", line: "Four tasks graded on a sample company's real-shaped cases. Nothing to install.", link: "Open Warg", href: "/tasks" },
+    { title: "Try the demo", line: "Four workflows scored on a sample company's data. Nothing to install.", link: "Open the demo", href: "/tasks" },
     { title: "Security review", line: "Questions about data handling, access and compliance for your security team.", link: "Ask our team", href: "/contact?source=security" },
-  ],
-};
-
-/** "Fits how you work", the four-card section after the features (in the shape of Cursor's "Powerful, yet flexible"). */
-export const flexible: { title: string; line: string; cards: { id: string; title: string; line: string; link?: string; doc?: string }[] } = {
-  title: "Set it up once.",
-  line: "Then let Warg run the way your team already works.",
-  cards: [
-    { id: "setup", title: "Four steps to running", line: "Each one ticks itself off when you do it.", link: "Quickstart", doc: "quickstart" },
-    { id: "health", title: "Know when a connection breaks", line: "What failed, in plain words, and how to fix it.", link: "Connections", doc: "money/systems" },
-    { id: "command", title: "Press ⌘K to find anything", line: "From any screen, ⌘K opens search across actions, customers, agents and policies. Ctrl K on Windows." },
-    { id: "pause", title: "Stop everything at once", line: "Every agent or one action type, with the reason on record.", link: "Pausing", doc: "agents/pause" },
   ],
 };
 
@@ -221,18 +209,18 @@ export const pricing = {
   yearly: "Yearly",
   plansTitle: "Plans",
   plans: [
-    { id: "pilot", name: "Pilot", badge: "Start here", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Includes:", items: ["One task, on last month's closed cases", "Every case graded by what really happened", "A first verdict your risk team can sign"], cta: { label: "Start a pilot", href: "/contact?source=pilot" }, primary: true },
-    { id: "team", name: "Team", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Pilot, plus:", items: ["Live cases in shadow, beside your team", "A verdict for every task you test", "Reports to sign, for every task"], cta: { label: "Contact us", href: "/contact" } },
+    { id: "pilot", name: "Pilot", badge: "Start here", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Includes:", items: ["One workflow, on last month's closed cases", "Every decision scored against real outcomes", "A go-live recommendation your risk team can sign"], cta: { label: "Start a pilot", href: "/contact?source=pilot" }, primary: true },
+    { id: "team", name: "Team", price: { monthly: "Contact us", yearly: "Contact us" }, unit: "", intro: "Everything in Pilot, plus:", items: ["Shadow mode on live work", "Readiness for every workflow you test", "Audit-ready reports"], cta: { label: "Contact us", href: "/contact" } },
     { id: "enterprise", name: "Enterprise", price: { monthly: "Custom", yearly: "Custom" }, unit: "", intro: "Everything in Team, plus:", items: ["SAML and SCIM", "Data residency", "A named contact"], cta: { label: "Contact us", href: "/contact" } },
   ],
-  note: "Priced per task tested. Cases, people and agents are never counted.",
+  note: "Priced per workflow. No per-seat or per-case fees.",
 };
 
 /** The download page, in the shape of Cursor's: the app icon, the latest version, a card per platform. */
 export const downloadPage = {
   title: "Download Warg",
   line: "Coming soon for macOS, Windows and Linux. Warg runs in your browser today.",
-  open: { label: "Open Warg in your browser", href: "/tasks" },
+  open: { label: "Open Warg", href: "/tasks" },
   version: "1.0",
   versionBadge: "Coming soon",
   platforms: [
@@ -241,8 +229,8 @@ export const downloadPage = {
     { id: "linux", name: "Linux", rows: ["Linux .deb (x64)", "Linux .deb (ARM64)", "Linux AppImage (x64)"] },
   ],
   soon: "Soon",
-  today: { title: "Use Warg today", items: [{ name: "Web", line: "Everything Warg does, in your browser.", href: "/tasks", cta: "Open Warg" }, { name: "Slack", line: "Approve from the thread where your team works.", href: "/settings/integrations", cta: "Connect Slack" }] },
+  today: { title: "Use Warg today", items: [{ name: "Web", line: "The full product, in your browser.", href: "/tasks", cta: "Open Warg" }] },
   notes: { label: "See what's new", href: "/changelog" },
 };
 
-export const footerLine = "Hand over the work that is ready. Keep the rest.";
+export const footerLine = "Automate with evidence";
