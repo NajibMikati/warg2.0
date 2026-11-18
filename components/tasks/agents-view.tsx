@@ -57,12 +57,12 @@ function AgentRow({ agent, tasks, selected }: { agent: Agent; tasks: TaskView[];
             ))}
           </div>
           <VDivider className="h-10 max-lg:hidden" />
-          <InlineMetric className="max-lg:hidden" value={`${go} of ${tasks.length}`} label="Tasks at go" />
+          <InlineMetric className="max-lg:hidden" value={`${go} of ${tasks.length}`} label="Workflows ready" />
           <VDivider className="h-10 max-lg:hidden" />
-          <InlineMetric className="max-lg:hidden" value={formatCount(graded)} label="Cases graded" />
+          <InlineMetric className="max-lg:hidden" value={formatCount(graded)} label="Cases scored" />
         </div>
       ) : (
-        <span className="shrink-0 text-small text-ink-secondary">Not tested on a task yet</span>
+        <span className="shrink-0 text-small text-ink-secondary">Not tested yet</span>
       )}
     </li>
   );
@@ -91,7 +91,7 @@ export function AgentsView() {
         {agents.length ? (
           <>
             <p className="mb-4 text-body text-ink-secondary">
-              {live ? "The AI your workspace has connected." : `${tested} of ${agents.length} agents are being tested on a task.`} Each one works real cases in shadow, beside the team, and is graded by what really happened.
+              {live ? "The AI your workspace has connected." : `${tested} of ${agents.length} agents are being tested.`} Each runs in shadow mode on real cases and is scored against real outcomes.
             </p>
             <ul className="flex flex-col gap-2">{rows.map((a) => <AgentRow key={a.id} agent={a} tasks={tasksOf(tasks, a.id)} selected={selected === a.id} />)}</ul>
             <p className="mt-4 flex items-center gap-1.5 text-small text-ink-secondary max-md:hidden"><Kbd>J</Kbd><Kbd>K</Kbd> to move, <Kbd>Enter</Kbd> to open</p>
@@ -116,7 +116,7 @@ export function AgentView({ id }: { id: string }) {
   const { data: tasks, error } = useTasks();
   const agent = getAgent(id);
   if (!agent) return <><PageHeader title="Agent" /><InlineState className="px-4 py-12" title="No such agent." description={<Link href="/agents" className="underline">Every agent</Link>} /></>;
-  if (error) return <><PageHeader title={agent.name} /><InlineState className="px-4 py-12" title="Tasks did not load." description="Check your connection and reload the page." /></>;
+  if (error) return <><PageHeader title={agent.name} /><InlineState className="px-4 py-12" title="Workflows did not load." description="Check your connection and reload the page." /></>;
   if (!tasks) return <PageLoading title={agent.name} />;
   const mine = tasksOf(tasks, agent.id);
   const vendor = getVendor(agent.vendorId)?.name;
@@ -139,7 +139,7 @@ export function AgentView({ id }: { id: string }) {
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <section className="px-8 py-6 max-md:px-4">
-          <h2 className="mb-3 text-heading font-semibold text-ink">Tasks it is tested on</h2>
+          <h2 className="mb-3 text-heading font-semibold text-ink">Workflows it is tested on</h2>
           {mine.length ? (
             <ul className="flex flex-col gap-3">
               {mine.map((t) => (
@@ -153,13 +153,13 @@ export function AgentView({ id }: { id: string }) {
                   <p className="mt-2 text-body text-ink-secondary">{verdictSentence(t)}</p>
                   <RateMeter verdict={t.verdict} className="mt-2" />
                   <p className="mt-6 text-small text-ink-secondary">
-                    Team right {pct(t.verdict.teamRate)} by the same outcomes, {formatCount(t.verdict.open)} cases still open.
+                    Team accuracy {pct(t.verdict.teamRate)}, {formatCount(t.verdict.open)} cases awaiting an outcome.
                   </p>
                 </li>
               ))}
             </ul>
           ) : (
-            <InlineState className="rounded-card border border-border py-10" title={`${agent.name} is not tested on a task yet.`} description="Import last month's cases with its answers, or shadow it on live cases from your code." />
+            <InlineState className="rounded-card border border-border py-10" title={`${agent.name} is not tested on a workflow yet.`} description="Import last month's cases with its answers, or shadow it on live cases from your code." />
           )}
         </section>
         <section className="px-8 pb-8 max-md:px-4">

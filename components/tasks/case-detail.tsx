@@ -150,7 +150,7 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
       <div className="min-h-0 flex-1 overflow-y-auto">
         {c.outcome?.changed && (
           <Banner tone="neutral" bleed icon={<History aria-hidden />}>
-            <b className="font-medium">Changed after closing.</b> {c.outcome.changed}. Both sides are graded against the final outcome, so this changed the grades.
+            <b className="font-medium">Changed after closing.</b> {c.outcome.changed}. Both sides are scored against the final outcome, so the scores changed.
           </Banner>
         )}
         <div className="flex flex-col gap-6 px-8 py-6 max-md:px-4">
@@ -168,7 +168,7 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
                     ))}
                   </dl>
                 ) : (
-                  <p className="mt-1 text-body text-ink-secondary">This case is still open. It is graded once its outcome reaches {task.reads?.outcomes ?? "the system of record"}.</p>
+                  <p className="mt-1 text-body text-ink-secondary">This case is still open. It is scored once its outcome reaches {task.reads?.outcomes ?? "the system of record"}.</p>
                 )}
               </div>
               <div className="flex items-center gap-4">
@@ -178,16 +178,16 @@ function CaseBody({ c, task }: { c: CaseView; task: TaskView }) {
             </div>
             {g.status === "graded" && g.where && (
               <p className="mt-3 border-t border-border pt-3 text-small text-ink-secondary">
-                The AI first went wrong at <b className="font-medium text-ink">{stepLabel(g.where).toLowerCase()}</b>, on {g.aiMisses.join(" and ")}.
+                The agent first went wrong at <b className="font-medium text-ink">{stepLabel(g.where).toLowerCase()}</b>, on {g.aiMisses.join(" and ")}.
               </p>
             )}
           </section>
           <div className="grid grid-cols-2 gap-4 max-lg:grid-cols-1">
             <Track title="The team" icon={<Users />} steps={c.team} task={task} right={right} note="Ran as usual" />
-            <Track title="The AI" icon={<Bot />} steps={c.ai} task={task} right={right} note="Captured, never sent" />
+            <Track title="The agent" icon={<Bot />} steps={c.ai} task={task} right={right} note="Captured, never sent" />
           </div>
           <p className="flex items-center gap-2 text-small text-ink-secondary">
-            <Lock className="size-3.5" aria-hidden /> The AI&apos;s actions on this case were answered as the real system would, and reached no customer and no live system. Every step is on the record.
+            <Lock className="size-3.5" aria-hidden /> Agent actions on this case were simulated and never reached a customer or a live system. Every step is recorded in the audit log.
           </p>
         </div>
       </div>

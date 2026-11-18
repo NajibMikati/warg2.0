@@ -395,8 +395,8 @@ const tasksHeroTour: TourStep[] = [
   { find: (d) => taskRow(d, /^Refund requests/), act: "hover", wait: 1100 },
   { find: (d) => taskRow(d, /^Damage claims/), act: "hover", wait: 1100 },
   { find: (d) => byText(d, "#main a", /^Refund requests$/), act: "click", wait: 1200 },
-  { find: (d) => smallest(d, "#main div", /^Go\. The AI was right/), act: "hover", wait: 1600 },
-  { find: (d) => smallest(d, "#main span", /cleared the/), act: "hover", wait: 1300 },
+  { find: (d) => smallest(d, "#main div", /^Ready\. The agent was right/), act: "hover", wait: 1600 },
+  { find: (d) => smallest(d, "#main span", /reached the/), act: "hover", wait: 1300 },
   { find: (d) => navLink(d, "/cases"), act: "click", wait: 1000 },
   // The newest cases are still open. Open the first where a side was wrong, so the case shows what grading found.
   { find: (d) => [...d.querySelectorAll("#main tbody tr")].find((t) => /Wrong/.test(t.textContent ?? "")), act: "scroll", wait: 600 },
@@ -412,7 +412,7 @@ const pastCasesTour: TourStep[] = [
   { find: (d) => byText(d, "#main li", /^Refund requests/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Refund requests/) }, wait: 1500 },
   { find: (d) => byText(d, "#main li", /^Damage claims/), act: "hover", shot: { zoom: 1.3, find: (d) => byText(d, "#main li", /^Damage claims/) }, wait: 1500 },
   { find: (d) => byText(d, "#main a", /^Refund requests$/), act: "click", shot: "wide", wait: 1200 },
-  { find: (d) => smallest(d, "#main div", /^Go\. The AI was right/), act: "hover", wait: 1600 },
+  { find: (d) => smallest(d, "#main div", /^Ready\. The agent was right/), act: "hover", wait: 1600 },
 ];
 
 /** Beside your team: one claim, the team's steps and the AI's, and where the AI's reserve differs from the outcome. */
@@ -435,27 +435,27 @@ const gradedTour: TourStep[] = [
 
 /** A verdict you can sign: every task, go or not yet, and the export a risk team signs. */
 const verdictTour: TourStep[] = [
-  { find: (d) => smallest(d, "#main p", /ready to hand over\./), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "#main p", /ready to hand over\./)) }, wait: 1500 },
-  { find: (d) => smallest(d, "#main p", /short of your/), act: "hover", scroll: true, shot: "wide", wait: 1500 },
-  { find: (d) => smallest(d, "#main p", /more cases will not get there/), act: "hover", scroll: true, wait: 1500 },
-  { find: (d) => button(d, /^Export to sign$/), act: "hover", shot: { zoom: 1.4, find: (d) => button(d, /^Export to sign$/) }, wait: 1600 },
+  { find: (d) => smallest(d, "#main p", /ready to automate\./), act: "hover", shot: { zoom: 1.25, find: (d) => region(smallest(d, "#main p", /ready to automate\./)) }, wait: 1500 },
+  { find: (d) => smallest(d, "#main p", /below the .* target\. About/), act: "hover", scroll: true, shot: "wide", wait: 1500 },
+  { find: (d) => smallest(d, "#main p", /Fix the steps where it fails/), act: "hover", scroll: true, wait: 1500 },
+  { find: (d) => button(d, /^Export report$/), act: "hover", shot: { zoom: 1.4, find: (d) => button(d, /^Export report$/) }, wait: 1600 },
 ];
 
 /** Grading, for its product page: the task the AI is not ready for, and where it fails. */
 const failuresTour: TourStep[] = [
-  { find: (d) => smallest(d, "#main div", /^Not yet\. The AI was right/), act: "hover", wait: 1400 },
-  { find: (d) => smallest(d, "#main h2", /^Where the AI fails$/), act: "hover", shot: { zoom: 1.3, find: (d) => region(smallest(d, "#main li", /^Set reserve/)) }, wait: 1800 },
-  { find: (d) => smallest(d, "#main h2", /^Where a side was wrong$/), act: "hover", scroll: true, shot: "wide", wait: 1200 },
+  { find: (d) => smallest(d, "#main div", /^Not ready\. The agent was right/), act: "hover", wait: 1400 },
+  { find: (d) => smallest(d, "#main h2", /^Where the agent fails$/), act: "hover", shot: { zoom: 1.3, find: (d) => region(smallest(d, "#main li", /^Set reserve/)) }, wait: 1800 },
+  { find: (d) => smallest(d, "#main h2", /^Cases with errors$/), act: "hover", scroll: true, shot: "wide", wait: 1200 },
   { find: (d) => firstIn(d, "#main tbody tr a"), act: "click", wait: 1200 },
   { find: (d) => badge(d, /^Differs from the outcome$/), act: "hover", wait: 1500 },
 ];
 
 /** Verdicts, for its product page: a task that needs more cases, and how many. */
 const neededTour: TourStep[] = [
-  { find: (d) => smallest(d, "#main div", /^Not yet\. The AI was right/), act: "hover", shot: { zoom: 1.25 }, wait: 1800 },
-  { find: (d) => smallest(d, "#main h2", /^The evidence against the bar$/), act: "hover", shot: "wide", wait: 1200 },
-  { find: (d) => smallest(d, "#main h3", /^Lowest supported rate, week by week$/), act: "hover", scroll: true, wait: 1600 },
-  { find: (d) => button(d, /^Export verdict$/), act: "hover", wait: 1200 },
+  { find: (d) => smallest(d, "#main div", /^Not ready\. The agent was right/), act: "hover", shot: { zoom: 1.25 }, wait: 1800 },
+  { find: (d) => smallest(d, "#main h2", /^Accuracy against target$/), act: "hover", shot: "wide", wait: 1200 },
+  { find: (d) => smallest(d, "#main h3", /^Proven accuracy by week$/), act: "hover", scroll: true, wait: 1600 },
+  { find: (d) => button(d, /^Export report$/), act: "hover", wait: 1200 },
 ];
 
 export const tours = {

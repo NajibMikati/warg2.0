@@ -109,11 +109,11 @@ export const stepLabel = (action: string) => (action.startsWith("missing ") ? `N
 export function verdictSentence(t: Pick<TaskView, "verdict" | "noun" | "name">) {
   const v = t.verdict;
   const noun = t.noun ?? "case";
-  if (!v.graded) return "No graded cases yet. Import last month's closed cases to get a first verdict.";
-  const right = `The AI was right on ${v.aiRight.toLocaleString("en-US")} of ${v.graded.toLocaleString("en-US")} ${noun}s (${pct(v.rate)}).`;
-  if (v.verdict === "go") return `${right} The evidence supports at least ${pct(v.lower)}, which clears your ${pct(v.bar, 0)} bar.`;
-  if (v.needed === null) return `${right} That is below your ${pct(v.bar, 0)} bar, so more cases will not get there. Fix where it fails first.`;
-  return `${right} The evidence supports at least ${pct(v.lower)}, short of your ${pct(v.bar, 0)} bar. About ${v.needed.toLocaleString("en-US")} more cases at this rate would clear it.`;
+  if (!v.graded) return "No scored cases yet. Import last month's closed cases to get a first report.";
+  const right = `The agent was right on ${v.aiRight.toLocaleString("en-US")} of ${v.graded.toLocaleString("en-US")} ${noun}s (${pct(v.rate)}).`;
+  if (v.verdict === "go") return `${right} Proven accuracy is ${pct(v.lower)}, above the ${pct(v.bar, 0)} target.`;
+  if (v.needed === null) return `${right} That is below the ${pct(v.bar, 0)} target. Fix the steps where it fails before testing further.`;
+  return `${right} Proven accuracy is ${pct(v.lower)}, below the ${pct(v.bar, 0)} target. About ${v.needed.toLocaleString("en-US")} more cases at this rate would reach it.`;
 }
 
 /**

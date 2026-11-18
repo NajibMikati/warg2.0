@@ -18,7 +18,7 @@ import { ImportFlow } from "./import-flow";
 export function PastCases() {
   const live = useLive();
   const { data: tasks, error } = useTasks();
-  if (error) return <><PageHeader title="Past cases" /><InlineState className="px-4 py-12" title="Tasks did not load." description="Check your connection and reload the page." /></>;
+  if (error) return <><PageHeader title="Past cases" /><InlineState className="px-4 py-12" title="Workflows did not load." description="Check your connection and reload the page." /></>;
   if (!tasks) return <PageLoading title="Past cases" />;
   const imports = live ? [] : demoImports();
   return (
@@ -46,7 +46,7 @@ export function PastCases() {
                       </div>
                     </div>
                     <div className="text-small text-ink-secondary">
-                      First verdict: AI right <b className="tabular font-medium text-ink">{pct(i.verdict.rate)}</b>, at least {pct(i.verdict.lower)}
+                      First report: <b className="tabular font-medium text-ink">{pct(i.verdict.rate)}</b> accuracy, {pct(i.verdict.lower)} proven
                     </div>
                     <VerdictBadge verdict={i.verdict} />
                   </li>

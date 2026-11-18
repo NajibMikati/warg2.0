@@ -17,7 +17,7 @@ export const APP_HOME = "/tasks";
  * cases, last month's closed cases; Report, the verdict a risk team signs. Agents stays: it is what is being tested.
  */
 export const mainNav: NavItem[] = [
-  { href: "/tasks", label: "Tasks", icon: ListChecks, shortcut: "G T" },
+  { href: "/tasks", label: "Workflows", icon: ListChecks, shortcut: "G T" },
   { href: "/cases", label: "Cases", icon: ScrollText, shortcut: "G C" },
   { href: "/past-cases", label: "Past cases", icon: History, shortcut: "G P" },
   { href: "/reports", label: "Report", icon: FileText, shortcut: "G R" },

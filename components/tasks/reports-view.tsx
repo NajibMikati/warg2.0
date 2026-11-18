@@ -24,8 +24,8 @@ export function ReportsView() {
     <>
       <PageHeader
         title="Report"
-        count={`${go.length} of ${tasks.length} at go`}
-        actions={<Button variant="primary" icon={<Download />} disabled={!tasks.length} onClick={() => void exportVerdictPdf(tasks, getWorkspace().name, "warg-verdicts.pdf")}>Export to sign</Button>}
+        count={`${go.length} of ${tasks.length} ready`}
+        actions={<Button variant="primary" icon={<Download />} disabled={!tasks.length} onClick={() => void exportVerdictPdf(tasks, getWorkspace().name, "warg-readiness-report.pdf")}>Export report</Button>}
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {!tasks.length ? (
@@ -34,10 +34,10 @@ export function ReportsView() {
           <article className="mx-auto flex max-w-3xl flex-col gap-8 px-8 py-8 max-md:px-4">
             <header>
               <p className="text-small text-ink-secondary">{getWorkspace().name}</p>
-              <h2 className="mt-1 text-greeting font-semibold text-ink text-balance">Which work AI can take over</h2>
+              <h2 className="mt-1 text-greeting font-semibold text-ink text-balance">Workflow readiness</h2>
               <p className="mt-3 text-body text-ink-secondary">
-                {go.length ? `${go.map((t) => t.name).join(" and ")} ${go.length === 1 ? "is" : "are"} ready to hand over.` : "No task is ready to hand over yet."}{" "}
-                {tasks.length - go.length ? `${tasks.length - go.length} ${tasks.length - go.length === 1 ? "is" : "are"} not yet, and below is what each would take.` : ""}
+                {go.length ? `${go.map((t) => t.name).join(" and ")} ${go.length === 1 ? "is" : "are"} ready to automate.` : "No workflow is ready to automate yet."}{" "}
+                {tasks.length - go.length ? `${tasks.length - go.length} ${tasks.length - go.length === 1 ? "is" : "are"} not ready yet. Details for each are below.` : ""}
               </p>
             </header>
             {tasks.map((t) => (
@@ -49,9 +49,9 @@ export function ReportsView() {
                 <p className="text-body text-ink">{verdictSentence(t)}</p>
                 <RateMeter verdict={t.verdict} className="mt-1" />
                 <dl className="mt-6 grid grid-cols-3 gap-x-6 gap-y-2 text-small max-md:grid-cols-1">
-                  <div><dt className="text-ink-secondary">Cases graded</dt><dd className="tabular text-ink">{formatCount(t.verdict.graded)}</dd></div>
-                  <div><dt className="text-ink-secondary">Team right, same outcomes</dt><dd className="tabular text-ink">{pct(t.verdict.teamRate)}</dd></div>
-                  <div><dt className="text-ink-secondary">Where the AI fails most</dt><dd className="text-ink">{t.verdict.failures[0] ? `${stepLabel(t.verdict.failures[0].where)}, ${formatCount(t.verdict.failures[0].cases)} cases` : "Nowhere yet"}</dd></div>
+                  <div><dt className="text-ink-secondary">Cases scored</dt><dd className="tabular text-ink">{formatCount(t.verdict.graded)}</dd></div>
+                  <div><dt className="text-ink-secondary">Team accuracy</dt><dd className="tabular text-ink">{pct(t.verdict.teamRate)}</dd></div>
+                  <div><dt className="text-ink-secondary">Most common failure</dt><dd className="text-ink">{t.verdict.failures[0] ? `${stepLabel(t.verdict.failures[0].where)}, ${formatCount(t.verdict.failures[0].cases)} cases` : "Nowhere yet"}</dd></div>
                 </dl>
               </section>
             ))}

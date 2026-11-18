@@ -15,7 +15,7 @@ const PAGE = 100;
 
 const FILTERS = {
   all: { label: "All", test: () => true },
-  ai_wrong: { label: "AI wrong", test: (c: CaseView) => c.grade.status === "graded" && c.grade.ai === "wrong" },
+  ai_wrong: { label: "Agent wrong", test: (c: CaseView) => c.grade.status === "graded" && c.grade.ai === "wrong" },
   team_wrong: { label: "Team wrong", test: (c: CaseView) => c.grade.status === "graded" && c.grade.team === "wrong" },
   changed: { label: "Changed after closing", test: (c: CaseView) => Boolean(c.outcome?.changed) },
   open: { label: "Open", test: (c: CaseView) => c.grade.status === "open" },
@@ -68,12 +68,12 @@ export function CasesView() {
         <Menu>
           <MenuTrigger asChild>
             <FilterPill dropdown icon={<ListChecks />} pressed={task !== "all"}>
-              {task === "all" ? "Task" : name(task)}
+              {task === "all" ? "Workflow" : name(task)}
             </FilterPill>
           </MenuTrigger>
           <MenuContent align="end" width={220}>
             <MenuRadioGroup value={task} onValueChange={(v) => set("task", v)}>
-              <MenuRadioItem value="all">Every task</MenuRadioItem>
+              <MenuRadioItem value="all">Every workflow</MenuRadioItem>
               {tasks.map((t) => (
                 <MenuRadioItem key={t.id} value={t.id}>{t.name}</MenuRadioItem>
               ))}

@@ -51,13 +51,13 @@ export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; 
               autoFocus
               value={q}
               onValueChange={setQ}
-              placeholder="Search tasks and agents"
+              placeholder="Search workflows and agents"
               className="h-full w-full bg-transparent text-body text-ink outline-none placeholder:text-ink-tertiary"
             />
             <Kbd>Esc</Kbd>
           </div>
           <Command.List className="max-h-96 overflow-y-auto p-1.5 pb-2">
-            <Command.Empty className="px-3 py-6 text-center text-body text-ink-secondary">No results. Try a task or an agent.</Command.Empty>
+            <Command.Empty className="px-3 py-6 text-center text-body text-ink-secondary">No results. Try a workflow or an agent.</Command.Empty>
             <Command.Group heading="Go to" className={groupCls}>
               {mainNav.map((n) => (
                 <Command.Item key={n.href} value={`Go to ${n.label}`} onSelect={() => go(n.href)} className={itemCls}>
@@ -67,12 +67,12 @@ export function CommandDialog({ open, onOpenChange, instant }: { open: boolean; 
                 </Command.Item>
               ))}
             </Command.Group>
-            <Command.Group heading="Tasks" className={groupCls}>
+            <Command.Group heading="Workflows" className={groupCls}>
               {tasks.map((t) => (
-                <Command.Item key={t.id} value={`${t.name} task`} onSelect={() => go(`/tasks/${t.id}`)} className={itemCls}>
+                <Command.Item key={t.id} value={`${t.name} workflow`} onSelect={() => go(`/tasks/${t.id}`)} className={itemCls}>
                   <ListChecks aria-hidden strokeWidth={1.5} />
                   <span className="flex-1">{t.name}</span>
-                  <span className="text-small text-ink-secondary">{t.verdict.verdict === "go" ? "Go" : "Not yet"}</span>
+                  <span className="text-small text-ink-secondary">{t.verdict.verdict === "go" ? "Ready" : "Not ready"}</span>
                 </Command.Item>
               ))}
             </Command.Group>

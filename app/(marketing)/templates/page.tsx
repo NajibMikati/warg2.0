@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/landing/site-header/site-header";
 import { breadcrumbs, jsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Task packs: where to start testing AI on real work",
+  title: "Workflow templates for AI agent testing",
   description: "Refund requests, IT access, invoice matching and damage claims: what each is graded on, a bar to start with, and a starter file.",
   path: "/templates",
 });
@@ -13,7 +13,7 @@ export const metadata: Metadata = pageMetadata({
 export default function TemplatesPage() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs([{ name: "Task packs", path: "/templates" }])) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbs([{ name: "Templates", path: "/templates" }])) }} />
       <SiteHeader />
       <main>
         <TaskPacksView />

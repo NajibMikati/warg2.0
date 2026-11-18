@@ -12,8 +12,8 @@ type Row = { name: string; line: string; status: "Supported" | "Planned" };
 const groups: { id: string; title: string; sub: string; rows: Row[] }[] = [
   {
     id: "today",
-    title: "Works today.",
-    sub: "Every connection below reaches Warg through one of these.",
+    title: "Available now",
+    sub: "Every integration below connects through one of these.",
     rows: [
       { name: "A file of past cases", line: "CSV or JSON, one case per row: the team's answer, the AI's, and what really happened. Graded in your browser before it is imported.", status: "Supported" },
       { name: "TypeScript SDK", line: "shadow() wraps the tools your agent already has. Writes are captured and answered, never run; reads run as today.", status: "Supported" },
@@ -22,8 +22,8 @@ const groups: { id: string; title: string; sub: string; rows: Row[] }[] = [
   },
   {
     id: "ai",
-    title: "The AI being tested.",
-    sub: "Any agent whose tools your code calls can be shadowed today with the SDK. Native connections are planned.",
+    title: "AI agents",
+    sub: "Any agent can run in shadow mode today through the SDK. Native integrations are on the roadmap.",
     rows: [
       { name: "Decagon", line: "Shadow Decagon agents on real conversations.", status: "Planned" },
       { name: "Sierra", line: "Shadow Sierra voice and chat agents.", status: "Planned" },
@@ -33,8 +33,8 @@ const groups: { id: string; title: string; sub: string; rows: Row[] }[] = [
   },
   {
     id: "cases",
-    title: "Where cases come from.",
-    sub: "Read-only, beside the systems that already receive each case.",
+    title: "Case sources",
+    sub: "Read-only connections to the systems where work arrives.",
     rows: [
       { name: "Zendesk", line: "New and closed tickets as cases.", status: "Planned" },
       { name: "Salesforce", line: "Cases and their history.", status: "Planned" },
@@ -43,8 +43,8 @@ const groups: { id: string; title: string; sub: string; rows: Row[] }[] = [
   },
   {
     id: "outcomes",
-    title: "Where outcomes come from.",
-    sub: "What the business ended up with once a case closed: the right answer each side is graded against.",
+    title: "Outcome sources",
+    sub: "Systems of record that provide the ground truth each decision is scored against.",
     rows: [
       { name: "Stripe", line: "What was really refunded, and whether it was reversed.", status: "Planned" },
       { name: "Shopify", line: "Orders, returns and credits as they stood at close.", status: "Planned" },
@@ -60,9 +60,9 @@ export function IntegrationsView() {
     <>
       <section className="landing-hero landing-container" aria-labelledby="page-title">
         <h1 id="page-title" className="journal-title">Integrations</h1>
-        <p className="journal-sub">Three connections, each read-only toward the work as it runs today: the AI being tested, where cases come from, and where outcomes come from. None sits in the path of the work, so none can slow it down or break it.</p>
+        <p className="journal-sub">Warg connects to your agents, the systems where cases arrive, and the systems of record that hold the outcome. Every connection is read-only and sits outside your production path.</p>
         <div className="landing-hero__ctas mt-8">
-          <Link href="/past-cases" className="pill pill--filled pill--lg">Start with a file</Link>
+          <Link href="/past-cases" className="pill pill--filled pill--lg">Try with your data</Link>
           <Link href={`${docsHref}/first-verdict`} className="pill pill--soft pill--lg">The quickstart →</Link>
         </div>
       </section>
@@ -72,7 +72,7 @@ export function IntegrationsView() {
             {g.rows.map((r) => (
               <li key={r.name}>
                 <div className="tpl-card">
-                  <span className="tpl-card__meta">{r.status === "Supported" ? "Works today" : "Planned"}</span>
+                  <span className="tpl-card__meta">{r.status === "Supported" ? "Available" : "Coming soon"}</span>
                   <span className="tpl-card__title">{r.name}</span>
                   <span className="tpl-card__body">{r.line}</span>
                 </div>
@@ -81,7 +81,7 @@ export function IntegrationsView() {
           </ul>
         </Section>
       ))}
-      <Section id="int-ask" title="Need another system?" sub="Tell us where your cases and outcomes live, and we will tell you plainly whether it works today.">
+      <Section id="int-ask" title="Need a different integration" sub="Tell us which systems you use and we will confirm what is supported today.">
         <Link href="/contact?source=integrations" className="pill pill--soft pill--lg">Contact us</Link>
       </Section>
     </>

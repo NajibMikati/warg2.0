@@ -10,9 +10,9 @@ import { pct, type Grade, type Verdict } from "@/lib/tasks";
 export function VerdictBadge({ verdict, className }: { verdict: Pick<Verdict, "verdict" | "graded">; className?: string }) {
   if (!verdict.graded) return <Badge icon={<CircleDashed aria-hidden />} className={className}>No cases yet</Badge>;
   return verdict.verdict === "go" ? (
-    <Badge tone="approved" icon={<CheckCircle2 aria-hidden />} className={className}>Go</Badge>
+    <Badge tone="approved" icon={<CheckCircle2 aria-hidden />} className={className}>Ready</Badge>
   ) : (
-    <Badge tone="waiting" icon={<Clock3 aria-hidden />} className={className}>Not yet</Badge>
+    <Badge tone="waiting" icon={<Clock3 aria-hidden />} className={className}>Not ready</Badge>
   );
 }
 
@@ -30,7 +30,7 @@ export function RateMeter({ verdict, className, compact }: { verdict: Pick<Verdi
   const lo = Math.min(0.9, Math.floor((Math.min(verdict.lower, verdict.bar) - 0.02) * 50) / 50);
   const at = (x: number) => `${Math.max(0, Math.min(1, (x - lo) / (1 - lo))) * 100}%`;
   const go = verdict.verdict === "go";
-  const label = `Right ${pct(verdict.rate)} of the time. The evidence supports at least ${pct(verdict.lower)}. The bar is ${pct(verdict.bar, 0)}.`;
+  const label = `Accuracy ${pct(verdict.rate)}, proven ${pct(verdict.lower)}, target ${pct(verdict.bar, 0)}.`;
   return (
     <Tooltip content={label}>
       <div role="img" aria-label={label} className={cn("relative w-full", compact ? "h-6" : "h-9", className)}>
@@ -45,7 +45,7 @@ export function RateMeter({ verdict, className, compact }: { verdict: Pick<Verdi
         {!compact && (
           <>
             <span className={cn("absolute top-6 whitespace-nowrap text-micro text-accent", (1 - verdict.bar) / (1 - lo) < 0.06 ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: at(verdict.bar) }}>
-              bar {pct(verdict.bar, 0)}
+              target {pct(verdict.bar, 0)}
             </span>
             {/* An end label gives way when the bar's own label would sit on it. */}
             {(verdict.bar - lo) / (1 - lo) > 0.12 && <span className="absolute left-0 top-6 text-micro text-ink-tertiary">{pct(lo, 0)}</span>}
