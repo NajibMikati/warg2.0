@@ -110,6 +110,7 @@ export const rlsTable: { table: string; sees: "workspace" | "workspace and mode"
   { table: "tasks", sees: "workspace and mode", canDo: "Read, insert. Update the autonomy level and its limit only." },
   { table: "cases", sees: "workspace and mode", canDo: "Read, insert. Update to add the AI's captured steps and the outcome." },
   { table: "holds", sees: "workspace and mode", canDo: "Read, insert. Update the decision columns only, once." },
+  { table: "mcp_proxies", sees: "workspace and mode", canDo: "Read, insert, update. The upstream's headers are sealed; only their last characters are readable." },
 ];
 
 /** Tables the request role has no access to at all. A test checks it holds no privilege on them. */
@@ -140,6 +141,7 @@ export const eventTypes: [string, string, string][] = [
   ["case.action_captured", "The case's id", "The agent tried an action. Warg recorded it and answered it by the workflow's level: captured, held for a person, or allowed. Warg sends nothing itself. Holds the step, what it set and the answer."],
   ["autonomy.changed", "The workflow's id", "A person moved the workflow on the autonomy ladder. Holds who, from and to which level, the limit, and the proven accuracy that allowed it."],
   ["autonomy.stepped_down", "The workflow's id", "The evidence stopped supporting the level, and Warg moved the workflow to Approve each. Holds from, to, the limit and why."],
+  ["mcp.connected", "The workflow's id", "A person pointed the workflow's MCP proxy at the agent's real server. Holds who, the address, the tools named as reads and writes, and each header's last characters. Never a header's value."],
   ["hold.decided", "The hold's id", "A person approved or rejected an action the agent was holding for. Holds who, the case, the step and the reason."],
   ["case.outcome", "The case's id", "What really happened arrived. Holds the outcome and the grades before and after, so a reversal shows."],
   ["workspace.updated", "The workspace's id", "The approval timeout changed. Holds who changed it, before and after."],

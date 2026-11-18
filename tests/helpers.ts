@@ -2,6 +2,7 @@ import { createApiKey } from "@/server/admin";
 import { answerQuestion, askQuestion, decideAction, endDelegation, getMe, listQuestions, setDelegation, undoDecision } from "@/server/api/approvals";
 import { createCheck } from "@/server/api/checks";
 import { createPolicy, publishVersion } from "@/server/api/policies";
+import { getProxy, mcpDelete, mcpGet, mcpPost, setProxy } from "@/server/api/mcp";
 import { captureAction, createTask, decideHold, getCase, getHold, getTask, importCases, listHolds, listTasks, setAutonomy, setOutcome } from "@/server/api/tasks";
 import { getSettings, setAuthority, updateWorkspace, finishSetup } from "@/server/api/settings";
 import { getHistory } from "@/server/api/history";
@@ -69,6 +70,9 @@ export async function dispatch(req: Request): Promise<Response> {
   if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/autonomy$/.exec(path))) return setAutonomy(req, withId(hit[1]!));
   if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/holds$/.exec(path))) return listHolds(req, withId(hit[1]!));
   if (m === "GET" && (hit = /^\/v1\/holds\/([^/]+)$/.exec(path))) return getHold(req, withId(hit[1]!));
+  if ((hit = /^\/v1\/mcp\/([^/]+)$/.exec(path))) return (m === "POST" ? mcpPost : m === "DELETE" ? mcpDelete : mcpGet)(req, withId(hit[1]!));
+  if (m === "POST" && (hit = /^\/v1\/tasks\/([^/]+)\/mcp$/.exec(path))) return setProxy(req, withId(hit[1]!));
+  if (m === "GET" && (hit = /^\/v1\/tasks\/([^/]+)\/mcp$/.exec(path))) return getProxy(req, withId(hit[1]!));
   if (m === "POST" && (hit = /^\/v1\/holds\/([^/]+)\/decide$/.exec(path))) return decideHold(req, withId(hit[1]!));
   return new Response("no route", { status: 404 });
 }

@@ -54,6 +54,8 @@ export const rewrites: Record<string, Rewrite> = {
         ["`GET /v1/tasks/{id}/holds`", "Actions waiting for a person, oldest first, then the latest decided."],
         ["`GET /v1/holds/{id}`", "One held action and its decision. The agent reads this while it waits."],
         ["`POST /v1/holds/{id}/decide`", "Approve or reject a held action, once. A signed-in person only."],
+        ["`POST /v1/tasks/{id}/mcp`, `GET /v1/tasks/{id}/mcp`", "Point a workflow's MCP proxy at your MCP server, with sealed headers, and read it back without them. A signed-in person sets it."],
+        ["`POST /v1/mcp/{id}`", "The workflow's MCP server, for your agent's MCP client: reads pass through, writes follow the autonomy level."],
         ["`GET /v1/record/events`, `GET /v1/record/verify`", "The tamper-evident record, and its check."],
       ] } },
       { h2: "What is built" },

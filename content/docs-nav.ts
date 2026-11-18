@@ -171,6 +171,28 @@ await tools.issueRefund({ order: "ord_48213", amount: 4200 }); // captured, neve
   { p: "Creating a task, importing cases, each captured step and each outcome is an event on Warg's tamper-evident record, so the evidence behind every grade can be checked later." },
 ]);
 
+/** Shadow with no code: Warg as an MCP server in front of the agent's own. */
+const mcpProxyDoc: DocEntry = page("mcp-proxy", "Shadow with no code, over MCP", "Point your agent's MCP client at Warg instead of at your MCP server. Reads pass through; writes follow the workflow's autonomy level. No code changes.", [
+  { p: "Most agents reach the systems they work in through MCP servers. Warg can sit in front of one: the agent connects to Warg's address for a workflow, Warg connects to your real server, and every tool call passes through Warg on its way." },
+  { steps: [
+    { title: "Point the workflow at your MCP server", body: "On the workflow's page, under **Connect**, enter your MCP server's https address and the header it needs, such as `Authorization`. Warg seals the header before it is stored and shows only its last characters afterwards. Or call `POST /v1/tasks/{id}/mcp` with `upstream_url` and `headers`." },
+    { title: "Point the agent at Warg", body: "Replace your MCP server's address in the agent's configuration with the workflow's Warg address, `/v1/mcp/{id}`, and send a Warg API key as `Authorization: Bearer wk_live_...`. Nothing else changes." },
+    { title: "Name the case", body: "Send the ticket or order the agent is working on as a `Warg-Case` header, so its actions land on that case beside your team's. Without it, each MCP session is one case." },
+  ] },
+  { h2: "Which tools are writes" },
+  { p: "A tool is a read when you list it under `reads`, or when your server marks it `readOnlyHint` and you do not list it under `writes`. Every other tool is a write. When Warg cannot tell, it treats a tool as one that changes something." },
+  { table: { head: ["Level", "A read", "A write"], rows: [
+    ["Shadow", "Runs on your server", "Answered as your server would, recorded, never run"],
+    ["Approve each", "Runs on your server", "Waits for a person; runs once approved"],
+    ["Under a limit", "Runs on your server", "Runs when its amount is at or under the limit; otherwise waits for a person"],
+    ["On its own", "Runs on your server", "Runs on your server"],
+  ] } },
+  { h2: "Waiting for a person" },
+  { p: "A held write waits inside the call for a short while. If nobody has decided yet, the agent gets a tool error saying it is waiting, and calling the tool again with the same arguments continues: the same call on the same case is one step, never two. A rejected write tells the agent not to retry." },
+  { h2: "What Warg does not do" },
+  { list: ["Keep a stream open: every answer comes back on its own request.", "Reach a private address: the server must be public and https.", "Put reads on the record: only writes, and how each was answered, become steps on the case."] },
+]);
+
 /** The ladder: how far an agent may act without a person, earned by the evidence. */
 const autonomyDoc: DocEntry = page("autonomy", "The autonomy ladder", "From shadow to acting on its own, one rung at a time: each level is earned by proven accuracy on real cases, and lost when the evidence stops holding.", [
   { p: "A verdict says whether an agent is good enough. The ladder is what you do with it: how far the agent may act without a person, set per workflow, and never further than the evidence supports." },
@@ -215,7 +237,7 @@ export const docTabs: DocTab[] = [
     id: "guides",
     label: "Guides",
     groups: [
-      { title: "Get started", pages: [w(""), firstVerdict, gradingDoc, shadowDoc, autonomyDoc] },
+      { title: "Get started", pages: [w(""), firstVerdict, gradingDoc, shadowDoc, mcpProxyDoc, autonomyDoc] },
       { title: "Warg 2.0", hidden: true, pages: [w("quickstart"), w("how-warg-works"), draft("concepts", "Core concepts", "Actions, decisions, limits, approval authority, policies and the record, and how they fit together.", ["Actions", "Decisions", "Limits", "Approval authority", "Policies", "The record"])] },
       {
         title: "Agents",

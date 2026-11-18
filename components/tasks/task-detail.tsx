@@ -13,6 +13,7 @@ import { demoTrend, pct, stepLabel, verdictSentence, type CaseView } from "@/lib
 import { Crumbs, GroupHeader, PropertiesPanel, Property, PropertyGroup, QuietLink, ResultGlyph, SectionTitle, Stats, StatusGlyph, statusWord } from "./bits";
 import { exportVerdictPdf } from "./verdict-pdf";
 import { HoldsSection, LadderPanel } from "./ladder";
+import { ConnectPanel } from "./connect";
 import { useTask } from "./use-tasks";
 
 /** Cases as a dense list, shared by a workflow's page and the Cases page. Results are glyphs, not pills. */
@@ -151,6 +152,7 @@ export function TaskDetail({ id }: { id: string }) {
         </div>
         <PropertiesPanel>
           <LadderPanel task={t} />
+          <ConnectPanel task={t} />
           <PropertyGroup title="Properties">
             <Property label="Status"><StatusGlyph verdict={v} /><span>{statusWord(v)}</span></Property>
             <Property label="Target"><span className="tabular">{pct(v.bar, 0)} proven</span></Property>

@@ -273,7 +273,8 @@ type HoldRow = { id: string; task_id: string; case_id: string; step_no: number; 
 const holdOut = (h: HoldRow) => ({ id: h.id, task_id: h.task_id, case_id: h.case_id, step: h.step_no, action: h.step.action, fields: h.step.fields, status: h.status, reason: h.reason, decided_by: h.decided_by, decided_at: h.decided_at, created_at: h.created_at });
 
 /** What the agent is told about one write, the same on a retry as the first time. */
-async function answerOut(tx: Tx, caseId: string, n: number, s: StoredStep) {
+export type StepAnswer = { case_id: string; step: number; answer: "captured" | "allowed" | "held"; sent: false; captured: boolean; replayed?: boolean; reply?: ReturnType<typeof capturedReply>; hold?: ReturnType<typeof holdOut> | null };
+async function answerOut(tx: Tx, caseId: string, n: number, s: StoredStep): Promise<StepAnswer> {
   const base = { case_id: caseId, step: n, answer: s.answer ?? "captured", sent: false as const, captured: (s.answer ?? "captured") === "captured" };
   if (base.answer === "captured") return { ...base, reply: capturedReply(caseId, n, s) };
   if (base.answer === "held" && s.hold) {
@@ -292,29 +293,34 @@ export const captureAction = endpoint(async (req: Request, ctx: IdCtx) => {
   const { db, caller } = await authenticate(req, ["checks:write", PERSON_SCOPE], "checks");
   const { id } = await ctx.params;
   const s = parse(capturedStep, await readJson(req));
-  const out = await asCaller(db, caller, async (tx) => {
-    const row = await loadCase(tx, id);
-    const track = row.ai as StoredStep[];
-    // A retry of a step already recorded gets the same answer, and the track does not grow.
-    const seen = s.key ? track.findIndex((x) => x.key === s.key) : -1;
-    if (seen >= 0) return { ...(await answerOut(tx, id, seen + 1, track[seen]!)), replayed: true };
-    if (track.length >= MAX_STEPS) throw new ApiError("invalid_request", `A track holds up to ${MAX_STEPS} steps.`);
-    const n = track.length + 1;
-    const task = await loadTask(tx, row.task_id);
-    const given = ladderAnswer(ladderOf(task), s);
-    const stored: StoredStep = { ...s, answer: given };
-    if (given === "held") {
-      stored.hold = newId("hld");
-      await tx.query("INSERT INTO holds (workspace_id, mode, id, task_id, case_id, step_no, step) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)", [caller.workspaceId, caller.mode, stored.hold, task.id, id, n, JSON.stringify({ action: s.action, fields: s.fields })]);
-    }
-    const g = graded(task, { ...asCase(row), ai: [...row.ai, s] });
-    await tx.query("UPDATE cases SET ai = ai || $2::jsonb, graded = $3, ai_right = $4, team_right = $5, ai_where = $6, updated_at = now() WHERE id = $1", [id, JSON.stringify([stored]), g.graded, g.ai_right, g.team_right, g.ai_where]);
-    await appendEvent(tx, caller, { type: "case.action_captured", subject: id, occurredAt: new Date(), payload: { step: n, action: s.action, fields: s.fields, answer: given, level: task.autonomy.level, hold: stored.hold ?? null } });
-    if (g.graded) await holdTheLadder(tx, caller, task.id);
-    return answerOut(tx, id, n, stored);
-  });
+  const out = await asCaller(db, caller, (tx) => recordStep(tx, caller, id, s));
   return json(out, 201);
 });
+
+/**
+ * One step the agent tried, recorded on the case's agent track and answered by the workflow's level. Shared by the API
+ * and the MCP proxy, so both answer the same way. A step with a key already recorded gets the same answer again.
+ */
+export async function recordStep(tx: Tx, caller: Caller, caseId: string, s: Step & { key?: string }): Promise<StepAnswer> {
+  const row = await loadCase(tx, caseId);
+  const track = row.ai as StoredStep[];
+  const seen = s.key ? track.findIndex((x) => x.key === s.key) : -1;
+  if (seen >= 0) return { ...(await answerOut(tx, caseId, seen + 1, track[seen]!)), replayed: true };
+  if (track.length >= MAX_STEPS) throw new ApiError("invalid_request", `A track holds up to ${MAX_STEPS} steps.`);
+  const n = track.length + 1;
+  const task = await loadTask(tx, row.task_id);
+  const given = ladderAnswer(ladderOf(task), s);
+  const stored: StoredStep = { ...s, answer: given };
+  if (given === "held") {
+    stored.hold = newId("hld");
+    await tx.query("INSERT INTO holds (workspace_id, mode, id, task_id, case_id, step_no, step) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)", [caller.workspaceId, caller.mode, stored.hold, task.id, caseId, n, JSON.stringify({ action: s.action, fields: s.fields })]);
+  }
+  const g = graded(task, { ...asCase(row), ai: [...row.ai, s] });
+  await tx.query("UPDATE cases SET ai = ai || $2::jsonb, graded = $3, ai_right = $4, team_right = $5, ai_where = $6, updated_at = now() WHERE id = $1", [caseId, JSON.stringify([stored]), g.graded, g.ai_right, g.team_right, g.ai_where]);
+  await appendEvent(tx, caller, { type: "case.action_captured", subject: caseId, occurredAt: new Date(), payload: { step: n, action: s.action, fields: s.fields, answer: given, level: task.autonomy.level, hold: stored.hold ?? null } });
+  if (g.graded) await holdTheLadder(tx, caller, task.id);
+  return answerOut(tx, caseId, n, stored);
+}
 
 const autonomyBody = z.strictObject({
   level: z.enum(LEVELS, { error: `level must be one of ${LEVELS.join(", ")}.` }),
