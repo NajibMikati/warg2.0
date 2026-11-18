@@ -261,8 +261,17 @@ function hash(text: string) {
   };
 }
 
-/** The model each demo agent runs on, as its vendor reports it. */
-const MODELS: Record<string, string> = { agt_support: "claude-sonnet-4.5", agt_it: "gpt-4.1", agt_procurement: "claude-haiku-4.5", agt_phone: "gemini-2.5-flash" };
+/**
+ * The model each demo agent ran on, as its vendor reports it, and when it changed: the support and procurement agents
+ * each moved to a newer model partway through the month, so their pages compare the two on the same work.
+ */
+const MODELS: Record<string, { from: string; model: string }[]> = {
+  agt_support: [{ from: "", model: "claude-sonnet-4" }, { from: "2026-10-06", model: "claude-sonnet-4.5" }],
+  agt_it: [{ from: "", model: "gpt-4.1" }],
+  agt_procurement: [{ from: "", model: "claude-haiku-4" }, { from: "2026-10-13", model: "claude-haiku-4.5" }],
+  agt_phone: [{ from: "", model: "gemini-2.5-flash" }],
+};
+const modelAt = (agentId: string, at: string) => (MODELS[agentId] ?? []).filter((m) => at >= m.from).at(-1)?.model ?? "model";
 const READS: Record<string, (c: DemoCase) => unknown> = {
   look_up_order: (c) => ({ order: c.ref, status: "delivered", summary: c.title }),
   look_up_requester: (c) => ({ request: c.ref, requester: "employee", summary: c.title }),
@@ -287,7 +296,7 @@ export const DEMO_LADDER: Record<string, Ladder & { changed_at: string; changed_
  */
 function traced(c: DemoCase): DemoCase {
   const r = hash(c.id);
-  const model = MODELS[demoTasks.find((t) => t.id === c.taskId)!.agentId] ?? "model";
+  const model = modelAt(demoTasks.find((t) => t.id === c.taskId)!.agentId, c.openedAt);
   let t = Date.parse(c.openedAt) + 20_000 + r() * 60_000;
   const at = (ms: number) => {
     const iso = new Date(t).toISOString();
