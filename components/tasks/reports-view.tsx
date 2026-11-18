@@ -4,7 +4,7 @@ import { Download, FileText } from "lucide-react";
 import Link from "next/link";
 import { Button, InlineState } from "@/components/ui";
 import { PageHeader, PageLoading } from "@/components/shell/page-header";
-import { getWorkspace } from "@/lib/data";
+import { getWorkspace } from "@/lib/workspace";
 import { formatCount } from "@/lib/format";
 import { pct, stepLabel, verdictSentence } from "@/lib/tasks";
 import { METHOD, exportVerdictPdf } from "./verdict-pdf";

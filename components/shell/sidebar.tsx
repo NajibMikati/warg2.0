@@ -22,7 +22,7 @@ import {
 } from "@/components/ui";
 import { WargMark } from "@/components/brand/warg-mark";
 import { cn } from "@/lib/cn";
-import { getNavCounts, getUser, listWaitingActions } from "@/lib/data";
+import { getUser, listWaitingActions } from "@/lib/workspace";
 import { formatWeekday } from "@/lib/format";
 import { useAgents, useAppState, useIdentity } from "@/lib/store";
 import { useLive } from "@/components/live/live-provider";
@@ -101,7 +101,6 @@ export function Sidebar({
   mobile?: boolean;
 }) {
   const pathname = usePathname();
-  const baseCounts = getNavCounts();
   const id = useIdentity();
   const workspace = { name: id.company };
   const me = { name: id.name, title: id.title };
@@ -115,7 +114,7 @@ export function Sidebar({
   const { workspaceMode } = useAppState();
   const fresh = workspaceMode === "new";
   const live = useLive();
-  const counts = live ? { ...baseCounts, approvals: live.actions.filter((a) => !live.decisions[a.id]).length } : { ...baseCounts, approvals: fresh ? 0 : stillWaiting.length, notifications: inbox.unread };
+  const counts = live ? { audits: 0, notifications: 0, approvals: live.actions.filter((a) => !live.decisions[a.id]).length } : { audits: 0, approvals: fresh ? 0 : stillWaiting.length, notifications: inbox.unread };
   const waitingByAgent = new Set(fresh ? [] : stillWaiting.map((a) => a.agentId));
   const watched = allAgents.filter((a) => watching.has(a.id) && (!fresh || a.id === "agt_support")).slice(0, 5);
   const delegate = delegation && !live ? getUser(delegation.userId) : undefined;

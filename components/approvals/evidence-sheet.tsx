@@ -2,7 +2,7 @@
 
 import { Image as ImageIcon } from "lucide-react";
 import { AgentAvatar, FieldRow, FieldRows, Sheet, SheetBody, SheetContent, SheetHeader } from "@/components/ui";
-import { getAgent } from "@/lib/data";
+import { getAgent } from "@/lib/workspace";
 import { formatTime } from "@/lib/format";
 import type { Action } from "@/lib/types";
 

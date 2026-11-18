@@ -4,7 +4,7 @@ import { OctagonPause } from "lucide-react";
 import { PauseFields } from "./pause-fields";
 import { useState } from "react";
 import { Banner, Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, Field, Textarea, toast } from "@/components/ui";
-import { getUser, listActionTypes } from "@/lib/data";
+import { getUser, listActionTypes } from "@/lib/workspace";
 import { formatTime } from "@/lib/format";
 import { useAppState } from "@/lib/store";
 

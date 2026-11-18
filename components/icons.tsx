@@ -9,7 +9,7 @@ import {
   Ticket,
   type LucideIcon,
 } from "lucide-react";
-import { getActionType } from "@/lib/data";
+import { getActionType } from "@/lib/workspace";
 
 const icons: Record<string, LucideIcon> = {
   receipt: Receipt,

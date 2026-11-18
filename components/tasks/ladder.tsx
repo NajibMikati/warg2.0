@@ -4,7 +4,7 @@ import { Check, ChevronDown, Lock } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger, toast } from "@/components/ui";
-import { getUser } from "@/lib/data";
+import { getUser } from "@/lib/workspace";
 import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/format";
 import { earned } from "@/server/core/ladder";

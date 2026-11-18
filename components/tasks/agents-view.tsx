@@ -10,7 +10,7 @@ import { PageHeader, PageLoading } from "@/components/shell/page-header";
 import { useLive } from "@/components/live/live-provider";
 import { cn } from "@/lib/cn";
 import { NOW } from "@/lib/clock";
-import { getAgent, getUser, getVendor, listAgents } from "@/lib/data";
+import { getAgent, getUser, getVendor, listAgents } from "@/lib/workspace";
 import { formatCount, formatLongDate, formatShortDate, formatWhen, waitedFor } from "@/lib/format";
 import { docsHref } from "@/lib/seo";
 import { LEVEL_NAMES, LEVELS, pct, type CaseView, type TaskView } from "@/lib/tasks";

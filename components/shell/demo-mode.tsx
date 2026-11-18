@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogBody, DialogContent, DialogHeader, IconButton, SegmentedControl, toast } from "@/components/ui";
 import { NOW } from "@/lib/clock";
-import { getCurrentUser, listWaitingActions } from "@/lib/data";
+import { getCurrentUser, listWaitingActions } from "@/lib/workspace";
 import { isTyping } from "@/lib/keyboard";
 import { demoActions, resetDemo, useAppState } from "@/lib/store";
 

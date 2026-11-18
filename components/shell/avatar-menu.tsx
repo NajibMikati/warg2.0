@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Select, usePortalContainer } from "@/components/ui";
 import { floatingSurface, menuItem, menuSeparator } from "@/components/ui/menu-styles";
-import { getWorkspace, listUsers } from "@/lib/data";
+import { getWorkspace, listUsers } from "@/lib/workspace";
 import { applyTheme, readThemeChoice, type ThemeChoice } from "@/lib/theme";
 import { useMounted } from "@/lib/use-mounted";
 import { resetDemo, useAppState, useIdentity } from "@/lib/store";

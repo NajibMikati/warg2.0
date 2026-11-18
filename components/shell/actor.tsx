@@ -1,5 +1,5 @@
 import { AgentAvatar, Avatar, IconTile } from "@/components/ui";
-import { getAgent, getPolicyHeader, getUser, getVendor } from "@/lib/data";
+import { getAgent, getPolicyName, getUser, getVendor } from "@/lib/workspace";
 import type { ActorRef } from "@/lib/types";
 import { Scale, Workflow } from "lucide-react";
 
@@ -23,6 +23,6 @@ export function actorName(actor: ActorRef, withVendor = false) {
     return withVendor ? `${a.name} (${getVendor(a.vendorId)?.name})` : a.name;
   }
   if (actor.kind === "user") return getUser(actor.userId)?.name ?? "Person";
-  if (actor.kind === "policy") return `${getPolicyHeader(actor.policyId)?.name ?? "Policy"}, version ${actor.version}`;
+  if (actor.kind === "policy") return `${getPolicyName(actor.policyId) ?? "Policy"}, version ${actor.version}`;
   return actor.name;
 }
